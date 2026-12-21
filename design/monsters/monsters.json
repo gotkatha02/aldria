@@ -1,0 +1,6296 @@
+{
+ "version": 1,
+ "about": "Aldria monsters from design/monsters/tools/monster_spec.py; HP and damage follow the player power curve (design/build/level_curve.json). Damage numbers are before the player's defence.",
+ "rules": {
+  "player_hp": "HP = 80 + 18 x level, + flat HP from items, x (1 + HP%)",
+  "def": "DEF cuts physical hits by DEF / (DEF + 3 x monster level + 30) (max 75%); MDEF the same for magic hits",
+  "dodge": "FLEE / (FLEE + 2.5 x monster level) (max 60%), only basic attacks and untelegraphed skills",
+  "block": "shield block chance (max 50%) cuts the hit by 60%",
+  "resistance": "elemental resistance after MDEF, max 75%",
+  "damage_reduction": "all 'damage taken -X%' add up, max 50%",
+  "leech": "leech X% of damage heals at most 1 x X% of max HP per second; all healing from hits (leech, heal on hit, heal per enemy hit) together never more than 3%",
+  "minion_aggro": "each minion skill draws 20% of normal and elite basic attacks (max 40%); mini-bosses and bosses half as much",
+  "lethal": "a boss's lethal mechanic hits for 130% of the typical player's HP after DEF and damage reduction; not changed by calibration",
+  "hit": "evasive monsters dodge D x 100 / (100 + HIT)",
+  "damage_unit": "one basic hit of an ordinary monster = 3% of the typical player's HP after DEF and damage reduction (damage_unit by level)",
+  "monster_hp": "HP = recommended HP of the type at that level (build_report) x hp_mult",
+  "monster_damage": "basic hit = damage_unit x dmg_mult; skill = basic hit x skill dmg; dmg_mult includes dungeon_scale (design/monsters/calibration.json)",
+  "element": "damage taken by element from the data table softened to 75-125% (bosses 87.5-112.5%)"
+ },
+ "player_status": [
+  {
+   "name": "ช้าลง",
+   "effect": "เดินและโจมตีช้าลง 30% 2 วิ (ซ้อนเวลา ไม่ซ้อนแรง)"
+  },
+  {
+   "name": "มึน",
+   "effect": "ขยับและใช้สกิลไม่ได้ 0.5 วิ (บอส 1 วิ) แล้วกันมึน 3 วิ"
+  },
+  {
+   "name": "แช่แข็ง",
+   "effect": "ขยับและใช้สกิลไม่ได้ 1 วิ แล้วกันแช่แข็ง 4 วิ"
+  },
+  {
+   "name": "ตรึง",
+   "effect": "เดินไม่ได้ 1.5 วิ แต่ยังใช้สกิลได้"
+  },
+  {
+   "name": "ผลัก ดึง",
+   "effect": "ถูกเลื่อนตำแหน่ง"
+  },
+  {
+   "name": "หลับ",
+   "effect": "ทำอะไรไม่ได้สูงสุด 3 วิ ตื่นทันทีเมื่อโดนตี (เฉพาะบอสเกียจคร้าน)"
+  },
+  {
+   "name": "ใบ้",
+   "effect": "ใช้สกิลคูลดาวน์ไม่ได้ 1.5 วิ (สกิลหลักและตีปกติยังใช้ได้)"
+  },
+  {
+   "name": "ตาบอด",
+   "effect": "ระยะมองเห็นแคบลงครึ่งหนึ่ง 3 วิ"
+  },
+  {
+   "name": "คำสาป",
+   "effect": "ดาเมจที่คุณทำ −25% 6 วิ"
+  },
+  {
+   "name": "เผา พิษ เลือดไหล",
+   "effect": "ดาเมจต่อวินาทีตามท่าที่ทำ ใช้กติกาเดียวกับสถานะของผู้เล่น"
+  }
+ ],
+ "roles": {
+  "ฝูง": {
+   "hp": 0.6,
+   "dmg": 0.7,
+   "interval": 1.2,
+   "speed": 1.15,
+   "pack": [
+    6,
+    10
+   ],
+   "text": "มาเป็นกลุ่มใหญ่ ตายง่าย"
+  },
+  "ทั่วไป": {
+   "hp": 1.0,
+   "dmg": 1.0,
+   "interval": 1.6,
+   "speed": 0.95,
+   "pack": [
+    3,
+    5
+   ],
+   "text": "ตัวหลักของฝูง"
+  },
+  "ถึก": {
+   "hp": 1.8,
+   "dmg": 1.3,
+   "interval": 2.0,
+   "speed": 0.75,
+   "pack": [
+    1,
+    2
+   ],
+   "text": "ช้า อึด ตีแรง"
+  },
+  "ยิงไกล": {
+   "hp": 0.7,
+   "dmg": 0.9,
+   "interval": 2.0,
+   "speed": 0.85,
+   "pack": [
+    2,
+    3
+   ],
+   "text": "ยืนห่าง ยิงหรือร่ายจากไกล"
+  },
+  "บิน": {
+   "hp": 0.7,
+   "dmg": 0.9,
+   "interval": 1.4,
+   "speed": 1.25,
+   "pack": [
+    3,
+    5
+   ],
+   "text": "บินข้ามสิ่งกีดขวาง โฉบเข้าออก"
+  },
+  "ระเบิด": {
+   "hp": 0.5,
+   "dmg": 0.6,
+   "interval": 2.0,
+   "speed": 1.2,
+   "pack": [
+    3,
+    6
+   ],
+   "text": "วิ่งเข้าหาแล้วระเบิดตัวเอง"
+  },
+  "สนับสนุน": {
+   "hp": 0.9,
+   "dmg": 0.6,
+   "interval": 2.0,
+   "speed": 0.9,
+   "pack": [
+    1,
+    2
+   ],
+   "text": "ฮีลหรือเสริมพวก ควรฆ่าก่อน"
+  }
+ },
+ "skills": {
+  "split": {
+   "key": "split",
+   "card": "แตกร่าง",
+   "name": "แตกร่าง",
+   "text": "ตายแล้วแตกเป็น 2 ตัวเล็ก (HP 25% ดาเมจ 50%) อยู่ 6 วิ",
+   "cd": 0,
+   "tele": 0,
+   "dmg": 0,
+   "area": "-",
+   "type": "phys",
+   "dodge": true,
+   "status": null
+  },
+  "charge": {
+   "key": "charge",
+   "card": "พุ่งชน",
+   "name": "พุ่งชน",
+   "text": "เล็งเป็นเส้น {tele} วิ แล้วพุ่งชน ×{dmg} และกระแทกถอย",
+   "cd": 12,
+   "tele": 0.8,
+   "dmg": 2.5,
+   "area": "เส้นยาว",
+   "type": "phys",
+   "dodge": false,
+   "status": "ผลัก"
+  },
+  "slam": {
+   "key": "slam",
+   "card": "สะเทือนดิน",
+   "name": "ทุบพื้น",
+   "text": "ทุบพื้นวงเล็กรอบตัว ×{dmg} หลังเตือน {tele} วิ มึน",
+   "cd": 14,
+   "tele": 0.8,
+   "dmg": 2.0,
+   "area": "วงเล็ก",
+   "type": "phys",
+   "dodge": false,
+   "status": "มึน"
+  },
+  "swoop": {
+   "key": "swoop",
+   "card": "โฉบ",
+   "name": "โฉบ",
+   "text": "บินโฉบใส่เป้า ×{dmg}",
+   "cd": 12,
+   "tele": 0.5,
+   "dmg": 1.8,
+   "area": "เป้าเดียว",
+   "type": "phys",
+   "dodge": true,
+   "status": null
+  },
+  "curse": {
+   "key": "curse",
+   "card": "คำสาป",
+   "name": "คำสาป",
+   "text": "สาปผู้เล่น 6 วิ: ดาเมจที่ทำ −25% และโดน ×{dmg}",
+   "cd": 20,
+   "tele": 0.6,
+   "dmg": 1.0,
+   "area": "เป้าเดียว",
+   "type": "magic",
+   "dodge": false,
+   "status": "คำสาป"
+  },
+  "poison_pool": {
+   "key": "poison_pool",
+   "card": "บ่อพิษ",
+   "name": "บ่อพิษ",
+   "text": "ทิ้งบ่อพิษวงกลาง 5 วิ ยืนในบ่อโดน ×{dmg} ต่อวิ และติดพิษ",
+   "cd": 16,
+   "tele": 0.5,
+   "dmg": 0.5,
+   "area": "วงกลาง",
+   "type": "magic",
+   "dodge": false,
+   "status": "พิษ"
+  },
+  "spores": {
+   "key": "spores",
+   "card": "โปรยผง",
+   "name": "โปรยผง",
+   "text": "พ่นผงวงกลาง 4 วิ ×{dmg} ต่อวิ และช้าลง",
+   "cd": 18,
+   "tele": 0.6,
+   "dmg": 0.6,
+   "area": "วงกลาง",
+   "type": "magic",
+   "dodge": false,
+   "status": "ช้าลง"
+  },
+  "burrow": {
+   "key": "burrow",
+   "card": "มุดดิน",
+   "name": "มุดดิน",
+   "text": "มุดลงดินแล้วโผล่ใต้ผู้เล่น วงเตือน {tele} วิ ×{dmg} และกระเด็นขึ้น",
+   "cd": 16,
+   "tele": 1.5,
+   "dmg": 2.5,
+   "area": "วงเล็ก",
+   "type": "phys",
+   "dodge": false,
+   "status": null
+  },
+  "screech": {
+   "key": "screech",
+   "card": "คลื่นเสียง",
+   "name": "คลื่นเสียง",
+   "text": "กรีดร้องเป็นกรวยหน้า ×{dmg} และใบ้",
+   "cd": 15,
+   "tele": 1.0,
+   "dmg": 1.5,
+   "area": "กรวย",
+   "type": "magic",
+   "dodge": false,
+   "status": "ใบ้"
+  },
+  "fire_trail": {
+   "key": "fire_trail",
+   "card": "ทางไฟ",
+   "name": "ทางไฟ",
+   "text": "วิ่งทิ้งรอยไฟ 4 วิ เหยียบโดน ×{dmg} ต่อวิ และติดเผา",
+   "cd": 18,
+   "tele": 0,
+   "dmg": 0.4,
+   "area": "แนวทางเดิน",
+   "type": "magic",
+   "dodge": false,
+   "status": "เผา"
+  },
+  "shield": {
+   "key": "shield",
+   "card": "ตั้งโล่",
+   "name": "ตั้งโล่",
+   "text": "ตั้งโล่ 3 วิ รับดาเมจ −50% จบแล้วกระแทกโล่วงเล็ก ×{dmg}",
+   "cd": 22,
+   "tele": 3.0,
+   "dmg": 2.3,
+   "area": "วงเล็ก",
+   "type": "phys",
+   "dodge": false,
+   "status": null
+  },
+  "bomb": {
+   "key": "bomb",
+   "card": "วางระเบิด",
+   "name": "วางระเบิด",
+   "text": "วางระเบิดที่เท้าตัวเอง ระเบิดหลัง {tele} วิ ×{dmg} (ตัวระเบิดตายไปด้วย)",
+   "cd": 14,
+   "tele": 1.2,
+   "dmg": 3.0,
+   "area": "วงเล็ก",
+   "type": "phys",
+   "dodge": false,
+   "status": null
+  },
+  "thread": {
+   "key": "thread",
+   "card": "ด้ายดึง",
+   "name": "ด้ายดึง",
+   "text": "ยิงด้าย 3 เส้น โดนแล้วถูกดึงเข้าหา ×{dmg}",
+   "cd": 14,
+   "tele": 0.6,
+   "dmg": 1.5,
+   "area": "เส้นยาว 3 เส้น",
+   "type": "phys",
+   "dodge": false,
+   "status": "ดึง"
+  },
+  "hollow": {
+   "key": "hollow",
+   "card": "ร่างกลวง",
+   "name": "ร่างกลวง",
+   "text": "หายตัว (ตีไม่โดน) {tele} วิ แล้วโผล่ข้างหลังผู้เล่น ×{dmg}",
+   "cd": 18,
+   "tele": 1.5,
+   "dmg": 2.8,
+   "area": "เป้าเดียว",
+   "type": "phys",
+   "dodge": false,
+   "status": null
+  },
+  "fan": {
+   "key": "fan",
+   "card": "ยิงพัด",
+   "name": "ยิงพัด",
+   "text": "ยิง 3 นัดเป็นรูปพัด นัดละ ×{dmg}",
+   "cd": 10,
+   "tele": 0.4,
+   "dmg": 1.2,
+   "area": "พัด 3 นัด",
+   "type": "phys",
+   "dodge": true,
+   "status": null
+  },
+  "wave": {
+   "key": "wave",
+   "card": "คลื่นน้ำ",
+   "name": "คลื่นน้ำ",
+   "text": "ปล่อยคลื่นน้ำเป็นเส้น ×{dmg} และช้าลง",
+   "cd": 12,
+   "tele": 0.6,
+   "dmg": 2.2,
+   "area": "เส้นยาว",
+   "type": "magic",
+   "dodge": false,
+   "status": "ช้าลง"
+  },
+  "jump": {
+   "key": "jump",
+   "card": "กระโดดทุบ",
+   "name": "กระโดดทุบ",
+   "text": "กระโดดลงใส่ตำแหน่งผู้เล่น วงเตือน {tele} วิ ×{dmg}",
+   "cd": 13,
+   "tele": 0.9,
+   "dmg": 2.0,
+   "area": "วงเล็ก",
+   "type": "phys",
+   "dodge": false,
+   "status": null
+  },
+  "summon": {
+   "key": "summon",
+   "card": "เรียกลูกฝูง",
+   "name": "เรียกลูกฝูง",
+   "text": "เรียกลูกน้อง 2 ตัว (มอนฝูงของดันนี้) อยู่ 12 วิ",
+   "cd": 35,
+   "tele": 1.0,
+   "dmg": 0,
+   "area": "-",
+   "type": "phys",
+   "dodge": false,
+   "status": null
+  },
+  "heal": {
+   "key": "heal",
+   "card": "ยาประจำตัว",
+   "name": "ซ่อมพวก",
+   "text": "ฮีลตัวเองและพวกรอบตัว 15% ของ HP สูงสุด",
+   "cd": 30,
+   "tele": 1.0,
+   "dmg": 0,
+   "area": "วงกลาง",
+   "type": "phys",
+   "dodge": false,
+   "status": null
+  },
+  "meteor": {
+   "key": "meteor",
+   "card": "ดาวตก",
+   "name": "ดาวตก",
+   "text": "เรียกหินดาวตก 3 ก้อนลงวงเล็ก ก้อนละ ×{dmg} หลังเตือน {tele} วิ",
+   "cd": 16,
+   "tele": 1.0,
+   "dmg": 2.0,
+   "area": "3 วงเล็ก",
+   "type": "magic",
+   "dodge": false,
+   "status": null
+  },
+  "whirl": {
+   "key": "whirl",
+   "card": "ลมหมุน",
+   "name": "ลมหมุน",
+   "text": "หมุนตัว 3 วิ โดนรอบตัว ×{dmg} ทุก 0.5 วิ",
+   "cd": 16,
+   "tele": 0.5,
+   "dmg": 0.6,
+   "area": "วงเล็ก",
+   "type": "phys",
+   "dodge": false,
+   "status": null
+  },
+  "ink": {
+   "key": "ink",
+   "card": "หมึกจารึก",
+   "name": "หมึกจารึก",
+   "text": "จารึกหมึกบนผู้เล่น 8 วิ: ใช้สกิลซ้ำตัวเดิมได้ช้าลง 30%",
+   "cd": 35,
+   "tele": 0.8,
+   "dmg": 0.5,
+   "area": "เป้าเดียว",
+   "type": "magic",
+   "dodge": false,
+   "status": null
+  }
+ },
+ "dungeons": [
+  {
+   "no": 1,
+   "sin": "เกียจคร้าน",
+   "lv": [
+    1,
+    14
+   ],
+   "realm": "คาวบอย",
+   "name": "ไร่ร้างชายแดน",
+   "maps": "ไร่ฟักทอง โรงบ่มฟักทองร้าง ไร่ร้างหลังเขา คอกสัตว์ร้าง",
+   "mood": "ไร่คาวบอยร้างที่ทุกอย่างง่วงงุน หุ่นไล่กาใส่หมวกคาวบอย ฟักทองหาวนอน"
+  },
+  {
+   "no": 2,
+   "sin": "ตะกละ",
+   "lv": [
+    15,
+    28
+   ],
+   "realm": "ซามูไร",
+   "name": "ป่าไผ่รากเน่า",
+   "maps": "ถ้ำรากแม่พิษ รากต้นแม่พิษ",
+   "mood": "ป่าไผ่ที่รากเน่ากินทุกอย่าง ศาลเจ้าร้างจมในเถาวัลย์พิษ"
+  },
+  {
+   "no": 3,
+   "sin": "โลภ",
+   "lv": [
+    29,
+    42
+   ],
+   "realm": "คาวบอย",
+   "name": "เมืองเหมืองทองร้าง",
+   "maps": "ทางรางเหมืองแขวน รางร่อนทองร้าง เหมืองมด",
+   "mood": "เมืองตื่นทองที่คนตายหมดแต่ยังขุดต่อ รางรถแร่ ดินปืน และทอง"
+  },
+  {
+   "no": 4,
+   "sin": "ราคะ",
+   "lv": [
+    43,
+    56
+   ],
+   "realm": "ซามูไร",
+   "name": "หมู่บ้านลอยน้ำในหมอก",
+   "maps": "หมู่บ้านลอยน้ำร้าง ซากเรือในหมอก ทะเลสาบหมอกเงา",
+   "mood": "บ้านแพกลางหมอก โคมแดง เสียงเพลงที่ดึงคนลงน้ำ"
+  },
+  {
+   "no": 5,
+   "sin": "ริษยา",
+   "lv": [
+    57,
+    70
+   ],
+   "realm": "อัศวิน",
+   "name": "โรงหุ่นใต้วิหาร",
+   "maps": "โรงหุ่นใต้วิหาร หอบัญชีใต้วิหาร",
+   "mood": "โรงทำหุ่นใต้โบสถ์ หุ่นอัศวินที่อยากเป็นคนจริง เงาที่ลอกแบบทุกอย่าง"
+  },
+  {
+   "no": 6,
+   "sin": "โทสะ",
+   "lv": [
+    71,
+    84
+   ],
+   "realm": "ซามูไร",
+   "name": "ภูเขาไฟปีศาจ",
+   "maps": "ปล่องภูเขาไฟ ภูเขาไฟหลับ",
+   "mood": "ภูเขาไฟที่โอนิและซามูไรคลั่งสู้กันไม่จบ ลาวาไหลตามความโกรธ"
+  },
+  {
+   "no": 7,
+   "sin": "หยิ่งผยอง",
+   "lv": [
+    85,
+    99
+   ],
+   "realm": "อัศวิน",
+   "name": "หอระฆังดาวตก",
+   "maps": "หอระฆัง หลุมดาว ย่านวิหาร",
+   "mood": "หอระฆังที่สร้างทับเศษดาว อัศวินกลวงยังตีระฆังสรรเสริญตัวเอง"
+  }
+ ],
+ "monsters": [
+  {
+   "dungeon": 1,
+   "dungeon_name": "ไร่ร้างชายแดน",
+   "sin": "เกียจคร้าน",
+   "kind": "normal",
+   "name": "สไลม์ฟางง่วงงุน",
+   "source": "สไลม์ใบไม้",
+   "role": "ฝูง",
+   "element": "ลม",
+   "look": "สไปรต์",
+   "status": "ช้าลง",
+   "note": "ตีโดนทำให้ช้าลง ฝูงใหญ่ไหลเข้าหาช้าๆ",
+   "level": [
+    1,
+    14
+   ],
+   "hp_mult": 0.502,
+   "dmg_mult": 0.17,
+   "melee": true,
+   "interval": 1.2,
+   "speed": 1.15,
+   "pack": [
+    6,
+    10
+   ],
+   "dungeon_scale": 0.272,
+   "dungeon_hp_scale": 1.0,
+   "data_hp_ratio": 0.24,
+   "data_atk_ratio": 0.52,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "น้ำ": 0.75,
+    "ดิน": 1.15,
+    "ลม": 0.75,
+    "พิษ": 1.12
+   },
+   "skills": [
+    {
+     "key": "split",
+     "card": "แตกร่าง",
+     "name": "แตกร่าง",
+     "text": "ตายแล้วแตกเป็น 2 ตัวเล็ก (HP 25% ดาเมจ 50%) อยู่ 6 วิ",
+     "cd": 0,
+     "tele": 0,
+     "dmg": 0,
+     "area": "-",
+     "type": "phys",
+     "dodge": true,
+     "status": null
+    }
+   ],
+   "at": [
+    {
+     "level": 1,
+     "hp": 100,
+     "basic_hit": 0.6,
+     "skills": {}
+    },
+    {
+     "level": 14,
+     "hp": 203,
+     "basic_hit": 3.0,
+     "skills": {}
+    }
+   ]
+  },
+  {
+   "dungeon": 1,
+   "dungeon_name": "ไร่ร้างชายแดน",
+   "sin": "เกียจคร้าน",
+   "kind": "normal",
+   "name": "ฟักทองหาวนอน",
+   "source": "ฟักทองจอมซน",
+   "role": "ถึก",
+   "element": "ดิน",
+   "look": "สไปรต์",
+   "status": "มึน",
+   "note": "หลับอยู่จนผู้เล่นเข้าใกล้ 300",
+   "level": [
+    1,
+    14
+   ],
+   "hp_mult": 1.506,
+   "dmg_mult": 0.317,
+   "melee": true,
+   "interval": 2.0,
+   "speed": 0.75,
+   "pack": [
+    1,
+    2
+   ],
+   "dungeon_scale": 0.272,
+   "dungeon_hp_scale": 1.0,
+   "data_hp_ratio": 0.4,
+   "data_atk_ratio": 0.58,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "ดิน": 0.75,
+    "ไฟ": 1.15,
+    "ลม": 0.75,
+    "พิษ": 1.12
+   },
+   "skills": [
+    {
+     "key": "slam",
+     "card": "สะเทือนดิน",
+     "name": "ทุบพื้น",
+     "text": "ทุบพื้นวงเล็กรอบตัว ×2 หลังเตือน 0.8 วิ มึน",
+     "cd": 14,
+     "tele": 0.8,
+     "dmg": 2.0,
+     "area": "วงเล็ก",
+     "type": "phys",
+     "dodge": false,
+     "status": "มึน"
+    }
+   ],
+   "at": [
+    {
+     "level": 1,
+     "hp": 301,
+     "basic_hit": 1.2,
+     "skills": {
+      "slam": 2.4
+     }
+    },
+    {
+     "level": 14,
+     "hp": 610,
+     "basic_hit": 5.6,
+     "skills": {
+      "slam": 11.1
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 1,
+   "dungeon_name": "ไร่ร้างชายแดน",
+   "sin": "เกียจคร้าน",
+   "kind": "normal",
+   "name": "อีกาขโมยข้าวโพด",
+   "source": "อีกาขโมยข้าวโพด",
+   "role": "บิน",
+   "element": "ลม",
+   "look": "สไปรต์",
+   "status": "เลือดไหล",
+   "note": "",
+   "level": [
+    1,
+    14
+   ],
+   "hp_mult": 0.586,
+   "dmg_mult": 0.219,
+   "melee": true,
+   "interval": 1.4,
+   "speed": 1.25,
+   "pack": [
+    3,
+    5
+   ],
+   "dungeon_scale": 0.272,
+   "dungeon_hp_scale": 1.0,
+   "data_hp_ratio": 0.58,
+   "data_atk_ratio": 0.73,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "น้ำ": 0.75,
+    "ดิน": 1.15,
+    "ลม": 0.75,
+    "พิษ": 1.12
+   },
+   "skills": [
+    {
+     "key": "swoop",
+     "card": "โฉบ",
+     "name": "โฉบ",
+     "text": "บินโฉบใส่เป้า ×1.8",
+     "cd": 12,
+     "tele": 0.5,
+     "dmg": 1.8,
+     "area": "เป้าเดียว",
+     "type": "phys",
+     "dodge": true,
+     "status": null
+    }
+   ],
+   "at": [
+    {
+     "level": 1,
+     "hp": 117,
+     "basic_hit": 0.8,
+     "skills": {
+      "swoop": 1.5
+     }
+    },
+    {
+     "level": 14,
+     "hp": 237,
+     "basic_hit": 3.8,
+     "skills": {
+      "swoop": 6.9
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 1,
+   "dungeon_name": "ไร่ร้างชายแดน",
+   "sin": "เกียจคร้าน",
+   "kind": "elite",
+   "name": "หุ่นไล่กาคาวบอย",
+   "source": "หุ่นไล่กาถือฝาถัง",
+   "role": "ทั่วไป",
+   "element": "ดิน",
+   "look": "rig 6 ชิ้น",
+   "status": "คำสาป",
+   "note": "ใส่หมวกคาวบอยถือฝาถังเป็นโล่ เรียกอีกามาช่วย",
+   "level": [
+    9,
+    9
+   ],
+   "hp_mult": 0.888,
+   "dmg_mult": 1.182,
+   "melee": true,
+   "interval": 1.4,
+   "speed": 0.95,
+   "pack": null,
+   "dungeon_scale": 0.591,
+   "dungeon_hp_scale": 0.888,
+   "data_hp_ratio": 1.11,
+   "data_atk_ratio": 1.0,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "ดิน": 0.75,
+    "ไฟ": 1.15,
+    "ลม": 0.75,
+    "พิษ": 1.12
+   },
+   "skills": [
+    {
+     "key": "curse",
+     "card": "คำสาป",
+     "name": "คำสาป",
+     "text": "สาปผู้เล่น 6 วิ: ดาเมจที่ทำ −25% และโดน ×1",
+     "cd": 20,
+     "tele": 0.6,
+     "dmg": 1.0,
+     "area": "เป้าเดียว",
+     "type": "magic",
+     "dodge": false,
+     "status": "คำสาป"
+    },
+    {
+     "key": "summon",
+     "card": "เรียกลูกฝูง",
+     "name": "เรียกลูกฝูง",
+     "text": "เรียกลูกน้อง 2 ตัว (มอนฝูงของดันนี้) อยู่ 12 วิ",
+     "cd": 35,
+     "tele": 1.0,
+     "dmg": 0,
+     "area": "-",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    }
+   ],
+   "at": [
+    {
+     "level": 9,
+     "hp": 3134,
+     "basic_hit": 11.3,
+     "skills": {
+      "curse": 11.3
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 1,
+   "dungeon_name": "ไร่ร้างชายแดน",
+   "sin": "เกียจคร้าน",
+   "kind": "miniboss",
+   "name": "ฮาร์เวน คนเก็บเกี่ยวยามดึก",
+   "source": "ฮาร์เวน ผู้เก็บเกี่ยวยามดึก",
+   "role": "ทั่วไป",
+   "element": "มืด",
+   "look": "rig 6 ชิ้น",
+   "status": "ตาบอด",
+   "note": "คนงานไร่ถือเคียว เรียกอีกา และหมุนเคียวรอบตัว",
+   "level": [
+    13,
+    13
+   ],
+   "hp_mult": 1.005,
+   "dmg_mult": 1.958,
+   "melee": true,
+   "interval": 1.5,
+   "speed": 0.95,
+   "pack": null,
+   "dungeon_scale": 0.783,
+   "dungeon_hp_scale": 1.005,
+   "data_hp_ratio": 1.0,
+   "data_atk_ratio": 1.0,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "พิษ": 0.75,
+    "แสง": 1.12,
+    "มืด": 0.75
+   },
+   "skills": [
+    {
+     "key": "whirl",
+     "card": "ลมหมุน",
+     "name": "ลมหมุน",
+     "text": "หมุนตัว 3 วิ โดนรอบตัว ×0.6 ทุก 0.5 วิ",
+     "cd": 16,
+     "tele": 0.5,
+     "dmg": 0.6,
+     "area": "วงเล็ก",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    },
+    {
+     "key": "summon",
+     "card": "เรียกลูกฝูง",
+     "name": "เรียกลูกฝูง",
+     "text": "เรียกลูกน้อง 2 ตัว (มอนฝูงของดันนี้) อยู่ 12 วิ",
+     "cd": 35,
+     "tele": 1.0,
+     "dmg": 0,
+     "area": "-",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    },
+    {
+     "key": "curse",
+     "card": "คำสาป",
+     "name": "คำสาป",
+     "text": "สาปผู้เล่น 6 วิ: ดาเมจที่ทำ −25% และโดน ×1",
+     "cd": 20,
+     "tele": 0.6,
+     "dmg": 1.0,
+     "area": "เป้าเดียว",
+     "type": "magic",
+     "dodge": false,
+     "status": "คำสาป"
+    }
+   ],
+   "at": [
+    {
+     "level": 13,
+     "hp": 5437,
+     "basic_hit": 31.3,
+     "skills": {
+      "whirl": 18.8,
+      "curse": 31.3
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 1,
+   "dungeon_name": "ไร่ร้างชายแดน",
+   "sin": "เกียจคร้าน",
+   "kind": "boss",
+   "name": "หมีนายอำเภอหลับใหล",
+   "source": "ร็อค ยามประตูที่ไม่เคยเปลี่ยนเวร",
+   "role": "ถึก",
+   "element": "ดิน",
+   "look": "rig ใหญ่",
+   "status": "หลับ",
+   "note": "",
+   "level": [
+    14,
+    14
+   ],
+   "hp_mult": 0.813,
+   "dmg_mult": 1.08,
+   "melee": true,
+   "interval": 2.2,
+   "speed": 0.75,
+   "pack": null,
+   "dungeon_scale": 0.313,
+   "dungeon_hp_scale": 0.626,
+   "data_hp_ratio": 1.0,
+   "data_atk_ratio": 1.0,
+   "takes_from_element": {
+    "กายภาพ": 0.91,
+    "ดิน": 0.88,
+    "ไฟ": 1.07,
+    "ลม": 0.88,
+    "พิษ": 1.06
+   },
+   "skills": [
+    {
+     "key": "boss:หาวง่วง",
+     "card": "โปรยผง",
+     "name": "หาวง่วง",
+     "cd": 14,
+     "tele": 1.2,
+     "dmg": 3.5,
+     "lethal": false,
+     "area": "กรวยกว้าง",
+     "dodge": false,
+     "status": null,
+     "type": "phys",
+     "text": "กรวยกว้าง เตือน 1.2 วิ ×3.5 โดนแล้วหลับ 3 วิ (ตื่นเมื่อโดนตี) หมีตบฟรีระหว่างหลับ"
+    },
+    {
+     "key": "boss:เหวี่ยงเก้าอี้โยก",
+     "card": "พุ่งชน",
+     "name": "เหวี่ยงเก้าอี้โยก",
+     "cd": 12,
+     "tele": 1.0,
+     "dmg": 4.0,
+     "lethal": false,
+     "area": "เส้นยาว",
+     "dodge": false,
+     "status": null,
+     "type": "phys",
+     "text": "เส้นยาว เตือน 1 วิ ×4 กระแทกถอย"
+    },
+    {
+     "key": "boss:ยิงลูกซองนอนอยู่",
+     "card": "ยิงพัด",
+     "name": "ยิงลูกซองนอนอยู่",
+     "cd": 10,
+     "tele": 0.8,
+     "dmg": 2.0,
+     "lethal": false,
+     "area": "พัด 5 นัด",
+     "dodge": false,
+     "status": null,
+     "type": "phys",
+     "text": "พัด 5 นัด เตือน 0.8 วิ ×2"
+    }
+   ],
+   "at": [
+    {
+     "level": 14,
+     "hp": 17653,
+     "basic_hit": 18.9,
+     "skills": {
+      "boss:หาวง่วง": 66.3,
+      "boss:เหวี่ยงเก้าอี้โยก": 75.7,
+      "boss:ยิงลูกซองนอนอยู่": 37.9
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 2,
+   "dungeon_name": "ป่าไผ่รากเน่า",
+   "sin": "ตะกละ",
+   "kind": "normal",
+   "name": "ทากพิษตะกละ",
+   "source": "ทากพิษแตกตัว",
+   "role": "ฝูง",
+   "element": "พิษ",
+   "look": "สไปรต์",
+   "status": "พิษ",
+   "note": "กินศพมอนตัวอื่นแล้วโตขึ้น HP +20%",
+   "level": [
+    15,
+    28
+   ],
+   "hp_mult": 0.595,
+   "dmg_mult": 0.25,
+   "melee": true,
+   "interval": 1.2,
+   "speed": 1.15,
+   "pack": [
+    6,
+    10
+   ],
+   "dungeon_scale": 0.37,
+   "dungeon_hp_scale": 1.0,
+   "data_hp_ratio": 0.98,
+   "data_atk_ratio": 0.93,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "พิษ": 0.75,
+    "มืด": 0.75
+   },
+   "skills": [
+    {
+     "key": "split",
+     "card": "แตกร่าง",
+     "name": "แตกร่าง",
+     "text": "ตายแล้วแตกเป็น 2 ตัวเล็ก (HP 25% ดาเมจ 50%) อยู่ 6 วิ",
+     "cd": 0,
+     "tele": 0,
+     "dmg": 0,
+     "area": "-",
+     "type": "phys",
+     "dodge": true,
+     "status": null
+    }
+   ],
+   "at": [
+    {
+     "level": 15,
+     "hp": 258,
+     "basic_hit": 4.7,
+     "skills": {}
+    },
+    {
+     "level": 28,
+     "hp": 982,
+     "basic_hit": 9.7,
+     "skills": {}
+    }
+   ]
+  },
+  {
+   "dungeon": 2,
+   "dungeon_name": "ป่าไผ่รากเน่า",
+   "sin": "ตะกละ",
+   "kind": "normal",
+   "name": "หนอนรากหิวโหย",
+   "source": "หนอนรากมุดดิน",
+   "role": "ถึก",
+   "element": "ดิน",
+   "look": "สไปรต์",
+   "status": "ตรึง",
+   "note": "",
+   "level": [
+    15,
+    28
+   ],
+   "hp_mult": 1.712,
+   "dmg_mult": 0.471,
+   "melee": true,
+   "interval": 2.0,
+   "speed": 0.75,
+   "pack": [
+    1,
+    2
+   ],
+   "dungeon_scale": 0.37,
+   "dungeon_hp_scale": 1.0,
+   "data_hp_ratio": 0.9,
+   "data_atk_ratio": 0.96,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "ดิน": 0.75,
+    "ไฟ": 1.15,
+    "ลม": 0.75,
+    "พิษ": 1.12
+   },
+   "skills": [
+    {
+     "key": "burrow",
+     "card": "มุดดิน",
+     "name": "มุดดิน",
+     "text": "มุดลงดินแล้วโผล่ใต้ผู้เล่น วงเตือน 1.5 วิ ×2.5 และกระเด็นขึ้น",
+     "cd": 16,
+     "tele": 1.5,
+     "dmg": 2.5,
+     "area": "วงเล็ก",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    }
+   ],
+   "at": [
+    {
+     "level": 15,
+     "hp": 741,
+     "basic_hit": 8.8,
+     "skills": {
+      "burrow": 22.1
+     }
+    },
+    {
+     "level": 28,
+     "hp": 2824,
+     "basic_hit": 18.3,
+     "skills": {
+      "burrow": 45.8
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 2,
+   "dungeon_name": "ป่าไผ่รากเน่า",
+   "sin": "ตะกละ",
+   "kind": "normal",
+   "name": "สปอร์ไผ่เน่า",
+   "source": "สปอร์พิษลอย",
+   "role": "ยิงไกล",
+   "element": "พิษ",
+   "look": "สไปรต์",
+   "status": "พิษ",
+   "note": "ลอยอยู่สูง ยิงสปอร์จากไกล",
+   "level": [
+    15,
+    28
+   ],
+   "hp_mult": 0.603,
+   "dmg_mult": 0.317,
+   "melee": false,
+   "interval": 2.0,
+   "speed": 0.85,
+   "pack": [
+    2,
+    3
+   ],
+   "dungeon_scale": 0.37,
+   "dungeon_hp_scale": 1.0,
+   "data_hp_ratio": 0.74,
+   "data_atk_ratio": 0.9,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "พิษ": 0.75,
+    "มืด": 0.75
+   },
+   "skills": [
+    {
+     "key": "spores",
+     "card": "โปรยผง",
+     "name": "โปรยผง",
+     "text": "พ่นผงวงกลาง 4 วิ ×0.6 ต่อวิ และช้าลง",
+     "cd": 18,
+     "tele": 0.6,
+     "dmg": 0.6,
+     "area": "วงกลาง",
+     "type": "magic",
+     "dodge": false,
+     "status": "ช้าลง"
+    }
+   ],
+   "at": [
+    {
+     "level": 15,
+     "hp": 261,
+     "basic_hit": 5.9,
+     "skills": {
+      "spores": 3.6
+     }
+    },
+    {
+     "level": 28,
+     "hp": 995,
+     "basic_hit": 12.3,
+     "skills": {
+      "spores": 7.4
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 2,
+   "dungeon_name": "ป่าไผ่รากเน่า",
+   "sin": "ตะกละ",
+   "kind": "elite",
+   "name": "ดอกแม่พิษกินคน",
+   "source": "ดอกแม่พิษ",
+   "role": "สนับสนุน",
+   "element": "พิษ",
+   "look": "rig ใหญ่",
+   "status": "พิษ",
+   "note": "ดอกไม้ยักษ์ในศาลเจ้า เรียกทากแล้วกินมันเพื่อฟื้น HP",
+   "level": [
+    23,
+    23
+   ],
+   "hp_mult": 0.76,
+   "dmg_mult": 0.743,
+   "melee": false,
+   "interval": 1.4,
+   "speed": 0.9,
+   "pack": null,
+   "dungeon_scale": 0.437,
+   "dungeon_hp_scale": 0.844,
+   "data_hp_ratio": 0.74,
+   "data_atk_ratio": 0.61,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "พิษ": 0.75,
+    "มืด": 0.75
+   },
+   "skills": [
+    {
+     "key": "summon",
+     "card": "เรียกลูกฝูง",
+     "name": "เรียกลูกฝูง",
+     "text": "เรียกลูกน้อง 2 ตัว (มอนฝูงของดันนี้) อยู่ 12 วิ",
+     "cd": 35,
+     "tele": 1.0,
+     "dmg": 0,
+     "area": "-",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    },
+    {
+     "key": "poison_pool",
+     "card": "บ่อพิษ",
+     "name": "บ่อพิษ",
+     "text": "ทิ้งบ่อพิษวงกลาง 5 วิ ยืนในบ่อโดน ×0.5 ต่อวิ และติดพิษ",
+     "cd": 16,
+     "tele": 0.5,
+     "dmg": 0.5,
+     "area": "วงกลาง",
+     "type": "magic",
+     "dodge": false,
+     "status": "พิษ"
+    }
+   ],
+   "at": [
+    {
+     "level": 23,
+     "hp": 8384,
+     "basic_hit": 22.9,
+     "skills": {
+      "poison_pool": 11.4
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 2,
+   "dungeon_name": "ป่าไผ่รากเน่า",
+   "sin": "ตะกละ",
+   "kind": "miniboss",
+   "name": "โซเง็น นักพรตสปอร์",
+   "source": "ซิลาส จอมเวทสปอร์",
+   "role": "ยิงไกล",
+   "element": "พิษ",
+   "look": "rig 6 ชิ้น",
+   "status": "พิษ",
+   "note": "นักพรตที่เห็ดงอกทั้งตัว ร่ายสปอร์เป็นวง",
+   "level": [
+    27,
+    27
+   ],
+   "hp_mult": 1.096,
+   "dmg_mult": 1.577,
+   "melee": false,
+   "interval": 1.5,
+   "speed": 0.85,
+   "pack": null,
+   "dungeon_scale": 0.664,
+   "dungeon_hp_scale": 1.29,
+   "data_hp_ratio": 1.0,
+   "data_atk_ratio": 1.0,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "พิษ": 0.75,
+    "มืด": 0.75
+   },
+   "skills": [
+    {
+     "key": "spores",
+     "card": "โปรยผง",
+     "name": "โปรยผง",
+     "text": "พ่นผงวงกลาง 4 วิ ×0.6 ต่อวิ และช้าลง",
+     "cd": 18,
+     "tele": 0.6,
+     "dmg": 0.6,
+     "area": "วงกลาง",
+     "type": "magic",
+     "dodge": false,
+     "status": "ช้าลง"
+    },
+    {
+     "key": "poison_pool",
+     "card": "บ่อพิษ",
+     "name": "บ่อพิษ",
+     "text": "ทิ้งบ่อพิษวงกลาง 5 วิ ยืนในบ่อโดน ×0.5 ต่อวิ และติดพิษ",
+     "cd": 16,
+     "tele": 0.5,
+     "dmg": 0.5,
+     "area": "วงกลาง",
+     "type": "magic",
+     "dodge": false,
+     "status": "พิษ"
+    },
+    {
+     "key": "summon",
+     "card": "เรียกลูกฝูง",
+     "name": "เรียกลูกฝูง",
+     "text": "เรียกลูกน้อง 2 ตัว (มอนฝูงของดันนี้) อยู่ 12 วิ",
+     "cd": 35,
+     "tele": 1.0,
+     "dmg": 0,
+     "area": "-",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    }
+   ],
+   "at": [
+    {
+     "level": 27,
+     "hp": 23114,
+     "basic_hit": 59.6,
+     "skills": {
+      "spores": 35.8,
+      "poison_pool": 29.8
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 2,
+   "dungeon_name": "ป่าไผ่รากเน่า",
+   "sin": "ตะกละ",
+   "kind": "boss",
+   "name": "หมูป่ายักษ์ตะกละ",
+   "source": "เจ้าตะกละใต้ราก + หมูป่าเขี้ยวตัน",
+   "role": "ถึก",
+   "element": "ดิน",
+   "look": "rig ใหญ่",
+   "status": "พิษ",
+   "note": "",
+   "level": [
+    28,
+    28
+   ],
+   "hp_mult": 0.884,
+   "dmg_mult": 1.717,
+   "melee": true,
+   "interval": 2.2,
+   "speed": 0.75,
+   "pack": null,
+   "dungeon_scale": 0.498,
+   "dungeon_hp_scale": 0.68,
+   "data_hp_ratio": 1.0,
+   "data_atk_ratio": 1.0,
+   "takes_from_element": {
+    "กายภาพ": 0.91,
+    "ดิน": 0.88,
+    "ไฟ": 1.07,
+    "ลม": 0.88,
+    "พิษ": 1.06
+   },
+   "skills": [
+    {
+     "key": "boss:พุ่งตะกละ",
+     "card": "พุ่งชน",
+     "name": "พุ่งตะกละ",
+     "cd": 10,
+     "tele": 1.0,
+     "dmg": 4.0,
+     "lethal": false,
+     "area": "เส้นยาว",
+     "dodge": false,
+     "status": null,
+     "type": "phys",
+     "text": "เส้นยาว เตือน 1 วิ ×4 ชนกำแพงแล้วมึนตัวเอง 2 วิ (รับดาเมจ +30%)"
+    },
+    {
+     "key": "boss:อาเจียนพิษ",
+     "card": "บ่อพิษ",
+     "name": "อาเจียนพิษ",
+     "cd": 16,
+     "tele": 0.8,
+     "dmg": 2.0,
+     "lethal": false,
+     "area": "บ่อพิษ 3 จุด อยู่ 8 วิ",
+     "dodge": false,
+     "status": null,
+     "type": "phys",
+     "text": "บ่อพิษ 3 จุด อยู่ 8 วิ เตือน 0.8 วิ ×2 ยืนในบ่อ ×1 ต่อวิ และติดพิษ"
+    },
+    {
+     "key": "boss:ทุบหน้าดิน",
+     "card": "สะเทือนดิน",
+     "name": "ทุบหน้าดิน",
+     "cd": 14,
+     "tele": 1.2,
+     "dmg": 3.0,
+     "lethal": false,
+     "area": "วงกลาง",
+     "dodge": false,
+     "status": null,
+     "type": "phys",
+     "text": "วงกลาง เตือน 1.2 วิ ×3 มึน"
+    }
+   ],
+   "at": [
+    {
+     "level": 28,
+     "hp": 77534,
+     "basic_hit": 66.7,
+     "skills": {
+      "boss:พุ่งตะกละ": 266.9,
+      "boss:อาเจียนพิษ": 133.5,
+      "boss:ทุบหน้าดิน": 200.2
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 3,
+   "dungeon_name": "เมืองเหมืองทองร้าง",
+   "sin": "โลภ",
+   "kind": "normal",
+   "name": "มดดินปืน",
+   "source": "มดระเบิด",
+   "role": "ระเบิด",
+   "element": "ดิน",
+   "look": "สไปรต์",
+   "status": null,
+   "note": "แบกแท่งไดนาไมต์ วิ่งเข้ามาระเบิด",
+   "level": [
+    29,
+    42
+   ],
+   "hp_mult": 0.418,
+   "dmg_mult": 0.52,
+   "melee": true,
+   "interval": 2.0,
+   "speed": 1.2,
+   "pack": [
+    3,
+    6
+   ],
+   "dungeon_scale": 0.876,
+   "dungeon_hp_scale": 1.0,
+   "data_hp_ratio": 0.6,
+   "data_atk_ratio": 0.98,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "ดิน": 0.75,
+    "ไฟ": 1.15,
+    "ลม": 0.75,
+    "พิษ": 1.12
+   },
+   "skills": [
+    {
+     "key": "bomb",
+     "card": "วางระเบิด",
+     "name": "วางระเบิด",
+     "text": "วางระเบิดที่เท้าตัวเอง ระเบิดหลัง 1.2 วิ ×3 (ตัวระเบิดตายไปด้วย)",
+     "cd": 14,
+     "tele": 1.2,
+     "dmg": 3.0,
+     "area": "วงเล็ก",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    }
+   ],
+   "at": [
+    {
+     "level": 29,
+     "hp": 764,
+     "basic_hit": 20.8,
+     "skills": {
+      "bomb": 62.3
+     }
+    },
+    {
+     "level": 42,
+     "hp": 1580,
+     "basic_hit": 35.1,
+     "skills": {
+      "bomb": 105.4
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 3,
+   "dungeon_name": "เมืองเหมืองทองร้าง",
+   "sin": "โลภ",
+   "kind": "normal",
+   "name": "คนงานเหมืองผีทอง",
+   "source": "คนงานเหมืองผี",
+   "role": "ทั่วไป",
+   "element": "วิญญาณ",
+   "look": "rig 6 ชิ้น",
+   "status": "ช้าลง",
+   "note": "ถือจอบ ขุดลงดินแล้วโผล่ใต้เท้า",
+   "level": [
+    29,
+    42
+   ],
+   "hp_mult": 0.908,
+   "dmg_mult": 0.783,
+   "melee": true,
+   "interval": 1.6,
+   "speed": 0.95,
+   "pack": [
+    3,
+    5
+   ],
+   "dungeon_scale": 0.876,
+   "dungeon_hp_scale": 1.0,
+   "data_hp_ratio": 0.82,
+   "data_atk_ratio": 0.7,
+   "takes_from_element": {
+    "กายภาพ": 0.75
+   },
+   "skills": [
+    {
+     "key": "burrow",
+     "card": "มุดดิน",
+     "name": "มุดดิน",
+     "text": "มุดลงดินแล้วโผล่ใต้ผู้เล่น วงเตือน 1.5 วิ ×2.5 และกระเด็นขึ้น",
+     "cd": 16,
+     "tele": 1.5,
+     "dmg": 2.5,
+     "area": "วงเล็ก",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    }
+   ],
+   "at": [
+    {
+     "level": 29,
+     "hp": 1660,
+     "basic_hit": 31.3,
+     "skills": {
+      "burrow": 78.2
+     }
+    },
+    {
+     "level": 42,
+     "hp": 3433,
+     "basic_hit": 52.9,
+     "skills": {
+      "burrow": 132.2
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 3,
+   "dungeon_name": "เมืองเหมืองทองร้าง",
+   "sin": "โลภ",
+   "kind": "normal",
+   "name": "งูหางกระดิ่งทอง",
+   "source": "งูหางกระดิ่งหินแดง",
+   "role": "ยิงไกล",
+   "element": "พิษ",
+   "look": "สไปรต์",
+   "status": "พิษ",
+   "note": "พ่นพิษจากไกล",
+   "level": [
+    29,
+    42
+   ],
+   "hp_mult": 0.677,
+   "dmg_mult": 0.781,
+   "melee": false,
+   "interval": 2.0,
+   "speed": 0.85,
+   "pack": [
+    2,
+    3
+   ],
+   "dungeon_scale": 0.876,
+   "dungeon_hp_scale": 1.0,
+   "data_hp_ratio": 0.94,
+   "data_atk_ratio": 0.98,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "พิษ": 0.75,
+    "มืด": 0.75
+   },
+   "skills": [
+    {
+     "key": "poison_pool",
+     "card": "บ่อพิษ",
+     "name": "บ่อพิษ",
+     "text": "ทิ้งบ่อพิษวงกลาง 5 วิ ยืนในบ่อโดน ×0.5 ต่อวิ และติดพิษ",
+     "cd": 16,
+     "tele": 0.5,
+     "dmg": 0.5,
+     "area": "วงกลาง",
+     "type": "magic",
+     "dodge": false,
+     "status": "พิษ"
+    }
+   ],
+   "at": [
+    {
+     "level": 29,
+     "hp": 1238,
+     "basic_hit": 31.2,
+     "skills": {
+      "poison_pool": 15.6
+     }
+    },
+    {
+     "level": 42,
+     "hp": 2560,
+     "basic_hit": 52.8,
+     "skills": {
+      "poison_pool": 26.4
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 3,
+   "dungeon_name": "เมืองเหมืองทองร้าง",
+   "sin": "โลภ",
+   "kind": "elite",
+   "name": "โกเลมทองคำ",
+   "source": "โกเลมหินแดง",
+   "role": "ถึก",
+   "element": "ดิน",
+   "look": "rig ใหญ่",
+   "status": "มึน",
+   "note": "ตัวเป็นแร่ทอง ตายแล้วทองกระจาย",
+   "level": [
+    37,
+    37
+   ],
+   "hp_mult": 0.936,
+   "dmg_mult": 1.838,
+   "melee": true,
+   "interval": 1.75,
+   "speed": 0.75,
+   "pack": null,
+   "dungeon_scale": 0.799,
+   "dungeon_hp_scale": 0.72,
+   "data_hp_ratio": 1.51,
+   "data_atk_ratio": 1.15,
+   "takes_from_element": {},
+   "skills": [
+    {
+     "key": "shield",
+     "card": "ตั้งโล่",
+     "name": "ตั้งโล่",
+     "text": "ตั้งโล่ 3 วิ รับดาเมจ −50% จบแล้วกระแทกโล่วงเล็ก ×2.3",
+     "cd": 22,
+     "tele": 3.0,
+     "dmg": 2.3,
+     "area": "วงเล็ก",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    },
+    {
+     "key": "charge",
+     "card": "พุ่งชน",
+     "name": "พุ่งชน",
+     "text": "เล็งเป็นเส้น 0.8 วิ แล้วพุ่งชน ×2.5 และกระแทกถอย",
+     "cd": 12,
+     "tele": 0.8,
+     "dmg": 2.5,
+     "area": "เส้นยาว",
+     "type": "phys",
+     "dodge": false,
+     "status": "ผลัก"
+    }
+   ],
+   "at": [
+    {
+     "level": 37,
+     "hp": 34046,
+     "basic_hit": 103.7,
+     "skills": {
+      "shield": 238.5,
+      "charge": 259.2
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 3,
+   "dungeon_name": "เมืองเหมืองทองร้าง",
+   "sin": "โลภ",
+   "kind": "miniboss",
+   "name": "นางพญามดทอง",
+   "source": "นางพญามด",
+   "role": "สนับสนุน",
+   "element": "ดิน",
+   "look": "rig ใหญ่",
+   "status": null,
+   "note": "ราชินีมดในโพรงทอง สั่งมดดินปืนเข้ามาเป็นระลอก",
+   "level": [
+    41,
+    41
+   ],
+   "hp_mult": 1.119,
+   "dmg_mult": 1.7,
+   "melee": false,
+   "interval": 1.5,
+   "speed": 0.9,
+   "pack": null,
+   "dungeon_scale": 0.8,
+   "dungeon_hp_scale": 1.243,
+   "data_hp_ratio": 1.0,
+   "data_atk_ratio": 1.0,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "ดิน": 0.75,
+    "ไฟ": 1.15,
+    "ลม": 0.75,
+    "พิษ": 1.12
+   },
+   "skills": [
+    {
+     "key": "summon",
+     "card": "เรียกลูกฝูง",
+     "name": "เรียกลูกฝูง",
+     "text": "เรียกลูกน้อง 2 ตัว (มอนฝูงของดันนี้) อยู่ 12 วิ",
+     "cd": 35,
+     "tele": 1.0,
+     "dmg": 0,
+     "area": "-",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    },
+    {
+     "key": "bomb",
+     "card": "วางระเบิด",
+     "name": "วางระเบิด",
+     "text": "วางระเบิดที่เท้าตัวเอง ระเบิดหลัง 1.2 วิ ×3 (ตัวระเบิดตายไปด้วย)",
+     "cd": 14,
+     "tele": 1.2,
+     "dmg": 3.0,
+     "area": "วงเล็ก",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    },
+    {
+     "key": "slam",
+     "card": "สะเทือนดิน",
+     "name": "ทุบพื้น",
+     "text": "ทุบพื้นวงเล็กรอบตัว ×2 หลังเตือน 0.8 วิ มึน",
+     "cd": 14,
+     "tele": 0.8,
+     "dmg": 2.0,
+     "area": "วงเล็ก",
+     "type": "phys",
+     "dodge": false,
+     "status": "มึน"
+    }
+   ],
+   "at": [
+    {
+     "level": 41,
+     "hp": 58238,
+     "basic_hit": 112.8,
+     "skills": {
+      "bomb": 338.4,
+      "slam": 225.6
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 3,
+   "dungeon_name": "เมืองเหมืองทองร้าง",
+   "sin": "โลภ",
+   "kind": "boss",
+   "name": "คางคกมือปืนทองคำ",
+   "source": "บาร์โธ มือปืนเหมืองร้าง",
+   "role": "ทั่วไป",
+   "element": "ดิน",
+   "look": "rig ใหญ่",
+   "status": "เผา",
+   "note": "",
+   "level": [
+    42,
+    42
+   ],
+   "hp_mult": 0.892,
+   "dmg_mult": 1.219,
+   "melee": false,
+   "interval": 1.8,
+   "speed": 0.95,
+   "pack": null,
+   "dungeon_scale": 0.406,
+   "dungeon_hp_scale": 0.892,
+   "data_hp_ratio": 1.0,
+   "data_atk_ratio": 1.0,
+   "takes_from_element": {
+    "กายภาพ": 0.91,
+    "ดิน": 0.88,
+    "ไฟ": 1.07,
+    "ลม": 0.88,
+    "พิษ": 1.06
+   },
+   "skills": [
+    {
+     "key": "boss:รัวปืนสองมือ",
+     "card": "สั่งยิง",
+     "name": "รัวปืนสองมือ",
+     "cd": 14,
+     "tele": 0.8,
+     "dmg": 4.0,
+     "lethal": false,
+     "area": "12 นัดเป็นพัด 3 วิ",
+     "dodge": false,
+     "status": null,
+     "type": "phys",
+     "text": "12 นัดเป็นพัด 3 วิ เตือน 0.8 วิ ×4 โดนทั้งชุด ×4 (นัดละ ×0.33)"
+    },
+    {
+     "key": "boss:ระเบิดไดนาไมต์",
+     "card": "วางระเบิด",
+     "name": "ระเบิดไดนาไมต์",
+     "cd": 12,
+     "tele": 1.2,
+     "dmg": 4.0,
+     "lethal": false,
+     "area": "วงกลาง 3 จุด",
+     "dodge": false,
+     "status": null,
+     "type": "phys",
+     "text": "วงกลาง 3 จุด เตือน 1.2 วิ ×4"
+    },
+    {
+     "key": "boss:กระโดดทับ",
+     "card": "กระโดดทุบ",
+     "name": "กระโดดทับ",
+     "cd": 15,
+     "tele": 1.0,
+     "dmg": 3.5,
+     "lethal": false,
+     "area": "วงกลาง",
+     "dodge": false,
+     "status": null,
+     "type": "phys",
+     "text": "วงกลาง เตือน 1 วิ ×3.5"
+    }
+   ],
+   "at": [
+    {
+     "level": 42,
+     "hp": 189239,
+     "basic_hit": 82.3,
+     "skills": {
+      "boss:รัวปืนสองมือ": 329.4,
+      "boss:ระเบิดไดนาไมต์": 329.4,
+      "boss:กระโดดทับ": 288.2
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 4,
+   "dungeon_name": "หมู่บ้านลอยน้ำในหมอก",
+   "sin": "ราคะ",
+   "kind": "normal",
+   "name": "แมงกะพรุนโคมแดง",
+   "source": "แมงกะพรุนตะเกียง",
+   "role": "ฝูง",
+   "element": "น้ำ",
+   "look": "สไปรต์",
+   "status": "ช้าลง",
+   "note": "ลอยเป็นกลุ่มส่องแสงล่อ",
+   "level": [
+    43,
+    56
+   ],
+   "hp_mult": 0.52,
+   "dmg_mult": 0.345,
+   "melee": true,
+   "interval": 1.2,
+   "speed": 1.15,
+   "pack": [
+    6,
+    10
+   ],
+   "dungeon_scale": 0.504,
+   "dungeon_hp_scale": 1.0,
+   "data_hp_ratio": 0.75,
+   "data_atk_ratio": 0.95,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "น้ำ": 0.75,
+    "ไฟ": 0.75,
+    "ลม": 1.15
+   },
+   "skills": [
+    {
+     "key": "wave",
+     "card": "คลื่นน้ำ",
+     "name": "คลื่นน้ำ",
+     "text": "ปล่อยคลื่นน้ำเป็นเส้น ×2.2 และช้าลง",
+     "cd": 12,
+     "tele": 0.6,
+     "dmg": 2.2,
+     "area": "เส้นยาว",
+     "type": "magic",
+     "dodge": false,
+     "status": "ช้าลง"
+    }
+   ],
+   "at": [
+    {
+     "level": 43,
+     "hp": 2087,
+     "basic_hit": 23.7,
+     "skills": {
+      "wave": 52.2
+     }
+    },
+    {
+     "level": 56,
+     "hp": 5122,
+     "basic_hit": 36.7,
+     "skills": {
+      "wave": 80.7
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 4,
+   "dungeon_name": "หมู่บ้านลอยน้ำในหมอก",
+   "sin": "ราคะ",
+   "kind": "normal",
+   "name": "กัปปะหนองหมอก",
+   "source": "กัปปะหนองหมอก",
+   "role": "ทั่วไป",
+   "element": "น้ำ",
+   "look": "rig 6 ชิ้น",
+   "status": "แช่แข็ง",
+   "note": "",
+   "level": [
+    43,
+    56
+   ],
+   "hp_mult": 0.999,
+   "dmg_mult": 0.504,
+   "melee": true,
+   "interval": 1.6,
+   "speed": 0.95,
+   "pack": [
+    3,
+    5
+   ],
+   "dungeon_scale": 0.504,
+   "dungeon_hp_scale": 1.0,
+   "data_hp_ratio": 1.0,
+   "data_atk_ratio": 1.0,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "น้ำ": 0.75,
+    "ไฟ": 0.75,
+    "ลม": 1.15
+   },
+   "skills": [
+    {
+     "key": "wave",
+     "card": "คลื่นน้ำ",
+     "name": "คลื่นน้ำ",
+     "text": "ปล่อยคลื่นน้ำเป็นเส้น ×2.2 และช้าลง",
+     "cd": 12,
+     "tele": 0.6,
+     "dmg": 2.2,
+     "area": "เส้นยาว",
+     "type": "magic",
+     "dodge": false,
+     "status": "ช้าลง"
+    }
+   ],
+   "at": [
+    {
+     "level": 43,
+     "hp": 4009,
+     "basic_hit": 34.7,
+     "skills": {
+      "wave": 76.2
+     }
+    },
+    {
+     "level": 56,
+     "hp": 9840,
+     "basic_hit": 53.6,
+     "skills": {
+      "wave": 117.9
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 4,
+   "dungeon_name": "หมู่บ้านลอยน้ำในหมอก",
+   "sin": "ราคะ",
+   "kind": "normal",
+   "name": "ภูตหมอกเงา",
+   "source": "ภูตหมอกเงา",
+   "role": "ยิงไกล",
+   "element": "มืด",
+   "look": "สไปรต์",
+   "status": "ตาบอด",
+   "note": "หลบได้ 25% (HIT ช่วยได้)",
+   "level": [
+    43,
+    56
+   ],
+   "hp_mult": 0.586,
+   "dmg_mult": 0.454,
+   "melee": false,
+   "interval": 2.0,
+   "speed": 0.85,
+   "pack": [
+    2,
+    3
+   ],
+   "dungeon_scale": 0.504,
+   "dungeon_hp_scale": 1.0,
+   "data_hp_ratio": 0.68,
+   "data_atk_ratio": 1.0,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "พิษ": 0.75,
+    "แสง": 1.12,
+    "มืด": 0.75
+   },
+   "skills": [
+    {
+     "key": "hollow",
+     "card": "ร่างกลวง",
+     "name": "ร่างกลวง",
+     "text": "หายตัว (ตีไม่โดน) 1.5 วิ แล้วโผล่ข้างหลังผู้เล่น ×2.8",
+     "cd": 18,
+     "tele": 1.5,
+     "dmg": 2.8,
+     "area": "เป้าเดียว",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    }
+   ],
+   "at": [
+    {
+     "level": 43,
+     "hp": 2352,
+     "basic_hit": 31.2,
+     "skills": {
+      "hollow": 87.4
+     }
+    },
+    {
+     "level": 56,
+     "hp": 5772,
+     "basic_hit": 48.3,
+     "skills": {
+      "hollow": 135.2
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 4,
+   "dungeon_name": "หมู่บ้านลอยน้ำในหมอก",
+   "sin": "ราคะ",
+   "kind": "elite",
+   "name": "เกอิชาหน้ากากจิ้งจอก",
+   "source": "กะลาสีผี",
+   "role": "ยิงไกล",
+   "element": "น้ำ",
+   "look": "rig 6 ชิ้น",
+   "status": "คำสาป",
+   "note": "ร้องเพลงดึงผู้เล่นเข้าหา สาปให้ตีเบา",
+   "level": [
+    51,
+    51
+   ],
+   "hp_mult": 1.079,
+   "dmg_mult": 1.301,
+   "melee": false,
+   "interval": 1.4,
+   "speed": 0.85,
+   "pack": null,
+   "dungeon_scale": 0.685,
+   "dungeon_hp_scale": 1.27,
+   "data_hp_ratio": 0.6,
+   "data_atk_ratio": 0.87,
+   "takes_from_element": {
+    "กายภาพ": 0.75
+   },
+   "skills": [
+    {
+     "key": "curse",
+     "card": "คำสาป",
+     "name": "คำสาป",
+     "text": "สาปผู้เล่น 6 วิ: ดาเมจที่ทำ −25% และโดน ×1",
+     "cd": 20,
+     "tele": 0.6,
+     "dmg": 1.0,
+     "area": "เป้าเดียว",
+     "type": "magic",
+     "dodge": false,
+     "status": "คำสาป"
+    },
+    {
+     "key": "thread",
+     "card": "ด้ายดึง",
+     "name": "ด้ายดึง",
+     "text": "ยิงด้าย 3 เส้น โดนแล้วถูกดึงเข้าหา ×1.5",
+     "cd": 14,
+     "tele": 0.6,
+     "dmg": 1.5,
+     "area": "เส้นยาว 3 เส้น",
+     "type": "phys",
+     "dodge": false,
+     "status": "ดึง"
+    }
+   ],
+   "at": [
+    {
+     "level": 51,
+     "hp": 87101,
+     "basic_hit": 127.1,
+     "skills": {
+      "curse": 127.1,
+      "thread": 190.7
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 4,
+   "dungeon_name": "หมู่บ้านลอยน้ำในหมอก",
+   "sin": "ราคะ",
+   "kind": "miniboss",
+   "name": "มาเอดะ ทวนแห่งบึงลึก",
+   "source": "เมอร์ริก ทวนแห่งบึงลึก",
+   "role": "ทั่วไป",
+   "element": "น้ำ",
+   "look": "rig 6 ชิ้น",
+   "status": "แช่แข็ง",
+   "note": "ซามูไรทวนที่จมบึงไปแล้ว แทงทวนพุ่งเป็นเส้น",
+   "level": [
+    55,
+    55
+   ],
+   "hp_mult": 1.199,
+   "dmg_mult": 2.733,
+   "melee": true,
+   "interval": 1.5,
+   "speed": 0.95,
+   "pack": null,
+   "dungeon_scale": 1.093,
+   "dungeon_hp_scale": 1.199,
+   "data_hp_ratio": 1.0,
+   "data_atk_ratio": 1.0,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "น้ำ": 0.75,
+    "ไฟ": 0.75,
+    "ลม": 1.15
+   },
+   "skills": [
+    {
+     "key": "charge",
+     "card": "พุ่งชน",
+     "name": "พุ่งชน",
+     "text": "เล็งเป็นเส้น 0.8 วิ แล้วพุ่งชน ×2.5 และกระแทกถอย",
+     "cd": 12,
+     "tele": 0.8,
+     "dmg": 2.5,
+     "area": "เส้นยาว",
+     "type": "phys",
+     "dodge": false,
+     "status": "ผลัก"
+    },
+    {
+     "key": "wave",
+     "card": "คลื่นน้ำ",
+     "name": "คลื่นน้ำ",
+     "text": "ปล่อยคลื่นน้ำเป็นเส้น ×2.2 และช้าลง",
+     "cd": 12,
+     "tele": 0.6,
+     "dmg": 2.2,
+     "area": "เส้นยาว",
+     "type": "magic",
+     "dodge": false,
+     "status": "ช้าลง"
+    },
+    {
+     "key": "jump",
+     "card": "กระโดดทุบ",
+     "name": "กระโดดทุบ",
+     "text": "กระโดดลงใส่ตำแหน่งผู้เล่น วงเตือน 0.9 วิ ×2",
+     "cd": 13,
+     "tele": 0.9,
+     "dmg": 2.0,
+     "area": "วงเล็ก",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    }
+   ],
+   "at": [
+    {
+     "level": 55,
+     "hp": 165422,
+     "basic_hit": 286.5,
+     "skills": {
+      "charge": 716.4,
+      "wave": 630.4,
+      "jump": 573.1
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 4,
+   "dungeon_name": "หมู่บ้านลอยน้ำในหมอก",
+   "sin": "ราคะ",
+   "kind": "boss",
+   "name": "จิ้งจอกนักร้องในหมอก",
+   "source": "ลิเรีย นักร้องในหมอก",
+   "role": "ยิงไกล",
+   "element": "น้ำ",
+   "look": "rig ใหญ่",
+   "status": "แช่แข็ง",
+   "note": "",
+   "level": [
+    56,
+    56
+   ],
+   "hp_mult": 0.977,
+   "dmg_mult": 1.806,
+   "melee": true,
+   "interval": 2.0,
+   "speed": 0.85,
+   "pack": null,
+   "dungeon_scale": 0.634,
+   "dungeon_hp_scale": 1.15,
+   "data_hp_ratio": 1.0,
+   "data_atk_ratio": 1.0,
+   "takes_from_element": {
+    "กายภาพ": 0.91,
+    "น้ำ": 0.88,
+    "ไฟ": 0.88,
+    "ลม": 1.07
+   },
+   "skills": [
+    {
+     "key": "boss:เพลงเสน่ห์",
+     "card": "ด้ายดึง",
+     "name": "เพลงเสน่ห์",
+     "cd": 16,
+     "tele": 1.0,
+     "dmg": 5.0,
+     "lethal": false,
+     "area": "ทั้งห้อง 3 วิ",
+     "dodge": false,
+     "status": null,
+     "type": "magic",
+     "text": "ทั้งห้อง 3 วิ เตือน 1 วิ ×5 ดึงผู้เล่นเข้าหา (60% ของความเร็วเดิน) ถึงตัวแล้วโดน ×5"
+    },
+    {
+     "key": "boss:คลื่นหมอก",
+     "card": "คลื่นน้ำ",
+     "name": "คลื่นหมอก",
+     "cd": 10,
+     "tele": 0.8,
+     "dmg": 2.5,
+     "lethal": false,
+     "area": "เส้นยาว 3 เส้น",
+     "dodge": false,
+     "status": null,
+     "type": "magic",
+     "text": "เส้นยาว 3 เส้น เตือน 0.8 วิ ×2.5 ช้าลง"
+    },
+    {
+     "key": "boss:ไฟจิ้งจอก",
+     "card": "ดาวตก",
+     "name": "ไฟจิ้งจอก",
+     "cd": 18,
+     "tele": 1.0,
+     "dmg": 2.0,
+     "lethal": false,
+     "area": "5 วงเล็ก",
+     "dodge": false,
+     "status": null,
+     "type": "magic",
+     "text": "5 วงเล็ก เตือน 1 วิ ×2"
+    }
+   ],
+   "at": [
+    {
+     "level": 56,
+     "hp": 580685,
+     "basic_hit": 192.1,
+     "skills": {
+      "boss:เพลงเสน่ห์": 960.5,
+      "boss:คลื่นหมอก": 480.3,
+      "boss:ไฟจิ้งจอก": 384.2
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 5,
+   "dungeon_name": "โรงหุ่นใต้วิหาร",
+   "sin": "ริษยา",
+   "kind": "normal",
+   "name": "หุ่นสปริงระเบิด",
+   "source": "หุ่นสปริงระเบิด",
+   "role": "ระเบิด",
+   "element": "ไม่มีธาตุ",
+   "look": "สไปรต์",
+   "status": null,
+   "note": "",
+   "level": [
+    57,
+    70
+   ],
+   "hp_mult": 0.418,
+   "dmg_mult": 1.203,
+   "melee": true,
+   "interval": 2.0,
+   "speed": 1.2,
+   "pack": [
+    3,
+    6
+   ],
+   "dungeon_scale": 2.053,
+   "dungeon_hp_scale": 1.0,
+   "data_hp_ratio": 0.5,
+   "data_atk_ratio": 0.95,
+   "takes_from_element": {},
+   "skills": [
+    {
+     "key": "bomb",
+     "card": "วางระเบิด",
+     "name": "วางระเบิด",
+     "text": "วางระเบิดที่เท้าตัวเอง ระเบิดหลัง 1.2 วิ ×3 (ตัวระเบิดตายไปด้วย)",
+     "cd": 14,
+     "tele": 1.2,
+     "dmg": 3.0,
+     "area": "วงเล็ก",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    }
+   ],
+   "at": [
+    {
+     "level": 57,
+     "hp": 4733,
+     "basic_hit": 129.8,
+     "skills": {
+      "bomb": 389.4
+     }
+    },
+    {
+     "level": 70,
+     "hp": 16495,
+     "basic_hit": 221.4,
+     "skills": {
+      "bomb": 664.1
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 5,
+   "dungeon_name": "โรงหุ่นใต้วิหาร",
+   "sin": "ริษยา",
+   "kind": "normal",
+   "name": "หุ่นอัศวินไร้หน้า",
+   "source": "หุ่นไร้หน้า",
+   "role": "ทั่วไป",
+   "element": "ไม่มีธาตุ",
+   "look": "rig 6 ชิ้น",
+   "status": "ดึง",
+   "note": "หุ่นไม้ใส่เกราะ ด้ายดึงผู้เล่นเข้าหา",
+   "level": [
+    57,
+    70
+   ],
+   "hp_mult": 0.937,
+   "dmg_mult": 2.064,
+   "melee": true,
+   "interval": 1.6,
+   "speed": 0.95,
+   "pack": [
+    3,
+    5
+   ],
+   "dungeon_scale": 2.053,
+   "dungeon_hp_scale": 1.0,
+   "data_hp_ratio": 0.88,
+   "data_atk_ratio": 1.01,
+   "takes_from_element": {},
+   "skills": [
+    {
+     "key": "thread",
+     "card": "ด้ายดึง",
+     "name": "ด้ายดึง",
+     "text": "ยิงด้าย 3 เส้น โดนแล้วถูกดึงเข้าหา ×1.5",
+     "cd": 14,
+     "tele": 0.6,
+     "dmg": 1.5,
+     "area": "เส้นยาว 3 เส้น",
+     "type": "phys",
+     "dodge": false,
+     "status": "ดึง"
+    }
+   ],
+   "at": [
+    {
+     "level": 57,
+     "hp": 10610,
+     "basic_hit": 222.7,
+     "skills": {
+      "thread": 334.0
+     }
+    },
+    {
+     "level": 70,
+     "hp": 36975,
+     "basic_hit": 379.8,
+     "skills": {
+      "thread": 569.7
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 5,
+   "dungeon_name": "โรงหุ่นใต้วิหาร",
+   "sin": "ริษยา",
+   "kind": "normal",
+   "name": "หุ่นช่างซ่อม",
+   "source": "หุ่นช่างซ่อม",
+   "role": "สนับสนุน",
+   "element": "ไม่มีธาตุ",
+   "look": "rig 6 ชิ้น",
+   "status": null,
+   "note": "ซ่อมหุ่นตัวอื่น ควรฆ่าก่อน",
+   "level": [
+    57,
+    70
+   ],
+   "hp_mult": 0.753,
+   "dmg_mult": 1.102,
+   "melee": false,
+   "interval": 2.0,
+   "speed": 0.9,
+   "pack": [
+    1,
+    2
+   ],
+   "dungeon_scale": 2.053,
+   "dungeon_hp_scale": 1.0,
+   "data_hp_ratio": 0.64,
+   "data_atk_ratio": 0.6,
+   "takes_from_element": {},
+   "skills": [
+    {
+     "key": "heal",
+     "card": "ยาประจำตัว",
+     "name": "ซ่อมพวก",
+     "text": "ฮีลตัวเองและพวกรอบตัว 15% ของ HP สูงสุด",
+     "cd": 30,
+     "tele": 1.0,
+     "dmg": 0,
+     "area": "วงกลาง",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    }
+   ],
+   "at": [
+    {
+     "level": 57,
+     "hp": 8527,
+     "basic_hit": 118.9,
+     "skills": {}
+    },
+    {
+     "level": 70,
+     "hp": 29714,
+     "basic_hit": 202.8,
+     "skills": {}
+    }
+   ]
+  },
+  {
+   "dungeon": 5,
+   "dungeon_name": "โรงหุ่นใต้วิหาร",
+   "sin": "ริษยา",
+   "kind": "elite",
+   "name": "ร่างเงาหมาป่า",
+   "source": "ร่างกระจก (21 แบบในข้อมูล)",
+   "role": "ทั่วไป",
+   "element": "มืด",
+   "look": "rig 6 ชิ้น",
+   "status": null,
+   "note": "ใช้ rig ผู้เล่นย้อมสีเข้ม ลอกสกิลล่าสุดที่ผู้เล่นใช้มาใช้ (ตกลงไว้แล้ว)",
+   "level": [
+    65,
+    65
+   ],
+   "hp_mult": 1.309,
+   "dmg_mult": 1.642,
+   "melee": true,
+   "interval": 1.4,
+   "speed": 0.95,
+   "pack": null,
+   "dungeon_scale": 0.821,
+   "dungeon_hp_scale": 1.309,
+   "data_hp_ratio": 1.0,
+   "data_atk_ratio": 1.0,
+   "takes_from_element": {},
+   "skills": [
+    {
+     "key": "hollow",
+     "card": "ร่างกลวง",
+     "name": "ร่างกลวง",
+     "text": "หายตัว (ตีไม่โดน) 1.5 วิ แล้วโผล่ข้างหลังผู้เล่น ×2.8",
+     "cd": 18,
+     "tele": 1.5,
+     "dmg": 2.8,
+     "area": "เป้าเดียว",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    }
+   ],
+   "at": [
+    {
+     "level": 65,
+     "hp": 297567,
+     "basic_hit": 244.9,
+     "skills": {
+      "hollow": 685.6
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 5,
+   "dungeon_name": "โรงหุ่นใต้วิหาร",
+   "sin": "ริษยา",
+   "kind": "miniboss",
+   "name": "บราเดอร์ควิลล์ ผู้คัดลอก",
+   "source": "บราเดอร์ควิลล์",
+   "role": "ยิงไกล",
+   "element": "มืด",
+   "look": "rig 6 ชิ้น",
+   "status": null,
+   "note": "นักบวชคัดลอกคัมภีร์ จารึกหมึกให้ใช้สกิลเดิมซ้ำไม่ได้",
+   "level": [
+    69,
+    69
+   ],
+   "hp_mult": 1.488,
+   "dmg_mult": 2.565,
+   "melee": false,
+   "interval": 1.5,
+   "speed": 0.85,
+   "pack": null,
+   "dungeon_scale": 1.08,
+   "dungeon_hp_scale": 1.751,
+   "data_hp_ratio": 1.0,
+   "data_atk_ratio": 1.0,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "พิษ": 0.75,
+    "แสง": 1.12,
+    "มืด": 0.75
+   },
+   "skills": [
+    {
+     "key": "ink",
+     "card": "หมึกจารึก",
+     "name": "หมึกจารึก",
+     "text": "จารึกหมึกบนผู้เล่น 8 วิ: ใช้สกิลซ้ำตัวเดิมได้ช้าลง 30%",
+     "cd": 35,
+     "tele": 0.8,
+     "dmg": 0.5,
+     "area": "เป้าเดียว",
+     "type": "magic",
+     "dodge": false,
+     "status": null
+    },
+    {
+     "key": "thread",
+     "card": "ด้ายดึง",
+     "name": "ด้ายดึง",
+     "text": "ยิงด้าย 3 เส้น โดนแล้วถูกดึงเข้าหา ×1.5",
+     "cd": 14,
+     "tele": 0.6,
+     "dmg": 1.5,
+     "area": "เส้นยาว 3 เส้น",
+     "type": "phys",
+     "dodge": false,
+     "status": "ดึง"
+    },
+    {
+     "key": "summon",
+     "card": "เรียกลูกฝูง",
+     "name": "เรียกลูกฝูง",
+     "text": "เรียกลูกน้อง 2 ตัว (มอนฝูงของดันนี้) อยู่ 12 วิ",
+     "cd": 35,
+     "tele": 1.0,
+     "dmg": 0,
+     "area": "-",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    }
+   ],
+   "at": [
+    {
+     "level": 69,
+     "hp": 808621,
+     "basic_hit": 405.0,
+     "skills": {
+      "ink": 202.5,
+      "thread": 607.5
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 5,
+   "dungeon_name": "โรงหุ่นใต้วิหาร",
+   "sin": "ริษยา",
+   "kind": "boss",
+   "name": "อัศวินงูเชิดหุ่น",
+   "source": "แคสเปอร์ คนเชิดหุ่น + หุ่นร้อยเชือก",
+   "role": "ทั่วไป",
+   "element": "มืด",
+   "look": "rig ใหญ่",
+   "status": "ดึง",
+   "note": "",
+   "level": [
+    70,
+    70
+   ],
+   "hp_mult": 1.184,
+   "dmg_mult": 2.692,
+   "melee": true,
+   "interval": 2.2,
+   "speed": 0.95,
+   "pack": null,
+   "dungeon_scale": 0.897,
+   "dungeon_hp_scale": 1.184,
+   "data_hp_ratio": 1.0,
+   "data_atk_ratio": 1.0,
+   "takes_from_element": {
+    "กายภาพ": 0.91,
+    "พิษ": 0.88,
+    "แสง": 1.06,
+    "มืด": 0.88
+   },
+   "skills": [
+    {
+     "key": "boss:ร้อยเส้นด้าย",
+     "card": "ร้อยเส้นด้าย",
+     "name": "ร้อยเส้นด้าย",
+     "cd": 30,
+     "tele": 1.0,
+     "dmg": 4.0,
+     "lethal": false,
+     "area": "หุ่น 5 ตัว 8 วิ",
+     "dodge": false,
+     "status": null,
+     "type": "magic",
+     "text": "หุ่น 5 ตัว 8 วิ เตือน 1 วิ ×4 หุ่นแต่ละตัวตี ×0.4 ต่อวิ ถ้าไม่ฆ่าหุ่นเลยโดนราว ×4"
+    },
+    {
+     "key": "boss:ด้ายตรึง",
+     "card": "ด้ายดึง",
+     "name": "ด้ายตรึง",
+     "cd": 12,
+     "tele": 0.8,
+     "dmg": 2.0,
+     "lethal": false,
+     "area": "เส้นยาว 3 เส้น",
+     "dodge": false,
+     "status": null,
+     "type": "magic",
+     "text": "เส้นยาว 3 เส้น เตือน 0.8 วิ ×2 ตรึง"
+    },
+    {
+     "key": "boss:ลอกสกิล",
+     "card": "ร่างกระจก",
+     "name": "ลอกสกิล",
+     "cd": 15,
+     "tele": 1.0,
+     "dmg": 4.0,
+     "lethal": false,
+     "area": "รูปเดียวกับสกิลของผู้เล่น",
+     "dodge": false,
+     "status": null,
+     "type": "magic",
+     "text": "รูปเดียวกับสกิลของผู้เล่น เตือน 1 วิ ×4 ใช้สกิลคูลดาวน์ล่าสุดของผู้เล่นใส่ผู้เล่น"
+    }
+   ],
+   "at": [
+    {
+     "level": 70,
+     "hp": 2790341,
+     "basic_hit": 495.3,
+     "skills": {
+      "boss:ร้อยเส้นด้าย": 1981.4,
+      "boss:ด้ายตรึง": 990.7,
+      "boss:ลอกสกิล": 1981.4
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 6,
+   "dungeon_name": "ภูเขาไฟปีศาจ",
+   "sin": "โทสะ",
+   "kind": "normal",
+   "name": "ก้อนแมกมาแตกตัว",
+   "source": "ก้อนแมกมาแตกตัว",
+   "role": "ฝูง",
+   "element": "ไฟ",
+   "look": "สไปรต์",
+   "status": "เผา",
+   "note": "",
+   "level": [
+    71,
+    84
+   ],
+   "hp_mult": 0.52,
+   "dmg_mult": 0.702,
+   "melee": true,
+   "interval": 1.2,
+   "speed": 1.15,
+   "pack": [
+    6,
+    10
+   ],
+   "dungeon_scale": 1.121,
+   "dungeon_hp_scale": 1.0,
+   "data_hp_ratio": 0.75,
+   "data_atk_ratio": 0.78,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "น้ำ": 1.15,
+    "ดิน": 0.75,
+    "ไฟ": 0.75,
+    "พิษ": 1.12
+   },
+   "skills": [
+    {
+     "key": "split",
+     "card": "แตกร่าง",
+     "name": "แตกร่าง",
+     "text": "ตายแล้วแตกเป็น 2 ตัวเล็ก (HP 25% ดาเมจ 50%) อยู่ 6 วิ",
+     "cd": 0,
+     "tele": 0,
+     "dmg": 0,
+     "area": "-",
+     "type": "phys",
+     "dodge": true,
+     "status": null
+    }
+   ],
+   "at": [
+    {
+     "level": 71,
+     "hp": 21621,
+     "basic_hit": 131.0,
+     "skills": {}
+    },
+    {
+     "level": 84,
+     "hp": 40247,
+     "basic_hit": 163.0,
+     "skills": {}
+    }
+   ]
+  },
+  {
+   "dungeon": 6,
+   "dungeon_name": "ภูเขาไฟปีศาจ",
+   "sin": "โทสะ",
+   "kind": "normal",
+   "name": "โอนิพ่นลาวา",
+   "source": "อิมป์พ่นลาวา",
+   "role": "ยิงไกล",
+   "element": "ไฟ",
+   "look": "rig 6 ชิ้น",
+   "status": "เผา",
+   "note": "ยักษ์โอนิตัวเล็กพ่นลาวา",
+   "level": [
+    71,
+    84
+   ],
+   "hp_mult": 0.586,
+   "dmg_mult": 0.903,
+   "melee": false,
+   "interval": 2.0,
+   "speed": 0.85,
+   "pack": [
+    2,
+    3
+   ],
+   "dungeon_scale": 1.121,
+   "dungeon_hp_scale": 1.0,
+   "data_hp_ratio": 0.62,
+   "data_atk_ratio": 0.78,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "น้ำ": 1.15,
+    "ดิน": 0.75,
+    "ไฟ": 0.75,
+    "พิษ": 1.12
+   },
+   "skills": [
+    {
+     "key": "fire_trail",
+     "card": "ทางไฟ",
+     "name": "ทางไฟ",
+     "text": "วิ่งทิ้งรอยไฟ 4 วิ เหยียบโดน ×0.4 ต่อวิ และติดเผา",
+     "cd": 18,
+     "tele": 0,
+     "dmg": 0.4,
+     "area": "แนวทางเดิน",
+     "type": "magic",
+     "dodge": false,
+     "status": "เผา"
+    },
+    {
+     "key": "fan",
+     "card": "ยิงพัด",
+     "name": "ยิงพัด",
+     "text": "ยิง 3 นัดเป็นรูปพัด นัดละ ×1.2",
+     "cd": 10,
+     "tele": 0.4,
+     "dmg": 1.2,
+     "area": "พัด 3 นัด",
+     "type": "phys",
+     "dodge": true,
+     "status": null
+    }
+   ],
+   "at": [
+    {
+     "level": 71,
+     "hp": 24365,
+     "basic_hit": 168.4,
+     "skills": {
+      "fire_trail": 67.4,
+      "fan": 202.1
+     }
+    },
+    {
+     "level": 84,
+     "hp": 45355,
+     "basic_hit": 209.7,
+     "skills": {
+      "fire_trail": 83.9,
+      "fan": 251.6
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 6,
+   "dungeon_name": "ภูเขาไฟปีศาจ",
+   "sin": "โทสะ",
+   "kind": "normal",
+   "name": "หนอนลาวา",
+   "source": "หนอนลาวา",
+   "role": "ถึก",
+   "element": "ไฟ",
+   "look": "สไปรต์",
+   "status": "เผา",
+   "note": "",
+   "level": [
+    71,
+    84
+   ],
+   "hp_mult": 1.703,
+   "dmg_mult": 1.429,
+   "melee": true,
+   "interval": 2.0,
+   "speed": 0.75,
+   "pack": [
+    1,
+    2
+   ],
+   "dungeon_scale": 1.121,
+   "dungeon_hp_scale": 1.0,
+   "data_hp_ratio": 0.9,
+   "data_atk_ratio": 0.96,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "น้ำ": 1.15,
+    "ดิน": 0.75,
+    "ไฟ": 0.75,
+    "พิษ": 1.12
+   },
+   "skills": [
+    {
+     "key": "burrow",
+     "card": "มุดดิน",
+     "name": "มุดดิน",
+     "text": "มุดลงดินแล้วโผล่ใต้ผู้เล่น วงเตือน 1.5 วิ ×2.5 และกระเด็นขึ้น",
+     "cd": 16,
+     "tele": 1.5,
+     "dmg": 2.5,
+     "area": "วงเล็ก",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    }
+   ],
+   "at": [
+    {
+     "level": 71,
+     "hp": 70808,
+     "basic_hit": 266.6,
+     "skills": {
+      "burrow": 666.4
+     }
+    },
+    {
+     "level": 84,
+     "hp": 131808,
+     "basic_hit": 331.8,
+     "skills": {
+      "burrow": 829.6
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 6,
+   "dungeon_name": "ภูเขาไฟปีศาจ",
+   "sin": "โทสะ",
+   "kind": "elite",
+   "name": "โกเลมลาวาคลั่ง",
+   "source": "โกเลมลาวา",
+   "role": "ถึก",
+   "element": "ไฟ",
+   "look": "rig ใหญ่",
+   "status": "เผา",
+   "note": "",
+   "level": [
+    79,
+    79
+   ],
+   "hp_mult": 1.564,
+   "dmg_mult": 1.851,
+   "melee": true,
+   "interval": 1.75,
+   "speed": 0.75,
+   "pack": null,
+   "dungeon_scale": 0.805,
+   "dungeon_hp_scale": 1.203,
+   "data_hp_ratio": 1.23,
+   "data_atk_ratio": 1.04,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "น้ำ": 1.15,
+    "ดิน": 0.75,
+    "ไฟ": 0.75,
+    "พิษ": 1.12
+   },
+   "skills": [
+    {
+     "key": "shield",
+     "card": "ตั้งโล่",
+     "name": "ตั้งโล่",
+     "text": "ตั้งโล่ 3 วิ รับดาเมจ −50% จบแล้วกระแทกโล่วงเล็ก ×2.3",
+     "cd": 22,
+     "tele": 3.0,
+     "dmg": 2.3,
+     "area": "วงเล็ก",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    },
+    {
+     "key": "slam",
+     "card": "สะเทือนดิน",
+     "name": "ทุบพื้น",
+     "text": "ทุบพื้นวงเล็กรอบตัว ×2 หลังเตือน 0.8 วิ มึน",
+     "cd": 14,
+     "tele": 0.8,
+     "dmg": 2.0,
+     "area": "วงเล็ก",
+     "type": "phys",
+     "dodge": false,
+     "status": "มึน"
+    }
+   ],
+   "at": [
+    {
+     "level": 79,
+     "hp": 1118967,
+     "basic_hit": 397.7,
+     "skills": {
+      "shield": 914.6,
+      "slam": 795.3
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 6,
+   "dungeon_name": "ภูเขาไฟปีศาจ",
+   "sin": "โทสะ",
+   "kind": "miniboss",
+   "name": "คาซึมะ แม่ทัพถ่านคุ",
+   "source": "แคสเซียน อัศวินถ่านคุ",
+   "role": "ทั่วไป",
+   "element": "ไฟ",
+   "look": "rig 6 ชิ้น",
+   "status": "เผา",
+   "note": "แม่ทัพซามูไรเกราะถ่านคุ ฟันแล้วทิ้งรอยไฟ",
+   "level": [
+    83,
+    83
+   ],
+   "hp_mult": 1.541,
+   "dmg_mult": 3.597,
+   "melee": true,
+   "interval": 1.5,
+   "speed": 0.95,
+   "pack": null,
+   "dungeon_scale": 1.439,
+   "dungeon_hp_scale": 1.541,
+   "data_hp_ratio": 1.0,
+   "data_atk_ratio": 1.0,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "น้ำ": 1.15,
+    "ดิน": 0.75,
+    "ไฟ": 0.75,
+    "พิษ": 1.12
+   },
+   "skills": [
+    {
+     "key": "charge",
+     "card": "พุ่งชน",
+     "name": "พุ่งชน",
+     "text": "เล็งเป็นเส้น 0.8 วิ แล้วพุ่งชน ×2.5 และกระแทกถอย",
+     "cd": 12,
+     "tele": 0.8,
+     "dmg": 2.5,
+     "area": "เส้นยาว",
+     "type": "phys",
+     "dodge": false,
+     "status": "ผลัก"
+    },
+    {
+     "key": "fire_trail",
+     "card": "ทางไฟ",
+     "name": "ทางไฟ",
+     "text": "วิ่งทิ้งรอยไฟ 4 วิ เหยียบโดน ×0.4 ต่อวิ และติดเผา",
+     "cd": 18,
+     "tele": 0,
+     "dmg": 0.4,
+     "area": "แนวทางเดิน",
+     "type": "magic",
+     "dodge": false,
+     "status": "เผา"
+    },
+    {
+     "key": "slam",
+     "card": "สะเทือนดิน",
+     "name": "ทุบพื้น",
+     "text": "ทุบพื้นวงเล็กรอบตัว ×2 หลังเตือน 0.8 วิ มึน",
+     "cd": 14,
+     "tele": 0.8,
+     "dmg": 2.0,
+     "area": "วงเล็ก",
+     "type": "phys",
+     "dodge": false,
+     "status": "มึน"
+    }
+   ],
+   "at": [
+    {
+     "level": 83,
+     "hp": 2093141,
+     "basic_hit": 825.2,
+     "skills": {
+      "charge": 2062.9,
+      "fire_trail": 330.1,
+      "slam": 1650.4
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 6,
+   "dungeon_name": "ภูเขาไฟปีศาจ",
+   "sin": "โทสะ",
+   "kind": "boss",
+   "name": "กระทิงซามูไรคลั่งลาวา",
+   "source": "ดราโกส นักรบคลั่งลาวา + มังกรลาวา",
+   "role": "ถึก",
+   "element": "ไฟ",
+   "look": "rig ใหญ่",
+   "status": "เผา",
+   "note": "",
+   "level": [
+    84,
+    84
+   ],
+   "hp_mult": 1.224,
+   "dmg_mult": 2.462,
+   "melee": true,
+   "interval": 2.0,
+   "speed": 0.75,
+   "pack": null,
+   "dungeon_scale": 0.714,
+   "dungeon_hp_scale": 0.941,
+   "data_hp_ratio": 1.0,
+   "data_atk_ratio": 1.0,
+   "takes_from_element": {
+    "กายภาพ": 0.91,
+    "น้ำ": 1.07,
+    "ดิน": 0.88,
+    "ไฟ": 0.88,
+    "พิษ": 1.06
+   },
+   "skills": [
+    {
+     "key": "boss:พุ่งขวิดลาวา",
+     "card": "พุ่งชน",
+     "name": "พุ่งขวิดลาวา",
+     "cd": 10,
+     "tele": 0.9,
+     "dmg": 4.0,
+     "lethal": false,
+     "area": "เส้นยาว",
+     "dodge": false,
+     "status": null,
+     "type": "magic",
+     "text": "เส้นยาว เตือน 0.9 วิ ×4 ทิ้งทางไฟ 4 วิ"
+    },
+    {
+     "key": "boss:ลมหายใจลาวา",
+     "card": "ลมหายใจลาวา",
+     "name": "ลมหายใจลาวา",
+     "cd": 40,
+     "tele": 2.0,
+     "dmg": 0,
+     "lethal": true,
+     "area": "กรวยกว้าง 2 วิ",
+     "dodge": false,
+     "status": null,
+     "type": "magic",
+     "text": "กรวยกว้าง 2 วิ เตือน 2 วิ ท่าตาย หลบหลังเสาหิน โดนทั้ง 2 วิ = ตาย (ทุก 0.25 วิ 1 ใน 8)"
+    },
+    {
+     "key": "boss:กระทืบภูเขาไฟ",
+     "card": "สะเทือนดิน",
+     "name": "กระทืบภูเขาไฟ",
+     "cd": 14,
+     "tele": 1.2,
+     "dmg": 3.0,
+     "lethal": false,
+     "area": "วงกลาง + ลาวาพุ่ง 4 จุด",
+     "dodge": false,
+     "status": null,
+     "type": "magic",
+     "text": "วงกลาง + ลาวาพุ่ง 4 จุด เตือน 1.2 วิ ×3 มึน"
+    }
+   ],
+   "at": [
+    {
+     "level": 84,
+     "hp": 6594258,
+     "basic_hit": 571.7,
+     "skills": {
+      "boss:พุ่งขวิดลาวา": 2286.8,
+      "boss:ลมหายใจลาวา": 10062.4,
+      "boss:กระทืบภูเขาไฟ": 1715.1
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 7,
+   "dungeon_name": "หอระฆังดาวตก",
+   "sin": "หยิ่งผยอง",
+   "kind": "normal",
+   "name": "ระฆังจิ๋วระเบิด",
+   "source": "ระฆังจิ๋วระเบิด",
+   "role": "ระเบิด",
+   "element": "ลม",
+   "look": "สไปรต์",
+   "status": "มึน",
+   "note": "",
+   "level": [
+    85,
+    99
+   ],
+   "hp_mult": 0.418,
+   "dmg_mult": 0.834,
+   "melee": true,
+   "interval": 2.0,
+   "speed": 1.2,
+   "pack": [
+    3,
+    6
+   ],
+   "dungeon_scale": 1.501,
+   "dungeon_hp_scale": 1.0,
+   "data_hp_ratio": 0.41,
+   "data_atk_ratio": 0.86,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "น้ำ": 0.75,
+    "ดิน": 1.15,
+    "ลม": 0.75,
+    "พิษ": 1.12
+   },
+   "skills": [
+    {
+     "key": "bomb",
+     "card": "วางระเบิด",
+     "name": "วางระเบิด",
+     "text": "วางระเบิดที่เท้าตัวเอง ระเบิดหลัง 1.2 วิ ×3 (ตัวระเบิดตายไปด้วย)",
+     "cd": 14,
+     "tele": 1.2,
+     "dmg": 3.0,
+     "area": "วงเล็ก",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    }
+   ],
+   "at": [
+    {
+     "level": 85,
+     "hp": 34208,
+     "basic_hit": 199.1,
+     "skills": {
+      "bomb": 597.3
+     }
+    },
+    {
+     "level": 99,
+     "hp": 54699,
+     "basic_hit": 248.2,
+     "skills": {
+      "bomb": 744.5
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 7,
+   "dungeon_name": "หอระฆังดาวตก",
+   "sin": "หยิ่งผยอง",
+   "kind": "normal",
+   "name": "อัศวินระฆังกลวง",
+   "source": "ผู้ตีระฆังกลวง",
+   "role": "ทั่วไป",
+   "element": "มืด",
+   "look": "rig 6 ชิ้น",
+   "status": null,
+   "note": "เกราะว่างเปล่าที่ยังตีระฆัง",
+   "level": [
+    85,
+    99
+   ],
+   "hp_mult": 0.837,
+   "dmg_mult": 1.568,
+   "melee": true,
+   "interval": 1.6,
+   "speed": 0.95,
+   "pack": [
+    3,
+    5
+   ],
+   "dungeon_scale": 1.501,
+   "dungeon_hp_scale": 1.0,
+   "data_hp_ratio": 0.58,
+   "data_atk_ratio": 1.09,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "พิษ": 0.75,
+    "แสง": 1.12,
+    "มืด": 0.75
+   },
+   "skills": [
+    {
+     "key": "hollow",
+     "card": "ร่างกลวง",
+     "name": "ร่างกลวง",
+     "text": "หายตัว (ตีไม่โดน) 1.5 วิ แล้วโผล่ข้างหลังผู้เล่น ×2.8",
+     "cd": 18,
+     "tele": 1.5,
+     "dmg": 2.8,
+     "area": "เป้าเดียว",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    }
+   ],
+   "at": [
+    {
+     "level": 85,
+     "hp": 68498,
+     "basic_hit": 374.3,
+     "skills": {
+      "hollow": 1048.2
+     }
+    },
+    {
+     "level": 99,
+     "hp": 109529,
+     "basic_hit": 466.6,
+     "skills": {
+      "hollow": 1306.5
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 7,
+   "dungeon_name": "หอระฆังดาวตก",
+   "sin": "หยิ่งผยอง",
+   "kind": "normal",
+   "name": "ผลึกดาวมีชีวิต",
+   "source": "ผลึกดาวมีชีวิต",
+   "role": "ยิงไกล",
+   "element": "ศักดิ์สิทธิ์",
+   "look": "สไปรต์",
+   "status": null,
+   "note": "",
+   "level": [
+    85,
+    99
+   ],
+   "hp_mult": 0.586,
+   "dmg_mult": 1.25,
+   "melee": false,
+   "interval": 2.0,
+   "speed": 0.85,
+   "pack": [
+    2,
+    3
+   ],
+   "dungeon_scale": 1.501,
+   "dungeon_hp_scale": 1.0,
+   "data_hp_ratio": 0.69,
+   "data_atk_ratio": 0.86,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "น้ำ": 0.88,
+    "ดิน": 0.88,
+    "ไฟ": 0.88,
+    "ลม": 0.88,
+    "พิษ": 0.88,
+    "แสง": 0.75,
+    "มืด": 1.12
+   },
+   "skills": [
+    {
+     "key": "meteor",
+     "card": "ดาวตก",
+     "name": "ดาวตก",
+     "text": "เรียกหินดาวตก 3 ก้อนลงวงเล็ก ก้อนละ ×2 หลังเตือน 1 วิ",
+     "cd": 16,
+     "tele": 1.0,
+     "dmg": 2.0,
+     "area": "3 วงเล็ก",
+     "type": "magic",
+     "dodge": false,
+     "status": null
+    }
+   ],
+   "at": [
+    {
+     "level": 85,
+     "hp": 47956,
+     "basic_hit": 298.4,
+     "skills": {
+      "meteor": 596.9
+     }
+    },
+    {
+     "level": 99,
+     "hp": 76683,
+     "basic_hit": 372.0,
+     "skills": {
+      "meteor": 743.9
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 7,
+   "dungeon_name": "หอระฆังดาวตก",
+   "sin": "หยิ่งผยอง",
+   "kind": "elite",
+   "name": "ผู้เฝ้าพื้นแก้ว",
+   "source": "ผู้เฝ้าพื้นแก้ว",
+   "role": "ถึก",
+   "element": "ศักดิ์สิทธิ์",
+   "look": "rig 6 ชิ้น",
+   "status": null,
+   "note": "",
+   "level": [
+    93,
+    93
+   ],
+   "hp_mult": 1.384,
+   "dmg_mult": 3.068,
+   "melee": true,
+   "interval": 1.75,
+   "speed": 0.75,
+   "pack": null,
+   "dungeon_scale": 1.334,
+   "dungeon_hp_scale": 1.065,
+   "data_hp_ratio": 0.72,
+   "data_atk_ratio": 0.82,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "น้ำ": 0.88,
+    "ดิน": 0.88,
+    "ไฟ": 0.88,
+    "ลม": 0.88,
+    "พิษ": 0.88,
+    "แสง": 0.75,
+    "มืด": 1.12
+   },
+   "skills": [
+    {
+     "key": "shield",
+     "card": "ตั้งโล่",
+     "name": "ตั้งโล่",
+     "text": "ตั้งโล่ 3 วิ รับดาเมจ −50% จบแล้วกระแทกโล่วงเล็ก ×2.3",
+     "cd": 22,
+     "tele": 3.0,
+     "dmg": 2.3,
+     "area": "วงเล็ก",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    },
+    {
+     "key": "meteor",
+     "card": "ดาวตก",
+     "name": "ดาวตก",
+     "text": "เรียกหินดาวตก 3 ก้อนลงวงเล็ก ก้อนละ ×2 หลังเตือน 1 วิ",
+     "cd": 16,
+     "tele": 1.0,
+     "dmg": 2.0,
+     "area": "3 วงเล็ก",
+     "type": "magic",
+     "dodge": false,
+     "status": null
+    }
+   ],
+   "at": [
+    {
+     "level": 93,
+     "hp": 1810666,
+     "basic_hit": 822.4,
+     "skills": {
+      "shield": 1891.6,
+      "meteor": 1644.9
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 7,
+   "dungeon_name": "หอระฆังดาวตก",
+   "sin": "หยิ่งผยอง",
+   "kind": "miniboss",
+   "name": "คาร์ดินัลเซเวริน ผู้ตัดสินแก้ว",
+   "source": "คาร์ดินัลเซเวริน",
+   "role": "ยิงไกล",
+   "element": "ศักดิ์สิทธิ์",
+   "look": "rig 6 ชิ้น",
+   "status": "คำสาป",
+   "note": "ตัดสินผู้เล่นด้วยแก้วแสง เรียกทหารวิหาร",
+   "level": [
+    98,
+    98
+   ],
+   "hp_mult": 1.685,
+   "dmg_mult": 2.637,
+   "melee": false,
+   "interval": 1.5,
+   "speed": 0.85,
+   "pack": null,
+   "dungeon_scale": 1.11,
+   "dungeon_hp_scale": 1.982,
+   "data_hp_ratio": 1.0,
+   "data_atk_ratio": 1.0,
+   "takes_from_element": {
+    "กายภาพ": 0.82,
+    "น้ำ": 0.88,
+    "ดิน": 0.88,
+    "ไฟ": 0.88,
+    "ลม": 0.88,
+    "พิษ": 0.88,
+    "แสง": 0.75,
+    "มืด": 1.12
+   },
+   "skills": [
+    {
+     "key": "meteor",
+     "card": "ดาวตก",
+     "name": "ดาวตก",
+     "text": "เรียกหินดาวตก 3 ก้อนลงวงเล็ก ก้อนละ ×2 หลังเตือน 1 วิ",
+     "cd": 16,
+     "tele": 1.0,
+     "dmg": 2.0,
+     "area": "3 วงเล็ก",
+     "type": "magic",
+     "dodge": false,
+     "status": null
+    },
+    {
+     "key": "curse",
+     "card": "คำสาป",
+     "name": "คำสาป",
+     "text": "สาปผู้เล่น 6 วิ: ดาเมจที่ทำ −25% และโดน ×1",
+     "cd": 20,
+     "tele": 0.6,
+     "dmg": 1.0,
+     "area": "เป้าเดียว",
+     "type": "magic",
+     "dodge": false,
+     "status": "คำสาป"
+    },
+    {
+     "key": "summon",
+     "card": "เรียกลูกฝูง",
+     "name": "เรียกลูกฝูง",
+     "text": "เรียกลูกน้อง 2 ตัว (มอนฝูงของดันนี้) อยู่ 12 วิ",
+     "cd": 35,
+     "tele": 1.0,
+     "dmg": 0,
+     "area": "-",
+     "type": "phys",
+     "dodge": false,
+     "status": null
+    }
+   ],
+   "at": [
+    {
+     "level": 98,
+     "hp": 3961183,
+     "basic_hit": 776.9,
+     "skills": {
+      "meteor": 1553.7,
+      "curse": 776.9
+     }
+    }
+   ]
+  },
+  {
+   "dungeon": 7,
+   "dungeon_name": "หอระฆังดาวตก",
+   "sin": "หยิ่งผยอง",
+   "kind": "boss",
+   "name": "ราชสีห์อัศวินดาวตก",
+   "source": "ออเรเลียน ดาวที่ตกลงมา",
+   "role": "ถึก",
+   "element": "ศักดิ์สิทธิ์",
+   "look": "rig ใหญ่",
+   "status": null,
+   "note": "",
+   "level": [
+    99,
+    99
+   ],
+   "hp_mult": 1.349,
+   "dmg_mult": 2.738,
+   "melee": true,
+   "interval": 2.0,
+   "speed": 0.75,
+   "pack": null,
+   "dungeon_scale": 0.794,
+   "dungeon_hp_scale": 1.038,
+   "data_hp_ratio": 1.0,
+   "data_atk_ratio": 1.0,
+   "takes_from_element": {
+    "กายภาพ": 0.91,
+    "น้ำ": 0.94,
+    "ดิน": 0.94,
+    "ไฟ": 0.94,
+    "ลม": 0.94,
+    "พิษ": 0.94,
+    "แสง": 0.88,
+    "มืด": 1.06
+   },
+   "skills": [
+    {
+     "key": "boss:ดาวที่ร่วงหล่น",
+     "card": "ดาวที่ร่วงหล่น",
+     "name": "ดาวที่ร่วงหล่น",
+     "cd": 60,
+     "tele": 1.5,
+     "dmg": 0,
+     "lethal": true,
+     "area": "ทั้งห้อง ยกเว้นเงาระฆัง",
+     "dodge": false,
+     "status": null,
+     "type": "magic",
+     "text": "ทั้งห้อง ยกเว้นเงาระฆัง เตือน 1.5 วิ ท่าตาย ต้องหลบใต้ระฆัง 1 ใน 4 ไม่หลบคือตาย"
+    },
+    {
+     "key": "boss:ฟันแสงกากบาท",
+     "card": "พิพากษาแก้ว",
+     "name": "ฟันแสงกากบาท",
+     "cd": 12,
+     "tele": 1.0,
+     "dmg": 3.5,
+     "lethal": false,
+     "area": "กากบาท",
+     "dodge": false,
+     "status": null,
+     "type": "magic",
+     "text": "กากบาท เตือน 1 วิ ×3.5"
+    },
+    {
+     "key": "boss:ดาวตก",
+     "card": "ดาวตก",
+     "name": "ดาวตก",
+     "cd": 14,
+     "tele": 1.0,
+     "dmg": 2.5,
+     "lethal": false,
+     "area": "5 วงเล็ก",
+     "dodge": false,
+     "status": null,
+     "type": "magic",
+     "text": "5 วงเล็ก เตือน 1 วิ ×2.5"
+    }
+   ],
+   "at": [
+    {
+     "level": 99,
+     "hp": 12299807,
+     "basic_hit": 814.8,
+     "skills": {
+      "boss:ดาวที่ร่วงหล่น": 12895.1,
+      "boss:ฟันแสงกากบาท": 2851.7,
+      "boss:ดาวตก": 2036.9
+     }
+    }
+   ]
+  }
+ ],
+ "elite_mods": [
+  {
+   "key": "tough",
+   "name": "อึด",
+   "text": "HP ×1.5",
+   "sim": {
+    "hp": 1.5
+   }
+  },
+  {
+   "key": "swift",
+   "name": "ว่องไว",
+   "text": "เดินและตีเร็วขึ้น 40% หลบได้ 25% (HIT ช่วยได้)",
+   "sim": {
+    "atk_speed": 1.4,
+    "dodge": 0.25
+   }
+  },
+  {
+   "key": "berserk",
+   "name": "บ้าคลั่ง",
+   "text": "ดาเมจ +50%",
+   "sim": {
+    "dmg": 1.5
+   }
+  },
+  {
+   "key": "molten",
+   "name": "ลาวา",
+   "text": "ทิ้งรอยไฟ 3 วิ (×0.4 ต่อวิ) ตายแล้วระเบิดวงกลางหลัง 1.5 วิ ×4",
+   "sim": {
+    "extra_dps": 0.15
+   }
+  },
+  {
+   "key": "frozen",
+   "name": "เยือกแข็ง",
+   "text": "ทุก 6 วิ ปล่อยลูกน้ำแข็ง 3 ลูก ระเบิดหลัง 1.5 วิ ลูกละ ×1.5 และแช่แข็ง",
+   "sim": {
+    "extra_dps": 0.12
+   }
+  },
+  {
+   "key": "shock",
+   "name": "สายฟ้า",
+   "text": "โดนตีแล้ว 30% ปล่อยประกายไฟฟ้า 3 ลูกวิ่งออก ลูกละ ×0.8",
+   "sim": {
+    "extra_dps": 0.1
+   }
+  },
+  {
+   "key": "summoner",
+   "name": "เรียกพวก",
+   "text": "ทุก 10 วิ เรียกมอนฝูงของดันนี้ 3 ตัว",
+   "sim": {
+    "adds": 0.3
+   }
+  },
+  {
+   "key": "shielded",
+   "name": "โล่เวท",
+   "text": "ทุก 10 วิ อมตะ 2 วิ",
+   "sim": {
+    "hp": 1.25
+   }
+  },
+  {
+   "key": "vampiric",
+   "name": "ดูดชีวิต",
+   "text": "ตีโดนฟื้น HP 1% ของ HP สูงสุด",
+   "sim": {
+    "hp": 1.15
+   }
+  },
+  {
+   "key": "vortex",
+   "name": "วังวน",
+   "text": "ทุก 8 วิ ดึงผู้เล่นเข้าหา",
+   "sim": {
+    "dmg": 1.15
+   }
+  },
+  {
+   "key": "regen",
+   "name": "ฟื้นตัว",
+   "text": "ไม่โดนตี 2 วิ ฟื้น HP 3% ต่อวิ",
+   "sim": {
+    "hp": 1.1
+   }
+  },
+  {
+   "key": "waller",
+   "name": "สร้างกำแพง",
+   "text": "ทุก 12 วิ สร้างกำแพงหินขังผู้เล่น 4 วิ",
+   "sim": {
+    "dmg": 1.1
+   }
+  },
+  {
+   "key": "cursed",
+   "name": "สาปแช่ง",
+   "text": "ตีโดน 25% สาปผู้เล่น: ดาเมจที่ทำ −25% 6 วิ",
+   "sim": {
+    "hp": 1.2
+   }
+  },
+  {
+   "key": "mortar",
+   "name": "ปืนครก",
+   "text": "ยิงระเบิดโค้งจากไกล ทุก 4 วิ ×1.5 วงเล็ก เตือน 1 วิ",
+   "sim": {
+    "extra_dps": 0.12
+   }
+  }
+ ],
+ "sin_mods": {
+  "เกียจคร้าน": {
+   "name": "ง่วงงุน",
+   "text": "ออร่ารัศมี 400: ผู้เล่นในวงช้าลง 20% (ซ้อนกับช้าลงอื่นไม่ได้)",
+   "sim": {
+    "dmg": 1.1
+   }
+  },
+  "ตะกละ": {
+   "name": "กินพวก",
+   "text": "ทุก 8 วิ กินมอนฝูงที่อยู่ใกล้ 1 ตัว ฟื้น HP 10% และดาเมจ +10% (ซ้อน 3)",
+   "sim": {
+    "hp": 1.2
+   }
+  },
+  "โลภ": {
+   "name": "ขโมยทอง",
+   "text": "ตีโดนขโมยทอง 1% ที่ผู้เล่นพก ตายแล้วคืนทองทั้งหมดและเพิ่มอีก 50%",
+   "sim": {
+    "dmg": 1.05
+   }
+  },
+  "ราคะ": {
+   "name": "เสน่ห์",
+   "text": "ทุก 7 วิ ร้องเพลง 2 วิ: ผู้เล่นในรัศมี 500 ถูกดึงเข้าหาช้าๆ (เดินสวนได้)",
+   "sim": {
+    "dmg": 1.1
+   }
+  },
+  "ริษยา": {
+   "name": "ลอกเลียน",
+   "text": "ทุก 10 วิ ใช้สกิลคูลดาวน์ล่าสุดของผู้เล่นใส่ผู้เล่น (ดาเมจเท่าท่าโจมตีของตัวเอง ×3)",
+   "sim": {
+    "extra_dps": 0.15
+   }
+  },
+  "โทสะ": {
+   "name": "เดือดดาล",
+   "text": "HP ต่ำกว่า 50% ดาเมจ +40% และตีเร็วขึ้น 25%",
+   "sim": {
+    "dmg": 1.2
+   }
+  },
+  "หยิ่งผยอง": {
+   "name": "ยโส",
+   "text": "รับดาเมจ −40% ตราบใดที่มอนฝูงรอบตัว (รัศมี 600) ยังเหลือ 3 ตัวขึ้นไป",
+   "sim": {
+    "hp": 1.25
+   }
+  }
+ },
+ "bosses": {
+  "หมีนายอำเภอหลับใหล": {
+   "sin_mech": "ทำให้ผู้เล่นช้าลง",
+   "melee": true,
+   "attacks": [
+    [
+     "ตบด้วยกระบอง",
+     "-",
+     0,
+     2.2,
+     1.0,
+     "กรวยสั้น",
+     ""
+    ],
+    [
+     "หาวง่วง",
+     "โปรยผง",
+     1.2,
+     14,
+     3.5,
+     "กรวยกว้าง",
+     "โดนแล้วหลับ 3 วิ (ตื่นเมื่อโดนตี) หมีตบฟรีระหว่างหลับ"
+    ],
+    [
+     "เหวี่ยงเก้าอี้โยก",
+     "พุ่งชน",
+     1.0,
+     12,
+     4.0,
+     "เส้นยาว",
+     "กระแทกถอย"
+    ],
+    [
+     "ยิงลูกซองนอนอยู่",
+     "ยิงพัด",
+     0.8,
+     10,
+     2.0,
+     "พัด 5 นัด",
+     ""
+    ]
+   ],
+   "mech": [
+    "ออร่าง่วงงุน: ผู้เล่นในรัศมี 600 ช้าลงสะสม 5% ทุก 2 วิ (สูงสุด 40%) ออกจากวงลดลง 10% ต่อวิ",
+    "ทุก 30 วิ หมีหลับ 4 วิ: รับดาเมจ +50% แต่ถ้าผู้เล่นตีครบ 10 ครั้งระหว่างหลับ หมีตื่นแบบหงุดหงิด ดาเมจ +30% 10 วิ"
+   ],
+   "phases": [
+    [
+     100,
+     "ตบ หาวง่วง"
+    ],
+    [
+     60,
+     "เพิ่มเหวี่ยงเก้าอี้ เรียกลูกหมีรองนายอำเภอ 2 ตัวทุก 25 วิ"
+    ],
+    [
+     25,
+     "ยิงลูกซองบ่อยขึ้น (คูลดาวน์ 6 วิ) ออร่าช้าลงสะสมเร็วขึ้นเท่าตัว"
+    ]
+   ]
+  },
+  "หมูป่ายักษ์ตะกละ": {
+   "sin_mech": "กินลูกน้องตัวเองเพื่อฟื้นพลัง",
+   "melee": true,
+   "attacks": [
+    [
+     "ขวิดเขี้ยว",
+     "-",
+     0,
+     2.2,
+     1.0,
+     "กรวยสั้น",
+     ""
+    ],
+    [
+     "พุ่งตะกละ",
+     "พุ่งชน",
+     1.0,
+     10,
+     4.0,
+     "เส้นยาว",
+     "ชนกำแพงแล้วมึนตัวเอง 2 วิ (รับดาเมจ +30%)"
+    ],
+    [
+     "อาเจียนพิษ",
+     "บ่อพิษ",
+     0.8,
+     16,
+     2.0,
+     "บ่อพิษ 3 จุด อยู่ 8 วิ",
+     "ยืนในบ่อ ×1 ต่อวิ และติดพิษ"
+    ],
+    [
+     "ทุบหน้าดิน",
+     "สะเทือนดิน",
+     1.2,
+     14,
+     3.0,
+     "วงกลาง",
+     "มึน"
+    ]
+   ],
+   "mech": [
+    "ทุก 20 วิ เรียกลูกหมู 4 ตัว (HP เท่ามอนทั่วไปของดัน) ถ้ายังอยู่ตอนครบ 12 วิ หมูป่ากินมัน ตัวละฟื้น HP 4% และดาเมจ +10% (สะสม)",
+    "ฆ่าลูกหมูทันก่อนถูกกิน ผู้เล่นได้วิญญาณตะกละตามปกติ"
+   ],
+   "phases": [
+    [
+     100,
+     "ขวิด พุ่ง ทุบ"
+    ],
+    [
+     50,
+     "เรียกลูกหมูทุก 15 วิ และอาเจียนพิษ"
+    ],
+    [
+     20,
+     "กินลูกหมูได้ทันทีที่เดินชน"
+    ]
+   ]
+  },
+  "คางคกมือปืนทองคำ": {
+   "sin_mech": "ยิงจนทองหลุดจากตัวผู้เล่น",
+   "melee": false,
+   "attacks": [
+    [
+     "ยิงปืนโม่",
+     "-",
+     0,
+     1.8,
+     0.8,
+     "กระสุนตรง",
+     ""
+    ],
+    [
+     "รัวปืนสองมือ",
+     "สั่งยิง",
+     0.8,
+     14,
+     4.0,
+     "12 นัดเป็นพัด 3 วิ",
+     "โดนทั้งชุด ×4 (นัดละ ×0.33)"
+    ],
+    [
+     "ระเบิดไดนาไมต์",
+     "วางระเบิด",
+     1.2,
+     12,
+     4.0,
+     "วงกลาง 3 จุด",
+     ""
+    ],
+    [
+     "กระโดดทับ",
+     "กระโดดทุบ",
+     1.0,
+     15,
+     3.5,
+     "วงกลาง",
+     ""
+    ]
+   ],
+   "mech": [
+    "กระสุนที่โดนผู้เล่นทำให้ทองหลุด 2% ของทองที่พก กลายเป็นเหรียญบนพื้น (เก็บคืนได้) คางคกเลียเหรียญที่อยู่ใกล้ เหรียญละดาเมจ +2% (สูงสุด +40%)",
+    "ทองหลุดลดโบนัสพลังบาปโลภของผู้เล่นด้วย เก็บคืนแล้วโบนัสกลับมา"
+   ],
+   "phases": [
+    [
+     100,
+     "ยิงโม่ รัวปืน"
+    ],
+    [
+     60,
+     "ไดนาไมต์ และยิงทั้งสองมือพร้อมกัน"
+    ],
+    [
+     30,
+     "กระโดดทับ เหรียญที่ตกพื้นระเบิดหลัง 8 วิ"
+    ]
+   ]
+  },
+  "จิ้งจอกนักร้องในหมอก": {
+   "sin_mech": "ร้องเพลงดึงผู้เล่นเข้าหา",
+   "melee": true,
+   "attacks": [
+    [
+     "ฟาดหาง",
+     "-",
+     0,
+     2.0,
+     1.0,
+     "กรวยสั้น",
+     ""
+    ],
+    [
+     "เพลงเสน่ห์",
+     "ด้ายดึง",
+     1.0,
+     16,
+     5.0,
+     "ทั้งห้อง 3 วิ",
+     "ดึงผู้เล่นเข้าหา (60% ของความเร็วเดิน) ถึงตัวแล้วโดน ×5"
+    ],
+    [
+     "คลื่นหมอก",
+     "คลื่นน้ำ",
+     0.8,
+     10,
+     2.5,
+     "เส้นยาว 3 เส้น",
+     "ช้าลง"
+    ],
+    [
+     "ไฟจิ้งจอก",
+     "ดาวตก",
+     1.0,
+     18,
+     2.0,
+     "5 วงเล็ก",
+     ""
+    ]
+   ],
+   "mech": [
+    "หมอกหนา: ผู้เล่นมองเห็นแค่รัศมี 500 รอบตัว จิ้งจอกหายเข้าหมอกทุก 25 วิ แล้วเหลือร่างแยก 3 ตัว ตีตัวจริงเท่านั้นที่ได้ดาเมจ (ร่างแยกตายในทีเดียว)",
+    "เพลงเสน่ห์: เดินสวนทางได้ ใช้สกิลเคลื่อนที่หลุดได้ทันที"
+   ],
+   "phases": [
+    [
+     100,
+     "ฟาดหาง คลื่นหมอก"
+    ],
+    [
+     66,
+     "เพลงเสน่ห์ หายเข้าหมอก"
+    ],
+    [
+     33,
+     "ร้องเพลงคู่กับร่างแยก ดึง 2 ทาง"
+    ]
+   ]
+  },
+  "อัศวินงูเชิดหุ่น": {
+   "sin_mech": "ลอกสกิลของผู้เล่นมาใช้",
+   "melee": true,
+   "attacks": [
+    [
+     "ฟันดาบงู",
+     "-",
+     0,
+     2.2,
+     1.0,
+     "กรวยสั้น",
+     ""
+    ],
+    [
+     "ร้อยเส้นด้าย",
+     "ร้อยเส้นด้าย",
+     1.0,
+     30,
+     4.0,
+     "หุ่น 5 ตัว 8 วิ",
+     "หุ่นแต่ละตัวตี ×0.4 ต่อวิ ถ้าไม่ฆ่าหุ่นเลยโดนราว ×4"
+    ],
+    [
+     "ด้ายตรึง",
+     "ด้ายดึง",
+     0.8,
+     12,
+     2.0,
+     "เส้นยาว 3 เส้น",
+     "ตรึง"
+    ],
+    [
+     "ลอกสกิล",
+     "ร่างกระจก",
+     1.0,
+     15,
+     4.0,
+     "รูปเดียวกับสกิลของผู้เล่น",
+     "ใช้สกิลคูลดาวน์ล่าสุดของผู้เล่นใส่ผู้เล่น"
+    ]
+   ],
+   "mech": [
+    "ร่างกระจก: ทุก 40 วิ สร้างร่างกระจกของแขนงบาปที่ผู้เล่นเลือก (ร่างกระจก·<แขนง> 21 แบบในข้อมูล) HP 15% ของบอส ใช้ท่าของแขนงนั้น ฆ่าแล้วบอสรับดาเมจ +25% 10 วิ",
+    "ลอกสกิลใช้รูปร่างและเวลาเตือนตามสกิลจริงของผู้เล่น"
+   ],
+   "phases": [
+    [
+     100,
+     "ฟัน ด้ายตรึง"
+    ],
+    [
+     65,
+     "ลอกสกิล ร้อยเส้นด้าย"
+    ],
+    [
+     30,
+     "ร่างกระจกทุก 25 วิ ลอกสกิล 2 อันล่าสุด"
+    ]
+   ]
+  },
+  "กระทิงซามูไรคลั่งลาวา": {
+   "sin_mech": "ยิ่งเลือดน้อยยิ่งแรง",
+   "melee": true,
+   "attacks": [
+    [
+     "ฟันดาบคู่",
+     "-",
+     0,
+     2.0,
+     1.0,
+     "กรวยสั้น",
+     ""
+    ],
+    [
+     "พุ่งขวิดลาวา",
+     "พุ่งชน",
+     0.9,
+     10,
+     4.0,
+     "เส้นยาว",
+     "ทิ้งทางไฟ 4 วิ"
+    ],
+    [
+     "ลมหายใจลาวา",
+     "ลมหายใจลาวา",
+     2.0,
+     40,
+     "ตาย",
+     "กรวยกว้าง 2 วิ",
+     "หลบหลังเสาหิน โดนทั้ง 2 วิ = ตาย (ทุก 0.25 วิ 1 ใน 8)"
+    ],
+    [
+     "กระทืบภูเขาไฟ",
+     "สะเทือนดิน",
+     1.2,
+     14,
+     3.0,
+     "วงกลาง + ลาวาพุ่ง 4 จุด",
+     "มึน"
+    ]
+   ],
+   "mech": [
+    "เดือดดาล: ดาเมจ +1% และความเร็วโจมตี +0.5% ต่อ HP ที่หายไป 1% (ที่ HP 25%: ดาเมจ +75%)",
+    "ลมหายใจลาวาต้องหลบหลังเสาหิน 4 ต้น เสาแตกหลังโดน 2 ครั้ง"
+   ],
+   "phases": [
+    [
+     100,
+     "ฟัน พุ่งขวิด"
+    ],
+    [
+     60,
+     "ลมหายใจลาวา"
+    ],
+    [
+     25,
+     "ร่างคลั่ง: ทุกท่าเร็วขึ้น 30% พุ่งขวิดต่อกัน 3 ครั้ง"
+    ]
+   ]
+  },
+  "ราชสีห์อัศวินดาวตก": {
+   "sin_mech": "ใช้กลไกของบอสทั้ง 6 ตัว",
+   "melee": true,
+   "attacks": [
+    [
+     "ฟันดาบดาว",
+     "-",
+     0,
+     2.0,
+     1.0,
+     "กรวยสั้น",
+     ""
+    ],
+    [
+     "ดาวที่ร่วงหล่น",
+     "ดาวที่ร่วงหล่น",
+     1.5,
+     60,
+     "ตาย",
+     "ทั้งห้อง ยกเว้นเงาระฆัง",
+     "ต้องหลบใต้ระฆัง 1 ใน 4 ไม่หลบคือตาย"
+    ],
+    [
+     "ฟันแสงกากบาท",
+     "พิพากษาแก้ว",
+     1.0,
+     12,
+     3.5,
+     "กากบาท",
+     ""
+    ],
+    [
+     "ดาวตก",
+     "ดาวตก",
+     1.0,
+     14,
+     2.5,
+     "5 วงเล็ก",
+     ""
+    ]
+   ],
+   "mech": [
+    "เฟส 2 ยืมกลไกบอสดัน 1–3 (ออร่าง่วง ลูกน้องถูกกิน ทองหลุด) เฟส 3 ยืมดัน 4–6 (เพลงดึง ลอกสกิล เดือดดาล) ครั้งละ 2 อันสลับทุก 20 วิ",
+    "ดาวที่ร่วงหล่นทุก 60 วิ เตือนด้วยเสียงระฆัง 1.5 วิ"
+   ],
+   "phases": [
+    [
+     100,
+     "ฟัน ฟันแสงกากบาท ดาวตก"
+    ],
+    [
+     66,
+     "ยืมกลไกดัน 1–3"
+    ],
+    [
+     33,
+     "ยืมกลไกดัน 4–6 ดาวที่ร่วงหล่นทุก 45 วิ"
+    ]
+   ]
+  }
+ },
+ "boss_rules": [
+  "บอสทุกตัวคลั่งเมื่อสู้เกิน 180 วิ: ดาเมจ +50% แล้วเพิ่มอีก 25% ทุก 30 วิ (บิ้วทั่วไปฆ่าได้ใน 45–75 วิ บิ้วที่ช้าสุดราว 150 วิ)",
+  "ท่าตาย (ดาวที่ร่วงหล่น ลมหายใจลาวาเต็มลม): ดาเมจ 130% ของ HP ผู้เล่นทั่วไปหลังหักค่าป้องกัน ต้องหลบตามกลไก (ใต้ระฆัง หลังเสา) บิ้วที่ถึกมากอาจรอดได้ 1 ครั้ง",
+  "ท่าที่มีเวลาเตือน (วงสีแดงบนพื้น) หลบด้วยการเดินออกเท่านั้น FLEE หลบไม่ได้ ตีปกติของบอส FLEE หลบได้",
+  "บอสโดนมึน แช่แข็ง และตรึงสั้นลงเหลือ 25% และไม่โดนผลักหรือดึง (กติกาเดิม)"
+ ],
+ "difficulty": [
+  {
+   "name": "ปกติ",
+   "level": "ตามดัน",
+   "hp": 1.0,
+   "dmg": 1.0,
+   "elite_mods": 1
+  },
+  {
+   "name": "ยาก",
+   "level": "ตามดัน +3 (สูงสุด 99)",
+   "hp": 1.15,
+   "dmg": 1.1,
+   "elite_mods": 2
+  },
+  {
+   "name": "ทรมาน I",
+   "level": "99 ทุกดัน",
+   "hp": 1.2,
+   "dmg": 1.1,
+   "elite_mods": 2
+  },
+  {
+   "name": "ทรมาน II",
+   "level": "99 ทุกดัน",
+   "hp": 1.4,
+   "dmg": 1.2,
+   "elite_mods": 3
+  },
+  {
+   "name": "ทรมาน III",
+   "level": "99 ทุกดัน",
+   "hp": 1.65,
+   "dmg": 1.3,
+   "elite_mods": 3
+  },
+  {
+   "name": "ทรมาน IV",
+   "level": "99 ทุกดัน",
+   "hp": 1.9,
+   "dmg": 1.4,
+   "elite_mods": 4
+  }
+ ],
+ "meteor_pit": {
+  "level": 99,
+  "hp_per_level": 1.0096,
+  "dmg_per_level": 1.005,
+  "text": "หลุมดาวตกเปิดหลังชนะบอสดัน 7 มอนเลเวล 99 เสมอ ระดับ P: HP ×1.0096^(P−1) ดาเมจ ×1.005^(P−1) (ระดับ 20/35/50/65 แรงพอๆ กับทรมาน I/II/III/IV ที่มันปลด ระดับ 100 ขึ้นไปเป็นเป้าของผู้เล่นที่ของดีที่สุด)"
+ },
+ "levels": [
+  {
+   "lv": 1,
+   "hp": {
+    "normal": 200,
+    "elite": 2406,
+    "miniboss": 2863,
+    "boss": 10738
+   },
+   "damage_unit": 3.8,
+   "typical_player": {
+    "max_hp": 101.338,
+    "def_": 8.167,
+    "mdef": 1.125,
+    "flee": 0.0,
+    "dr": 0.0,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.0
+   }
+  },
+  {
+   "lv": 2,
+   "hp": {
+    "normal": 210,
+    "elite": 2519,
+    "miniboss": 3000,
+    "boss": 11250
+   },
+   "damage_unit": 4.4,
+   "typical_player": {
+    "max_hp": 120.16,
+    "def_": 8.333,
+    "mdef": 1.25,
+    "flee": 0.0,
+    "dr": 0.0,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.0
+   }
+  },
+  {
+   "lv": 3,
+   "hp": {
+    "normal": 220,
+    "elite": 2638,
+    "miniboss": 3143,
+    "boss": 11786
+   },
+   "damage_unit": 5.1,
+   "typical_player": {
+    "max_hp": 139.049,
+    "def_": 8.5,
+    "mdef": 1.375,
+    "flee": 0.0,
+    "dr": 0.0,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.0
+   }
+  },
+  {
+   "lv": 4,
+   "hp": {
+    "normal": 230,
+    "elite": 2762,
+    "miniboss": 3293,
+    "boss": 12348
+   },
+   "damage_unit": 5.7,
+   "typical_player": {
+    "max_hp": 158.003,
+    "def_": 8.667,
+    "mdef": 1.5,
+    "flee": 0.0,
+    "dr": 0.0,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.0
+   }
+  },
+  {
+   "lv": 5,
+   "hp": {
+    "normal": 241,
+    "elite": 2892,
+    "miniboss": 3450,
+    "boss": 12937
+   },
+   "damage_unit": 6.8,
+   "typical_player": {
+    "max_hp": 183.824,
+    "def_": 8.833,
+    "mdef": 1.625,
+    "flee": 0.0,
+    "dr": 0.0,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.0
+   }
+  },
+  {
+   "lv": 6,
+   "hp": {
+    "normal": 253,
+    "elite": 3040,
+    "miniboss": 3624,
+    "boss": 13591
+   },
+   "damage_unit": 7.5,
+   "typical_player": {
+    "max_hp": 203.631,
+    "def_": 9.0,
+    "mdef": 1.75,
+    "flee": 0.0,
+    "dr": 0.0,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.0
+   }
+  },
+  {
+   "lv": 7,
+   "hp": {
+    "normal": 266,
+    "elite": 3195,
+    "miniboss": 3807,
+    "boss": 14277
+   },
+   "damage_unit": 8.2,
+   "typical_player": {
+    "max_hp": 223.506,
+    "def_": 9.167,
+    "mdef": 1.875,
+    "flee": 0.0,
+    "dr": 0.0,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.0
+   }
+  },
+  {
+   "lv": 8,
+   "hp": {
+    "normal": 280,
+    "elite": 3358,
+    "miniboss": 4000,
+    "boss": 14999
+   },
+   "damage_unit": 8.8,
+   "typical_player": {
+    "max_hp": 243.448,
+    "def_": 9.333,
+    "mdef": 2.0,
+    "flee": 0.0,
+    "dr": 0.0,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.0
+   }
+  },
+  {
+   "lv": 9,
+   "hp": {
+    "normal": 294,
+    "elite": 3529,
+    "miniboss": 4202,
+    "boss": 15757
+   },
+   "damage_unit": 9.5,
+   "typical_player": {
+    "max_hp": 263.458,
+    "def_": 9.5,
+    "mdef": 2.125,
+    "flee": 0.0,
+    "dr": 0.0,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.0
+   }
+  },
+  {
+   "lv": 10,
+   "hp": {
+    "normal": 309,
+    "elite": 3709,
+    "miniboss": 4414,
+    "boss": 16553
+   },
+   "damage_unit": 13.5,
+   "typical_player": {
+    "max_hp": 325.136,
+    "def_": 15.417,
+    "mdef": 7.25,
+    "flee": 0.0,
+    "dr": 0.0,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.0
+   }
+  },
+  {
+   "lv": 11,
+   "hp": {
+    "normal": 331,
+    "elite": 3968,
+    "miniboss": 4724,
+    "boss": 17715
+   },
+   "damage_unit": 14.3,
+   "typical_player": {
+    "max_hp": 348.163,
+    "def_": 15.708,
+    "mdef": 7.375,
+    "flee": 0.0,
+    "dr": 0.0,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.0
+   }
+  },
+  {
+   "lv": 12,
+   "hp": {
+    "normal": 354,
+    "elite": 4246,
+    "miniboss": 5055,
+    "boss": 18958
+   },
+   "damage_unit": 15.2,
+   "typical_player": {
+    "max_hp": 371.259,
+    "def_": 16.0,
+    "mdef": 7.5,
+    "flee": 0.0,
+    "dr": 0.0,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.0
+   }
+  },
+  {
+   "lv": 13,
+   "hp": {
+    "normal": 378,
+    "elite": 4543,
+    "miniboss": 5410,
+    "boss": 20289
+   },
+   "damage_unit": 16.0,
+   "typical_player": {
+    "max_hp": 394.424,
+    "def_": 16.292,
+    "mdef": 7.625,
+    "flee": 0.0,
+    "dr": 0.0,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.0
+   }
+  },
+  {
+   "lv": 14,
+   "hp": {
+    "normal": 405,
+    "elite": 4861,
+    "miniboss": 5790,
+    "boss": 21713
+   },
+   "damage_unit": 17.5,
+   "typical_player": {
+    "max_hp": 417.658,
+    "def_": 16.583,
+    "mdef": 2.75,
+    "flee": 0.0,
+    "dr": 0.0,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.0
+   }
+  },
+  {
+   "lv": 15,
+   "hp": {
+    "normal": 433,
+    "elite": 5201,
+    "miniboss": 6196,
+    "boss": 23237
+   },
+   "damage_unit": 18.7,
+   "typical_player": {
+    "max_hp": 447.962,
+    "def_": 16.875,
+    "mdef": 7.875,
+    "flee": 6.5,
+    "dr": 0.03,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.0
+   }
+  },
+  {
+   "lv": 16,
+   "hp": {
+    "normal": 463,
+    "elite": 5564,
+    "miniboss": 6624,
+    "boss": 24842
+   },
+   "damage_unit": 19.6,
+   "typical_player": {
+    "max_hp": 471.697,
+    "def_": 17.167,
+    "mdef": 8.0,
+    "flee": 6.5,
+    "dr": 0.03,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.0
+   }
+  },
+  {
+   "lv": 17,
+   "hp": {
+    "normal": 496,
+    "elite": 5951,
+    "miniboss": 7082,
+    "boss": 26557
+   },
+   "damage_unit": 20.5,
+   "typical_player": {
+    "max_hp": 495.502,
+    "def_": 17.458,
+    "mdef": 8.125,
+    "flee": 6.5,
+    "dr": 0.03,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.0
+   }
+  },
+  {
+   "lv": 18,
+   "hp": {
+    "normal": 530,
+    "elite": 6366,
+    "miniboss": 7571,
+    "boss": 28391
+   },
+   "damage_unit": 20.5,
+   "typical_player": {
+    "max_hp": 519.379,
+    "def_": 17.75,
+    "mdef": 13.25,
+    "flee": 0.0,
+    "dr": 0.03,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.0
+   }
+  },
+  {
+   "lv": 19,
+   "hp": {
+    "normal": 567,
+    "elite": 6810,
+    "miniboss": 8094,
+    "boss": 30352
+   },
+   "damage_unit": 21.4,
+   "typical_player": {
+    "max_hp": 543.326,
+    "def_": 18.042,
+    "mdef": 13.375,
+    "flee": 0.0,
+    "dr": 0.03,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.0
+   }
+  },
+  {
+   "lv": 20,
+   "hp": {
+    "normal": 607,
+    "elite": 7285,
+    "miniboss": 8653,
+    "boss": 32448
+   },
+   "damage_unit": 27.9,
+   "typical_player": {
+    "max_hp": 617.907,
+    "def_": 41.333,
+    "mdef": 13.5,
+    "flee": 0.0,
+    "dr": 0.06,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 21,
+   "hp": {
+    "normal": 697,
+    "elite": 8366,
+    "miniboss": 9921,
+    "boss": 37204
+   },
+   "damage_unit": 28.9,
+   "typical_player": {
+    "max_hp": 642.002,
+    "def_": 41.5,
+    "mdef": 13.625,
+    "flee": 0.0,
+    "dr": 0.06,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 22,
+   "hp": {
+    "normal": 800,
+    "elite": 9607,
+    "miniboss": 11375,
+    "boss": 42657
+   },
+   "damage_unit": 29.9,
+   "typical_player": {
+    "max_hp": 665.982,
+    "def_": 41.667,
+    "mdef": 13.75,
+    "flee": 0.0,
+    "dr": 0.06,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 23,
+   "hp": {
+    "normal": 919,
+    "elite": 11032,
+    "miniboss": 13043,
+    "boss": 48910
+   },
+   "damage_unit": 30.8,
+   "typical_player": {
+    "max_hp": 690.035,
+    "def_": 41.833,
+    "mdef": 13.875,
+    "flee": 0.0,
+    "dr": 0.06,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 24,
+   "hp": {
+    "normal": 1055,
+    "elite": 12668,
+    "miniboss": 14954,
+    "boss": 56079
+   },
+   "damage_unit": 31.8,
+   "typical_player": {
+    "max_hp": 714.162,
+    "def_": 42.0,
+    "mdef": 14.0,
+    "flee": 0.0,
+    "dr": 0.06,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 25,
+   "hp": {
+    "normal": 1212,
+    "elite": 14547,
+    "miniboss": 17146,
+    "boss": 64299
+   },
+   "damage_unit": 34.8,
+   "typical_player": {
+    "max_hp": 768.536,
+    "def_": 42.167,
+    "mdef": 14.125,
+    "flee": 0.0,
+    "dr": 0.06,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 26,
+   "hp": {
+    "normal": 1343,
+    "elite": 16120,
+    "miniboss": 19016,
+    "boss": 71310
+   },
+   "damage_unit": 36.7,
+   "typical_player": {
+    "max_hp": 811.915,
+    "def_": 47.333,
+    "mdef": 18.25,
+    "flee": 0.0,
+    "dr": 0.06,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 27,
+   "hp": {
+    "normal": 1489,
+    "elite": 17863,
+    "miniboss": 21089,
+    "boss": 79085
+   },
+   "damage_unit": 37.8,
+   "typical_player": {
+    "max_hp": 840.251,
+    "def_": 47.5,
+    "mdef": 18.375,
+    "flee": 0.0,
+    "dr": 0.06,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 28,
+   "hp": {
+    "normal": 1650,
+    "elite": 19795,
+    "miniboss": 23389,
+    "boss": 87708
+   },
+   "damage_unit": 38.9,
+   "typical_player": {
+    "max_hp": 868.698,
+    "def_": 47.667,
+    "mdef": 18.5,
+    "flee": 0.0,
+    "dr": 0.06,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 29,
+   "hp": {
+    "normal": 1828,
+    "elite": 21935,
+    "miniboss": 25939,
+    "boss": 97272
+   },
+   "damage_unit": 39.9,
+   "typical_player": {
+    "max_hp": 897.257,
+    "def_": 47.833,
+    "mdef": 18.625,
+    "flee": 0.0,
+    "dr": 0.06,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 30,
+   "hp": {
+    "normal": 2026,
+    "elite": 24307,
+    "miniboss": 28768,
+    "boss": 107878
+   },
+   "damage_unit": 46.8,
+   "typical_player": {
+    "max_hp": 949.743,
+    "def_": 60.009,
+    "mdef": 33.75,
+    "flee": 0.0,
+    "dr": 0.06,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 31,
+   "hp": {
+    "normal": 2166,
+    "elite": 25993,
+    "miniboss": 30791,
+    "boss": 115463
+   },
+   "damage_unit": 47.9,
+   "typical_player": {
+    "max_hp": 977.748,
+    "def_": 60.314,
+    "mdef": 33.875,
+    "flee": 0.0,
+    "dr": 0.06,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 32,
+   "hp": {
+    "normal": 2316,
+    "elite": 27796,
+    "miniboss": 32955,
+    "boss": 123581
+   },
+   "damage_unit": 49.0,
+   "typical_player": {
+    "max_hp": 1005.868,
+    "def_": 60.619,
+    "mdef": 34.0,
+    "flee": 0.0,
+    "dr": 0.06,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 33,
+   "hp": {
+    "normal": 2477,
+    "elite": 29724,
+    "miniboss": 35272,
+    "boss": 132270
+   },
+   "damage_unit": 50.2,
+   "typical_player": {
+    "max_hp": 1034.102,
+    "def_": 60.925,
+    "mdef": 34.125,
+    "flee": 0.0,
+    "dr": 0.06,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 34,
+   "hp": {
+    "normal": 2649,
+    "elite": 31785,
+    "miniboss": 37752,
+    "boss": 141569
+   },
+   "damage_unit": 51.3,
+   "typical_player": {
+    "max_hp": 1062.512,
+    "def_": 61.231,
+    "mdef": 34.25,
+    "flee": 0.0,
+    "dr": 0.06,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 35,
+   "hp": {
+    "normal": 2832,
+    "elite": 33990,
+    "miniboss": 40406,
+    "boss": 151523
+   },
+   "damage_unit": 54.0,
+   "typical_player": {
+    "max_hp": 1141.994,
+    "def_": 61.537,
+    "mdef": 34.375,
+    "flee": 0.0,
+    "dr": 0.06,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 36,
+   "hp": {
+    "normal": 2930,
+    "elite": 35162,
+    "miniboss": 41801,
+    "boss": 156753
+   },
+   "damage_unit": 55.2,
+   "typical_player": {
+    "max_hp": 1173.152,
+    "def_": 61.844,
+    "mdef": 34.5,
+    "flee": 0.0,
+    "dr": 0.06,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 37,
+   "hp": {
+    "normal": 3031,
+    "elite": 36374,
+    "miniboss": 43244,
+    "boss": 162164
+   },
+   "damage_unit": 56.4,
+   "typical_player": {
+    "max_hp": 1204.427,
+    "def_": 62.151,
+    "mdef": 34.625,
+    "flee": 0.0,
+    "dr": 0.06,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 38,
+   "hp": {
+    "normal": 3136,
+    "elite": 37627,
+    "miniboss": 44736,
+    "boss": 167762
+   },
+   "damage_unit": 57.6,
+   "typical_player": {
+    "max_hp": 1235.818,
+    "def_": 62.459,
+    "mdef": 34.75,
+    "flee": 0.0,
+    "dr": 0.06,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 39,
+   "hp": {
+    "normal": 3244,
+    "elite": 38924,
+    "miniboss": 46280,
+    "boss": 173552
+   },
+   "damage_unit": 58.8,
+   "typical_player": {
+    "max_hp": 1267.327,
+    "def_": 62.767,
+    "mdef": 34.875,
+    "flee": 0.0,
+    "dr": 0.06,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 40,
+   "hp": {
+    "normal": 3356,
+    "elite": 40266,
+    "miniboss": 47878,
+    "boss": 179543
+   },
+   "damage_unit": 65.1,
+   "typical_player": {
+    "max_hp": 1378.953,
+    "def_": 69.667,
+    "mdef": 35.0,
+    "flee": 0.0,
+    "dr": 0.09,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 41,
+   "hp": {
+    "normal": 3562,
+    "elite": 42741,
+    "miniboss": 52045,
+    "boss": 195167
+   },
+   "damage_unit": 66.3,
+   "typical_player": {
+    "max_hp": 1412.498,
+    "def_": 69.833,
+    "mdef": 35.125,
+    "flee": 0.0,
+    "dr": 0.09,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 42,
+   "hp": {
+    "normal": 3781,
+    "elite": 45368,
+    "miniboss": 56574,
+    "boss": 212151
+   },
+   "damage_unit": 67.6,
+   "typical_player": {
+    "max_hp": 1446.161,
+    "def_": 70.0,
+    "mdef": 35.25,
+    "flee": 0.0,
+    "dr": 0.09,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 43,
+   "hp": {
+    "normal": 4013,
+    "elite": 48156,
+    "miniboss": 61497,
+    "boss": 230613
+   },
+   "damage_unit": 68.8,
+   "typical_player": {
+    "max_hp": 1479.944,
+    "def_": 70.167,
+    "mdef": 35.375,
+    "flee": 0.0,
+    "dr": 0.09,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 44,
+   "hp": {
+    "normal": 4259,
+    "elite": 51116,
+    "miniboss": 66849,
+    "boss": 250681
+   },
+   "damage_unit": 70.0,
+   "typical_player": {
+    "max_hp": 1513.847,
+    "def_": 70.333,
+    "mdef": 35.5,
+    "flee": 0.0,
+    "dr": 0.09,
+    "res": 0.0,
+    "leech_hps": 0.0,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 45,
+   "hp": {
+    "normal": 4521,
+    "elite": 54258,
+    "miniboss": 72666,
+    "boss": 272496
+   },
+   "damage_unit": 82.7,
+   "typical_player": {
+    "max_hp": 1593.221,
+    "def_": 70.5,
+    "mdef": 35.625,
+    "flee": 0.0,
+    "dr": 0.21,
+    "res": 0.0,
+    "leech_hps": 0.003,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 46,
+   "hp": {
+    "normal": 4836,
+    "elite": 58039,
+    "miniboss": 77752,
+    "boss": 291567
+   },
+   "damage_unit": 84.1,
+   "typical_player": {
+    "max_hp": 1627.042,
+    "def_": 70.667,
+    "mdef": 35.75,
+    "flee": 0.0,
+    "dr": 0.21,
+    "res": 0.0,
+    "leech_hps": 0.003,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 47,
+   "hp": {
+    "normal": 5173,
+    "elite": 62083,
+    "miniboss": 83193,
+    "boss": 311973
+   },
+   "damage_unit": 85.5,
+   "typical_player": {
+    "max_hp": 1660.984,
+    "def_": 70.833,
+    "mdef": 35.875,
+    "flee": 0.0,
+    "dr": 0.21,
+    "res": 0.0,
+    "leech_hps": 0.003,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 48,
+   "hp": {
+    "normal": 5534,
+    "elite": 66409,
+    "miniboss": 89015,
+    "boss": 333806
+   },
+   "damage_unit": 87.0,
+   "typical_player": {
+    "max_hp": 1695.049,
+    "def_": 71.0,
+    "mdef": 36.0,
+    "flee": 0.0,
+    "dr": 0.21,
+    "res": 0.0,
+    "leech_hps": 0.003,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 49,
+   "hp": {
+    "normal": 5919,
+    "elite": 71037,
+    "miniboss": 95245,
+    "boss": 357168
+   },
+   "damage_unit": 88.4,
+   "typical_player": {
+    "max_hp": 1729.236,
+    "def_": 71.167,
+    "mdef": 36.125,
+    "flee": 0.0,
+    "dr": 0.21,
+    "res": 0.0,
+    "leech_hps": 0.003,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 50,
+   "hp": {
+    "normal": 6332,
+    "elite": 75987,
+    "miniboss": 101911,
+    "boss": 382165
+   },
+   "damage_unit": 92.0,
+   "typical_player": {
+    "max_hp": 1825.587,
+    "def_": 71.333,
+    "mdef": 37.25,
+    "flee": 0.0,
+    "dr": 0.24,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 51,
+   "hp": {
+    "normal": 6727,
+    "elite": 80723,
+    "miniboss": 108276,
+    "boss": 406034
+   },
+   "damage_unit": 97.7,
+   "typical_player": {
+    "max_hp": 1864.344,
+    "def_": 76.5,
+    "mdef": 37.375,
+    "flee": 0.0,
+    "dr": 0.24,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 52,
+   "hp": {
+    "normal": 7146,
+    "elite": 85755,
+    "miniboss": 115038,
+    "boss": 431393
+   },
+   "damage_unit": 99.2,
+   "typical_player": {
+    "max_hp": 1901.204,
+    "def_": 76.667,
+    "mdef": 37.5,
+    "flee": 0.0,
+    "dr": 0.24,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 53,
+   "hp": {
+    "normal": 7592,
+    "elite": 91100,
+    "miniboss": 122223,
+    "boss": 458336
+   },
+   "damage_unit": 100.7,
+   "typical_player": {
+    "max_hp": 1938.189,
+    "def_": 76.833,
+    "mdef": 37.625,
+    "flee": 0.0,
+    "dr": 0.24,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 54,
+   "hp": {
+    "normal": 8065,
+    "elite": 96779,
+    "miniboss": 129857,
+    "boss": 486962
+   },
+   "damage_unit": 102.2,
+   "typical_player": {
+    "max_hp": 1975.298,
+    "def_": 77.0,
+    "mdef": 37.75,
+    "flee": 0.0,
+    "dr": 0.24,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 55,
+   "hp": {
+    "normal": 8568,
+    "elite": 102811,
+    "miniboss": 137967,
+    "boss": 517376
+   },
+   "damage_unit": 104.8,
+   "typical_player": {
+    "max_hp": 2055.334,
+    "def_": 77.167,
+    "mdef": 37.875,
+    "flee": 0.0,
+    "dr": 0.24,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 56,
+   "hp": {
+    "normal": 9850,
+    "elite": 118194,
+    "miniboss": 158495,
+    "boss": 594355
+   },
+   "damage_unit": 106.4,
+   "typical_player": {
+    "max_hp": 2093.415,
+    "def_": 77.333,
+    "mdef": 38.0,
+    "flee": 0.0,
+    "dr": 0.24,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 57,
+   "hp": {
+    "normal": 11323,
+    "elite": 135878,
+    "miniboss": 182077,
+    "boss": 682788
+   },
+   "damage_unit": 107.9,
+   "typical_player": {
+    "max_hp": 2131.622,
+    "def_": 77.5,
+    "mdef": 38.125,
+    "flee": 0.0,
+    "dr": 0.24,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 58,
+   "hp": {
+    "normal": 13018,
+    "elite": 156208,
+    "miniboss": 209168,
+    "boss": 784378
+   },
+   "damage_unit": 109.4,
+   "typical_player": {
+    "max_hp": 2169.957,
+    "def_": 77.667,
+    "mdef": 38.25,
+    "flee": 0.0,
+    "dr": 0.24,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 59,
+   "hp": {
+    "normal": 14965,
+    "elite": 179579,
+    "miniboss": 240289,
+    "boss": 901084
+   },
+   "damage_unit": 111.0,
+   "typical_player": {
+    "max_hp": 2208.42,
+    "def_": 77.833,
+    "mdef": 38.375,
+    "flee": 0.0,
+    "dr": 0.24,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.004
+   }
+  },
+  {
+   "lv": 60,
+   "hp": {
+    "normal": 17204,
+    "elite": 206448,
+    "miniboss": 276041,
+    "boss": 1035154
+   },
+   "damage_unit": 137.0,
+   "typical_player": {
+    "max_hp": 2432.61,
+    "def_": 87.842,
+    "mdef": 48.342,
+    "flee": 0.0,
+    "dr": 0.278,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 61,
+   "hp": {
+    "normal": 17539,
+    "elite": 210464,
+    "miniboss": 281386,
+    "boss": 1055196
+   },
+   "damage_unit": 139.1,
+   "typical_player": {
+    "max_hp": 2474.209,
+    "def_": 88.16,
+    "mdef": 48.618,
+    "flee": 0.0,
+    "dr": 0.278,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 62,
+   "hp": {
+    "normal": 17880,
+    "elite": 214558,
+    "miniboss": 286834,
+    "boss": 1075627
+   },
+   "damage_unit": 141.3,
+   "typical_player": {
+    "max_hp": 2515.938,
+    "def_": 88.478,
+    "mdef": 48.895,
+    "flee": 0.0,
+    "dr": 0.279,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 63,
+   "hp": {
+    "normal": 18228,
+    "elite": 218732,
+    "miniboss": 292387,
+    "boss": 1096453
+   },
+   "damage_unit": 143.4,
+   "typical_player": {
+    "max_hp": 2557.796,
+    "def_": 88.797,
+    "mdef": 49.172,
+    "flee": 0.0,
+    "dr": 0.279,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 64,
+   "hp": {
+    "normal": 18582,
+    "elite": 222986,
+    "miniboss": 298048,
+    "boss": 1117682
+   },
+   "damage_unit": 145.5,
+   "typical_player": {
+    "max_hp": 2599.784,
+    "def_": 89.117,
+    "mdef": 49.45,
+    "flee": 0.0,
+    "dr": 0.28,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 65,
+   "hp": {
+    "normal": 18944,
+    "elite": 227324,
+    "miniboss": 303819,
+    "boss": 1139322
+   },
+   "damage_unit": 149.1,
+   "typical_player": {
+    "max_hp": 2666.903,
+    "def_": 89.436,
+    "mdef": 49.728,
+    "flee": 0.0,
+    "dr": 0.281,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 66,
+   "hp": {
+    "normal": 21939,
+    "elite": 263261,
+    "miniboss": 351356,
+    "boss": 1317584
+   },
+   "damage_unit": 151.3,
+   "typical_player": {
+    "max_hp": 2709.513,
+    "def_": 89.757,
+    "mdef": 50.007,
+    "flee": 0.0,
+    "dr": 0.281,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 67,
+   "hp": {
+    "normal": 25407,
+    "elite": 304879,
+    "miniboss": 406330,
+    "boss": 1523737
+   },
+   "damage_unit": 153.5,
+   "typical_player": {
+    "max_hp": 2752.255,
+    "def_": 90.077,
+    "mdef": 50.286,
+    "flee": 0.0,
+    "dr": 0.282,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 68,
+   "hp": {
+    "normal": 29423,
+    "elite": 353076,
+    "miniboss": 469905,
+    "boss": 1762146
+   },
+   "damage_unit": 155.7,
+   "typical_player": {
+    "max_hp": 2795.129,
+    "def_": 90.399,
+    "mdef": 50.565,
+    "flee": 0.0,
+    "dr": 0.282,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 69,
+   "hp": {
+    "normal": 34074,
+    "elite": 408893,
+    "miniboss": 543428,
+    "boss": 2037857
+   },
+   "damage_unit": 157.9,
+   "typical_player": {
+    "max_hp": 2838.136,
+    "def_": 90.72,
+    "mdef": 50.845,
+    "flee": 0.0,
+    "dr": 0.283,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 70,
+   "hp": {
+    "normal": 39461,
+    "elite": 473533,
+    "miniboss": 628455,
+    "boss": 2356707
+   },
+   "damage_unit": 184.0,
+   "typical_player": {
+    "max_hp": 3169.376,
+    "def_": 91.042,
+    "mdef": 51.125,
+    "flee": 0.0,
+    "dr": 0.323,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 71,
+   "hp": {
+    "normal": 41578,
+    "elite": 498942,
+    "miniboss": 681993,
+    "boss": 2557473
+   },
+   "damage_unit": 186.5,
+   "typical_player": {
+    "max_hp": 3216.52,
+    "def_": 91.365,
+    "mdef": 51.406,
+    "flee": 0.0,
+    "dr": 0.324,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 72,
+   "hp": {
+    "normal": 43809,
+    "elite": 525715,
+    "miniboss": 740091,
+    "boss": 2775343
+   },
+   "damage_unit": 189.1,
+   "typical_player": {
+    "max_hp": 3263.798,
+    "def_": 91.688,
+    "mdef": 51.688,
+    "flee": 0.0,
+    "dr": 0.324,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 73,
+   "hp": {
+    "normal": 46160,
+    "elite": 553924,
+    "miniboss": 803139,
+    "boss": 3011772
+   },
+   "damage_unit": 191.6,
+   "typical_player": {
+    "max_hp": 3311.211,
+    "def_": 92.011,
+    "mdef": 51.969,
+    "flee": 0.0,
+    "dr": 0.325,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 74,
+   "hp": {
+    "normal": 48637,
+    "elite": 583646,
+    "miniboss": 871558,
+    "boss": 3268343
+   },
+   "damage_unit": 194.2,
+   "typical_player": {
+    "max_hp": 3358.76,
+    "def_": 92.335,
+    "mdef": 52.251,
+    "flee": 0.0,
+    "dr": 0.326,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 75,
+   "hp": {
+    "normal": 51247,
+    "elite": 614964,
+    "miniboss": 945806,
+    "boss": 3546771
+   },
+   "damage_unit": 202.9,
+   "typical_player": {
+    "max_hp": 3513.694,
+    "def_": 92.659,
+    "mdef": 52.534,
+    "flee": 0.0,
+    "dr": 0.326,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 76,
+   "hp": {
+    "normal": 53223,
+    "elite": 638679,
+    "miniboss": 983165,
+    "boss": 3686867
+   },
+   "damage_unit": 206.8,
+   "typical_player": {
+    "max_hp": 3562.865,
+    "def_": 96.984,
+    "mdef": 52.817,
+    "flee": 0.0,
+    "dr": 0.327,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 77,
+   "hp": {
+    "normal": 55276,
+    "elite": 663308,
+    "miniboss": 1021999,
+    "boss": 3832496
+   },
+   "damage_unit": 209.4,
+   "typical_player": {
+    "max_hp": 3612.173,
+    "def_": 97.309,
+    "mdef": 53.1,
+    "flee": 0.0,
+    "dr": 0.327,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 78,
+   "hp": {
+    "normal": 57407,
+    "elite": 688887,
+    "miniboss": 1062368,
+    "boss": 3983877
+   },
+   "damage_unit": 212.1,
+   "typical_player": {
+    "max_hp": 3661.618,
+    "def_": 97.634,
+    "mdef": 53.384,
+    "flee": 0.0,
+    "dr": 0.328,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 79,
+   "hp": {
+    "normal": 59621,
+    "elite": 715452,
+    "miniboss": 1104331,
+    "boss": 4141238
+   },
+   "damage_unit": 214.8,
+   "typical_player": {
+    "max_hp": 3711.201,
+    "def_": 97.96,
+    "mdef": 53.669,
+    "flee": 0.0,
+    "dr": 0.328,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 80,
+   "hp": {
+    "normal": 61920,
+    "elite": 743042,
+    "miniboss": 1147951,
+    "boss": 4304815
+   },
+   "damage_unit": 221.1,
+   "typical_player": {
+    "max_hp": 3821.722,
+    "def_": 98.287,
+    "mdef": 53.954,
+    "flee": 0.0,
+    "dr": 0.329,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 81,
+   "hp": {
+    "normal": 65472,
+    "elite": 785663,
+    "miniboss": 1214174,
+    "boss": 4553150
+   },
+   "damage_unit": 223.8,
+   "typical_player": {
+    "max_hp": 3872.302,
+    "def_": 98.614,
+    "mdef": 54.239,
+    "flee": 0.0,
+    "dr": 0.33,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 82,
+   "hp": {
+    "normal": 69227,
+    "elite": 830730,
+    "miniboss": 1284217,
+    "boss": 4815812
+   },
+   "damage_unit": 226.6,
+   "typical_player": {
+    "max_hp": 3923.022,
+    "def_": 98.941,
+    "mdef": 54.525,
+    "flee": 0.0,
+    "dr": 0.33,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 83,
+   "hp": {
+    "normal": 73199,
+    "elite": 878381,
+    "miniboss": 1358300,
+    "boss": 5093626
+   },
+   "damage_unit": 229.4,
+   "typical_player": {
+    "max_hp": 3973.882,
+    "def_": 99.269,
+    "mdef": 54.811,
+    "flee": 0.0,
+    "dr": 0.331,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 84,
+   "hp": {
+    "normal": 77397,
+    "elite": 928765,
+    "miniboss": 1436657,
+    "boss": 5387466
+   },
+   "damage_unit": 232.2,
+   "typical_player": {
+    "max_hp": 4024.883,
+    "def_": 99.597,
+    "mdef": 55.097,
+    "flee": 0.0,
+    "dr": 0.331,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 85,
+   "hp": {
+    "normal": 81837,
+    "elite": 982040,
+    "miniboss": 1519535,
+    "boss": 5698257
+   },
+   "damage_unit": 238.7,
+   "typical_player": {
+    "max_hp": 4108.224,
+    "def_": 99.926,
+    "mdef": 55.384,
+    "flee": 0.0,
+    "dr": 0.332,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 86,
+   "hp": {
+    "normal": 85425,
+    "elite": 1025101,
+    "miniboss": 1585960,
+    "boss": 5947352
+   },
+   "damage_unit": 241.6,
+   "typical_player": {
+    "max_hp": 4159.867,
+    "def_": 100.255,
+    "mdef": 55.672,
+    "flee": 0.0,
+    "dr": 0.333,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 87,
+   "hp": {
+    "normal": 89171,
+    "elite": 1070049,
+    "miniboss": 1655290,
+    "boss": 6207336
+   },
+   "damage_unit": 244.5,
+   "typical_player": {
+    "max_hp": 4211.652,
+    "def_": 100.585,
+    "mdef": 55.96,
+    "flee": 0.0,
+    "dr": 0.333,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 88,
+   "hp": {
+    "normal": 93081,
+    "elite": 1116969,
+    "miniboss": 1727650,
+    "boss": 6478685
+   },
+   "damage_unit": 247.4,
+   "typical_player": {
+    "max_hp": 4263.58,
+    "def_": 100.915,
+    "mdef": 56.248,
+    "flee": 0.0,
+    "dr": 0.334,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 89,
+   "hp": {
+    "normal": 97163,
+    "elite": 1165946,
+    "miniboss": 1803173,
+    "boss": 6761896
+   },
+   "damage_unit": 250.3,
+   "typical_player": {
+    "max_hp": 4315.65,
+    "def_": 101.245,
+    "mdef": 56.537,
+    "flee": 0.0,
+    "dr": 0.334,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 90,
+   "hp": {
+    "normal": 101423,
+    "elite": 1217070,
+    "miniboss": 1881997,
+    "boss": 7057487
+   },
+   "damage_unit": 259.1,
+   "typical_player": {
+    "max_hp": 4401.865,
+    "def_": 109.153,
+    "mdef": 56.826,
+    "flee": 10.0,
+    "dr": 0.335,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 91,
+   "hp": {
+    "normal": 103896,
+    "elite": 1246745,
+    "miniboss": 1928244,
+    "boss": 7230914
+   },
+   "damage_unit": 262.1,
+   "typical_player": {
+    "max_hp": 4454.583,
+    "def_": 109.649,
+    "mdef": 57.116,
+    "flee": 10.0,
+    "dr": 0.335,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 92,
+   "hp": {
+    "normal": 106429,
+    "elite": 1277144,
+    "miniboss": 1975628,
+    "boss": 7408603
+   },
+   "damage_unit": 265.1,
+   "typical_player": {
+    "max_hp": 4507.447,
+    "def_": 110.146,
+    "mdef": 57.406,
+    "flee": 10.0,
+    "dr": 0.336,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 93,
+   "hp": {
+    "normal": 109024,
+    "elite": 1308284,
+    "miniboss": 2024176,
+    "boss": 7590658
+   },
+   "damage_unit": 268.1,
+   "typical_player": {
+    "max_hp": 4560.455,
+    "def_": 110.644,
+    "mdef": 57.697,
+    "flee": 10.0,
+    "dr": 0.337,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 94,
+   "hp": {
+    "normal": 111682,
+    "elite": 1340184,
+    "miniboss": 2073917,
+    "boss": 7777187
+   },
+   "damage_unit": 271.1,
+   "typical_player": {
+    "max_hp": 4613.609,
+    "def_": 111.143,
+    "mdef": 57.988,
+    "flee": 10.0,
+    "dr": 0.337,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 95,
+   "hp": {
+    "normal": 114405,
+    "elite": 1372861,
+    "miniboss": 2124880,
+    "boss": 7968300
+   },
+   "damage_unit": 282.9,
+   "typical_player": {
+    "max_hp": 4702.709,
+    "def_": 120.047,
+    "mdef": 58.279,
+    "flee": 10.0,
+    "dr": 0.338,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 96,
+   "hp": {
+    "normal": 118314,
+    "elite": 1419764,
+    "miniboss": 2197681,
+    "boss": 8241302
+   },
+   "damage_unit": 286.0,
+   "typical_player": {
+    "max_hp": 4756.516,
+    "def_": 120.714,
+    "mdef": 58.571,
+    "flee": 10.0,
+    "dr": 0.338,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 97,
+   "hp": {
+    "normal": 122356,
+    "elite": 1468270,
+    "miniboss": 2272976,
+    "boss": 8523658
+   },
+   "damage_unit": 291.6,
+   "typical_player": {
+    "max_hp": 4809.46,
+    "def_": 123.31,
+    "mdef": 58.839,
+    "flee": 10.0,
+    "dr": 0.339,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 98,
+   "hp": {
+    "normal": 126536,
+    "elite": 1518432,
+    "miniboss": 2350850,
+    "boss": 8815687
+   },
+   "damage_unit": 294.6,
+   "typical_player": {
+    "max_hp": 4862.515,
+    "def_": 123.905,
+    "mdef": 59.107,
+    "flee": 10.0,
+    "dr": 0.339,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  },
+  {
+   "lv": 99,
+   "hp": {
+    "normal": 130859,
+    "elite": 1570309,
+    "miniboss": 2431393,
+    "boss": 9117722
+   },
+   "damage_unit": 297.6,
+   "typical_player": {
+    "max_hp": 4915.68,
+    "def_": 124.5,
+    "mdef": 59.375,
+    "flee": 10.0,
+    "dr": 0.34,
+    "res": 0.0,
+    "leech_hps": 0.006,
+    "regen": 0.009
+   }
+  }
+ ]
+}

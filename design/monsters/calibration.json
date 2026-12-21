@@ -1,0 +1,150 @@
+{
+ "1": {
+  "boss": {
+   "hp_k": 0.6256,
+   "k": 0.3129,
+   "median_lost": 0.4
+  },
+  "elite": {
+   "hp_k": 0.8881,
+   "k": 0.5909,
+   "median_lost": 0.15
+  },
+  "miniboss": {
+   "hp_k": 1.0046,
+   "k": 0.783,
+   "median_lost": 0.2
+  },
+  "pack": {
+   "k": 0.2722,
+   "median_lost": 0.06
+  }
+ },
+ "2": {
+  "boss": {
+   "hp_k": 0.6798,
+   "k": 0.4976,
+   "median_lost": 0.425
+  },
+  "elite": {
+   "hp_k": 0.8442,
+   "k": 0.4371,
+   "median_lost": 0.167
+  },
+  "miniboss": {
+   "hp_k": 1.2896,
+   "k": 0.6638,
+   "median_lost": 0.225
+  },
+  "pack": {
+   "k": 0.3699,
+   "median_lost": 0.07
+  }
+ },
+ "3": {
+  "boss": {
+   "hp_k": 0.892,
+   "k": 0.4062,
+   "median_lost": 0.45
+  },
+  "elite": {
+   "hp_k": 0.7203,
+   "k": 0.7992,
+   "median_lost": 0.183
+  },
+  "miniboss": {
+   "hp_k": 1.2432,
+   "k": 0.7998,
+   "median_lost": 0.25
+  },
+  "pack": {
+   "k": 0.8759,
+   "median_lost": 0.08
+  }
+ },
+ "4": {
+  "boss": {
+   "hp_k": 1.1498,
+   "k": 0.6336,
+   "median_lost": 0.475
+  },
+  "elite": {
+   "hp_k": 1.27,
+   "k": 0.6847,
+   "median_lost": 0.2
+  },
+  "miniboss": {
+   "hp_k": 1.199,
+   "k": 1.0934,
+   "median_lost": 0.275
+  },
+  "pack": {
+   "k": 0.504,
+   "median_lost": 0.09
+  }
+ },
+ "5": {
+  "boss": {
+   "hp_k": 1.184,
+   "k": 0.8974,
+   "median_lost": 0.5
+  },
+  "elite": {
+   "hp_k": 1.3086,
+   "k": 0.8209,
+   "median_lost": 0.217
+  },
+  "miniboss": {
+   "hp_k": 1.751,
+   "k": 1.0799,
+   "median_lost": 0.3
+  },
+  "pack": {
+   "k": 2.0533,
+   "median_lost": 0.1
+  }
+ },
+ "6": {
+  "boss": {
+   "hp_k": 0.9414,
+   "k": 0.7135,
+   "median_lost": 0.525
+  },
+  "elite": {
+   "hp_k": 1.2031,
+   "k": 0.8048,
+   "median_lost": 0.233
+  },
+  "miniboss": {
+   "hp_k": 1.5408,
+   "k": 1.4389,
+   "median_lost": 0.325
+  },
+  "pack": {
+   "k": 1.1212,
+   "median_lost": 0.11
+  }
+ },
+ "7": {
+  "boss": {
+   "hp_k": 1.0377,
+   "k": 0.7936,
+   "median_lost": 0.55
+  },
+  "elite": {
+   "hp_k": 1.0648,
+   "k": 1.334,
+   "median_lost": 0.25
+  },
+  "miniboss": {
+   "hp_k": 1.982,
+   "k": 1.1102,
+   "median_lost": 0.35
+  },
+  "pack": {
+   "k": 1.5013,
+   "median_lost": 0.12
+  }
+ },
+ "about": "Per dungeon and fight: hp_k multiplies the HP of that dungeon's elite, mini-boss and boss so the median sample build kills it in the intended time (monster_spec.KILL_TARGET); k multiplies the damage of that dungeon's monsters (normal monsters = pack) so the median sample build loses the target share of HP (monster_spec.SURVIVAL_TARGET). Written by sim_survival.py --calibrate."
+}

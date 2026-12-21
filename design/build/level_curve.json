@@ -1,0 +1,6397 @@
+{
+ "version": 1,
+ "about": "Player power by level from tools/sim_builds.py (typical player: progression, runes, tree, ascendancy, items by level). main_dps = main-skill DPS in game numbers; build_st / build_pk = whole-build DPS in multiples of it; tree_defence = defence from the passive tree. design/monsters uses it for monster HP and damage.",
+ "levels": [
+  {
+   "lv": 1,
+   "atk": 47.0,
+   "power": 47.0,
+   "eff": 1.0,
+   "sockets": 1,
+   "tier": "I",
+   "asc": 0,
+   "slots": 4,
+   "build_st": 2.0308,
+   "build_pk": 7.2608,
+   "main_mult": 1.4219,
+   "main_dps": 94.0,
+   "hit": 75.2,
+   "data_hp": null,
+   "recommended_hp": {
+    "normal": 200,
+    "elite": 2406,
+    "miniboss": 2863,
+    "boss": 10738
+   },
+   "builds": [
+    {
+     "title": "อัศวินแสง ดาบมือเดียว",
+     "sin": "หยิ่งผยอง",
+     "weapon": "ดาบ",
+     "build_st": 1.802,
+     "build_pk": 7.909,
+     "main_mult": 1.268,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักบวชเวทแสง",
+     "sin": "หยิ่งผยอง",
+     "weapon": "คัมภีร์",
+     "build_st": 1.479,
+     "build_pk": 6.409,
+     "main_mult": 0.925,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "สองมือ จันทร์เลือด",
+     "sin": "โทสะ",
+     "weapon": "ดาบใหญ่",
+     "build_st": 2.143,
+     "build_pk": 7.437,
+     "main_mult": 1.479,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "หอกมังกร",
+     "sin": "โทสะ",
+     "weapon": "หอกยาว",
+     "build_st": 1.431,
+     "build_pk": 7.659,
+     "main_mult": 1.199,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ถือคู่ พิษ",
+     "sin": "โลภ",
+     "weapon": "มีดคู่",
+     "build_st": 2.091,
+     "build_pk": 7.409,
+     "main_mult": 1.374,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ปืนพกคู่",
+     "sin": "โลภ",
+     "weapon": "ปืนพกคู่",
+     "build_st": 2.324,
+     "build_pk": 8.264,
+     "main_mult": 1.778,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ธนูพราน",
+     "sin": "ราคะ",
+     "weapon": "ธนู",
+     "build_st": 2.225,
+     "build_pk": 6.513,
+     "main_mult": 1.662,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทน้ำแข็ง",
+     "sin": "ราคะ",
+     "weapon": "ออร์บ",
+     "build_st": 1.605,
+     "build_pk": 7.615,
+     "main_mult": 1.439,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ซามูไรเลือด",
+     "sin": "ริษยา",
+     "weapon": "ดาบ",
+     "build_st": 2.108,
+     "build_pk": 9.589,
+     "main_mult": 1.458,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นายพรานกับหมาป่า",
+     "sin": "ริษยา",
+     "weapon": "ธนู",
+     "build_st": 2.667,
+     "build_pk": 6.333,
+     "main_mult": 1.586,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทไฟ",
+     "sin": "ตะกละ",
+     "weapon": "คทา",
+     "build_st": 2.115,
+     "build_pk": 9.491,
+     "main_mult": 1.612,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ยมทูตเคียว",
+     "sin": "ตะกละ",
+     "weapon": "เคียวใหญ่",
+     "build_st": 2.257,
+     "build_pk": 5.974,
+     "main_mult": 1.33,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ซัมมอนเวท",
+     "sin": "เกียจคร้าน",
+     "weapon": "ตะเกียง",
+     "build_st": 2.307,
+     "build_pk": 4.693,
+     "main_mult": 1.396,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักเชิดหุ่น",
+     "sin": "เกียจคร้าน",
+     "weapon": "ไม้เชิดหุ่น",
+     "build_st": 1.877,
+     "build_pk": 6.355,
+     "main_mult": 1.399,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    }
+   ]
+  },
+  {
+   "lv": 5,
+   "atk": 46.5,
+   "power": 46.5,
+   "eff": 1.056,
+   "sockets": 1,
+   "tier": "I",
+   "asc": 0,
+   "slots": 4,
+   "build_st": 2.3419,
+   "build_pk": 8.3151,
+   "main_mult": 1.6362,
+   "main_dps": 98.208,
+   "hit": 78.5664,
+   "data_hp": 934.0,
+   "recommended_hp": {
+    "normal": 241,
+    "elite": 2892,
+    "miniboss": 3450,
+    "boss": 12937
+   },
+   "builds": [
+    {
+     "title": "อัศวินแสง ดาบมือเดียว",
+     "sin": "หยิ่งผยอง",
+     "weapon": "ดาบ",
+     "build_st": 2.126,
+     "build_pk": 9.045,
+     "main_mult": 1.497,
+     "tree_defence": {
+      "hp": 0.08,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักบวชเวทแสง",
+     "sin": "หยิ่งผยอง",
+     "weapon": "คัมภีร์",
+     "build_st": 1.744,
+     "build_pk": 7.551,
+     "main_mult": 1.091,
+     "tree_defence": {
+      "hp": 0.19,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "สองมือ จันทร์เลือด",
+     "sin": "โทสะ",
+     "weapon": "ดาบใหญ่",
+     "build_st": 2.483,
+     "build_pk": 8.81,
+     "main_mult": 1.714,
+     "tree_defence": {
+      "hp": 0.14,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "หอกมังกร",
+     "sin": "โทสะ",
+     "weapon": "หอกยาว",
+     "build_st": 1.64,
+     "build_pk": 8.697,
+     "main_mult": 1.375,
+     "tree_defence": {
+      "hp": 0.14,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ถือคู่ พิษ",
+     "sin": "โลภ",
+     "weapon": "มีดคู่",
+     "build_st": 2.173,
+     "build_pk": 8.094,
+     "main_mult": 1.428,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.002,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ปืนพกคู่",
+     "sin": "โลภ",
+     "weapon": "ปืนพกคู่",
+     "build_st": 2.467,
+     "build_pk": 8.607,
+     "main_mult": 1.887,
+     "tree_defence": {
+      "hp": 0.04,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ธนูพราน",
+     "sin": "ราคะ",
+     "weapon": "ธนู",
+     "build_st": 2.714,
+     "build_pk": 7.945,
+     "main_mult": 2.028,
+     "tree_defence": {
+      "hp": 0.04,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทน้ำแข็ง",
+     "sin": "ราคะ",
+     "weapon": "ออร์บ",
+     "build_st": 1.721,
+     "build_pk": 8.166,
+     "main_mult": 1.543,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ซามูไรเลือด",
+     "sin": "ริษยา",
+     "weapon": "ดาบ",
+     "build_st": 2.391,
+     "build_pk": 10.879,
+     "main_mult": 1.654,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นายพรานกับหมาป่า",
+     "sin": "ริษยา",
+     "weapon": "ธนู",
+     "build_st": 3.092,
+     "build_pk": 7.281,
+     "main_mult": 1.839,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทไฟ",
+     "sin": "ตะกละ",
+     "weapon": "คทา",
+     "build_st": 2.483,
+     "build_pk": 11.092,
+     "main_mult": 1.893,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 20.0,
+      "mdef": 20.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ยมทูตเคียว",
+     "sin": "ตะกละ",
+     "weapon": "เคียวใหญ่",
+     "build_st": 2.464,
+     "build_pk": 6.471,
+     "main_mult": 1.452,
+     "tree_defence": {
+      "hp": 0.1,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ซัมมอนเวท",
+     "sin": "เกียจคร้าน",
+     "weapon": "ตะเกียง",
+     "build_st": 3.099,
+     "build_pk": 5.811,
+     "main_mult": 1.875,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักเชิดหุ่น",
+     "sin": "เกียจคร้าน",
+     "weapon": "ไม้เชิดหุ่น",
+     "build_st": 2.189,
+     "build_pk": 7.96,
+     "main_mult": 1.632,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    }
+   ]
+  },
+  {
+   "lv": 10,
+   "atk": 46.0,
+   "power": 48.3,
+   "eff": 1.126,
+   "sockets": 1,
+   "tier": "I",
+   "asc": 0,
+   "slots": 4,
+   "build_st": 2.7054,
+   "build_pk": 9.6202,
+   "main_mult": 1.8946,
+   "main_dps": 108.7716,
+   "hit": 87.0173,
+   "data_hp": null,
+   "recommended_hp": {
+    "normal": 309,
+    "elite": 3709,
+    "miniboss": 4414,
+    "boss": 16553
+   },
+   "builds": [
+    {
+     "title": "อัศวินแสง ดาบมือเดียว",
+     "sin": "หยิ่งผยอง",
+     "weapon": "ดาบ",
+     "build_st": 2.514,
+     "build_pk": 10.019,
+     "main_mult": 1.77,
+     "tree_defence": {
+      "hp": 0.24,
+      "def": 0.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักบวชเวทแสง",
+     "sin": "หยิ่งผยอง",
+     "weapon": "คัมภีร์",
+     "build_st": 2.066,
+     "build_pk": 8.954,
+     "main_mult": 1.292,
+     "tree_defence": {
+      "hp": 0.35,
+      "def": 0.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "สองมือ จันทร์เลือด",
+     "sin": "โทสะ",
+     "weapon": "ดาบใหญ่",
+     "build_st": 2.823,
+     "build_pk": 10.016,
+     "main_mult": 1.948,
+     "tree_defence": {
+      "hp": 0.22000000000000003,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "หอกมังกร",
+     "sin": "โทสะ",
+     "weapon": "หอกยาว",
+     "build_st": 1.848,
+     "build_pk": 9.764,
+     "main_mult": 1.549,
+     "tree_defence": {
+      "hp": 0.22000000000000003,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ถือคู่ พิษ",
+     "sin": "โลภ",
+     "weapon": "มีดคู่",
+     "build_st": 2.387,
+     "build_pk": 9.153,
+     "main_mult": 1.569,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.004,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ปืนพกคู่",
+     "sin": "โลภ",
+     "weapon": "ปืนพกคู่",
+     "build_st": 2.914,
+     "build_pk": 10.133,
+     "main_mult": 2.229,
+     "tree_defence": {
+      "hp": 0.2,
+      "def": 0.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.002,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ธนูพราน",
+     "sin": "ราคะ",
+     "weapon": "ธนู",
+     "build_st": 3.18,
+     "build_pk": 8.623,
+     "main_mult": 2.376,
+     "tree_defence": {
+      "hp": 0.2,
+      "def": 0.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทน้ำแข็ง",
+     "sin": "ราคะ",
+     "weapon": "ออร์บ",
+     "build_st": 2.285,
+     "build_pk": 10.846,
+     "main_mult": 2.048,
+     "tree_defence": {
+      "hp": 0.1,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ซามูไรเลือด",
+     "sin": "ริษยา",
+     "weapon": "ดาบ",
+     "build_st": 2.62,
+     "build_pk": 11.923,
+     "main_mult": 1.813,
+     "tree_defence": {
+      "hp": 0.1,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นายพรานกับหมาป่า",
+     "sin": "ริษยา",
+     "weapon": "ธนู",
+     "build_st": 3.453,
+     "build_pk": 7.945,
+     "main_mult": 2.054,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทไฟ",
+     "sin": "ตะกละ",
+     "weapon": "คทา",
+     "build_st": 2.904,
+     "build_pk": 13.141,
+     "main_mult": 2.213,
+     "tree_defence": {
+      "hp": 0.15,
+      "def": 20.0,
+      "mdef": 20.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ยมทูตเคียว",
+     "sin": "ตะกละ",
+     "weapon": "เคียวใหญ่",
+     "build_st": 2.94,
+     "build_pk": 8.744,
+     "main_mult": 1.732,
+     "tree_defence": {
+      "hp": 0.2,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ซัมมอนเวท",
+     "sin": "เกียจคร้าน",
+     "weapon": "ตะเกียง",
+     "build_st": 3.547,
+     "build_pk": 6.681,
+     "main_mult": 2.146,
+     "tree_defence": {
+      "hp": 0.1,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักเชิดหุ่น",
+     "sin": "เกียจคร้าน",
+     "weapon": "ไม้เชิดหุ่น",
+     "build_st": 2.395,
+     "build_pk": 8.741,
+     "main_mult": 1.785,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    }
+   ]
+  },
+  {
+   "lv": 15,
+   "atk": 46.0,
+   "power": 48.3,
+   "eff": 1.196,
+   "sockets": 2,
+   "tier": "I",
+   "asc": 0,
+   "slots": 4,
+   "build_st": 3.5755,
+   "build_pk": 11.4039,
+   "main_mult": 2.5012,
+   "main_dps": 115.5336,
+   "hit": 92.4269,
+   "data_hp": 2482.0,
+   "recommended_hp": {
+    "normal": 433,
+    "elite": 5201,
+    "miniboss": 6196,
+    "boss": 23237
+   },
+   "builds": [
+    {
+     "title": "อัศวินแสง ดาบมือเดียว",
+     "sin": "หยิ่งผยอง",
+     "weapon": "ดาบ",
+     "build_st": 3.627,
+     "build_pk": 12.599,
+     "main_mult": 2.553,
+     "tree_defence": {
+      "hp": 0.24,
+      "def": 0.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักบวชเวทแสง",
+     "sin": "หยิ่งผยอง",
+     "weapon": "คัมภีร์",
+     "build_st": 2.511,
+     "build_pk": 10.165,
+     "main_mult": 1.571,
+     "tree_defence": {
+      "hp": 0.38999999999999996,
+      "def": 0.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "สองมือ จันทร์เลือด",
+     "sin": "โทสะ",
+     "weapon": "ดาบใหญ่",
+     "build_st": 3.229,
+     "build_pk": 10.905,
+     "main_mult": 2.228,
+     "tree_defence": {
+      "hp": 0.39,
+      "def": 30.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "หอกมังกร",
+     "sin": "โทสะ",
+     "weapon": "หอกยาว",
+     "build_st": 2.184,
+     "build_pk": 10.45,
+     "main_mult": 1.831,
+     "tree_defence": {
+      "hp": 0.34,
+      "def": 30.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ถือคู่ พิษ",
+     "sin": "โลภ",
+     "weapon": "มีดคู่",
+     "build_st": 3.075,
+     "build_pk": 10.884,
+     "main_mult": 2.021,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.004,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ปืนพกคู่",
+     "sin": "โลภ",
+     "weapon": "ปืนพกคู่",
+     "build_st": 3.398,
+     "build_pk": 11.982,
+     "main_mult": 2.6,
+     "tree_defence": {
+      "hp": 0.24000000000000002,
+      "def": 0.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.004,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ธนูพราน",
+     "sin": "ราคะ",
+     "weapon": "ธนู",
+     "build_st": 4.087,
+     "build_pk": 8.644,
+     "main_mult": 3.053,
+     "tree_defence": {
+      "hp": 0.2,
+      "def": 0.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทน้ำแข็ง",
+     "sin": "ราคะ",
+     "weapon": "ออร์บ",
+     "build_st": 2.757,
+     "build_pk": 13.597,
+     "main_mult": 2.472,
+     "tree_defence": {
+      "hp": 0.14,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ซามูไรเลือด",
+     "sin": "ริษยา",
+     "weapon": "ดาบ",
+     "build_st": 3.777,
+     "build_pk": 13.6,
+     "main_mult": 2.613,
+     "tree_defence": {
+      "hp": 0.14,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นายพรานกับหมาป่า",
+     "sin": "ริษยา",
+     "weapon": "ธนู",
+     "build_st": 4.731,
+     "build_pk": 9.436,
+     "main_mult": 2.813,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทไฟ",
+     "sin": "ตะกละ",
+     "weapon": "คทา",
+     "build_st": 4.3,
+     "build_pk": 15.455,
+     "main_mult": 3.277,
+     "tree_defence": {
+      "hp": 0.15,
+      "def": 20.0,
+      "mdef": 20.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ยมทูตเคียว",
+     "sin": "ตะกละ",
+     "weapon": "เคียวใหญ่",
+     "build_st": 3.855,
+     "build_pk": 10.356,
+     "main_mult": 2.272,
+     "tree_defence": {
+      "hp": 0.2,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ซัมมอนเวท",
+     "sin": "เกียจคร้าน",
+     "weapon": "ตะเกียง",
+     "build_st": 4.581,
+     "build_pk": 9.268,
+     "main_mult": 2.772,
+     "tree_defence": {
+      "hp": 0.1,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักเชิดหุ่น",
+     "sin": "เกียจคร้าน",
+     "weapon": "ไม้เชิดหุ่น",
+     "build_st": 3.945,
+     "build_pk": 12.313,
+     "main_mult": 2.941,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    }
+   ]
+  },
+  {
+   "lv": 20,
+   "atk": 51.0,
+   "power": 56.1,
+   "eff": 1.266,
+   "sockets": 2,
+   "tier": "I",
+   "asc": 0,
+   "slots": 4,
+   "build_st": 4.061,
+   "build_pk": 12.8521,
+   "main_mult": 2.8493,
+   "main_dps": 142.0452,
+   "hit": 113.6362,
+   "data_hp": null,
+   "recommended_hp": {
+    "normal": 607,
+    "elite": 7285,
+    "miniboss": 8653,
+    "boss": 32448
+   },
+   "builds": [
+    {
+     "title": "อัศวินแสง ดาบมือเดียว",
+     "sin": "หยิ่งผยอง",
+     "weapon": "ดาบ",
+     "build_st": 3.61,
+     "build_pk": 11.555,
+     "main_mult": 2.541,
+     "tree_defence": {
+      "hp": 0.39,
+      "def": 30.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักบวชเวทแสง",
+     "sin": "หยิ่งผยอง",
+     "weapon": "คัมภีร์",
+     "build_st": 3.052,
+     "build_pk": 12.371,
+     "main_mult": 1.909,
+     "tree_defence": {
+      "hp": 0.5099999999999999,
+      "def": 0.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "สองมือ จันทร์เลือด",
+     "sin": "โทสะ",
+     "weapon": "ดาบใหญ่",
+     "build_st": 3.691,
+     "build_pk": 12.468,
+     "main_mult": 2.547,
+     "tree_defence": {
+      "hp": 0.43,
+      "def": 30.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "หอกมังกร",
+     "sin": "โทสะ",
+     "weapon": "หอกยาว",
+     "build_st": 2.704,
+     "build_pk": 13.038,
+     "main_mult": 2.267,
+     "tree_defence": {
+      "hp": 0.38,
+      "def": 30.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ถือคู่ พิษ",
+     "sin": "โลภ",
+     "weapon": "มีดคู่",
+     "build_st": 3.485,
+     "build_pk": 12.558,
+     "main_mult": 2.291,
+     "tree_defence": {
+      "hp": 0.1,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ปืนพกคู่",
+     "sin": "โลภ",
+     "weapon": "ปืนพกคู่",
+     "build_st": 3.549,
+     "build_pk": 12.464,
+     "main_mult": 2.715,
+     "tree_defence": {
+      "hp": 0.38,
+      "def": 30.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ธนูพราน",
+     "sin": "ราคะ",
+     "weapon": "ธนู",
+     "build_st": 4.545,
+     "build_pk": 8.885,
+     "main_mult": 3.395,
+     "tree_defence": {
+      "hp": 0.34,
+      "def": 30.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทน้ำแข็ง",
+     "sin": "ราคะ",
+     "weapon": "ออร์บ",
+     "build_st": 3.519,
+     "build_pk": 17.363,
+     "main_mult": 3.155,
+     "tree_defence": {
+      "hp": 0.22000000000000003,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ซามูไรเลือด",
+     "sin": "ริษยา",
+     "weapon": "ดาบ",
+     "build_st": 4.512,
+     "build_pk": 14.894,
+     "main_mult": 3.121,
+     "tree_defence": {
+      "hp": 0.19,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นายพรานกับหมาป่า",
+     "sin": "ริษยา",
+     "weapon": "ธนู",
+     "build_st": 4.976,
+     "build_pk": 10.426,
+     "main_mult": 2.959,
+     "tree_defence": {
+      "hp": 0.1,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทไฟ",
+     "sin": "ตะกละ",
+     "weapon": "คทา",
+     "build_st": 4.721,
+     "build_pk": 17.145,
+     "main_mult": 3.598,
+     "tree_defence": {
+      "hp": 0.31,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ยมทูตเคียว",
+     "sin": "ตะกละ",
+     "weapon": "เคียวใหญ่",
+     "build_st": 3.999,
+     "build_pk": 10.735,
+     "main_mult": 2.357,
+     "tree_defence": {
+      "hp": 0.2,
+      "def": 50.0,
+      "mdef": 20.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ซัมมอนเวท",
+     "sin": "เกียจคร้าน",
+     "weapon": "ตะเกียง",
+     "build_st": 5.597,
+     "build_pk": 10.595,
+     "main_mult": 3.387,
+     "tree_defence": {
+      "hp": 0.1,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักเชิดหุ่น",
+     "sin": "เกียจคร้าน",
+     "weapon": "ไม้เชิดหุ่น",
+     "build_st": 4.894,
+     "build_pk": 15.43,
+     "main_mult": 3.648,
+     "tree_defence": {
+      "hp": 0.1,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    }
+   ]
+  },
+  {
+   "lv": 25,
+   "atk": 67.0,
+   "power": 73.7,
+   "eff": 1.336,
+   "sockets": 2,
+   "tier": "I",
+   "asc": 0,
+   "slots": 4,
+   "build_st": 5.8047,
+   "build_pk": 18.358,
+   "main_mult": 4.1038,
+   "main_dps": 196.9264,
+   "hit": 157.5411,
+   "data_hp": null,
+   "recommended_hp": {
+    "normal": 1212,
+    "elite": 14547,
+    "miniboss": 17146,
+    "boss": 64299
+   },
+   "builds": [
+    {
+     "title": "อัศวินแสง ดาบมือเดียว",
+     "sin": "หยิ่งผยอง",
+     "weapon": "ดาบ",
+     "build_st": 4.922,
+     "build_pk": 15.391,
+     "main_mult": 3.465,
+     "tree_defence": {
+      "hp": 0.47000000000000003,
+      "def": 30.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักบวชเวทแสง",
+     "sin": "หยิ่งผยอง",
+     "weapon": "คัมภีร์",
+     "build_st": 4.218,
+     "build_pk": 17.093,
+     "main_mult": 2.638,
+     "tree_defence": {
+      "hp": 0.5499999999999999,
+      "def": 0.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "สองมือ จันทร์เลือด",
+     "sin": "โทสะ",
+     "weapon": "ดาบใหญ่",
+     "build_st": 6.025,
+     "build_pk": 18.547,
+     "main_mult": 4.157,
+     "tree_defence": {
+      "hp": 0.62,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "หอกมังกร",
+     "sin": "โทสะ",
+     "weapon": "หอกยาว",
+     "build_st": 5.378,
+     "build_pk": 26.823,
+     "main_mult": 4.509,
+     "tree_defence": {
+      "hp": 0.57,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ถือคู่ พิษ",
+     "sin": "โลภ",
+     "weapon": "มีดคู่",
+     "build_st": 4.388,
+     "build_pk": 16.263,
+     "main_mult": 2.884,
+     "tree_defence": {
+      "hp": 0.14,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ปืนพกคู่",
+     "sin": "โลภ",
+     "weapon": "ปืนพกคู่",
+     "build_st": 4.978,
+     "build_pk": 17.094,
+     "main_mult": 3.808,
+     "tree_defence": {
+      "hp": 0.38,
+      "def": 30.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ธนูพราน",
+     "sin": "ราคะ",
+     "weapon": "ธนู",
+     "build_st": 7.534,
+     "build_pk": 10.491,
+     "main_mult": 5.629,
+     "tree_defence": {
+      "hp": 0.34,
+      "def": 30.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทน้ำแข็ง",
+     "sin": "ราคะ",
+     "weapon": "ออร์บ",
+     "build_st": 5.549,
+     "build_pk": 19.639,
+     "main_mult": 4.975,
+     "tree_defence": {
+      "hp": 0.22000000000000003,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ซามูไรเลือด",
+     "sin": "ริษยา",
+     "weapon": "ดาบ",
+     "build_st": 5.982,
+     "build_pk": 19.951,
+     "main_mult": 4.138,
+     "tree_defence": {
+      "hp": 0.23,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นายพรานกับหมาป่า",
+     "sin": "ริษยา",
+     "weapon": "ธนู",
+     "build_st": 6.457,
+     "build_pk": 12.951,
+     "main_mult": 3.84,
+     "tree_defence": {
+      "hp": 0.1,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทไฟ",
+     "sin": "ตะกละ",
+     "weapon": "คทา",
+     "build_st": 6.396,
+     "build_pk": 31.655,
+     "main_mult": 4.875,
+     "tree_defence": {
+      "hp": 0.31,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ยมทูตเคียว",
+     "sin": "ตะกละ",
+     "weapon": "เคียวใหญ่",
+     "build_st": 5.361,
+     "build_pk": 16.973,
+     "main_mult": 3.159,
+     "tree_defence": {
+      "hp": 0.2,
+      "def": 50.0,
+      "mdef": 20.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ซัมมอนเวท",
+     "sin": "เกียจคร้าน",
+     "weapon": "ตะเกียง",
+     "build_st": 7.958,
+     "build_pk": 14.851,
+     "main_mult": 4.815,
+     "tree_defence": {
+      "hp": 0.1,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักเชิดหุ่น",
+     "sin": "เกียจคร้าน",
+     "weapon": "ไม้เชิดหุ่น",
+     "build_st": 6.119,
+     "build_pk": 19.289,
+     "main_mult": 4.561,
+     "tree_defence": {
+      "hp": 0.1,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    }
+   ]
+  },
+  {
+   "lv": 30,
+   "atk": 74.0,
+   "power": 85.1,
+   "eff": 1.406,
+   "sockets": 2,
+   "tier": "I",
+   "asc": 2,
+   "slots": 4,
+   "build_st": 8.0143,
+   "build_pk": 24.6225,
+   "main_mult": 5.643,
+   "main_dps": 239.3012,
+   "hit": 191.441,
+   "data_hp": 5501.0,
+   "recommended_hp": {
+    "normal": 2026,
+    "elite": 24307,
+    "miniboss": 28768,
+    "boss": 107878
+   },
+   "builds": [
+    {
+     "title": "อัศวินแสง ดาบมือเดียว",
+     "sin": "หยิ่งผยอง",
+     "weapon": "ดาบ",
+     "build_st": 9.465,
+     "build_pk": 26.855,
+     "main_mult": 6.661,
+     "tree_defence": {
+      "hp": 0.66,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "นักบวชเวทแสง",
+     "sin": "หยิ่งผยอง",
+     "weapon": "คัมภีร์",
+     "build_st": 4.888,
+     "build_pk": 20.094,
+     "main_mult": 3.057,
+     "tree_defence": {
+      "hp": 0.59,
+      "def": 0.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "สองมือ จันทร์เลือด",
+     "sin": "โทสะ",
+     "weapon": "ดาบใหญ่",
+     "build_st": 7.831,
+     "build_pk": 24.815,
+     "main_mult": 5.404,
+     "tree_defence": {
+      "hp": 0.7000000000000001,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "หอกมังกร",
+     "sin": "โทสะ",
+     "weapon": "หอกยาว",
+     "build_st": 7.318,
+     "build_pk": 35.526,
+     "main_mult": 6.135,
+     "tree_defence": {
+      "hp": 0.6900000000000001,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ถือคู่ พิษ",
+     "sin": "โลภ",
+     "weapon": "มีดคู่",
+     "build_st": 5.042,
+     "build_pk": 19.597,
+     "main_mult": 3.314,
+     "tree_defence": {
+      "hp": 0.19,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ปืนพกคู่",
+     "sin": "โลภ",
+     "weapon": "ปืนพกคู่",
+     "build_st": 7.217,
+     "build_pk": 20.897,
+     "main_mult": 5.521,
+     "tree_defence": {
+      "hp": 0.42,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ธนูพราน",
+     "sin": "ราคะ",
+     "weapon": "ธนู",
+     "build_st": 10.093,
+     "build_pk": 13.411,
+     "main_mult": 7.54,
+     "tree_defence": {
+      "hp": 0.38,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทน้ำแข็ง",
+     "sin": "ราคะ",
+     "weapon": "ออร์บ",
+     "build_st": 7.105,
+     "build_pk": 23.492,
+     "main_mult": 6.37,
+     "tree_defence": {
+      "hp": 0.31,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ซามูไรเลือด",
+     "sin": "ริษยา",
+     "weapon": "ดาบ",
+     "build_st": 7.786,
+     "build_pk": 23.433,
+     "main_mult": 5.386,
+     "tree_defence": {
+      "hp": 0.27,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นายพรานกับหมาป่า",
+     "sin": "ริษยา",
+     "weapon": "ธนู",
+     "build_st": 9.783,
+     "build_pk": 22.581,
+     "main_mult": 5.818,
+     "tree_defence": {
+      "hp": 0.1,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทไฟ",
+     "sin": "ตะกละ",
+     "weapon": "คทา",
+     "build_st": 7.424,
+     "build_pk": 39.015,
+     "main_mult": 5.659,
+     "tree_defence": {
+      "hp": 0.39999999999999997,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ยมทูตเคียว",
+     "sin": "ตะกละ",
+     "weapon": "เคียวใหญ่",
+     "build_st": 6.99,
+     "build_pk": 26.05,
+     "main_mult": 4.12,
+     "tree_defence": {
+      "hp": 0.2,
+      "def": 50.0,
+      "mdef": 20.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ซัมมอนเวท",
+     "sin": "เกียจคร้าน",
+     "weapon": "ตะเกียง",
+     "build_st": 13.029,
+     "build_pk": 21.702,
+     "main_mult": 7.883,
+     "tree_defence": {
+      "hp": 0.1,
+      "def": 20.0,
+      "mdef": 20.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักเชิดหุ่น",
+     "sin": "เกียจคร้าน",
+     "weapon": "ไม้เชิดหุ่น",
+     "build_st": 8.23,
+     "build_pk": 27.247,
+     "main_mult": 6.134,
+     "tree_defence": {
+      "hp": 0.1,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    }
+   ]
+  },
+  {
+   "lv": 35,
+   "atk": 74.0,
+   "power": 85.1,
+   "eff": 1.476,
+   "sockets": 2,
+   "tier": "II",
+   "asc": 2,
+   "slots": 4,
+   "build_st": 10.7228,
+   "build_pk": 35.1061,
+   "main_mult": 7.5167,
+   "main_dps": 251.2152,
+   "hit": 200.9722,
+   "data_hp": null,
+   "recommended_hp": {
+    "normal": 2832,
+    "elite": 33990,
+    "miniboss": 40406,
+    "boss": 151523
+   },
+   "builds": [
+    {
+     "title": "อัศวินแสง ดาบมือเดียว",
+     "sin": "หยิ่งผยอง",
+     "weapon": "ดาบ",
+     "build_st": 12.587,
+     "build_pk": 40.421,
+     "main_mult": 8.859,
+     "tree_defence": {
+      "hp": 0.7400000000000001,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "นักบวชเวทแสง",
+     "sin": "หยิ่งผยอง",
+     "weapon": "คัมภีร์",
+     "build_st": 7.523,
+     "build_pk": 34.27,
+     "main_mult": 4.705,
+     "tree_defence": {
+      "hp": 0.6300000000000001,
+      "def": 0.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "สองมือ จันทร์เลือด",
+     "sin": "โทสะ",
+     "weapon": "ดาบใหญ่",
+     "build_st": 10.258,
+     "build_pk": 33.448,
+     "main_mult": 7.079,
+     "tree_defence": {
+      "hp": 0.7800000000000001,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "หอกมังกร",
+     "sin": "โทสะ",
+     "weapon": "หอกยาว",
+     "build_st": 9.569,
+     "build_pk": 54.404,
+     "main_mult": 8.022,
+     "tree_defence": {
+      "hp": 0.7300000000000001,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ถือคู่ พิษ",
+     "sin": "โลภ",
+     "weapon": "มีดคู่",
+     "build_st": 7.295,
+     "build_pk": 30.724,
+     "main_mult": 4.794,
+     "tree_defence": {
+      "hp": 0.23,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ปืนพกคู่",
+     "sin": "โลภ",
+     "weapon": "ปืนพกคู่",
+     "build_st": 9.307,
+     "build_pk": 26.81,
+     "main_mult": 7.121,
+     "tree_defence": {
+      "hp": 0.45999999999999996,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ธนูพราน",
+     "sin": "ราคะ",
+     "weapon": "ธนู",
+     "build_st": 12.82,
+     "build_pk": 17.793,
+     "main_mult": 9.577,
+     "tree_defence": {
+      "hp": 0.4599999999999999,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทน้ำแข็ง",
+     "sin": "ราคะ",
+     "weapon": "ออร์บ",
+     "build_st": 8.952,
+     "build_pk": 34.517,
+     "main_mult": 8.026,
+     "tree_defence": {
+      "hp": 0.31,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ซามูไรเลือด",
+     "sin": "ริษยา",
+     "weapon": "ดาบ",
+     "build_st": 10.061,
+     "build_pk": 30.955,
+     "main_mult": 6.96,
+     "tree_defence": {
+      "hp": 0.27,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นายพรานกับหมาป่า",
+     "sin": "ริษยา",
+     "weapon": "ธนู",
+     "build_st": 14.428,
+     "build_pk": 35.29,
+     "main_mult": 8.581,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทไฟ",
+     "sin": "ตะกละ",
+     "weapon": "คทา",
+     "build_st": 9.148,
+     "build_pk": 52.645,
+     "main_mult": 6.973,
+     "tree_defence": {
+      "hp": 0.49999999999999994,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ยมทูตเคียว",
+     "sin": "ตะกละ",
+     "weapon": "เคียวใหญ่",
+     "build_st": 9.561,
+     "build_pk": 31.191,
+     "main_mult": 5.635,
+     "tree_defence": {
+      "hp": 0.35,
+      "def": 50.0,
+      "mdef": 20.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ซัมมอนเวท",
+     "sin": "เกียจคร้าน",
+     "weapon": "ตะเกียง",
+     "build_st": 17.262,
+     "build_pk": 29.335,
+     "main_mult": 10.444,
+     "tree_defence": {
+      "hp": 0.1,
+      "def": 20.0,
+      "mdef": 20.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักเชิดหุ่น",
+     "sin": "เกียจคร้าน",
+     "weapon": "ไม้เชิดหุ่น",
+     "build_st": 11.348,
+     "build_pk": 39.683,
+     "main_mult": 8.458,
+     "tree_defence": {
+      "hp": 0.1,
+      "def": 0.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    }
+   ]
+  },
+  {
+   "lv": 40,
+   "atk": 74.0,
+   "power": 88.8,
+   "eff": 1.546,
+   "sockets": 2,
+   "tier": "II",
+   "asc": 2,
+   "slots": 4,
+   "build_st": 11.625,
+   "build_pk": 38.2408,
+   "main_mult": 8.1474,
+   "main_dps": 274.5696,
+   "hit": 219.6557,
+   "data_hp": null,
+   "recommended_hp": {
+    "normal": 3356,
+    "elite": 40266,
+    "miniboss": 47878,
+    "boss": 179543
+   },
+   "builds": [
+    {
+     "title": "อัศวินแสง ดาบมือเดียว",
+     "sin": "หยิ่งผยอง",
+     "weapon": "ดาบ",
+     "build_st": 13.315,
+     "build_pk": 42.705,
+     "main_mult": 9.371,
+     "tree_defence": {
+      "hp": 0.8200000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "นักบวชเวทแสง",
+     "sin": "หยิ่งผยอง",
+     "weapon": "คัมภีร์",
+     "build_st": 8.221,
+     "build_pk": 40.082,
+     "main_mult": 5.142,
+     "tree_defence": {
+      "hp": 0.6300000000000001,
+      "def": 0.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "สองมือ จันทร์เลือด",
+     "sin": "โทสะ",
+     "weapon": "ดาบใหญ่",
+     "build_st": 11.278,
+     "build_pk": 37.351,
+     "main_mult": 7.782,
+     "tree_defence": {
+      "hp": 0.8600000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "หอกมังกร",
+     "sin": "โทสะ",
+     "weapon": "หอกยาว",
+     "build_st": 10.463,
+     "build_pk": 58.645,
+     "main_mult": 8.771,
+     "tree_defence": {
+      "hp": 0.8500000000000001,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ถือคู่ พิษ",
+     "sin": "โลภ",
+     "weapon": "มีดคู่",
+     "build_st": 7.888,
+     "build_pk": 29.184,
+     "main_mult": 5.184,
+     "tree_defence": {
+      "hp": 0.27,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ปืนพกคู่",
+     "sin": "โลภ",
+     "weapon": "ปืนพกคู่",
+     "build_st": 9.749,
+     "build_pk": 28.078,
+     "main_mult": 7.458,
+     "tree_defence": {
+      "hp": 0.5399999999999999,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ธนูพราน",
+     "sin": "ราคะ",
+     "weapon": "ธนู",
+     "build_st": 14.178,
+     "build_pk": 19.661,
+     "main_mult": 10.592,
+     "tree_defence": {
+      "hp": 0.58,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทน้ำแข็ง",
+     "sin": "ราคะ",
+     "weapon": "ออร์บ",
+     "build_st": 9.9,
+     "build_pk": 36.523,
+     "main_mult": 8.876,
+     "tree_defence": {
+      "hp": 0.35,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ซามูไรเลือด",
+     "sin": "ริษยา",
+     "weapon": "ดาบ",
+     "build_st": 10.918,
+     "build_pk": 33.611,
+     "main_mult": 7.553,
+     "tree_defence": {
+      "hp": 0.31,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นายพรานกับหมาป่า",
+     "sin": "ริษยา",
+     "weapon": "ธนู",
+     "build_st": 15.567,
+     "build_pk": 37.828,
+     "main_mult": 9.258,
+     "tree_defence": {
+      "hp": 0.0,
+      "def": 20.0,
+      "mdef": 20.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทไฟ",
+     "sin": "ตะกละ",
+     "weapon": "คทา",
+     "build_st": 9.669,
+     "build_pk": 57.852,
+     "main_mult": 7.369,
+     "tree_defence": {
+      "hp": 0.6399999999999999,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ยมทูตเคียว",
+     "sin": "ตะกละ",
+     "weapon": "เคียวใหญ่",
+     "build_st": 9.581,
+     "build_pk": 37.143,
+     "main_mult": 5.647,
+     "tree_defence": {
+      "hp": 0.42999999999999994,
+      "def": 50.0,
+      "mdef": 20.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ซัมมอนเวท",
+     "sin": "เกียจคร้าน",
+     "weapon": "ตะเกียง",
+     "build_st": 20.033,
+     "build_pk": 34.858,
+     "main_mult": 12.121,
+     "tree_defence": {
+      "hp": 0.26,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักเชิดหุ่น",
+     "sin": "เกียจคร้าน",
+     "weapon": "ไม้เชิดหุ่น",
+     "build_st": 11.99,
+     "build_pk": 41.849,
+     "main_mult": 8.937,
+     "tree_defence": {
+      "hp": 0.1,
+      "def": 20.0,
+      "mdef": 20.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    }
+   ]
+  },
+  {
+   "lv": 45,
+   "atk": 81.5,
+   "power": 97.8,
+   "eff": 1.616,
+   "sockets": 2,
+   "tier": "II",
+   "asc": 2,
+   "slots": 5,
+   "build_st": 15.326,
+   "build_pk": 49.4946,
+   "main_mult": 9.5362,
+   "main_dps": 316.0896,
+   "hit": 252.8717,
+   "data_hp": null,
+   "recommended_hp": {
+    "normal": 4521,
+    "elite": 54258,
+    "miniboss": 72666,
+    "boss": 272496
+   },
+   "builds": [
+    {
+     "title": "อัศวินแสง ดาบมือเดียว",
+     "sin": "หยิ่งผยอง",
+     "weapon": "ดาบ",
+     "build_st": 18.73,
+     "build_pk": 57.506,
+     "main_mult": 11.73,
+     "tree_defence": {
+      "hp": 0.8600000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "นักบวชเวทแสง",
+     "sin": "หยิ่งผยอง",
+     "weapon": "คัมภีร์",
+     "build_st": 9.878,
+     "build_pk": 51.102,
+     "main_mult": 5.389,
+     "tree_defence": {
+      "hp": 0.6800000000000002,
+      "def": 0.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "สองมือ จันทร์เลือด",
+     "sin": "โทสะ",
+     "weapon": "ดาบใหญ่",
+     "build_st": 14.184,
+     "build_pk": 47.361,
+     "main_mult": 8.511,
+     "tree_defence": {
+      "hp": 0.8600000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "หอกมังกร",
+     "sin": "โทสะ",
+     "weapon": "หอกยาว",
+     "build_st": 13.616,
+     "build_pk": 77.615,
+     "main_mult": 10.006,
+     "tree_defence": {
+      "hp": 0.9400000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ถือคู่ พิษ",
+     "sin": "โลภ",
+     "weapon": "มีดคู่",
+     "build_st": 10.679,
+     "build_pk": 41.355,
+     "main_mult": 5.988,
+     "tree_defence": {
+      "hp": 0.27,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ปืนพกคู่",
+     "sin": "โลภ",
+     "weapon": "ปืนพกคู่",
+     "build_st": 14.858,
+     "build_pk": 31.748,
+     "main_mult": 9.885,
+     "tree_defence": {
+      "hp": 0.58,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ธนูพราน",
+     "sin": "ราคะ",
+     "weapon": "ธนู",
+     "build_st": 21.331,
+     "build_pk": 35.403,
+     "main_mult": 14.204,
+     "tree_defence": {
+      "hp": 0.7700000000000001,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "เวทน้ำแข็ง",
+     "sin": "ราคะ",
+     "weapon": "ออร์บ",
+     "build_st": 13.502,
+     "build_pk": 50.484,
+     "main_mult": 9.917,
+     "tree_defence": {
+      "hp": 0.38999999999999996,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ซามูไรเลือด",
+     "sin": "ริษยา",
+     "weapon": "ดาบ",
+     "build_st": 14.001,
+     "build_pk": 44.138,
+     "main_mult": 8.423,
+     "tree_defence": {
+      "hp": 0.31,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นายพรานกับหมาป่า",
+     "sin": "ริษยา",
+     "weapon": "ธนู",
+     "build_st": 19.064,
+     "build_pk": 44.45,
+     "main_mult": 10.402,
+     "tree_defence": {
+      "hp": 0.04,
+      "def": 20.0,
+      "mdef": 20.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทไฟ",
+     "sin": "ตะกละ",
+     "weapon": "คทา",
+     "build_st": 11.808,
+     "build_pk": 70.284,
+     "main_mult": 8.669,
+     "tree_defence": {
+      "hp": 0.6799999999999999,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ยมทูตเคียว",
+     "sin": "ตะกละ",
+     "weapon": "เคียวใหญ่",
+     "build_st": 11.045,
+     "build_pk": 36.885,
+     "main_mult": 6.509,
+     "tree_defence": {
+      "hp": 0.4699999999999999,
+      "def": 50.0,
+      "mdef": 20.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ซัมมอนเวท",
+     "sin": "เกียจคร้าน",
+     "weapon": "ตะเกียง",
+     "build_st": 24.898,
+     "build_pk": 42.194,
+     "main_mult": 13.678,
+     "tree_defence": {
+      "hp": 0.3,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักเชิดหุ่น",
+     "sin": "เกียจคร้าน",
+     "weapon": "ไม้เชิดหุ่น",
+     "build_st": 16.969,
+     "build_pk": 62.399,
+     "main_mult": 10.196,
+     "tree_defence": {
+      "hp": 0.1,
+      "def": 20.0,
+      "mdef": 20.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    }
+   ]
+  },
+  {
+   "lv": 50,
+   "atk": 96.0,
+   "power": 120.0,
+   "eff": 1.686,
+   "sockets": 2,
+   "tier": "II",
+   "asc": 2,
+   "slots": 5,
+   "build_st": 16.7904,
+   "build_pk": 54.2429,
+   "main_mult": 10.4327,
+   "main_dps": 404.64,
+   "hit": 323.712,
+   "data_hp": 24165.0,
+   "recommended_hp": {
+    "normal": 6332,
+    "elite": 75987,
+    "miniboss": 101911,
+    "boss": 382165
+   },
+   "builds": [
+    {
+     "title": "อัศวินแสง ดาบมือเดียว",
+     "sin": "หยิ่งผยอง",
+     "weapon": "ดาบ",
+     "build_st": 21.314,
+     "build_pk": 62.675,
+     "main_mult": 13.349,
+     "tree_defence": {
+      "hp": 0.9000000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "นักบวชเวทแสง",
+     "sin": "หยิ่งผยอง",
+     "weapon": "คัมภีร์",
+     "build_st": 10.107,
+     "build_pk": 52.265,
+     "main_mult": 5.514,
+     "tree_defence": {
+      "hp": 0.7200000000000002,
+      "def": 0.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "สองมือ จันทร์เลือด",
+     "sin": "โทสะ",
+     "weapon": "ดาบใหญ่",
+     "build_st": 16.142,
+     "build_pk": 50.031,
+     "main_mult": 9.686,
+     "tree_defence": {
+      "hp": 0.8600000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "หอกมังกร",
+     "sin": "โทสะ",
+     "weapon": "หอกยาว",
+     "build_st": 14.785,
+     "build_pk": 84.288,
+     "main_mult": 10.865,
+     "tree_defence": {
+      "hp": 0.9800000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ถือคู่ พิษ",
+     "sin": "โลภ",
+     "weapon": "มีดคู่",
+     "build_st": 14.371,
+     "build_pk": 54.752,
+     "main_mult": 8.058,
+     "tree_defence": {
+      "hp": 0.31,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ปืนพกคู่",
+     "sin": "โลภ",
+     "weapon": "ปืนพกคู่",
+     "build_st": 13.703,
+     "build_pk": 34.23,
+     "main_mult": 9.116,
+     "tree_defence": {
+      "hp": 0.62,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ธนูพราน",
+     "sin": "ราคะ",
+     "weapon": "ธนู",
+     "build_st": 23.966,
+     "build_pk": 40.467,
+     "main_mult": 15.958,
+     "tree_defence": {
+      "hp": 0.8500000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "เวทน้ำแข็ง",
+     "sin": "ราคะ",
+     "weapon": "ออร์บ",
+     "build_st": 13.826,
+     "build_pk": 51.709,
+     "main_mult": 10.156,
+     "tree_defence": {
+      "hp": 0.42999999999999994,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ซามูไรเลือด",
+     "sin": "ริษยา",
+     "weapon": "ดาบ",
+     "build_st": 14.846,
+     "build_pk": 45.746,
+     "main_mult": 8.931,
+     "tree_defence": {
+      "hp": 0.35,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นายพรานกับหมาป่า",
+     "sin": "ริษยา",
+     "weapon": "ธนู",
+     "build_st": 21.382,
+     "build_pk": 48.682,
+     "main_mult": 11.666,
+     "tree_defence": {
+      "hp": 0.2,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทไฟ",
+     "sin": "ตะกละ",
+     "weapon": "คทา",
+     "build_st": 13.975,
+     "build_pk": 83.683,
+     "main_mult": 10.26,
+     "tree_defence": {
+      "hp": 0.76,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ยมทูตเคียว",
+     "sin": "ตะกละ",
+     "weapon": "เคียวใหญ่",
+     "build_st": 11.873,
+     "build_pk": 39.319,
+     "main_mult": 6.997,
+     "tree_defence": {
+      "hp": 0.5499999999999999,
+      "def": 50.0,
+      "mdef": 20.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ซัมมอนเวท",
+     "sin": "เกียจคร้าน",
+     "weapon": "ตะเกียง",
+     "build_st": 27.245,
+     "build_pk": 45.365,
+     "main_mult": 14.968,
+     "tree_defence": {
+      "hp": 0.37999999999999995,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักเชิดหุ่น",
+     "sin": "เกียจคร้าน",
+     "weapon": "ไม้เชิดหุ่น",
+     "build_st": 17.529,
+     "build_pk": 66.189,
+     "main_mult": 10.532,
+     "tree_defence": {
+      "hp": 0.26,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    }
+   ]
+  },
+  {
+   "lv": 55,
+   "atk": 110.0,
+   "power": 137.5,
+   "eff": 1.756,
+   "sockets": 2,
+   "tier": "II",
+   "asc": 2,
+   "slots": 5,
+   "build_st": 19.047,
+   "build_pk": 60.6442,
+   "main_mult": 11.8279,
+   "main_dps": 482.9,
+   "hit": 386.32,
+   "data_hp": null,
+   "recommended_hp": {
+    "normal": 8568,
+    "elite": 102811,
+    "miniboss": 137967,
+    "boss": 517376
+   },
+   "builds": [
+    {
+     "title": "อัศวินแสง ดาบมือเดียว",
+     "sin": "หยิ่งผยอง",
+     "weapon": "ดาบ",
+     "build_st": 23.232,
+     "build_pk": 68.297,
+     "main_mult": 14.55,
+     "tree_defence": {
+      "hp": 0.9000000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "นักบวชเวทแสง",
+     "sin": "หยิ่งผยอง",
+     "weapon": "คัมภีร์",
+     "build_st": 11.443,
+     "build_pk": 59.185,
+     "main_mult": 6.243,
+     "tree_defence": {
+      "hp": 0.7600000000000002,
+      "def": 0.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.0,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "สองมือ จันทร์เลือด",
+     "sin": "โทสะ",
+     "weapon": "ดาบใหญ่",
+     "build_st": 18.679,
+     "build_pk": 57.385,
+     "main_mult": 11.208,
+     "tree_defence": {
+      "hp": 0.8600000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "หอกมังกร",
+     "sin": "โทสะ",
+     "weapon": "หอกยาว",
+     "build_st": 15.967,
+     "build_pk": 89.64,
+     "main_mult": 11.734,
+     "tree_defence": {
+      "hp": 0.9800000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ถือคู่ พิษ",
+     "sin": "โลภ",
+     "weapon": "มีดคู่",
+     "build_st": 15.895,
+     "build_pk": 59.722,
+     "main_mult": 8.913,
+     "tree_defence": {
+      "hp": 0.31,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ปืนพกคู่",
+     "sin": "โลภ",
+     "weapon": "ปืนพกคู่",
+     "build_st": 17.396,
+     "build_pk": 34.346,
+     "main_mult": 11.573,
+     "tree_defence": {
+      "hp": 0.66,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ธนูพราน",
+     "sin": "ราคะ",
+     "weapon": "ธนู",
+     "build_st": 26.668,
+     "build_pk": 44.634,
+     "main_mult": 17.758,
+     "tree_defence": {
+      "hp": 0.8500000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "เวทน้ำแข็ง",
+     "sin": "ราคะ",
+     "weapon": "ออร์บ",
+     "build_st": 16.854,
+     "build_pk": 62.629,
+     "main_mult": 12.38,
+     "tree_defence": {
+      "hp": 0.4699999999999999,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ซามูไรเลือด",
+     "sin": "ริษยา",
+     "weapon": "ดาบ",
+     "build_st": 16.084,
+     "build_pk": 47.19,
+     "main_mult": 9.676,
+     "tree_defence": {
+      "hp": 0.35,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นายพรานกับหมาป่า",
+     "sin": "ริษยา",
+     "weapon": "ธนู",
+     "build_st": 26.302,
+     "build_pk": 59.016,
+     "main_mult": 14.351,
+     "tree_defence": {
+      "hp": 0.24000000000000002,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทไฟ",
+     "sin": "ตะกละ",
+     "weapon": "คทา",
+     "build_st": 14.699,
+     "build_pk": 93.952,
+     "main_mult": 10.791,
+     "tree_defence": {
+      "hp": 0.8,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ยมทูตเคียว",
+     "sin": "ตะกละ",
+     "weapon": "เคียวใหญ่",
+     "build_st": 14.535,
+     "build_pk": 51.323,
+     "main_mult": 8.566,
+     "tree_defence": {
+      "hp": 0.6700000000000002,
+      "def": 50.0,
+      "mdef": 20.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ซัมมอนเวท",
+     "sin": "เกียจคร้าน",
+     "weapon": "ตะเกียง",
+     "build_st": 29.818,
+     "build_pk": 49.356,
+     "main_mult": 16.381,
+     "tree_defence": {
+      "hp": 0.41999999999999993,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักเชิดหุ่น",
+     "sin": "เกียจคร้าน",
+     "weapon": "ไม้เชิดหุ่น",
+     "build_st": 19.085,
+     "build_pk": 72.344,
+     "main_mult": 11.467,
+     "tree_defence": {
+      "hp": 0.3,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    }
+   ]
+  },
+  {
+   "lv": 60,
+   "atk": 106.0,
+   "power": 137.8,
+   "eff": 1.826,
+   "sockets": 3,
+   "tier": "II",
+   "asc": 4,
+   "slots": 5,
+   "build_st": 36.5681,
+   "build_pk": 110.7246,
+   "main_mult": 22.7908,
+   "main_dps": 503.2456,
+   "hit": 402.5965,
+   "data_hp": null,
+   "recommended_hp": {
+    "normal": 17204,
+    "elite": 206448,
+    "miniboss": 276041,
+    "boss": 1035154
+   },
+   "builds": [
+    {
+     "title": "อัศวินแสง ดาบมือเดียว",
+     "sin": "หยิ่งผยอง",
+     "weapon": "ดาบ",
+     "build_st": 49.044,
+     "build_pk": 123.553,
+     "main_mult": 30.716,
+     "tree_defence": {
+      "hp": 0.9000000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "นักบวชเวทแสง",
+     "sin": "หยิ่งผยอง",
+     "weapon": "คัมภีร์",
+     "build_st": 22.062,
+     "build_pk": 120.233,
+     "main_mult": 12.036,
+     "tree_defence": {
+      "hp": 0.9000000000000002,
+      "def": 30.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "สองมือ จันทร์เลือด",
+     "sin": "โทสะ",
+     "weapon": "ดาบใหญ่",
+     "build_st": 49.176,
+     "build_pk": 97.042,
+     "main_mult": 29.507,
+     "tree_defence": {
+      "hp": 0.9600000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "หอกมังกร",
+     "sin": "โทสะ",
+     "weapon": "หอกยาว",
+     "build_st": 30.7,
+     "build_pk": 158.589,
+     "main_mult": 22.562,
+     "tree_defence": {
+      "hp": 1.0800000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ถือคู่ พิษ",
+     "sin": "โลภ",
+     "weapon": "มีดคู่",
+     "build_st": 26.456,
+     "build_pk": 78.874,
+     "main_mult": 14.835,
+     "tree_defence": {
+      "hp": 0.35,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ปืนพกคู่",
+     "sin": "โลภ",
+     "weapon": "ปืนพกคู่",
+     "build_st": 33.979,
+     "build_pk": 80.532,
+     "main_mult": 22.605,
+     "tree_defence": {
+      "hp": 0.66,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.01,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ธนูพราน",
+     "sin": "ราคะ",
+     "weapon": "ธนู",
+     "build_st": 52.803,
+     "build_pk": 90.263,
+     "main_mult": 35.16,
+     "tree_defence": {
+      "hp": 0.9000000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "เวทน้ำแข็ง",
+     "sin": "ราคะ",
+     "weapon": "ออร์บ",
+     "build_st": 38.395,
+     "build_pk": 151.562,
+     "main_mult": 28.202,
+     "tree_defence": {
+      "hp": 0.66,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ซามูไรเลือด",
+     "sin": "ริษยา",
+     "weapon": "ดาบ",
+     "build_st": 38.869,
+     "build_pk": 100.208,
+     "main_mult": 23.382,
+     "tree_defence": {
+      "hp": 0.38999999999999996,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นายพรานกับหมาป่า",
+     "sin": "ริษยา",
+     "weapon": "ธนู",
+     "build_st": 43.351,
+     "build_pk": 115.111,
+     "main_mult": 23.653,
+     "tree_defence": {
+      "hp": 0.32,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทไฟ",
+     "sin": "ตะกละ",
+     "weapon": "คทา",
+     "build_st": 22.007,
+     "build_pk": 147.862,
+     "main_mult": 16.156,
+     "tree_defence": {
+      "hp": 0.8400000000000001,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ยมทูตเคียว",
+     "sin": "ตะกละ",
+     "weapon": "เคียวใหญ่",
+     "build_st": 20.325,
+     "build_pk": 74.371,
+     "main_mult": 11.979,
+     "tree_defence": {
+      "hp": 0.9100000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ซัมมอนเวท",
+     "sin": "เกียจคร้าน",
+     "weapon": "ตะเกียง",
+     "build_st": 51.799,
+     "build_pk": 92.75,
+     "main_mult": 28.457,
+     "tree_defence": {
+      "hp": 0.41999999999999993,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักเชิดหุ่น",
+     "sin": "เกียจคร้าน",
+     "weapon": "ไม้เชิดหุ่น",
+     "build_st": 32.987,
+     "build_pk": 119.194,
+     "main_mult": 19.821,
+     "tree_defence": {
+      "hp": 0.37999999999999995,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    }
+   ]
+  },
+  {
+   "lv": 65,
+   "atk": 102.0,
+   "power": 132.6,
+   "eff": 1.896,
+   "sockets": 3,
+   "tier": "II",
+   "asc": 4,
+   "slots": 5,
+   "build_st": 40.2821,
+   "build_pk": 119.5993,
+   "main_mult": 25.1166,
+   "main_dps": 502.8192,
+   "hit": 402.2554,
+   "data_hp": null,
+   "recommended_hp": {
+    "normal": 18944,
+    "elite": 227324,
+    "miniboss": 303819,
+    "boss": 1139322
+   },
+   "builds": [
+    {
+     "title": "อัศวินแสง ดาบมือเดียว",
+     "sin": "หยิ่งผยอง",
+     "weapon": "ดาบ",
+     "build_st": 54.775,
+     "build_pk": 138.367,
+     "main_mult": 34.305,
+     "tree_defence": {
+      "hp": 0.9000000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "นักบวชเวทแสง",
+     "sin": "หยิ่งผยอง",
+     "weapon": "คัมภีร์",
+     "build_st": 25.219,
+     "build_pk": 137.294,
+     "main_mult": 13.758,
+     "tree_defence": {
+      "hp": 0.9000000000000002,
+      "def": 30.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "สองมือ จันทร์เลือด",
+     "sin": "โทสะ",
+     "weapon": "ดาบใหญ่",
+     "build_st": 53.953,
+     "build_pk": 106.66,
+     "main_mult": 32.374,
+     "tree_defence": {
+      "hp": 0.9600000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "หอกมังกร",
+     "sin": "โทสะ",
+     "weapon": "หอกยาว",
+     "build_st": 34.419,
+     "build_pk": 174.563,
+     "main_mult": 25.295,
+     "tree_defence": {
+      "hp": 1.0800000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ถือคู่ พิษ",
+     "sin": "โลภ",
+     "weapon": "มีดคู่",
+     "build_st": 28.943,
+     "build_pk": 86.148,
+     "main_mult": 16.229,
+     "tree_defence": {
+      "hp": 0.35,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ปืนพกคู่",
+     "sin": "โลภ",
+     "weapon": "ปืนพกคู่",
+     "build_st": 38.178,
+     "build_pk": 88.117,
+     "main_mult": 25.399,
+     "tree_defence": {
+      "hp": 0.7000000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.01,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ธนูพราน",
+     "sin": "ราคะ",
+     "weapon": "ธนู",
+     "build_st": 55.466,
+     "build_pk": 93.22,
+     "main_mult": 36.934,
+     "tree_defence": {
+      "hp": 0.9000000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "เวทน้ำแข็ง",
+     "sin": "ราคะ",
+     "weapon": "ออร์บ",
+     "build_st": 42.79,
+     "build_pk": 159.652,
+     "main_mult": 31.431,
+     "tree_defence": {
+      "hp": 0.66,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ซามูไรเลือด",
+     "sin": "ริษยา",
+     "weapon": "ดาบ",
+     "build_st": 42.339,
+     "build_pk": 105.538,
+     "main_mult": 25.469,
+     "tree_defence": {
+      "hp": 0.38999999999999996,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.002,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นายพรานกับหมาป่า",
+     "sin": "ริษยา",
+     "weapon": "ธนู",
+     "build_st": 47.718,
+     "build_pk": 126.67,
+     "main_mult": 26.036,
+     "tree_defence": {
+      "hp": 0.32,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทไฟ",
+     "sin": "ตะกละ",
+     "weapon": "คทา",
+     "build_st": 24.9,
+     "build_pk": 136.011,
+     "main_mult": 18.281,
+     "tree_defence": {
+      "hp": 0.8400000000000001,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ยมทูตเคียว",
+     "sin": "ตะกละ",
+     "weapon": "เคียวใหญ่",
+     "build_st": 23.388,
+     "build_pk": 90.12,
+     "main_mult": 13.783,
+     "tree_defence": {
+      "hp": 0.9500000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ซัมมอนเวท",
+     "sin": "เกียจคร้าน",
+     "weapon": "ตะเกียง",
+     "build_st": 55.474,
+     "build_pk": 100.755,
+     "main_mult": 30.475,
+     "tree_defence": {
+      "hp": 0.41999999999999993,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักเชิดหุ่น",
+     "sin": "เกียจคร้าน",
+     "weapon": "ไม้เชิดหุ่น",
+     "build_st": 36.388,
+     "build_pk": 131.274,
+     "main_mult": 21.864,
+     "tree_defence": {
+      "hp": 0.41999999999999993,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    }
+   ]
+  },
+  {
+   "lv": 70,
+   "atk": 131.5,
+   "power": 177.525,
+   "eff": 1.966,
+   "sockets": 3,
+   "tier": "III",
+   "asc": 4,
+   "slots": 5,
+   "build_st": 60.0219,
+   "build_pk": 211.8129,
+   "main_mult": 37.6882,
+   "main_dps": 698.0283,
+   "hit": 558.4226,
+   "data_hp": 55299.0,
+   "recommended_hp": {
+    "normal": 39461,
+    "elite": 473533,
+    "miniboss": 628455,
+    "boss": 2356707
+   },
+   "builds": [
+    {
+     "title": "อัศวินแสง ดาบมือเดียว",
+     "sin": "หยิ่งผยอง",
+     "weapon": "ดาบ",
+     "build_st": 75.654,
+     "build_pk": 227.104,
+     "main_mult": 47.381,
+     "tree_defence": {
+      "hp": 1.0000000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "นักบวชเวทแสง",
+     "sin": "หยิ่งผยอง",
+     "weapon": "คัมภีร์",
+     "build_st": 35.935,
+     "build_pk": 186.149,
+     "main_mult": 19.604,
+     "tree_defence": {
+      "hp": 0.9400000000000003,
+      "def": 30.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "สองมือ จันทร์เลือด",
+     "sin": "โทสะ",
+     "weapon": "ดาบใหญ่",
+     "build_st": 77.15,
+     "build_pk": 166.11,
+     "main_mult": 46.293,
+     "tree_defence": {
+      "hp": 1.0400000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "หอกมังกร",
+     "sin": "โทสะ",
+     "weapon": "หอกยาว",
+     "build_st": 48.143,
+     "build_pk": 294.967,
+     "main_mult": 35.38,
+     "tree_defence": {
+      "hp": 1.1200000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ถือคู่ พิษ",
+     "sin": "โลภ",
+     "weapon": "มีดคู่",
+     "build_st": 39.876,
+     "build_pk": 130.828,
+     "main_mult": 22.36,
+     "tree_defence": {
+      "hp": 0.38999999999999996,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ปืนพกคู่",
+     "sin": "โลภ",
+     "weapon": "ปืนพกคู่",
+     "build_st": 76.297,
+     "build_pk": 210.836,
+     "main_mult": 50.758,
+     "tree_defence": {
+      "hp": 0.9500000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.01,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ธนูพราน",
+     "sin": "ราคะ",
+     "weapon": "ธนู",
+     "build_st": 85.258,
+     "build_pk": 161.596,
+     "main_mult": 56.772,
+     "tree_defence": {
+      "hp": 1.0000000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "เวทน้ำแข็ง",
+     "sin": "ราคะ",
+     "weapon": "ออร์บ",
+     "build_st": 62.385,
+     "build_pk": 299.51,
+     "main_mult": 45.824,
+     "tree_defence": {
+      "hp": 0.66,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ซามูไรเลือด",
+     "sin": "ริษยา",
+     "weapon": "ดาบ",
+     "build_st": 60.589,
+     "build_pk": 227.88,
+     "main_mult": 36.448,
+     "tree_defence": {
+      "hp": 0.58,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.002,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "นายพรานกับหมาป่า",
+     "sin": "ริษยา",
+     "weapon": "ธนู",
+     "build_st": 64.188,
+     "build_pk": 204.888,
+     "main_mult": 35.022,
+     "tree_defence": {
+      "hp": 0.36,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทไฟ",
+     "sin": "ตะกละ",
+     "weapon": "คทา",
+     "build_st": 53.926,
+     "build_pk": 397.706,
+     "main_mult": 39.59,
+     "tree_defence": {
+      "hp": 0.9900000000000001,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable",
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ยมทูตเคียว",
+     "sin": "ตะกละ",
+     "weapon": "เคียวใหญ่",
+     "build_st": 32.993,
+     "build_pk": 119.508,
+     "main_mult": 19.444,
+     "tree_defence": {
+      "hp": 1.0400000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ซัมมอนเวท",
+     "sin": "เกียจคร้าน",
+     "weapon": "ตะเกียง",
+     "build_st": 79.615,
+     "build_pk": 150.763,
+     "main_mult": 43.738,
+     "tree_defence": {
+      "hp": 0.4599999999999999,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักเชิดหุ่น",
+     "sin": "เกียจคร้าน",
+     "weapon": "ไม้เชิดหุ่น",
+     "build_st": 48.297,
+     "build_pk": 187.535,
+     "main_mult": 29.02,
+     "tree_defence": {
+      "hp": 0.41999999999999993,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    }
+   ]
+  },
+  {
+   "lv": 75,
+   "atk": 146.0,
+   "power": 197.1,
+   "eff": 2.036,
+   "sockets": 3,
+   "tier": "III",
+   "asc": 4,
+   "slots": 6,
+   "build_st": 78.5627,
+   "build_pk": 263.619,
+   "main_mult": 42.568,
+   "main_dps": 802.5912,
+   "hit": 642.073,
+   "data_hp": null,
+   "recommended_hp": {
+    "normal": 51247,
+    "elite": 614964,
+    "miniboss": 945806,
+    "boss": 3546771
+   },
+   "builds": [
+    {
+     "title": "อัศวินแสง ดาบมือเดียว",
+     "sin": "หยิ่งผยอง",
+     "weapon": "ดาบ",
+     "build_st": 99.92,
+     "build_pk": 297.65,
+     "main_mult": 52.359,
+     "tree_defence": {
+      "hp": 1.0400000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "นักบวชเวทแสง",
+     "sin": "หยิ่งผยอง",
+     "weapon": "คัมภีร์",
+     "build_st": 42.372,
+     "build_pk": 204.223,
+     "main_mult": 20.942,
+     "tree_defence": {
+      "hp": 1.0400000000000003,
+      "def": 30.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.0,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "สองมือ จันทร์เลือด",
+     "sin": "โทสะ",
+     "weapon": "ดาบใหญ่",
+     "build_st": 94.488,
+     "build_pk": 205.018,
+     "main_mult": 48.356,
+     "tree_defence": {
+      "hp": 1.1200000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "หอกมังกร",
+     "sin": "โทสะ",
+     "weapon": "หอกยาว",
+     "build_st": 75.345,
+     "build_pk": 330.937,
+     "main_mult": 48.37,
+     "tree_defence": {
+      "hp": 1.1200000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ถือคู่ พิษ",
+     "sin": "โลภ",
+     "weapon": "มีดคู่",
+     "build_st": 49.247,
+     "build_pk": 159.788,
+     "main_mult": 24.062,
+     "tree_defence": {
+      "hp": 0.38999999999999996,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": []
+     }
+    },
+    {
+     "title": "ปืนพกคู่",
+     "sin": "โลภ",
+     "weapon": "ปืนพกคู่",
+     "build_st": 97.295,
+     "build_pk": 261.03,
+     "main_mult": 57.629,
+     "tree_defence": {
+      "hp": 1.0400000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.01,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ธนูพราน",
+     "sin": "ราคะ",
+     "weapon": "ธนู",
+     "build_st": 118.414,
+     "build_pk": 220.63,
+     "main_mult": 62.098,
+     "tree_defence": {
+      "hp": 1.0000000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "เวทน้ำแข็ง",
+     "sin": "ราคะ",
+     "weapon": "ออร์บ",
+     "build_st": 74.268,
+     "build_pk": 354.666,
+     "main_mult": 50.584,
+     "tree_defence": {
+      "hp": 0.7000000000000001,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.002,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ซามูไรเลือด",
+     "sin": "ริษยา",
+     "weapon": "ดาบ",
+     "build_st": 83.142,
+     "build_pk": 290.724,
+     "main_mult": 43.325,
+     "tree_defence": {
+      "hp": 0.58,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.002,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "นายพรานกับหมาป่า",
+     "sin": "ริษยา",
+     "weapon": "ธนู",
+     "build_st": 86.224,
+     "build_pk": 275.235,
+     "main_mult": 40.675,
+     "tree_defence": {
+      "hp": 0.36,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทไฟ",
+     "sin": "ตะกละ",
+     "weapon": "คทา",
+     "build_st": 68.022,
+     "build_pk": 489.318,
+     "main_mult": 42.321,
+     "tree_defence": {
+      "hp": 1.0700000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable",
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ยมทูตเคียว",
+     "sin": "ตะกละ",
+     "weapon": "เคียวใหญ่",
+     "build_st": 44.874,
+     "build_pk": 163.389,
+     "main_mult": 22.202,
+     "tree_defence": {
+      "hp": 1.0400000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ซัมมอนเวท",
+     "sin": "เกียจคร้าน",
+     "weapon": "ตะเกียง",
+     "build_st": 105.137,
+     "build_pk": 209.239,
+     "main_mult": 50.637,
+     "tree_defence": {
+      "hp": 0.36,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักเชิดหุ่น",
+     "sin": "เกียจคร้าน",
+     "weapon": "ไม้เชิดหุ่น",
+     "build_st": 61.132,
+     "build_pk": 228.818,
+     "main_mult": 32.392,
+     "tree_defence": {
+      "hp": 0.4599999999999999,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    }
+   ]
+  },
+  {
+   "lv": 80,
+   "atk": 144.0,
+   "power": 201.6,
+   "eff": 2.106,
+   "sockets": 3,
+   "tier": "III",
+   "asc": 4,
+   "slots": 6,
+   "build_st": 90.1266,
+   "build_pk": 300.6818,
+   "main_mult": 48.6141,
+   "main_dps": 849.1392,
+   "hit": 679.3114,
+   "data_hp": null,
+   "recommended_hp": {
+    "normal": 61920,
+    "elite": 743042,
+    "miniboss": 1147951,
+    "boss": 4304815
+   },
+   "builds": [
+    {
+     "title": "อัศวินแสง ดาบมือเดียว",
+     "sin": "หยิ่งผยอง",
+     "weapon": "ดาบ",
+     "build_st": 107.601,
+     "build_pk": 317.082,
+     "main_mult": 56.384,
+     "tree_defence": {
+      "hp": 1.0800000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "นักบวชเวทแสง",
+     "sin": "หยิ่งผยอง",
+     "weapon": "คัมภีร์",
+     "build_st": 46.684,
+     "build_pk": 202.106,
+     "main_mult": 23.073,
+     "tree_defence": {
+      "hp": 1.0800000000000003,
+      "def": 30.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "สองมือ จันทร์เลือด",
+     "sin": "โทสะ",
+     "weapon": "ดาบใหญ่",
+     "build_st": 108.984,
+     "build_pk": 231.421,
+     "main_mult": 55.775,
+     "tree_defence": {
+      "hp": 1.1600000000000004,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "หอกมังกร",
+     "sin": "โทสะ",
+     "weapon": "หอกยาว",
+     "build_st": 80.0,
+     "build_pk": 351.675,
+     "main_mult": 51.359,
+     "tree_defence": {
+      "hp": 1.1600000000000004,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ถือคู่ พิษ",
+     "sin": "โลภ",
+     "weapon": "มีดคู่",
+     "build_st": 91.001,
+     "build_pk": 312.564,
+     "main_mult": 44.464,
+     "tree_defence": {
+      "hp": 0.58,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ปืนพกคู่",
+     "sin": "โลภ",
+     "weapon": "ปืนพกคู่",
+     "build_st": 109.044,
+     "build_pk": 295.684,
+     "main_mult": 64.588,
+     "tree_defence": {
+      "hp": 1.0800000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.01,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ธนูพราน",
+     "sin": "ราคะ",
+     "weapon": "ธนู",
+     "build_st": 129.896,
+     "build_pk": 241.267,
+     "main_mult": 68.118,
+     "tree_defence": {
+      "hp": 1.0400000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "เวทน้ำแข็ง",
+     "sin": "ราคะ",
+     "weapon": "ออร์บ",
+     "build_st": 77.039,
+     "build_pk": 372.857,
+     "main_mult": 52.471,
+     "tree_defence": {
+      "hp": 0.8600000000000001,
+      "def": 30.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.002,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ซามูไรเลือด",
+     "sin": "ริษยา",
+     "weapon": "ดาบ",
+     "build_st": 104.173,
+     "build_pk": 358.486,
+     "main_mult": 54.285,
+     "tree_defence": {
+      "hp": 0.62,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.002,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "นายพรานกับหมาป่า",
+     "sin": "ริษยา",
+     "weapon": "ธนู",
+     "build_st": 91.437,
+     "build_pk": 291.896,
+     "main_mult": 43.134,
+     "tree_defence": {
+      "hp": 0.39999999999999997,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทไฟ",
+     "sin": "ตะกละ",
+     "weapon": "คทา",
+     "build_st": 73.831,
+     "build_pk": 533.337,
+     "main_mult": 45.935,
+     "tree_defence": {
+      "hp": 1.1100000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable",
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ยมทูตเคียว",
+     "sin": "ตะกละ",
+     "weapon": "เคียวใหญ่",
+     "build_st": 50.142,
+     "build_pk": 184.817,
+     "main_mult": 24.808,
+     "tree_defence": {
+      "hp": 1.1200000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ซัมมอนเวท",
+     "sin": "เกียจคร้าน",
+     "weapon": "ตะเกียง",
+     "build_st": 114.046,
+     "build_pk": 225.654,
+     "main_mult": 54.928,
+     "tree_defence": {
+      "hp": 0.39999999999999997,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักเชิดหุ่น",
+     "sin": "เกียจคร้าน",
+     "weapon": "ไม้เชิดหุ่น",
+     "build_st": 77.896,
+     "build_pk": 290.699,
+     "main_mult": 41.275,
+     "tree_defence": {
+      "hp": 0.36,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    }
+   ]
+  },
+  {
+   "lv": 85,
+   "atk": 151.0,
+   "power": 211.4,
+   "eff": 2.176,
+   "sockets": 3,
+   "tier": "III",
+   "asc": 6,
+   "slots": 6,
+   "build_st": 110.1097,
+   "build_pk": 374.4461,
+   "main_mult": 59.3011,
+   "main_dps": 920.0128,
+   "hit": 736.0102,
+   "data_hp": null,
+   "recommended_hp": {
+    "normal": 81837,
+    "elite": 982040,
+    "miniboss": 1519535,
+    "boss": 5698257
+   },
+   "builds": [
+    {
+     "title": "อัศวินแสง ดาบมือเดียว",
+     "sin": "หยิ่งผยอง",
+     "weapon": "ดาบ",
+     "build_st": 127.717,
+     "build_pk": 356.071,
+     "main_mult": 66.925,
+     "tree_defence": {
+      "hp": 1.1200000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "นักบวชเวทแสง",
+     "sin": "หยิ่งผยอง",
+     "weapon": "คัมภีร์",
+     "build_st": 54.475,
+     "build_pk": 322.085,
+     "main_mult": 26.924,
+     "tree_defence": {
+      "hp": 1.1200000000000003,
+      "def": 30.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "สองมือ จันทร์เลือด",
+     "sin": "โทสะ",
+     "weapon": "ดาบใหญ่",
+     "build_st": 128.041,
+     "build_pk": 272.411,
+     "main_mult": 65.529,
+     "tree_defence": {
+      "hp": 1.2000000000000004,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "หอกมังกร",
+     "sin": "โทสะ",
+     "weapon": "หอกยาว",
+     "build_st": 90.958,
+     "build_pk": 399.551,
+     "main_mult": 58.394,
+     "tree_defence": {
+      "hp": 1.1600000000000004,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ถือคู่ พิษ",
+     "sin": "โลภ",
+     "weapon": "มีดคู่",
+     "build_st": 105.87,
+     "build_pk": 355.692,
+     "main_mult": 51.729,
+     "tree_defence": {
+      "hp": 0.58,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ปืนพกคู่",
+     "sin": "โลภ",
+     "weapon": "ปืนพกคู่",
+     "build_st": 129.777,
+     "build_pk": 357.876,
+     "main_mult": 76.868,
+     "tree_defence": {
+      "hp": 1.0800000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.01,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ธนูพราน",
+     "sin": "ราคะ",
+     "weapon": "ธนู",
+     "build_st": 151.977,
+     "build_pk": 280.545,
+     "main_mult": 79.698,
+     "tree_defence": {
+      "hp": 1.0800000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "เวทน้ำแข็ง",
+     "sin": "ราคะ",
+     "weapon": "ออร์บ",
+     "build_st": 96.657,
+     "build_pk": 462.15,
+     "main_mult": 65.833,
+     "tree_defence": {
+      "hp": 0.9000000000000001,
+      "def": 30.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.002,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ซามูไรเลือด",
+     "sin": "ริษยา",
+     "weapon": "ดาบ",
+     "build_st": 127.964,
+     "build_pk": 441.234,
+     "main_mult": 66.682,
+     "tree_defence": {
+      "hp": 0.62,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "นายพรานกับหมาป่า",
+     "sin": "ริษยา",
+     "weapon": "ธนู",
+     "build_st": 109.101,
+     "build_pk": 348.942,
+     "main_mult": 51.467,
+     "tree_defence": {
+      "hp": 0.39999999999999997,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทไฟ",
+     "sin": "ตะกละ",
+     "weapon": "คทา",
+     "build_st": 88.869,
+     "build_pk": 642.616,
+     "main_mult": 55.291,
+     "tree_defence": {
+      "hp": 1.1500000000000004,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable",
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ยมทูตเคียว",
+     "sin": "ตะกละ",
+     "weapon": "เคียวใหญ่",
+     "build_st": 87.696,
+     "build_pk": 366.974,
+     "main_mult": 43.389,
+     "tree_defence": {
+      "hp": 1.2700000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact",
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ซัมมอนเวท",
+     "sin": "เกียจคร้าน",
+     "weapon": "ตะเกียง",
+     "build_st": 144.503,
+     "build_pk": 283.768,
+     "main_mult": 69.597,
+     "tree_defence": {
+      "hp": 0.39999999999999997,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักเชิดหุ่น",
+     "sin": "เกียจคร้าน",
+     "weapon": "ไม้เชิดหุ่น",
+     "build_st": 97.932,
+     "build_pk": 352.332,
+     "main_mult": 51.891,
+     "tree_defence": {
+      "hp": 0.39999999999999997,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    }
+   ]
+  },
+  {
+   "lv": 90,
+   "atk": 158.0,
+   "power": 229.1,
+   "eff": 2.246,
+   "sockets": 3,
+   "tier": "III",
+   "asc": 6,
+   "slots": 6,
+   "build_st": 121.9166,
+   "build_pk": 411.6031,
+   "main_mult": 65.702,
+   "main_dps": 1029.1172,
+   "hit": 823.2938,
+   "data_hp": 79023.5,
+   "recommended_hp": {
+    "normal": 101423,
+    "elite": 1217070,
+    "miniboss": 1881997,
+    "boss": 7057487
+   },
+   "builds": [
+    {
+     "title": "อัศวินแสง ดาบมือเดียว",
+     "sin": "หยิ่งผยอง",
+     "weapon": "ดาบ",
+     "build_st": 134.713,
+     "build_pk": 383.106,
+     "main_mult": 70.591,
+     "tree_defence": {
+      "hp": 1.1600000000000001,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.008,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "นักบวชเวทแสง",
+     "sin": "หยิ่งผยอง",
+     "weapon": "คัมภีร์",
+     "build_st": 60.956,
+     "build_pk": 365.083,
+     "main_mult": 30.127,
+     "tree_defence": {
+      "hp": 1.1200000000000003,
+      "def": 30.0,
+      "mdef": 10.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.06,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "สองมือ จันทร์เลือด",
+     "sin": "โทสะ",
+     "weapon": "ดาบใหญ่",
+     "build_st": 140.832,
+     "build_pk": 295.059,
+     "main_mult": 72.074,
+     "tree_defence": {
+      "hp": 1.2000000000000004,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.008,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "หอกมังกร",
+     "sin": "โทสะ",
+     "weapon": "หอกยาว",
+     "build_st": 99.895,
+     "build_pk": 439.217,
+     "main_mult": 64.131,
+     "tree_defence": {
+      "hp": 1.1600000000000004,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ถือคู่ พิษ",
+     "sin": "โลภ",
+     "weapon": "มีดคู่",
+     "build_st": 129.466,
+     "build_pk": 403.442,
+     "main_mult": 63.259,
+     "tree_defence": {
+      "hp": 0.62,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ปืนพกคู่",
+     "sin": "โลภ",
+     "weapon": "ปืนพกคู่",
+     "build_st": 140.829,
+     "build_pk": 386.066,
+     "main_mult": 83.414,
+     "tree_defence": {
+      "hp": 1.1200000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.01,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ธนูพราน",
+     "sin": "ราคะ",
+     "weapon": "ธนู",
+     "build_st": 171.136,
+     "build_pk": 295.351,
+     "main_mult": 89.745,
+     "tree_defence": {
+      "hp": 1.0800000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "เวทน้ำแข็ง",
+     "sin": "ราคะ",
+     "weapon": "ออร์บ",
+     "build_st": 118.022,
+     "build_pk": 573.727,
+     "main_mult": 80.385,
+     "tree_defence": {
+      "hp": 0.9000000000000001,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.002,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ซามูไรเลือด",
+     "sin": "ริษยา",
+     "weapon": "ดาบ",
+     "build_st": 138.11,
+     "build_pk": 474.034,
+     "main_mult": 71.969,
+     "tree_defence": {
+      "hp": 0.62,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "นายพรานกับหมาป่า",
+     "sin": "ริษยา",
+     "weapon": "ธนู",
+     "build_st": 116.011,
+     "build_pk": 371.029,
+     "main_mult": 54.727,
+     "tree_defence": {
+      "hp": 0.39999999999999997,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทไฟ",
+     "sin": "ตะกละ",
+     "weapon": "คทา",
+     "build_st": 91.826,
+     "build_pk": 663.914,
+     "main_mult": 57.131,
+     "tree_defence": {
+      "hp": 1.1900000000000004,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable",
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ยมทูตเคียว",
+     "sin": "ตะกละ",
+     "weapon": "เคียวใหญ่",
+     "build_st": 96.136,
+     "build_pk": 405.945,
+     "main_mult": 47.564,
+     "tree_defence": {
+      "hp": 1.3100000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact",
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ซัมมอนเวท",
+     "sin": "เกียจคร้าน",
+     "weapon": "ตะเกียง",
+     "build_st": 161.115,
+     "build_pk": 320.004,
+     "main_mult": 77.598,
+     "tree_defence": {
+      "hp": 0.39999999999999997,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "นักเชิดหุ่น",
+     "sin": "เกียจคร้าน",
+     "weapon": "ไม้เชิดหุ่น",
+     "build_st": 107.785,
+     "build_pk": 386.467,
+     "main_mult": 57.112,
+     "tree_defence": {
+      "hp": 0.39999999999999997,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    }
+   ]
+  },
+  {
+   "lv": 95,
+   "atk": 153.0,
+   "power": 221.85,
+   "eff": 2.316,
+   "sockets": 3,
+   "tier": "III",
+   "asc": 6,
+   "slots": 6,
+   "build_st": 137.8527,
+   "build_pk": 455.5529,
+   "main_mult": 74.2209,
+   "main_dps": 1027.6092,
+   "hit": 822.0874,
+   "data_hp": null,
+   "recommended_hp": {
+    "normal": 114405,
+    "elite": 1372861,
+    "miniboss": 2124880,
+    "boss": 7968300
+   },
+   "builds": [
+    {
+     "title": "อัศวินแสง ดาบมือเดียว",
+     "sin": "หยิ่งผยอง",
+     "weapon": "ดาบ",
+     "build_st": 150.623,
+     "build_pk": 407.149,
+     "main_mult": 78.928,
+     "tree_defence": {
+      "hp": 1.2000000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.008,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "นักบวชเวทแสง",
+     "sin": "หยิ่งผยอง",
+     "weapon": "คัมภีร์",
+     "build_st": 85.157,
+     "build_pk": 524.33,
+     "main_mult": 42.088,
+     "tree_defence": {
+      "hp": 1.2700000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable",
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "สองมือ จันทร์เลือด",
+     "sin": "โทสะ",
+     "weapon": "ดาบใหญ่",
+     "build_st": 154.928,
+     "build_pk": 312.676,
+     "main_mult": 79.288,
+     "tree_defence": {
+      "hp": 1.2000000000000004,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.008,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "หอกมังกร",
+     "sin": "โทสะ",
+     "weapon": "หอกยาว",
+     "build_st": 109.98,
+     "build_pk": 477.306,
+     "main_mult": 70.605,
+     "tree_defence": {
+      "hp": 1.35,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact",
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ถือคู่ พิษ",
+     "sin": "โลภ",
+     "weapon": "มีดคู่",
+     "build_st": 151.646,
+     "build_pk": 466.048,
+     "main_mult": 74.096,
+     "tree_defence": {
+      "hp": 0.62,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ปืนพกคู่",
+     "sin": "โลภ",
+     "weapon": "ปืนพกคู่",
+     "build_st": 154.156,
+     "build_pk": 420.901,
+     "main_mult": 91.308,
+     "tree_defence": {
+      "hp": 1.1200000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.012,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ธนูพราน",
+     "sin": "ราคะ",
+     "weapon": "ธนู",
+     "build_st": 182.216,
+     "build_pk": 316.805,
+     "main_mult": 95.556,
+     "tree_defence": {
+      "hp": 1.1200000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "เวทน้ำแข็ง",
+     "sin": "ราคะ",
+     "weapon": "ออร์บ",
+     "build_st": 129.021,
+     "build_pk": 623.445,
+     "main_mult": 87.877,
+     "tree_defence": {
+      "hp": 0.9400000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.002,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ซามูไรเลือด",
+     "sin": "ริษยา",
+     "weapon": "ดาบ",
+     "build_st": 183.975,
+     "build_pk": 450.913,
+     "main_mult": 95.869,
+     "tree_defence": {
+      "hp": 0.62,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.004,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "นายพรานกับหมาป่า",
+     "sin": "ริษยา",
+     "weapon": "ธนู",
+     "build_st": 125.565,
+     "build_pk": 406.027,
+     "main_mult": 59.234,
+     "tree_defence": {
+      "hp": 0.39999999999999997,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    },
+    {
+     "title": "เวทไฟ",
+     "sin": "ตะกละ",
+     "weapon": "คทา",
+     "build_st": 107.94,
+     "build_pk": 764.413,
+     "main_mult": 67.156,
+     "tree_defence": {
+      "hp": 1.2300000000000004,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable",
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ยมทูตเคียว",
+     "sin": "ตะกละ",
+     "weapon": "เคียวใหญ่",
+     "build_st": 103.941,
+     "build_pk": 446.917,
+     "main_mult": 51.426,
+     "tree_defence": {
+      "hp": 1.3500000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact",
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ซัมมอนเวท",
+     "sin": "เกียจคร้าน",
+     "weapon": "ตะเกียง",
+     "build_st": 174.541,
+     "build_pk": 346.006,
+     "main_mult": 84.064,
+     "tree_defence": {
+      "hp": 0.5499999999999999,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "นักเชิดหุ่น",
+     "sin": "เกียจคร้าน",
+     "weapon": "ไม้เชิดหุ่น",
+     "build_st": 116.249,
+     "build_pk": 414.806,
+     "main_mult": 61.597,
+     "tree_defence": {
+      "hp": 0.39999999999999997,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    }
+   ]
+  },
+  {
+   "lv": 99,
+   "atk": 170.0,
+   "power": 246.5,
+   "eff": 2.33,
+   "sockets": 3,
+   "tier": "III",
+   "asc": 6,
+   "slots": 6,
+   "build_st": 141.111,
+   "build_pk": 465.4584,
+   "main_mult": 75.9468,
+   "main_dps": 1148.69,
+   "hit": 918.952,
+   "data_hp": null,
+   "recommended_hp": {
+    "normal": 130859,
+    "elite": 1570309,
+    "miniboss": 2431393,
+    "boss": 9117722
+   },
+   "builds": [
+    {
+     "title": "อัศวินแสง ดาบมือเดียว",
+     "sin": "หยิ่งผยอง",
+     "weapon": "ดาบ",
+     "build_st": 156.098,
+     "build_pk": 417.962,
+     "main_mult": 81.797,
+     "tree_defence": {
+      "hp": 1.2000000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.008,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "นักบวชเวทแสง",
+     "sin": "หยิ่งผยอง",
+     "weapon": "คัมภีร์",
+     "build_st": 86.699,
+     "build_pk": 533.168,
+     "main_mult": 42.85,
+     "tree_defence": {
+      "hp": 1.3100000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable",
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "สองมือ จันทร์เลือด",
+     "sin": "โทสะ",
+     "weapon": "ดาบใหญ่",
+     "build_st": 159.571,
+     "build_pk": 322.458,
+     "main_mult": 81.664,
+     "tree_defence": {
+      "hp": 1.2000000000000004,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.008,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "หอกมังกร",
+     "sin": "โทสะ",
+     "weapon": "หอกยาว",
+     "build_st": 111.823,
+     "build_pk": 485.26,
+     "main_mult": 71.789,
+     "tree_defence": {
+      "hp": 1.35,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.008,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact",
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ถือคู่ พิษ",
+     "sin": "โลภ",
+     "weapon": "มีดคู่",
+     "build_st": 157.168,
+     "build_pk": 482.062,
+     "main_mult": 76.794,
+     "tree_defence": {
+      "hp": 0.62,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ปืนพกคู่",
+     "sin": "โลภ",
+     "weapon": "ปืนพกคู่",
+     "build_st": 156.829,
+     "build_pk": 431.145,
+     "main_mult": 92.891,
+     "tree_defence": {
+      "hp": 1.1200000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.012,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ธนูพราน",
+     "sin": "ราคะ",
+     "weapon": "ธนู",
+     "build_st": 186.564,
+     "build_pk": 322.398,
+     "main_mult": 97.836,
+     "tree_defence": {
+      "hp": 1.1200000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.008,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "เวทน้ำแข็ง",
+     "sin": "ราคะ",
+     "weapon": "ออร์บ",
+     "build_st": 131.546,
+     "build_pk": 635.926,
+     "main_mult": 89.597,
+     "tree_defence": {
+      "hp": 0.9800000000000002,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.002,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ซามูไรเลือด",
+     "sin": "ริษยา",
+     "weapon": "ดาบ",
+     "build_st": 187.174,
+     "build_pk": 458.94,
+     "main_mult": 97.536,
+     "tree_defence": {
+      "hp": 0.62,
+      "def": 30.0,
+      "mdef": 0.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.0,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "นายพรานกับหมาป่า",
+     "sin": "ริษยา",
+     "weapon": "ธนู",
+     "build_st": 127.983,
+     "build_pk": 414.49,
+     "main_mult": 60.375,
+     "tree_defence": {
+      "hp": 0.5499999999999999,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "เวทไฟ",
+     "sin": "ตะกละ",
+     "weapon": "คทา",
+     "build_st": 109.658,
+     "build_pk": 776.745,
+     "main_mult": 68.225,
+     "tree_defence": {
+      "hp": 1.2300000000000004,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "unbreakable",
+       "blood_pact"
+      ]
+     }
+    },
+    {
+     "title": "ยมทูตเคียว",
+     "sin": "ตะกละ",
+     "weapon": "เคียวใหญ่",
+     "build_st": 107.327,
+     "build_pk": 459.713,
+     "main_mult": 53.101,
+     "tree_defence": {
+      "hp": 1.3500000000000003,
+      "def": 50.0,
+      "mdef": 30.0,
+      "flee": 0.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.004,
+      "keystones": [
+       "blood_pact",
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "ซัมมอนเวท",
+     "sin": "เกียจคร้าน",
+     "weapon": "ตะเกียง",
+     "build_st": 178.924,
+     "build_pk": 354.414,
+     "main_mult": 86.175,
+     "tree_defence": {
+      "hp": 0.5499999999999999,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": [
+       "unbreakable"
+      ]
+     }
+    },
+    {
+     "title": "นักเชิดหุ่น",
+     "sin": "เกียจคร้าน",
+     "weapon": "ไม้เชิดหุ่น",
+     "build_st": 118.192,
+     "build_pk": 421.736,
+     "main_mult": 62.626,
+     "tree_defence": {
+      "hp": 0.43999999999999995,
+      "def": 20.0,
+      "mdef": 30.0,
+      "flee": 20.0,
+      "res": 0.0,
+      "dr": 0.12,
+      "leech": 0.006,
+      "regen_hp": 0.0,
+      "keystones": []
+     }
+    }
+   ]
+  }
+ ]
+}

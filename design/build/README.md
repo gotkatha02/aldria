@@ -19,6 +19,7 @@
 | `ascendancy.json` | แขนงบาป 21 แขนง notable 126 อัน |
 | `build_report.md` | ผลตรวจสมดุลบิ้วเต็ม 14 บิ้ว พลังตามเลเวล และ HP มอนที่แนะนำ |
 | `sample_builds.json` | บิ้วตัวอย่าง 14 แบบที่ตัวจำลองเลือก (เจม รูน โหนดบนต้นไม้ตามลำดับที่เลือก notable ไอเท็ม) ใช้ทดสอบเกมได้ |
+| `level_curve.json` | พลังของบิ้วตัวอย่างทุก 5 เลเวล (DPS เป้าเดียวและฝูง HP มอนที่แนะนำ ค่าป้องกันจากต้นไม้) ใช้คิดตัวเลขมอนใน[มอนและบอส](../monsters/README.md) |
 | `tools/tree_spec.py`, `tools/asc_spec.py`, `tools/sin_spec.py` | ดีไซน์ของต้นไม้ แขนงบาป และพลังบาป แก้ที่นี่ |
 | `tools/build_tree.py`, `tools/build_ascendancy.py`, `tools/write_docs.py` | สร้าง json รูป และตารางในหน้านี้ |
 | `tools/sim_builds.py` | จำลองบิ้วเต็มและตรวจสมดุล ถ้าไม่ผ่านจะจบด้วย error (`--calibrate` ปรับตัวคูณของพลังตำนานและเซ็ตบอสด้วย) |
@@ -530,6 +531,7 @@
 6. `python3 design/skills/tools/sim_balance.py` ตรวจเจม ต้องขึ้น `all checks passed`
 7. `python3 design/items/tools/build_items.py` ไอเท็ม
 8. `python3 design/build/tools/sim_builds.py` ตรวจบิ้วเต็ม (ราว 15 วินาที) ต้องขึ้น `all checks passed` ถ้าแก้ชั้นไหนก็ตาม ให้รันแบบ `--calibrate` ก่อน (ราว 1 นาที) เพื่อปรับตัวคูณของพลังตำนานและเซ็ตบอสใหม่
+9. มอน: `python3 design/monsters/tools/sim_survival.py --calibrate` แล้ว `python3 design/monsters/tools/build_monsters.py` และ `python3 design/monsters/tools/sim_survival.py` ต้องขึ้น `all checks passed` (ดู[มอนและบอส](../monsters/README.md#วิธีสร้างใหม่))
 
 - เพิ่มโหนดเด่น: แก้ `TREE` ใน `tools/tree_spec.py` (ทุกส่วนต้องมี 10 อัน ตำแหน่งกำหนดใน `build_tree.py`)
 - เพิ่มแขนงหรือแก้ notable: แก้ `tools/asc_spec.py` เจมที่อ้างถึงต้องมีชื่อตรงกับ `skills.json`

@@ -1176,7 +1176,9 @@ def full(build, M):
     return st_u, pk_u, st_b, pk_b, max(s1, s2)
 
 
-LEVELS = [5, 15, 30, 50, 70, 90]
+LEVELS = [5, 15, 30, 50, 70, 90]                      # rows of the report
+CURVE_LEVELS = [1] + list(range(5, 100, 5)) + [99]    # exported to level_curve.json (monsters use it)
+DEF_KEYS = ('hp', 'def', 'mdef', 'flee', 'res', 'dr', 'leech', 'regen_hp')
 
 
 def sockets_at(L):
@@ -1236,11 +1238,30 @@ def power_at(L):
     return atk, atk * upg                       # affixes, powers and sets are in the build multiplier
 
 
-def curve(rows):
+def nodes_at(r, L):
+    pts = max(0, L - 1)
+    off_n = min(r['off'], round(pts * OFFENCE_SHARE))
+    return r['nodes'][:off_n] + r['nodes'][r['off']:r['off'] + (pts - off_n)]
+
+
+def defence_at(r, L):
+    """Defence the build has from its passive tree at level L (items and base are added by the monster tools)."""
+    out = {k: 0.0 for k in DEF_KEYS}
+    out['keystones'] = []
+    for nid in nodes_at(r, L):
+        for m in NODES[nid]['mods']:
+            if m[0] in out and len(m) > 1 and isinstance(m[1], (int, float)):
+                out[m[0]] += m[1]
+            elif m[0] in ('blood_pact', 'unbreakable'):
+                out['keystones'].append(m[0])
+    return out
+
+
+def curve(rows, levels=LEVELS):
     out = []
     data_mon = {m['lv']: m for m in SB.monsters()}
-    for L in LEVELS:
-        st_mult, pk_mult, main_mult = [], [], []
+    for L in levels:
+        st_mult, pk_mult, main_mult, per = [], [], [], []
         for r in rows:
             b = r['build']
             M0 = plain_mods(b)
@@ -1253,6 +1274,9 @@ def curve(rows):
             st_mult.append(full_st / DMAIN * sf)
             pk_mult.append(full_pk / DMAIN * sf)
             main_mult.append(full_st / base_st)
+            per.append({'title': r['title'], 'sin': r['sin'], 'weapon': r['weapon'],
+                        'build_st': round(full_st / DMAIN * sf, 3), 'build_pk': round(full_pk / DMAIN * sf, 3),
+                        'main_mult': round(full_st / base_st, 3), 'tree_defence': defence_at(r, L)})
         atk, power = power_at(L)
         eff = B.eff(min(B.GEM_MAX_REQ, L))
         main_dps = power * B.D0 * eff
@@ -1261,8 +1285,31 @@ def curve(rows):
         out.append({'lv': L, 'atk': atk, 'power': power, 'eff': eff, 'sockets': sockets_at(L), 'tier': TIER_TH[tier_at(L)],
                     'asc': asc_points_at(L), 'slots': slots_at(L), 'build_st': st.mean(st_mult),
                     'build_pk': st.mean(pk_mult), 'main_mult': st.mean(main_mult), 'main_dps': main_dps, 'hit': hit,
-                    'data_hp': dm['hp'] if dm else None})
+                    'data_hp': dm['hp'] if dm else None, 'builds': per})
     return out
+
+
+def recommended_hp(c):
+    """HP of each monster type at one level of the curve (same numbers as the report)."""
+    normal = 2.5 * c['hit'] * c['main_mult'] * (1 - BR.DEF_REDUCTION)
+    build_dps = c['main_dps'] * c['build_st']
+    return {'normal': normal, 'elite': normal * 12, 'miniboss': build_dps * 20 * 0.75, 'boss': build_dps * 75 * 0.75}
+
+
+def write_curve(cur_all):
+    out = []
+    for c in cur_all:
+        d = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in c.items() if k != 'builds'}
+        d['recommended_hp'] = {k: round(v) for k, v in recommended_hp(c).items()}
+        d['builds'] = c['builds']
+        out.append(d)
+    json.dump({'version': 1,
+               'about': 'Player power by level from tools/sim_builds.py (typical player: progression, runes, tree, '
+                        'ascendancy, items by level). main_dps = main-skill DPS in game numbers; build_st / build_pk = '
+                        'whole-build DPS in multiples of it; tree_defence = defence from the passive tree. '
+                        'design/monsters uses it for monster HP and damage.',
+               'levels': out},
+              open(os.path.join(BUILD_DIR, 'level_curve.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 
 
 TIER_TH = ('I', 'II', 'III')
@@ -1366,11 +1413,9 @@ def report(rows, cur):
           '| เลเวล | มอนธรรมดา (สกิลหลัก 2.5 ครั้ง) | อีลิท (×12) | มินิบอส (บิ้วเต็ม 20 วิ) | บอสดัน (บิ้วเต็ม 75 วิ) | ตัวคูณเทียบ HP ในข้อมูล |',
           '|---|---|---|---|---|---|']
     for c in cur:
-        hit = c['hit'] * c['main_mult']
-        normal = 2.5 * hit * (1 - BR.DEF_REDUCTION)
-        build_dps = c['main_dps'] * c['build_st']
-        mult = f"× {normal / c['data_hp']:.3f}" if c['data_hp'] else '-'
-        L.append(f"| {c['lv']} | {normal:,.0f} | {normal * 12:,.0f} | {build_dps * 20 * 0.75:,.0f} | {build_dps * 75 * 0.75:,.0f} | {mult} |")
+        h = recommended_hp(c)
+        mult = f"× {h['normal'] / c['data_hp']:.3f}" if c['data_hp'] else '-'
+        L.append(f"| {c['lv']} | {h['normal']:,.0f} | {h['elite']:,.0f} | {h['miniboss']:,.0f} | {h['boss']:,.0f} | {mult} |")
     L += ['', 'มอนธรรมดาตายใน 2–3 ทีของสกิลหลักที่ใส่รูนและต้นไม้แล้ว ส่วนบอสใช้เวลาราว 75 วิ กับบิ้วที่ครบตามเลเวล '
           'ใช้ HP ในข้อมูลเป็นสัดส่วนระหว่างมอนเลเวลเดียวกันได้ (ตัวไหนอึดกว่าค่ากลาง) แล้วคูณด้วยตัวคูณในตาราง', '',
           '## 5. ข้อจำกัดของการจำลอง', '',
@@ -1531,9 +1576,11 @@ def main():
         if abs(r['score'] - 1) > 0.15:
             FAIL.append(f"{r['title']}: คะแนนเคลียร์ดัน {r['score']:.2f}")
         print(f"{r['title']:24s} score {r['score']:.2f}")
-    cur = curve(rows)
+    cur_all = curve(rows, CURVE_LEVELS)
+    write_curve(cur_all)
+    cur = [c for c in cur_all if c['lv'] in LEVELS]
     for c in cur:
-        print(c)
+        print({k: v for k, v in c.items() if k != 'builds'})
     report(rows, cur)
     out = []
     for r in rows:
