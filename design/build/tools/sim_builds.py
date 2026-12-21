@@ -9,6 +9,8 @@ For every sample build (6 gems, a sin and a weapon type) at character level 96:
 Then the power curve by level (for monster HP) and a report: design/build/build_report.md.
 
 usage (repo root):  python3 design/build/tools/sim_builds.py      exit code 1 when a check fails
+                    add --calibrate after changing gems, runes, the tree or items: re-solves the scales of legendary
+                    powers and boss sets (design/items/calibration.json), then checks with them
 """
 import itertools
 import json
@@ -28,6 +30,9 @@ import build_runes as BR  # noqa: E402
 import build_ascendancy as BA  # noqa: E402
 from asc_spec import FORM_UPTIME  # noqa: E402
 from sin_spec import SINS  # noqa: E402
+sys.path.insert(0, os.path.join(REPO, 'design', 'items', 'tools'))
+import build_items as BI  # noqa: E402
+from item_spec import SET_TARGET_RATIO, PER_GEM_CAP, FIXED_K_CAP  # noqa: E402
 
 GEMS, BY = SB.GEMS, SB.BY
 _, RUNES = BR.build()
@@ -40,6 +45,10 @@ for _a, _b in TREE['edges']:
     ADJ[_a].append(_b)
     ADJ[_b].append(_a)
 SIN = {s['name']: s for s in SINS}
+_, AFFIX_L, POWER_L, SET_L = BI.build()
+AFF = {a['key']: a for a in AFFIX_L}
+PWR = {p['name']: p for p in POWER_L}
+SETS = {s['name']: s for s in SET_L}
 FIGHT, DMAIN, MAXSP, REGEN, BASE_CRIT = SB.FIGHT, SB.DMAIN, SB.MAXSP, SB.REGEN, SB.BASE_CRIT
 LEVEL = 96
 DMG_ROLES = ('spam', 'burst', 'dot', 'channel', 'trap', 'control', 'util', 'move')
@@ -81,7 +90,7 @@ GEMS_OF = {t: g for t, _, _, g in BUILDS}
 AVOID_RUNES = {'รูนผนึกโลหิต', 'รูนเฮือกสุดท้าย', 'รูนเกราะเลือด', 'รูนเลือด'}   # HP costs and risks: player's choice, not auto-picked
 CLEAR = 'เคลียร์ฝูง'
 OFFENCE_SHARE = 0.70   # share of passive points spent on damage and SP; the rest on defence
-ITEM_SP, ITEM_REGEN = 0.10, 0.20   # SP from items assumed for every build at Lv 96
+ITEM_Q = 1.0         # affix value at Lv 96 = 100% of full: 85% quality x the +25% upgrades at +5 and +10
 
 
 def spec(g):
@@ -129,6 +138,7 @@ class Mods:
         self.crit_g = defaultdict(float)
         self.inc_min_scope = defaultdict(float)
         self.hybrid = 0.0
+        self.wound_amp = 0.0
         self.notes = []
 
     def g_mul(self, name, st_, pk_, fast=None):
@@ -291,6 +301,24 @@ def apply_mod(M, m, build, src=''):
         M.selfm[1] *= 1 + m[1] * up
         for sub in m[2]:
             apply_form_sub(M, sub, build, up)
+    elif k == 'power':                # ATK / MATK of the weapon: everything you and your minions do
+        for mm in (M.selfm, M.minm):
+            mm[0] *= 1 + m[1]
+            mm[1] *= 1 + m[1]
+    elif k == 'speed_atk':
+        M.aura['spd_atk'] += m[1]
+    elif k == 'speed_atk_wounded':    # only against wounded enemies (about 70% of the time with wounds)
+        M.aura['spd_atk'] += m[1] * 0.7
+    elif k == 'aura_all':
+        for g in gems:
+            if g['role'] == 'aura':
+                M.aura_eff[g['name']] *= 1 + m[1]
+            elif g['role'] in ('buff', 'curse'):
+                M.eff[g['name']] *= 1 + m[1]
+    elif k == 'wounds':
+        M.wounds = max(M.wounds, m[1])
+    elif k == 'wound_amp':
+        M.wound_amp += m[1]
     elif k in ('def', 'hp', 'mdef', 'flee', 'res', 'dr', 'leech', 'regen_hp', 'move', 'unbreakable'):
         pass
     else:
@@ -378,8 +406,6 @@ def apply_rune(M, gname, rune, ti):
 def finish(M, build):
     """Sin power and things that depend on everything else."""
     s = SIN[build['sin']]['model']
-    M.sp += ITEM_SP          # items: one accessory with SP %, plus regen from sets (assumed for every build)
-    M.regen += ITEM_REGEN
     if 'self' in s:
         M.selfm[0] *= s['self'][0]
         M.selfm[1] *= s['self'][1]
@@ -409,8 +435,9 @@ def finish(M, build):
             for n in mins:
                 M.inc[n] += M.hybrid * own_bonus
     if M.wounds:
-        M.taken_st += 0.015 * 10
-        M.aura['taken_pk_w'] = 0.015 * min(10, 2 + 2 * M.wounds)
+        w = 0.015 * (1 + M.wound_amp)
+        M.taken_st += w * 10
+        M.aura['taken_pk_w'] = w * min(10, 2 + 2 * M.wounds)
     M.aura['taken'] += M.taken_rune
     return M
 
@@ -668,7 +695,7 @@ class FullSim:
         return self.dmg / FIGHT, self.starved / FIGHT
 
 
-def make_mods(build, runes=None, nodes=(), asc=None, notables=(), level=LEVEL):
+def make_mods(build, runes=None, nodes=(), asc=None, notables=(), level=LEVEL, items=None):
     M = Mods()
     for nid in nodes:
         for m in NODES[nid]['mods']:
@@ -680,7 +707,185 @@ def make_mods(build, runes=None, nodes=(), asc=None, notables=(), level=LEVEL):
     for gname, picks in (runes or {}).items():
         for rname, ti in picks:
             apply_rune(M, gname, RBY[rname], ti)
+    if items:
+        apply_items(M, build, items)
     return finish(M, build)
+
+
+# ------------------------------------------------------------------ items
+# items = {'aff': {slot: [(affix key, value as a fraction)]}, 'pow': [(power name, tier)], 'set': (set name, tier) or None}
+W_SLOT, A_SLOT, H_SLOT = 'อาวุธ', 'เครื่องประดับ', 'หมวก'
+_PCACHE = {}
+TRIAL = {}          # calibration trials: ('P' or 'S', name) -> scale on top of the loaded numbers
+
+
+def scaled(prm, keys, k):
+    return prm if k == 1.0 else {kk: (v * k if kk in keys else v) for kk, v in prm.items()}
+
+
+def weapon_class(build):
+    return 'อาวุธร่าย' if build['weapon'] in CASTER else 'อาวุธกายภาพ'
+
+
+def gem_mults(sim, prm, build, key):
+    if key not in _PCACHE:
+        out = []
+        for n in build['gems']:
+            g = BY[n]
+            if BI.fits(sim['use'], sim['model'], g):
+                st_, pk_ = BI.MODELS[sim['model']](prm, BR.gem_ctx(g))
+                out.append((n, st_, pk_))
+        _PCACHE[key] = out
+    return _PCACHE[key]
+
+
+def apply_affix(M, key, v, build):
+    mod = AFF[key]['sim_mod']
+    apply_mod(M, (mod[0], mod[1], v) if mod[0] == 'inc' else (mod[0], v), build, key)
+
+
+def is_hybrid(build):
+    gems = [BY[n] for n in build['gems']]
+    return any(g['role'] == 'summon' for g in gems) and any(is_dmg(g) for g in gems)
+
+
+def apply_power(M, pname, ti, build):
+    p = PWR[pname]
+    if p['sim'].get('needs') == 'hybrid' and not is_hybrid(build):
+        return
+    k = TRIAL.get(('P', pname), 1.0)
+    prm = scaled(p['tiers'][ti]['params'], set(p['sim']['scaled']), k)
+    if p['kind'] == 'tag':
+        for n, st_, pk_ in gem_mults(p['sim'], prm, build, ('P', pname, ti, build['title'], k)):
+            M.g_mul(n, st_, pk_)
+    for kind, key in p['sim']['mods']:
+        apply_mod(M, (kind, prm[key]), build, pname)
+
+
+def apply_set(M, sname, ti, build):
+    s = SETS[sname]
+    sim = s['sim']
+    k = TRIAL.get(('S', sname), 1.0)
+    prm = scaled(s['three']['tiers'][ti]['params'], set(sim['scaled']), k)
+    if sim['model'] == 'flat':              # same as a flat-damage rune
+        M.procs.append((prm['share'] * 1.9, 3.5, 1.0))
+    elif sim['model'] == 'helpers':
+        M.procs.append((prm['share'] * prm['n'] * 1.9, 1.75, prm['up']))
+    else:
+        for n, st_, pk_ in gem_mults(sim, prm, build, ('S', sname, ti, build['title'], k)):
+            M.g_mul(n, st_, pk_)
+    if sname == 'เซ็ตหมูป่าตะกละ':
+        M.wounds = max(M.wounds, 2)
+
+
+def apply_items(M, build, items):
+    for slot, picks in items['aff'].items():
+        for key, v in picks:
+            apply_affix(M, key, v, build)
+    for pname, ti in items['pow']:
+        apply_power(M, pname, ti, build)
+    if items.get('set'):
+        apply_set(M, items['set'][0], items['set'][1], build)
+
+
+def affix_pool(build, slot):
+    wc = weapon_class(build)
+    return [a['key'] for a in AFFIX_L if slot in a['slots'] and a['sim_mod'] and a['only'] in (None, wc)]
+
+
+def affix_v(key, level, q):
+    return BI.affix_value(AFF[key], level) / 100 * q
+
+
+def power_pool(build, cat):
+    out = []
+    for p in POWER_L:
+        if p['cat'] != cat:
+            continue
+        if cat == 'atk' and p['kind'] == 'tag' and not gem_mults(p['sim'], p['tiers'][2]['params'], build,
+                                                                    ('P', p['name'], 2, build['title'])):
+            continue
+        if cat == 'sup' and not p['sim']['mods']:
+            continue
+        out.append(p['name'])
+    return out
+
+
+def pick_items(F, build, runes, nodes, asc, combo):
+    """Greedy like a player: best affix one at a time (weapon 3, accessory 3, helmet 1 for SP or cooldown),
+    then the best two attack powers and one support power; then each boss set instead of three legendaries."""
+    sc = lambda it: F.score(make_mods(build, runes, nodes, asc, combo, items=it))  # noqa: E731
+    pools = {s_: affix_pool(build, s_) for s_ in (W_SLOT, A_SLOT, H_SLOT)}
+
+    def fill(items, caps):
+        cur = sc(items)
+        while True:
+            best = None
+            for slot, cap in caps.items():
+                have = {k for k, _ in items['aff'][slot]}
+                if len(have) >= cap:
+                    continue
+                for key in pools[slot]:
+                    if key in have:
+                        continue
+                    items['aff'][slot].append((key, affix_v(key, LEVEL, ITEM_Q)))
+                    v = sc(items)
+                    items['aff'][slot].pop()
+                    if best is None or v > best[0]:
+                        best = (v, slot, key)
+            if best is None:
+                return cur
+            items['aff'][best[1]].append((best[2], affix_v(best[2], LEVEL, ITEM_Q)))
+            cur = best[0]
+
+    def add_power(items, cat):
+        best = None
+        used = {n for n, _ in items['pow']}
+        for name in power_pool(build, cat):
+            if name in used:
+                continue
+            items['pow'].append((name, 2))
+            v = sc(items)
+            items['pow'].pop()
+            if best is None or v > best[0]:
+                best = (v, name)
+        if best:
+            items['pow'].append((best[1], 2))
+
+    leg = {'aff': {W_SLOT: [], A_SLOT: [], H_SLOT: []}, 'pow': [], 'set': None}
+    fill(leg, {W_SLOT: 3, A_SLOT: 3, H_SLOT: 1})
+    add_power(leg, 'atk')
+    add_power(leg, 'atk')
+    add_power(leg, 'sup')
+    best = (sc(leg), leg)
+    sets = {}
+    for sname in SETS:
+        it = set_loadout(leg, sname)
+        v = sc(it)
+        sets[sname] = v / best[0] if best[0] else 0
+        if v > best[0] * 1.0001 and (best[1] is leg or v > best[0]):
+            best = (v, it)
+    return best[1], leg, sets
+
+
+def set_loadout(leg, sname):
+    """A full boss set instead of the legendary weapon, helmet and accessory: 2 affixes each, the support power moves."""
+    return {'aff': {W_SLOT: leg['aff'][W_SLOT][:2], A_SLOT: leg['aff'][A_SLOT][:2], H_SLOT: list(leg['aff'][H_SLOT])},
+            'pow': [x for x in leg['pow'] if PWR[x[0]]['cat'] == 'sup'], 'set': (sname, 2)}
+
+
+def items_at(leg, L):
+    """What a typical player wears at level L: rares then epics then legendaries, upgrades and quality growing."""
+    k = 1 if L < 25 else (2 if L < 60 else 3)
+    n_atk = 0 if L < 25 else (1 if L < 60 else 2)
+    ti = tier_at(L)
+    q = 0.85 + 0.15 * min(1.0, L / LEVEL)
+    aff = {W_SLOT: [(key, affix_v(key, L, q)) for key, _ in leg['aff'][W_SLOT][:k]],
+           A_SLOT: [(key, affix_v(key, L, q)) for key, _ in leg['aff'][A_SLOT][:k]],
+           H_SLOT: [(key, affix_v(key, L, q)) for key, _ in leg['aff'][H_SLOT]] if L >= 30 else []}
+    atk = [x for x in leg['pow'] if PWR[x[0]]['cat'] == 'atk'][:n_atk]
+    sup = [x for x in leg['pow'] if PWR[x[0]]['cat'] == 'sup'] if L >= 45 else []
+    return {'aff': aff, 'pow': [(n, ti) for n, _ in atk + sup], 'set': None}
 
 
 # ------------------------------------------------------------------ fast model
@@ -748,7 +953,7 @@ class Fast:
             else:
                 f *= M.gm_fast[name][x] / M0.gm_fast[name][x] * M.selfm[x] / M0.selfm[x]
                 if g['role'] in ('spam', 'channel'):
-                    f *= 1 + M.aura['spd_all'] + (M.aura['spd_matk'] if g['power'] == 'MATK' else 0)
+                    f *= 1 + M.aura['spd_all'] + (M.aura['spd_matk'] if g['power'] == 'MATK' else M.aura['spd_atk'])
                 else:
                     f *= 1 + M.aura['cdr'] * 0.8
             tot += amt / FIGHT * f
@@ -773,7 +978,9 @@ class Fast:
                 continue
             if key in M.hpcost:
                 continue
-            spd = 1 + M.aura['spd_all'] if BY[key]['role'] in ('spam', 'channel') else 1 + M.aura['cdr'] * 0.8
+            g = BY[key]
+            spd = (1 + M.aura['spd_all'] + (M.aura['spd_matk'] if g['power'] == 'MATK' else M.aura['spd_atk'])
+                   if g['role'] in ('spam', 'channel') else 1 + M.aura['cdr'] * 0.8)
             f += r['sp'] / tot * M.costm[key] * spd * max(0.5, 1 - M.cost)
         return f
 
@@ -809,10 +1016,10 @@ def rune_candidates(g):
     return out
 
 
-def pick_runes(F, build, sockets=3, tier=2, nodes=(), asc=None, notables=()):
+def pick_runes(F, build, sockets=3, tier=2, nodes=(), asc=None, notables=(), items=None):
     picks = {n: [] for n in build['gems']}
     cands = {n: rune_candidates(BY[n]) for n in build['gems']}
-    base = F.score(make_mods(build, picks, nodes, asc, notables))
+    base = F.score(make_mods(build, picks, nodes, asc, notables, items=items))
     while True:
         best = None
         for n in build['gems']:
@@ -825,7 +1032,7 @@ def pick_runes(F, build, sockets=3, tier=2, nodes=(), asc=None, notables=()):
                     continue
                 trial = {k: list(v) for k, v in picks.items()}
                 trial[n].append((rn, tier))
-                sc = F.score(make_mods(build, trial, nodes, asc, notables))
+                sc = F.score(make_mods(build, trial, nodes, asc, notables, items=items))
                 if best is None or sc > best[0]:
                     best = (sc, n, rn)
         if best is None:
@@ -846,13 +1053,13 @@ def pick_runes(F, build, sockets=3, tier=2, nodes=(), asc=None, notables=()):
     return picks
 
 
-def pick_asc(F, build, runes, nodes, max_notables=4):
+def pick_asc(F, build, runes, nodes, max_notables=4, items=None):
     best = None
     for a in ASCS:
         if a['sin'] != build['sin']:
             continue
         for combo in itertools.combinations(range(6), max_notables):
-            sc = F.score(make_mods(build, runes, nodes, a, combo))
+            sc = F.score(make_mods(build, runes, nodes, a, combo, items=items))
             if best is None or sc > best[0]:
                 best = (sc, a, combo)
     return best[1], best[2]
@@ -898,13 +1105,13 @@ def path_to(v, have, prev):
     return path
 
 
-def pick_tree(F, build, points, runes=None, asc=None, notables=(), offence_share=OFFENCE_SHARE):
+def pick_tree(F, build, points, runes=None, asc=None, notables=(), offence_share=OFFENCE_SHARE, items=None):
     """Greedy like a player: best damage per point for most points, then the nearest defence."""
     alloc = [start_node(build['sin'])]
     have = set(alloc)
     spent = 0
     off_points = round(points * offence_share)
-    cur = F.score(make_mods(build, runes, alloc, asc, notables))
+    cur = F.score(make_mods(build, runes, alloc, asc, notables, items=items))
     while spent < off_points:
         prev, dist = bfs(have)
         best = None
@@ -912,7 +1119,7 @@ def pick_tree(F, build, points, runes=None, asc=None, notables=(), offence_share
             if v in have or dv > off_points - spent or dv > 6:
                 continue
             path = path_to(v, have, prev)
-            sc = F.score(make_mods(build, runes, alloc + path, asc, notables))
+            sc = F.score(make_mods(build, runes, alloc + path, asc, notables, items=items))
             gain = (sc / cur - 1) / len(path)
             if best is None or gain > best[0]:
                 best = (gain, path, sc)
@@ -950,11 +1157,13 @@ def optimise(build, level=LEVEL, sockets=3, tier=2, asc_points=8):
     runes = pick_runes(F, build, sockets, tier)
     asc, combo = (pick_asc(F, build, runes, (), notables_n) if notables_n else (None, ()))
     nodes, spent, off = pick_tree(F, build, points, runes, asc, combo)
-    runes = pick_runes(F, build, sockets, tier, nodes, asc, combo)
+    items, leg, sets = pick_items(F, build, runes, nodes, asc, combo)
+    runes = pick_runes(F, build, sockets, tier, nodes, asc, combo, items)
     if notables_n:
-        asc, combo = pick_asc(F, build, runes, nodes, notables_n)
-    nodes, spent, off = pick_tree(F, build, points, runes, asc, combo)
-    return F, runes, asc, combo, nodes, spent, off
+        asc, combo = pick_asc(F, build, runes, nodes, notables_n, items)
+    nodes, spent, off = pick_tree(F, build, points, runes, asc, combo, items=items)
+    items, leg, sets = pick_items(F, build, runes, nodes, asc, combo)
+    return F, runes, asc, combo, nodes, spent, off, items, leg, sets
 
 
 # ------------------------------------------------------------------ run
@@ -995,11 +1204,12 @@ def mods_at(r, L):
     runes = {g: [(rn, ti) for rn, _ in picks[:k]] for g, picks in r['runes'].items()}
     n_asc = asc_points_at(L) // 2
     asc, combo = r['asc_obj'], ()
+    it = items_at(r['leg'], L)
     if n_asc and asc:
         F = r['F']
         combo = max(itertools.combinations(range(6), n_asc),
-                    key=lambda c: F.score(make_mods(build, runes, nodes, asc, c)))
-    return make_mods(build, runes, nodes, asc if n_asc else None, combo)
+                    key=lambda c: F.score(make_mods(build, runes, nodes, asc, c, items=it)))
+    return make_mods(build, runes, nodes, asc if n_asc else None, combo, items=it)
 
 
 def plain_mods(build):
@@ -1023,8 +1233,7 @@ def power_at(L):
     sw = [(float(w['เลเวล']), float(w['ATK'])) for w in D['Weapons'] if w['ประเภท'] in ('ดาบ', 'คาตานะ')]
     atk = st.median([a for l_, a in sw if L - 10 <= l_ <= L + 10])
     upg = 1 + 0.05 * min(10, L // 10)          # +5% per upgrade, about one upgrade per 10 levels
-    items = 1 + 0.003 * L                       # random stats and set bonuses
-    return atk, atk * upg * items
+    return atk, atk * upg                       # affixes, powers and sets are in the build multiplier
 
 
 def curve(rows):
@@ -1063,6 +1272,20 @@ def fmt(x, nd=2):
     return f'{x:.{nd}f}'
 
 
+def items_text(items):
+    parts = []
+    for slot, picks in items['aff'].items():
+        if picks:
+            parts.append(f"{slot} (" + ', '.join(AFF[k]['text'].replace('X', f'{v * 100:.0f}') for k, v in picks) + ')')
+    pw = [n for n, _ in items['pow']]
+    out = '; '.join(parts)
+    if items.get('set'):
+        out += f"; เซ็ต: {items['set'][0]}"
+    if pw:
+        out += '; พลังตำนาน: ' + ', '.join(pw)
+    return out
+
+
 def report(rows, cur):
     L = ['# ผลตรวจสมดุลบิ้วเต็ม Aldria', '',
          'ไฟล์นี้สร้างจาก `tools/sim_builds.py` ตรวจระบบบิ้วทั้งหมดรวมกัน: เจม 6 ช่อง + รูน + ต้นไม้แพสซีฟ + แขนงบาป + พลังบาป '
@@ -1070,25 +1293,29 @@ def report(rows, cur):
          '## วิธีตรวจ', '',
          f'- เลเวลตัวละคร {LEVEL} (เจมเลเวล 20) ทุกเจมมีรูน 3 ช่อง ขั้น III แต้มต้นไม้ {LEVEL - 1} แต้ม แขนงบาป 8 แต้ม (4 notable)',
          f'- ต้นไม้: ใช้ {OFFENCE_SHARE:.0%} ของแต้มกับดาเมจและ SP ที่เหลือกับ HP และป้องกัน (แบบที่ผู้เล่นทำจริง)',
-         f'- ไอเท็ม: นับแค่ SP สูงสุด +{ITEM_SP:.0%} และฟื้น SP +{ITEM_REGEN:.0%} (ค่าอื่นของไอเท็มเท่ากันทุกบิ้ว จึงไม่มีผลกับการเทียบ)',
+         '- ไอเท็ม: ตำนานเลเวล 96 ค่าสุ่มเท่าค่าเต็ม (คุณภาพราว 85% บวกโบนัสตีบวก +5 และ +10) '
+         'อาวุธ 3 ค่า + พลังโจมตี เครื่องประดับ 3 ค่า + พลังโจมตี หมวก 1 ค่าเรื่อง SP หรือคูลดาวน์ + พลังเสริม '
+         'เสื้อ กางเกง และค่าที่เหลือเป็นค่าป้องกัน (ไม่นับในคะแนน) แล้วลองเซ็ตบอสทุกเซ็ตแทนอาวุธ หมวก และเครื่องประดับ',
          '- ตัวจำลองเลือกรูน ทางเดินบนต้นไม้ และ notable ของแขนงเองแบบ "เลือกอันที่คุ้มที่สุดทีละขั้น" ไม่ได้หาคำตอบดีที่สุดจริง '
          'ผู้เล่นที่วางแผนดีจะแรงกว่านี้เล็กน้อย',
          '- สู้ 60 วิ กับบอส 1 ตัว และกับฝูง ใช้ SP จริง (ถ้า SP หมดต้องตีปกติ)',
          '- **คะแนนเคลียร์ดัน**: ถ้าบิ้วเฉลี่ยใช้เวลาครึ่งหนึ่งกับฝูงและครึ่งหนึ่งกับบอส บิ้วนี้เร็วเท่าไหร่ (1.00 = เฉลี่ย) '
          'ต้องอยู่ระหว่าง 0.85–1.15', '',
          '## 1. บิ้วตัวอย่าง 14 แบบ (บาปละ 2)', '',
-         '| บิ้ว | บาป | แขนงบาป | เจมอย่างเดียว | ×รูน | ×ต้นไม้ | ×แขนงบาป | เป้าเดียว | ฝูง | SP ขาด | คะแนน |',
-         '|---|---|---|---|---|---|---|---|---|---|---|']
+         '| บิ้ว | บาป | แขนงบาป | เจมอย่างเดียว | ×รูน | ×ต้นไม้ | ×แขนงบาป | ×ไอเท็ม | เป้าเดียว | ฝูง | SP ขาด | คะแนน |',
+         '|---|---|---|---|---|---|---|---|---|---|---|---|']
     import math
     gm = lambda a, b: math.sqrt(a * b)  # noqa: E731
     for r in rows:
-        g, ru, tr, a = r['stages']
+        g, ru, tr, a, it = r['stages']
         L.append(f"| {r['title']} | {r['sin']} | {r['asc']} | {fmt(g[1])} / {fmt(g[2])} | ×{fmt(gm(ru[1] / g[1], ru[2] / g[2]))} | "
-                 f"×{fmt(gm(tr[1] / ru[1], tr[2] / ru[2]))} | ×{fmt(gm(a[1] / tr[1], a[2] / tr[2]))} | {a[3]:.0f} | {a[4]:.0f} | "
-                 f"{a[5] * 100:.0f}% | {fmt(r['score'])} |")
+                 f"×{fmt(gm(tr[1] / ru[1], tr[2] / ru[2]))} | ×{fmt(gm(a[1] / tr[1], a[2] / tr[2]))} | "
+                 f"×{fmt(gm(it[1] / a[1], it[2] / a[2]))} | {it[3]:.0f} | {it[4]:.0f} | "
+                 f"{it[5] * 100:.0f}% | {fmt(r['score'])} |")
     sc = [r['score'] for r in rows]
     L += ['', f'- คะแนนต่ำสุด {fmt(min(sc))} สูงสุด {fmt(max(sc))}',
-          '- "เจมอย่างเดียว" = เป้าเดียว / ฝูง รวมพลังบาปแล้ว ส่วน ×รูน ×ต้นไม้ ×แขนงบาป เป็นตัวคูณเฉลี่ยของเป้าเดียวกับฝูง (ไม่จำกัด SP)',
+          '- "เจมอย่างเดียว" = เป้าเดียว / ฝูง รวมพลังบาปแล้ว ส่วน ×รูน ×ต้นไม้ ×แขนงบาป ×ไอเท็ม เป็นตัวคูณเฉลี่ยของเป้าเดียวกับฝูง (ไม่จำกัด SP)',
+          '- ×ไอเท็ม รวม ATK/MATK ของอาวุธ +29% ที่ทุกบิ้วเลือกเหมือนกัน ส่วนที่ต่างกันระหว่างบิ้วคือค่าสุ่มอื่น พลังตำนาน และเซ็ต',
           '- เป้าเดียว / ฝูง / SP ขาด คิดแบบใช้ SP จริงหลังใส่ทุกอย่าง', '',
           '## 2. ของที่ตัวจำลองเลือก', '']
     for r in rows:
@@ -1102,14 +1329,35 @@ def report(rows, cur):
         L.append('- รูน: ' + '; '.join(rr))
         nts = [NODES[n]['name'] for n in r['nodes'] if NODES[n]['kind'] in ('notable', 'keystone')]
         L.append(f"- ต้นไม้ ({r['spent']} แต้ม): " + ', '.join(nts))
+        L.append('- ไอเท็ม: ' + items_text(r['items']))
         L.append('')
-    L += ['## 3. พลังตามเลเวล และ HP มอนที่แนะนำ', '',
+    L += ['## 3. ไอเท็ม: พลังตำนานและเซ็ตที่ถูกเลือก', '',
+          'พลังตำนานที่ตัวจำลองเลือก (บิ้วละ 2 พลังโจมตี + 1 พลังเสริม หรือเซ็ต + 1 พลังเสริม):', '',
+          '| พลัง | ประเภท | บิ้วที่เลือก |', '|---|---|---|']
+    use = defaultdict(list)
+    for r in rows:
+        for n, _ in r['items']['pow']:
+            use[n].append(r['title'])
+    for n in sorted(use, key=lambda x: (-len(use[x]), x)):
+        L.append(f"| {n} | {PWR[n]['cat_th']} | {', '.join(use[n])} |")
+    L += ['', 'เซ็ตบอส: ดาเมจเมื่อใส่เซ็ตครบ 3 ชิ้น (ค่าสุ่ม 2 ค่าต่อชิ้น ไม่มีพลังตำนาน 3 ช่องนั้น) เทียบกับใส่ตำนาน '
+          '(1.00 = เท่ากัน) บิ้วที่ได้ประโยชน์ที่สุด:', '',
+          '| เซ็ต | บอส | บิ้วที่เข้ากันที่สุด | เทียบกับตำนาน | ค่าเฉลี่ยทุกบิ้ว |', '|---|---|---|---|---|']
+    for sname, sv in SETS.items():
+        ratios = [(r['set_ratio'][sname], r['title']) for r in rows]
+        best = max(ratios)
+        L.append(f"| {sname} | {sv['boss']} | {best[1]} | {fmt(best[0])} | {fmt(st.mean(x for x, _ in ratios))} |")
+    L += ['']
+    L += ['## 4. พลังตามเลเวล และ HP มอนที่แนะนำ', '',
           'ความคืบหน้าที่ใช้: ช่องรูนที่ 2 หลังบอสดัน 1 ช่องที่ 3 หลังบอสดัน 4 · รูนขั้น II ตั้งแต่ Lv 35 ขั้น III ตั้งแต่ Lv 70 · '
           'แขนงบาป 2 แต้มหลังบอสดัน 2, 4, 6, 7 · ช่องสกิล 4 ช่องตอนเริ่ม 5 ช่องหลังบอสดัน 3 6 ช่องหลังบอสดัน 5 · '
           'แต้มต้นไม้ = เลเวล − 1', '',
-          'พลัง = ATK ดาบค่ากลางในข้อมูล × ตีบวก (+5% ต่อ 10 เลเวล) × ค่าสุ่มและเซ็ต (+0.3% ต่อเลเวล) '
+          'ไอเท็มตามเลเวล (ผู้เล่นทั่วไป): ค่าสุ่มต่อชิ้น 1 ค่าก่อน Lv 25, 2 ค่าถึง Lv 59, 3 ค่าตั้งแต่ Lv 60 · '
+          'พลังโจมตี 1 อันตั้งแต่ Lv 25, 2 อันตั้งแต่ Lv 60 · พลังเสริมตั้งแต่ Lv 45 · หมวกค่า SP/คูลดาวน์ตั้งแต่ Lv 30 · '
+          'คุณภาพค่าสุ่ม 85% ขึ้นไปถึง 100% ที่ Lv 96 · ไม่นับเซ็ตบอส', '',
+          'พลัง = ATK ดาบค่ากลางในข้อมูล × ตีบวก (+5% ต่อ 10 เลเวล) ค่าสุ่มและพลังตำนานอยู่ในตัวคูณของบิ้ว '
           'สกิลหลักทำ DPS = พลัง × 2.0 × ประสิทธิภาพเจม', '',
-          '| เลเวล | พลัง | ช่องรูน / ขั้น | แต้มแขนงบาป | ช่องสกิล | บิ้วเต็ม (เท่าของสกิลหลัก) เป้าเดียว / ฝูง | ดาเมจโตจากรูน ต้นไม้ แขนง บาป |',
+          '| เลเวล | พลัง | ช่องรูน / ขั้น | แต้มแขนงบาป | ช่องสกิล | บิ้วเต็ม (เท่าของสกิลหลัก) เป้าเดียว / ฝูง | ดาเมจโตจากรูน ต้นไม้ แขนง บาป ไอเท็ม |',
           '|---|---|---|---|---|---|---|']
     for c in cur:
         L.append(f"| {c['lv']} | {c['power']:.0f} | {c['sockets']} / {c['tier']} | {c['asc']} | {c['slots']} | "
@@ -1125,28 +1373,130 @@ def report(rows, cur):
         L.append(f"| {c['lv']} | {normal:,.0f} | {normal * 12:,.0f} | {build_dps * 20 * 0.75:,.0f} | {build_dps * 75 * 0.75:,.0f} | {mult} |")
     L += ['', 'มอนธรรมดาตายใน 2–3 ทีของสกิลหลักที่ใส่รูนและต้นไม้แล้ว ส่วนบอสใช้เวลาราว 75 วิ กับบิ้วที่ครบตามเลเวล '
           'ใช้ HP ในข้อมูลเป็นสัดส่วนระหว่างมอนเลเวลเดียวกันได้ (ตัวไหนอึดกว่าค่ากลาง) แล้วคูณด้วยตัวคูณในตาราง', '',
-          '## 4. ข้อจำกัดของการจำลอง', '',
+          '## 5. ข้อจำกัดของการจำลอง', '',
           '- ไม่จำลองการเดิน การหลบ HP ของผู้เล่น และการป้องกัน ค่าป้องกันบนต้นไม้จึงไม่มีผลกับคะแนน',
           '- รูนที่ใช้ HP แทน SP (รูนเลือด) และรูนเสี่ยง (ผนึกโลหิต เฮือกสุดท้าย เกราะเลือด) ไม่ถูกเลือกอัตโนมัติ '
           'เพราะการจำลองไม่มี HP แต่ผู้เล่นเลือกใช้ได้',
           '- ร่างตื่นนับเป็นเวลาที่อยู่ในร่าง 30% ของการสู้ กลไกที่ขึ้นกับสถานการณ์ (ยืนนิ่ง HP ต่ำ ศัตรูธาตุมืด) ใช้ค่าเฉลี่ยตามที่เขียนในแต่ละโหนด',
+          '- พลังเสริม (ผลของบัฟและออร่า) ตัวเลือกแบบเร็วประเมินต่ำไปเล็กน้อย แต่คะแนนสุดท้ายใช้การจำลองเต็ม',
           '- ค่าทั้งหมดเป็นค่าตั้งต้น ต้องวัดใหม่เมื่อมีเกมจริง']
     open(os.path.join(BUILD_DIR, 'build_report.md'), 'w', encoding='utf-8').write('\n'.join(L) + '\n')
 
 
-def main():
+def reload_items():
+    global AFFIX_L, POWER_L, SET_L
+    _, AFFIX_L, POWER_L, SET_L = BI.build()
+    AFF.clear()
+    AFF.update({a['key']: a for a in AFFIX_L})
+    PWR.clear()
+    PWR.update({p['name']: p for p in POWER_L})
+    SETS.clear()
+    SETS.update({x['name']: x for x in SET_L})
+    _PCACHE.clear()
+
+
+def bisect_scale(f, target, hi=1.0):
+    """Smallest k with f(k) = target, f increasing in k, f(0) <= target."""
+    lo = 0.0
+    while f(hi) < target and hi < 64:
+        lo, hi = hi, hi * 2
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        if f(mid) < target:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+
+def calibrate_powers(rows, cal):
+    for p in POWER_L:
+        if p['cat'] != 'atk':
+            continue
+        cases = []
+        for r in rows:
+            args = (r['build'], r['runes'], r['nodes'], r['asc_obj'], r['combo'])
+            base = r['F'].score(make_mods(*args, items={'aff': r['leg']['aff'], 'pow': [], 'set': None}))
+            cases.append((r, args, base))
+
+        def gain(k, name=p['name']):
+            TRIAL[('P', name)] = k
+            best = max((r['F'].score(make_mods(*args, items={'aff': r['leg']['aff'], 'pow': [(name, 2)], 'set': None}))
+                        / base, r['title']) for r, args, base in cases)
+            TRIAL.pop(('P', name))
+            return best
+        if gain(1.0)[0] <= 1.0005:
+            continue
+        k = bisect_scale(lambda x: gain(x)[0], p['build_target'])
+        old = (cal['powers'].get(p['name']) or {}).get('k', 1.0)
+        capped = None
+        if p['kind'] == 'tag':           # no single gem may gain more than PER_GEM_CAP
+            k_cap = bisect_scale(lambda x, p=p: per_gem_max(p, x), PER_GEM_CAP)
+            if k > k_cap:
+                k, capped = k_cap, 'per_gem'
+        elif old * k > FIXED_K_CAP:
+            k, capped = FIXED_K_CAP / old, 'fixed'
+        g, who = gain(k)
+        cal['powers'][p['name']] = {'k': round(old * k, 4), 'best_build': who, 'gain': round(g, 3),
+                                    'per_gem_max': round(per_gem_max(p, k), 3) if p['kind'] == 'tag' else None,
+                                    'capped': capped}
+    return cal
+
+
+GEM_BY_ID = {g['id']: g for g in GEMS}
+
+
+def per_gem_max(p, k):
+    """Best single-gem value H(st, pk) of a power at tier III when its numbers are scaled by k."""
+    prm = scaled(p['tiers'][2]['params'], set(p['sim']['scaled']), k)
+    return max(BI.value(p['sim']['model'], prm, BR.gem_ctx(GEM_BY_ID[i]))[2] for i in p['fits'])
+
+
+def calibrate_sets(rows, cal):
+    for sname in SETS:
+        cases = [(r, (r['build'], r['runes'], r['nodes'], r['asc_obj'], r['combo']),
+                  r['F'].score(make_mods(r['build'], r['runes'], r['nodes'], r['asc_obj'], r['combo'], items=r['leg'])))
+                 for r in rows]
+
+        def ratio(k, name=sname):
+            TRIAL[('S', name)] = k
+            best = max((r['F'].score(make_mods(*args, items=set_loadout(r['leg'], name))) / base, r['title'])
+                       for r, args, base in cases)
+            TRIAL.pop(('S', name))
+            return best
+        k = bisect_scale(lambda x: ratio(x)[0], SET_TARGET_RATIO)
+        g, who = ratio(k)
+        old = (cal['sets'].get(sname) or {}).get('k', 1.0)
+        cal['sets'][sname] = {'k': round(old * k, 4), 'best_build': who, 'ratio': round(g, 3)}
+    return cal
+
+
+def save_cal(cal):
+    cal['about'] = ('Scales found by design/build/tools/sim_builds.py: k multiplies the number solved per gem in '
+                    'build_items.py so that the sample build a power suits best gains exactly its build target, '
+                    'and a full boss set matches the legendaries it replaces on its best build.')
+    json.dump(cal, open(BI.CAL_PATH, 'w', encoding='utf-8'), ensure_ascii=False, indent=1, sort_keys=True)
+
+
+def run_all():
     rows = []
     for title, sin, weapon, _g in BUILDS:
         build = {'title': title, 'sin': sin, 'weapon': weapon, 'gems': GEMS_OF[title]}
-        F, runes, asc, combo, nodes, spent, off = optimise(build)
+        F, runes, asc, combo, nodes, spent, off, items, leg, sets = optimise(build)
+        if items.get('set'):            # like a player: try the set and the legendaries in a real fight, keep the better
+            a = full(build, make_mods(build, runes, nodes, asc, combo, items=items))
+            b = full(build, make_mods(build, runes, nodes, asc, combo, items=leg))
+            if 2 * (a[2] / b[2]) * (a[3] / b[3]) / (a[2] / b[2] + a[3] / b[3]) < 1.0:
+                items = leg
         res = {'title': title, 'sin': sin, 'weapon': weapon, 'build': build, 'runes': runes, 'off': off, 'F': F,
-               'asc_obj': asc, 'combo': combo,
+               'asc_obj': asc, 'combo': combo, 'items': items, 'leg': leg, 'set_ratio': sets,
                'asc': asc['name'] if asc else None, 'notables': [asc['notables'][i]['name'] for i in combo],
                'nodes': nodes, 'spent': spent}
         stages = [('เจมอย่างเดียว', make_mods(build)),
                   ('+รูน', make_mods(build, runes)),
                   ('+ต้นไม้', make_mods(build, runes, nodes)),
-                  ('+แขนงบาป', make_mods(build, runes, nodes, asc, combo))]
+                  ('+แขนงบาป', make_mods(build, runes, nodes, asc, combo)),
+                  ('+ไอเท็ม', make_mods(build, runes, nodes, asc, combo, items=items))]
         res['stages'] = []
         for label, M in stages:
             su, pu, sb, pb, sv = full(build, M)
@@ -1154,8 +1504,25 @@ def main():
         res['stages'] = [(lbl,) + v for (lbl, _), v in zip(stages, res['stages'])]
         res['slot'] = {6: 1.0, 5: slot_factor(build, 5), 4: slot_factor(build, 4)}
         rows.append(res)
+    return rows
+
+
+def main():
+    rows = run_all()
+    if '--calibrate' in sys.argv or not os.path.exists(BI.CAL_PATH):
+        cal = BI.load_cal()
+        for _ in range(2):              # twice: picks of runes and tree move a little when powers change
+            save_cal(calibrate_powers(rows, cal))
+            reload_items()
+            rows = run_all()
+        save_cal(calibrate_sets(rows, cal))
+        reload_items()
+        rows = run_all()
+        print('calibration written:', BI.CAL_PATH)
+    for res in rows:
         f = res['stages'][-1]
-        print(f"{title:24s} {sin:10s} ST {f[3]:6.1f} pack {f[4]:6.1f} starve {f[5] * 100:3.0f}% | {res['asc']} | pts {spent}")
+        print(f"{res['title']:24s} {res['sin']:10s} ST {f[3]:6.1f} pack {f[4]:6.1f} starve {f[5] * 100:3.0f}% | "
+              f"{res['asc']} | pts {res['spent']} | {items_text(res['items'])}")
     ms = st.mean(r['stages'][-1][3] for r in rows)
     mp = st.mean(r['stages'][-1][4] for r in rows)
     for r in rows:
@@ -1178,6 +1545,10 @@ def main():
             'ascendancy': r['asc'], 'ascendancy_notables': r['notables'],
             'tree_nodes': r['nodes'], 'tree_points': r['spent'],
             'tree_notables': [NODES[n]['name'] for n in r['nodes'] if NODES[n]['kind'] in ('notable', 'keystone')],
+            'items': {'affixes': {slot: [{'affix': k, 'value_pct': round(v * 100, 1)} for k, v in picks]
+                                  for slot, picks in r['items']['aff'].items()},
+                      'legendary_powers': [{'power': n, 'tier': TIER_TH[ti]} for n, ti in r['items']['pow']],
+                      'boss_set': r['items']['set'][0] if r['items'].get('set') else None},
             'dps_single_target_x_main': round(f[3], 1), 'dps_pack_x_main': round(f[4], 1),
             'clear_score': round(r['score'], 3),
         })
@@ -1187,6 +1558,7 @@ def main():
                         'in the order they were taken.',
                'builds': out},
               open(os.path.join(BUILD_DIR, 'sample_builds.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    BI.main()          # items.json, csv and README tables with the calibrated numbers
     if FAIL:
         print('FAIL', FAIL)
         sys.exit(1)
