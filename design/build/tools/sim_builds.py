@@ -1,0 +1,1197 @@
+# -*- coding: utf-8 -*-
+"""Full-build balance check for Aldria: gems + runes + passive tree + ascendancy + sin power.
+
+For every sample build (6 gems, a sin and a weapon type) at character level 96:
+  1. pick 3 runes per gem, the passive-tree path (95 points) and the best 4 ascendancy notables
+     with a fast damage model (greedy, the same way a player would plan)
+  2. run the 60-second fight simulation with everything applied, on one boss and on packs
+  3. score = clear speed against the average build (half the time on packs, half on the boss)
+Then the power curve by level (for monster HP) and a report: design/build/build_report.md.
+
+usage (repo root):  python3 design/build/tools/sim_builds.py      exit code 1 when a check fails
+"""
+import itertools
+import json
+import os
+import statistics as st
+import sys
+from collections import defaultdict
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+BUILD_DIR = os.path.dirname(HERE)
+REPO = os.path.dirname(os.path.dirname(BUILD_DIR))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(REPO, 'design', 'skills', 'tools'))
+import build_skills as B  # noqa: E402
+import sim_balance as SB  # noqa: E402
+import build_runes as BR  # noqa: E402
+import build_ascendancy as BA  # noqa: E402
+from asc_spec import FORM_UPTIME  # noqa: E402
+from sin_spec import SINS  # noqa: E402
+
+GEMS, BY = SB.GEMS, SB.BY
+_, RUNES = BR.build()
+RBY = {r['name']: r for r in RUNES}
+ASCS = BA.build(GEMS)
+TREE = json.load(open(os.path.join(BUILD_DIR, 'passive_tree.json'), encoding='utf-8'))
+NODES = TREE['nodes']
+ADJ = defaultdict(list)
+for _a, _b in TREE['edges']:
+    ADJ[_a].append(_b)
+    ADJ[_b].append(_a)
+SIN = {s['name']: s for s in SINS}
+FIGHT, DMAIN, MAXSP, REGEN, BASE_CRIT = SB.FIGHT, SB.DMAIN, SB.MAXSP, SB.REGEN, SB.BASE_CRIT
+LEVEL = 96
+DMG_ROLES = ('spam', 'burst', 'dot', 'channel', 'trap', 'control', 'util', 'move')
+CASTER = ('คทา', 'ออร์บ', 'คัมภีร์', 'ตะเกียง', 'กระดิ่งวิญญาณ', 'เครื่องดนตรี', 'คบเพลิง')
+FAIL = []
+
+# title, sin, weapon type, 6 gems. Two builds per sin, each built around one ascendancy's gems
+BUILDS = [
+    ('อัศวินแสง ดาบมือเดียว', 'หยิ่งผยอง', 'ดาบ',
+     ['ฟันศักดิ์สิทธิ์', 'ฟันจันทร์เสี้ยว', 'แสงกากบาทเผาผลาญ', 'ดาบแสงพิพากษา', 'เร่งเพลงดาบ', 'คำรามศึก']),
+    ('นักบวชเวทแสง', 'หยิ่งผยอง', 'คัมภีร์',
+     ['แสงศักดิ์สิทธิ์', 'ลานแสงเยียวยา', 'วงเวทแสงขับมาร', 'รุ่งอรุณ', 'พรศักดิ์สิทธิ์', 'เพลงสวดศึก']),
+    ('สองมือ จันทร์เลือด', 'โทสะ', 'ดาบใหญ่',
+     ['ฟันประหาร', 'ดาบพายุหมุน', 'อุกกาบาตเงา', 'ขว้างอาวุธ', 'พรทั่วทัพ', 'คำรามศึก']),
+    ('หอกมังกร', 'โทสะ', 'หอกยาว',
+     ['แทงเพลิงมังกร', 'มังกรทะยาน', 'วิญญาณมังกรคำราม', 'ระเบิดเพลิงรอบกาย', 'เร่งหอก', 'โทสะมังกร']),
+    ('ถือคู่ พิษ', 'โลภ', 'มีดคู่',
+     ['เขี้ยวมัจจุราช', 'มีดพิษกระจาย', 'เขี้ยวคู่', 'ระเบิดพิษ', 'เร่งนักฆ่า', 'อาบพิษมรณะ']),
+    ('ปืนพกคู่', 'โลภ', 'ปืนพกคู่',
+     ['รัวค้อนปืน', 'ลูกปรายกระจาย', 'ระเบิดดินปืน', 'ยิงดาวตก', 'บรรจุกระสุนพิเศษ', 'ปลดขีดจำกัด']),
+    ('ธนูพราน', 'ราคะ', 'ธนู',
+     ['ยิงคู่', 'ห่าฝนธนู', 'ธนูกระแทก', 'พายุศร', 'ตาทิพย์', 'เล็งจุดตาย']),
+    ('เวทน้ำแข็ง', 'ราคะ', 'ออร์บ',
+     ['หอกน้ำแข็ง', 'พายุหิมะ', 'หอกธารน้ำแข็ง', 'ผลึกระเบิด', 'ยุคน้ำแข็ง', 'พรเร่งร่าย']),
+    ('ซามูไรเลือด', 'ริษยา', 'ดาบ',
+     ['ผ่าโลหิต', 'ฟันจันทร์เสี้ยว', 'ดื่มโลหิต', 'จันทร์สีเลือด', 'ใส่ธาตุดาบ', 'บ้าคลั่ง']),
+    ('นายพรานกับหมาป่า', 'ริษยา', 'ธนู',
+     ['ธนูเขี้ยวหมาป่า', 'ห่าฝนธนู', 'เรียกหมาป่า', 'เหยี่ยวโฉบล่า', 'สั่งขย้ำ', 'หอนเรียกพลัง']),
+    ('เวทไฟ', 'ตะกละ', 'คทา',
+     ['ลูกไฟ', 'ไฟวิญญาณ', 'อุกกาบาตถล่ม', 'วงแหวนเพลิง', 'เพลิงตามติด', 'ไฟศรัทธา']),
+    ('ยมทูตเคียว', 'ตะกละ', 'เคียวใหญ่',
+     ['ฟันเก็บเกี่ยว', 'ประหารใต้จันทร์', 'เกี่ยววิญญาณ', 'พายุวิญญาณ', 'ผ้าคลุมแห่งความตาย', 'บ้าคลั่ง']),
+    ('ซัมมอนเวท', 'เกียจคร้าน', 'ตะเกียง',
+     ['ไฟวิญญาณ', 'ภูตตะเกียง', 'เรียกวิญญาณ', 'ปักคบเพลิง', 'ดาบเวทลอย', 'มือประทานพลัง']),
+    ('นักเชิดหุ่น', 'เกียจคร้าน', 'ไม้เชิดหุ่น',
+     ['ระบำหุ่น', 'รัดด้าย', 'สร้างหุ่นรบ', 'ขึงด้ายเหล็ก', 'โรงละครหุ่นเชิด', 'พรทั่วทัพ']),
+]
+GEMS_OF = {t: g for t, _, _, g in BUILDS}
+AVOID_RUNES = {'รูนผนึกโลหิต', 'รูนเฮือกสุดท้าย', 'รูนเกราะเลือด', 'รูนเลือด'}   # HP costs and risks: player's choice, not auto-picked
+CLEAR = 'เคลียร์ฝูง'
+OFFENCE_SHARE = 0.70   # share of passive points spent on damage and SP; the rest on defence
+ITEM_SP, ITEM_REGEN = 0.10, 0.20   # SP from items assumed for every build at Lv 96
+
+
+def spec(g):
+    return g['_spec']
+
+
+def pack_of(g):
+    return SB.pack_of(g)
+
+
+def is_dmg(g):
+    return bool(g.get('damage')) and g['role'] != 'summon'
+
+
+# ------------------------------------------------------------------ modifiers
+class Mods:
+    def __init__(self):
+        self.gm = defaultdict(lambda: [1.0, 1.0])        # per gem damage (single target, pack)
+        self.gm_fast = defaultdict(lambda: [1.0, 1.0])   # same, with speed runes folded in (fast model)
+        self.inc = defaultdict(float)                    # per gem increased damage (tree)
+        self.inc_min = 0.0
+        self.inc_all = 0.0
+        self.eff = defaultdict(lambda: 1.0)              # buff / aura / curse effect
+        self.time = defaultdict(lambda: 1.0)
+        self.cdm = defaultdict(lambda: 1.0)
+        self.costm = defaultdict(lambda: 1.0)
+        self.hpcost = set()
+        self.aura = defaultdict(float)                   # crit critdmg spd_all spd_matk cdr taken
+        self.taken_rune = 0.0
+        self.wounds = 0
+        self.taken_st = 0.0
+        self.selfm = [1.0, 1.0]
+        self.minm = [1.0, 1.0]
+        self.procs = []                                  # (share of main DPS, pack factor, boss uptime)
+        self.sp = self.regen = self.cost = 0.0
+        self.blood = False
+        self.min_speed = 0.0
+        self.charge = 0.0
+        self.cdr_hit = 0.0
+        self.aura_eff = defaultdict(lambda: 1.0)
+        self.overload = 0.0
+        self.shadow_per = 0.0
+        self.shadow_n = 0.0
+        self.minion_share = 0.0
+        self.crit_g = defaultdict(float)
+        self.inc_min_scope = defaultdict(float)
+        self.hybrid = 0.0
+        self.notes = []
+
+    def g_mul(self, name, st_, pk_, fast=None):
+        self.gm[name][0] *= st_
+        self.gm[name][1] *= pk_
+        f = fast or (st_, pk_)
+        self.gm_fast[name][0] *= f[0]
+        self.gm_fast[name][1] *= f[1]
+
+
+def scope_fits(scope, g, weapon):
+    if scope == 'all':
+        return True
+    if scope.startswith('w:'):
+        if weapon not in scope[2:].split('|'):
+            return False
+        return ('เวท' in g['tags']) if weapon in CASTER else ('โจมตี' in g['tags'])
+    if scope == 'กายภาพ!':
+        return g['element'] == 'กายภาพ'
+    return scope in g['tags']
+
+
+def apply_mod(M, m, build, src=''):
+    """One tree / ascendancy / keystone mod."""
+    k = m[0]
+    names = build['gems']
+    gems = [BY[n] for n in names]
+    W = build['weapon']
+    if k == 'inc':
+        for g in gems:
+            if g['role'] == 'summon':
+                if m[1] == 'มินเนียน':
+                    M.inc[g['name']] += m[2]
+                    M.inc_min_scope[g['name']] += m[2]
+            elif scope_fits(m[1], g, W):
+                # damage-over-time bonuses count 40% on gems that mostly hit (their DoT part)
+                part = 0.4 if (m[1] == 'ต่อเนื่อง' and g['role'] != 'dot') else 1.0
+                M.inc[g['name']] += m[2] * part
+        if m[1] == 'all':
+            M.inc_all += m[2]
+            for g in gems:
+                if g['role'] == 'summon':
+                    M.inc[g['name']] += m[2]
+    elif k == 'more':
+        for g in gems:
+            if g['role'] != 'summon' and scope_fits(m[1], g, W):
+                M.g_mul(g['name'], 1 + m[2], 1 + m[2])
+    elif k == 'more_pack':
+        for g in gems:
+            if g['role'] != 'summon' and scope_fits(m[1], g, W):
+                M.g_mul(g['name'], 1.0, 1 + m[2])
+    elif k == 'more_st':
+        for g in gems:
+            if g['role'] != 'summon' and scope_fits(m[1], g, W):
+                M.g_mul(g['name'], 1 + m[2], 1.0)
+    elif k == 'cond':                 # conditional "all damage": you and your minions
+        for mm in (M.selfm, M.minm):
+            mm[0] *= 1 + m[1] * m[2]
+            mm[1] *= 1 + m[1] * m[2]
+    elif k == 'cond_tag':
+        for g in gems:
+            if m[1] in g['tags']:
+                M.g_mul(g['name'], 1 + m[2] * m[3], 1 + m[2] * m[3])
+    elif k in ('speed', 'crit', 'critdmg', 'cdr', 'taken'):
+        M.aura[{'speed': 'spd_all'}.get(k, k)] += m[1]
+    elif k == 'speed_cast':
+        M.aura['spd_matk'] += m[1]
+    elif k == 'speed_tag':
+        for g in gems:
+            if m[1] in g['tags'] and g['role'] in ('spam', 'channel'):
+                M.g_mul(g['name'], 1.0, 1.0, fast=(1 + m[2] / (1 + M.aura['spd_all']), 1 + m[2] / (1 + M.aura['spd_all'])))
+                M.time[g['name']] /= 1 + m[2]
+    elif k == 'crit_tag':
+        for g in gems:
+            if m[1] in g['tags'] or (m[1] == 'โจมตี' and g['role'] == 'summon' and g['power'] == 'ATK'):
+                M.crit_g[g['name']] += m[2]
+    elif k == 'crit_w':
+        if W in m[1].split('|'):
+            M.aura['crit'] += m[2]
+    elif k == 'taken_st':
+        M.taken_st += m[1]
+    elif k == 'pen':
+        f = (1 - BR.DEF_REDUCTION * (1 - m[1])) / (1 - BR.DEF_REDUCTION)
+        for g in gems:
+            if 'โจมตี' in g['tags']:
+                M.g_mul(g['name'], f, f)
+    elif k == 'area':
+        for g in gems:
+            if 'พื้นที่' in g['tags']:
+                M.g_mul(g['name'], 1.0, 1 + 0.7 * m[1])
+    elif k == 'proc':
+        tag = m[5] if len(m) > 5 else 'all'
+        main = build.get('main')
+        if tag == 'all' or (main and tag in BY[main]['tags']):
+            M.procs.append((m[1], m[2], m[3]))
+    elif k == 'minion':
+        M.minm[0] *= 1 + m[1]
+        M.minm[1] *= 1 + m[1]
+    elif k == 'minion_pack':
+        M.minm[1] *= 1 + m[1]
+    elif k == 'minion_speed':
+        M.min_speed += m[1]
+    elif k == 'sp':
+        M.sp += m[1]
+    elif k == 'regen':
+        M.regen += m[1]
+    elif k == 'cost':
+        M.cost += m[1]
+    elif k == 'blood_pact':
+        M.blood = True
+    elif k == 'still':
+        for mm in (M.selfm, M.minm):
+            mm[0] *= 1 + m[1] * m[2]
+            mm[1] *= 1 + m[1] * m[2]
+    elif k == 'frenzy':
+        for mm in (M.selfm, M.minm):
+            mm[0] *= 1 + 0.25 * m[1]
+            mm[1] *= 1 + m[1]
+    elif k == 'focus':
+        for mm in (M.selfm, M.minm):
+            mm[0] *= 1 + m[1]
+            mm[1] *= 1 - m[2]
+    elif k == 'overload':
+        M.overload = m[1]
+    elif k == 'hybrid':
+        M.hybrid = m[1]
+    elif k == 'minion_share':
+        M.minm[0] *= 1 + m[1]
+        M.minm[1] *= 1 + m[1]
+        M.selfm[0] *= 1 - m[2]
+        M.selfm[1] *= 1 - m[2]
+    elif k == 'gem':
+        if m[1] in names:
+            M.g_mul(m[1], 1 + m[2], 1 + m[2])
+    elif k == 'tag':
+        for g in gems:
+            if g['name'] != m[3] and m[1] in g['tags']:
+                if g['role'] == 'summon':
+                    M.minm  # minions get the branch bonus through their own gem
+                    M.g_mul(g['name'], 1 + m[2], 1 + m[2])
+                else:
+                    M.g_mul(g['name'], 1 + m[2], 1 + m[2])
+    elif k == 'heal_buff':
+        if m[1] in names:
+            cd = BY[m[1]].get('cooldown_s') or 10
+            up = min(1.0, m[3] / cd)
+            M.selfm[0] *= 1 + m[2] * up
+            M.selfm[1] *= 1 + m[2] * up
+    elif k == 'aura':
+        if m[1] in names:
+            M.aura_eff[m[1]] *= 1 + m[2]
+    elif k == 'minion_up':
+        M.minm[0] *= 1 + m[1] * min(1.0, m[2] / m[3])
+        M.minm[1] *= 1 + m[1] * min(1.0, m[2] / m[3])
+    elif k == 'envy':
+        M.shadow_per = m[1]
+    elif k == 'form':
+        up = FORM_UPTIME
+        M.selfm[0] *= 1 + m[1] * up
+        M.selfm[1] *= 1 + m[1] * up
+        for sub in m[2]:
+            apply_form_sub(M, sub, build, up)
+    elif k in ('def', 'hp', 'mdef', 'flee', 'res', 'dr', 'leech', 'regen_hp', 'move', 'unbreakable'):
+        pass
+    else:
+        raise SystemExit(f'unknown mod {m} from {src}')
+
+
+def apply_form_sub(M, sub, build, up):
+    k = sub[0]
+    if k == 'formx':
+        M.selfm[0] *= 1 + sub[1] * up
+        M.selfm[1] *= 1 + sub[1] * up
+    elif k == 'tag_form':
+        for n in build['gems']:
+            if sub[1] in BY[n]['tags']:
+                M.g_mul(n, 1 + sub[2] * up, 1 + sub[2] * up)
+    elif k == 'minion_form':
+        M.minm[0] *= 1 + sub[1] * up
+        M.minm[1] *= 1 + sub[1] * up
+    elif k == 'envy_form':
+        M.shadow_n += sub[1] * up
+    elif k == 'proc_form':
+        M.procs = [(s * (1 + sub[1] * up), p, u) for s, p, u in M.procs]
+    elif k in ('speed', 'crit', 'critdmg', 'cdr'):
+        M.aura[{'speed': 'spd_all'}.get(k, k)] += sub[1] * up
+    elif k == 'def':
+        pass
+    else:
+        raise SystemExit(f'unknown form mod {sub}')
+
+
+def apply_rune(M, gname, rune, ti):
+    g = BY[gname]
+    t = rune['tiers'][ti]
+    p = t['params']
+    model = rune['_model']
+    if rune['name'] == 'รูนเลือด':
+        M.hpcost.add(gname)
+    elif t['sp_mult']:
+        M.costm[gname] *= t['sp_mult']
+    if model == 'taken':
+        M.taken_rune = max(M.taken_rune, p['x'])
+        return
+    if model == 'charge':
+        M.charge = max(M.charge, p['x'])
+        return
+    if model == 'cdr_hit':
+        M.cdr_hit = max(M.cdr_hit, p['sec'])
+        return
+    if model == 'thorn_apply':
+        M.wounds = max(M.wounds, p['n'])
+        return
+    if model == 'flat':
+        M.procs.append((p['share'] * 1.9, 3.5, 1.0))
+        return
+    if model in ('thorn_amp', 'thorn_burst') and not M.wounds:
+        M.notes.append(f'{rune["name"]} ไม่มีผลเพราะไม่มีรูนหนามปัก')
+    ctx = BR.gem_ctx(g)
+    st_, pk_ = BR.MODELS[model](p, ctx)
+    if g['role'] in ('buff', 'aura', 'curse', 'heal', 'shield') and not g.get('damage'):
+        if model == 'fast':
+            M.cdm[gname] *= 1 - p['s']
+            M.eff[gname] *= 1 - p['less']
+        else:
+            M.eff[gname] *= st_
+        return
+    if g['role'] == 'summon' and model in ('fast', 'heavy'):
+        if model == 'fast':
+            M.cdm[gname] *= 1 - p['s']
+            M.g_mul(gname, 1 - p['less'], 1 - p['less'])
+        else:
+            M.g_mul(gname, (1 + p['x']) / (1 + p['s']), (1 + p['x']) / (1 + p['s']))
+        return
+    if model == 'fast':      # the event sim uses real cast / cooldown changes
+        M.time[gname] *= 1 - p['s']
+        M.cdm[gname] *= 1 - p['s']
+        M.g_mul(gname, 1 - p['less'], 1 - p['less'], fast=(st_, pk_))
+    elif model == 'heavy':
+        M.time[gname] *= 1 + p['s']
+        M.cdm[gname] *= 1 + p['s']
+        M.g_mul(gname, 1 + p['x'], 1 + p['x'], fast=(st_, pk_))
+    else:
+        M.g_mul(gname, st_, pk_)
+
+
+def finish(M, build):
+    """Sin power and things that depend on everything else."""
+    s = SIN[build['sin']]['model']
+    M.sp += ITEM_SP          # items: one accessory with SP %, plus regen from sets (assumed for every build)
+    M.regen += ITEM_REGEN
+    if 'self' in s:
+        M.selfm[0] *= s['self'][0]
+        M.selfm[1] *= s['self'][1]
+    if 'minion' in s:
+        M.minm[0] *= s['minion'][0]
+        M.minm[1] *= s['minion'][1]
+    if 'short' in s:
+        for n in build['gems']:
+            g = BY[n]
+            if g['role'] in ('spam', 'channel') or (is_dmg(g) and (g.get('cooldown_s') or 99) <= 4):
+                M.g_mul(n, 1 + s['short'], 1 + s['short'])
+    if 'shadows' in s:
+        per = M.shadow_per or s['shadows']
+        n = 2 + M.shadow_n
+        for mm in (M.selfm, M.minm):
+            mm[0] *= 1 + n * per
+            mm[1] *= 1 + n * per
+    if M.hybrid:
+        gems = [BY[n] for n in build['gems']]
+        own = [g['name'] for g in gems if is_dmg(g)]
+        mins = [g['name'] for g in gems if g['role'] == 'summon']
+        if own and mins:
+            min_bonus = max(M.inc_min_scope[n] for n in mins)
+            own_bonus = st.mean(M.inc[n] - M.inc_all for n in own)
+            for n in own:
+                M.inc[n] += M.hybrid * min_bonus
+            for n in mins:
+                M.inc[n] += M.hybrid * own_bonus
+    if M.wounds:
+        M.taken_st += 0.015 * 10
+        M.aura['taken_pk_w'] = 0.015 * min(10, 2 + 2 * M.wounds)
+    M.aura['taken'] += M.taken_rune
+    return M
+
+
+# ------------------------------------------------------------------ event simulation
+class FullSim:
+    def __init__(self, names, pack, unlimited, M=None):
+        self.M = M
+        self.g = [BY[n] for n in names]
+        self.pack, self.unlimited = pack, unlimited
+        self.t = 0.0
+        res = sum(g.get('sp_reserve_pct', 0) for g in self.g
+                  if g['role'] == 'aura' and g['name'] not in M.hpcost and not M.blood) / 100
+        self.maxsp = MAXSP * (1 + M.sp) * (1 - res)
+        self.sp = self.maxsp
+        self.regen = MAXSP * (1 + M.sp) * REGEN * (1 + M.regen)
+        self.cd = {g['name']: 0.0 for g in self.g}
+        self.buffs, self.minions = [], []
+        self.dmg = 0.0
+        self.starved = 0.0
+        self.aura = {k: v for k, v in M.aura.items()}
+        self.charges = 0
+        self.main_uses = 0
+        self.rec = defaultdict(lambda: defaultdict(float))   # per-source records for the fast model
+        for g in self.g:
+            if g['role'] == 'aura':
+                ef = M.eff[g['name']] * M.aura_eff[g['name']]
+                for fx in g.get('effects', []):
+                    if fx['label'] in SB.EFFECTS:
+                        k, mm = SB.EFFECTS[fx['label']]
+                        self.aura[k] = self.aura.get(k, 0) + fx['L20'] / 100 * mm * ef
+
+    def fx(self):
+        out = dict(self.aura)
+        for end, eff, _ in self.buffs:
+            if end > self.t:
+                for k, v in eff.items():
+                    out[k] = out.get(k, 0) + v
+        return out
+
+    def mult(self, g, f, minion=False, generic=False):
+        M = self.M
+        pw = spec(g).get('pw') or g['power'] if g else 'ATK'
+        atk = pw == 'ATK' or (g and g['power'] == 'ATK')
+        base_inc = f.get('dmg_all', 0) + (f.get('dmg_atk', 0) + f.get('dmg_atk_min', 0) if atk else f.get('dmg_matk', 0))
+        if minion:
+            base_inc = f.get('dmg_min', 0) + f.get('dmg_atk_min', 0) + f.get('dmg_all', 0)
+        if g and 'ไฟ' in (g['element'] or ''):
+            base_inc += f.get('dmg_fire', 0)
+        tree_inc = M.inc_all if generic else M.inc[g['name']]
+        crit = BASE_CRIT + f.get('crit', 0) + (0 if generic else M.crit_g[g['name']]
+                                               + sum(B.SPECIAL_CRIT.get(x, 0) for x in spec(g).get('sp', [])))
+        cdmg = f.get('critdmg', 0)
+        if M.overload:
+            cdmg = 0.0
+        cf = (1 + crit * (0.5 + cdmg)) / (1 + BASE_CRIT * 0.5)
+        if M.overload:
+            hits6 = 8.0
+            cf *= 1 + M.overload * (1 - (1 - min(crit, 1.0)) ** hits6)
+        taken = 1 + f.get('taken', 0) + (1.5 * f.get('taken_min2', 0) if minion else f.get('taken_min2', 0))
+        taken += M.taken_st if not self.pack else f.get('taken_pk_w', 0)
+        v = (1 + base_inc + tree_inc) * cf * taken
+        # record for the fast model
+        return v, base_inc, crit, cdmg, taken
+
+    def speed(self, g, f):
+        atk = g['power'] == 'ATK'
+        return 1 + f.get('spd_all', 0) + (f.get('spd_atk', 0) + f.get('spd_atk_min', 0) if atk else f.get('spd_matk', 0))
+
+    def cost(self, g):
+        if self.M.blood or g['name'] in self.M.hpcost:
+            return 0
+        c = g.get('sp_cost')
+        return c['L20'] * self.M.costm[g['name']] * max(0.5, 1 - self.M.cost) if c else 0
+
+    def advance(self, dt, acting=None):
+        M = self.M
+        f = self.fx()
+        x = 1 if self.pack else 0
+        for end, dps, g in self.minions:
+            live = max(0.0, min(end, self.t + dt) - self.t)
+            spd = 1 + f.get('spd_atk_min', 0) + M.min_speed
+            v, inc, c, cd_, tk = self.mult(g, f, minion=True)
+            amt = dps * live * v * spd * (spec(g).get('mpack', 1.0) if self.pack else 1) * M.gm[g['name']][x] * M.minm[x]
+            self.dmg += amt
+            r = self.rec['min:' + g['name']]
+            r['dmg'] += amt
+            r['w_inc'] += amt * inc
+            r['w_c'] += amt * c
+            r['w_cd'] += amt * cd_
+            r['w_tk'] += amt * tk
+            r['w_spd'] += amt * (spd - 1)
+        # tree / ascendancy procs run on the clock
+        for share, pk, up in M.procs:
+            v, inc, c, cd_, tk = self.mult(None, f, generic=True)
+            amt = share * DMAIN * dt * (pk if self.pack else up) * v * M.selfm[x]
+            self.dmg += amt
+            self.rec['proc']['dmg'] += amt
+        self.minions = [m for m in self.minions if m[0] > self.t + dt]
+        for k in self.cd:
+            self.cd[k] = max(0.0, self.cd[k] - dt * (1 + f.get('cdr', 0)))
+        self.sp = min(self.maxsp, self.sp + self.regen * dt)
+        self.t += dt
+
+    def hit(self, g, amount, key=None):
+        M = self.M
+        f = self.fx()
+        x = 1 if self.pack else 0
+        pk = pack_of(g) if self.pack else 1
+        if 'bonus_status' in spec(g).get('sp', []) and self.applies_status(g):
+            amount *= 1.5
+        amount *= SB.special_avg(g, self.pack)
+        v, inc, c, cd_, tk = self.mult(g, f)
+        amt = amount * v * pk * M.gm[g['name']][x] * M.selfm[x]
+        self.dmg += amt
+        r = self.rec[key or g['name']]
+        r['dmg'] += amt
+        r['w_inc'] += amt * inc
+        r['w_c'] += amt * c
+        r['w_cd'] += amt * cd_
+        r['w_tk'] += amt * tk
+
+    def applies_status(self, g):
+        want = {'ระเบิดพิษ': ('พิษ',), 'ผลิบานโลหิต': ('เลือดไหล',), 'ผลึกระเบิด': ('ช้าลง', 'แช่แข็ง')}.get(g['name'], ())
+        for o in self.g:
+            if o is g:
+                continue
+            dot = o.get('dot') or {}
+            if dot.get('status') in want or any(c['status'] in want for c in o['cc']):
+                return True
+        return False
+
+    def ready(self, g):
+        return self.cd[g['name']] <= 0 and (self.unlimited or self.sp >= self.cost(g))
+
+    def use(self, g, cd):
+        self.sp -= self.cost(g)
+        self.rec[g['name']]['sp'] += self.cost(g)
+        self.rec[g['name']]['uses'] += 1
+        self.cd[g['name']] = cd * self.M.cdm[g['name']]
+
+    def run(self):
+        M = self.M
+        x = 1 if self.pack else 0
+        spam = [g for g in self.g if g['role'] in ('spam', 'channel') and 'spam_dot' not in spec(g).get('sp', [])]
+        key = (lambda g: SB.spam_dps(g) * (pack_of(g) if self.pack else 1) * M.gm[g['name']][x] / M.time[g['name']])
+        main = max(spam, key=key) if spam else None
+        self.main = main
+        procs = []
+        for g in self.g:
+            if g['role'] == 'aura':
+                ef = M.eff[g['name']] * M.aura_eff[g['name']]
+                for fx in g.get('effects', []):
+                    if '(% ' in fx['label']:
+                        rate = next(xx[1] for xx in spec(g)['fx'] if xx[0] == 'proc')
+                        procs.append((g, fx['L20'] / 100 * rate * ef))
+        while self.t < FIGHT:
+            f = self.fx()
+            acted = False
+            for g in self.g:
+                role, e = g['role'], spec(g)
+                if role == 'buff' and self.ready(g) and not any(b[2] is g and b[0] > self.t + 1 for b in self.buffs):
+                    eff = {}
+                    for fx in g.get('effects', []):
+                        if fx['label'] in SB.EFFECTS:
+                            k, mm = SB.EFFECTS[fx['label']]
+                            eff[k] = eff.get(k, 0) + fx['L20'] / 100 * mm * M.eff[g['name']]
+                    if SB.fx_label_next6(g):
+                        eff['dmg_all'] = eff.get('dmg_all', 0) + 0.40 * 1.4 * 0.5 * M.eff[g['name']]
+                    self.buffs.append((self.t + e['t'] + (e.get('dur') or 6), eff, g))
+                    self.use(g, e['cd'])
+                    self.advance(e['t'] or 0.3)
+                    acted = True
+                    break
+                if role == 'curse' and self.ready(g) and not any(b[2] is g and b[0] > self.t for b in self.buffs):
+                    eff = {}
+                    for fx in g.get('effects', []):
+                        if fx['label'] in SB.EFFECTS:
+                            k, mm = SB.EFFECTS[fx['label']]
+                            eff[k] = eff.get(k, 0) + fx['L20'] / 100 * mm * M.eff[g['name']] * M.aura_eff[g['name']]
+                    self.buffs.append((self.t + e['dur'], eff, g))
+                    self.use(g, e['cd'])
+                    self.advance(e['t'] or 0.3)
+                    acted = True
+                    break
+                if role == 'summon' and self.ready(g):
+                    live = [m for m in self.minions if m[2] is g]
+                    cap = e.get('cap') or e.get('n', 1)
+                    per_minion = g['damage']['L20'] / 100 / e['every']
+                    if e.get('dur') is None:
+                        if live:
+                            continue
+                        self.minions.append((1e9, per_minion * e.get('n', 1), g))
+                    else:
+                        if e.get('cap'):
+                            if len(live) >= cap:
+                                continue
+                            for _ in range(min(e['n'], cap - len(live))):
+                                self.minions.append((self.t + e['dur'], per_minion, g))
+                        else:
+                            if live and live[0][0] - self.t > e['cd'] * M.cdm[g['name']]:
+                                continue
+                            self.minions = [m for m in self.minions if m[2] is not g]
+                            self.minions.append((self.t + e['dur'], per_minion * e.get('n', 1), g))
+                    self.use(g, e['cd'])
+                    self.advance(0.5)
+                    acted = True
+                    break
+            if acted:
+                continue
+            ready = [g for g in self.g if g['role'] in ('burst', 'dot', 'trap', 'util') and g.get('damage') and self.ready(g)]
+            if ready:
+                g = max(ready, key=lambda g: SB.use_damage(g) * (pack_of(g) if self.pack else 1) * M.gm[g['name']][x])
+                e = spec(g)
+                need_minion = 'needs_minion' in e.get('sp', []) and not self.minions
+                if not need_minion:
+                    bonus = 1 + self.charges * M.charge if M.charge else 1
+                    self.charges = 0
+                    self.use(g, e['cd'])
+                    self.hit(g, SB.use_damage(g) * bonus)
+                    dt = e['t'] * M.time[g['name']] / self.speed(g, f)
+                    for pg, dps in procs:
+                        self.hit(pg, dps * dt, key='aura:' + pg['name'])
+                    self.advance(dt)
+                    continue
+            if main and (self.unlimited or self.sp >= self.cost(main)):
+                e = spec(main)
+                if main['role'] == 'channel':
+                    dt = 0.25
+                    self.sp -= self.cost(main) * dt
+                    self.rec[main['name']]['sp'] += self.cost(main) * dt
+                    self.rec[main['name']]['uses'] += dt
+                    self.hit(main, SB.spam_dps(main) * dt * self.speed(main, f))
+                else:
+                    dt = e['t'] * M.time[main['name']] / self.speed(main, f)
+                    self.use(main, 0)
+                    self.hit(main, SB.spam_dps(main) * e['t'])
+                self.main_uses += 1
+                if M.charge and self.main_uses % 4 == 0:
+                    self.charges = min(3, self.charges + 1)
+                if M.cdr_hit:
+                    cut = min(M.cdr_hit, dt)
+                    for k in self.cd:
+                        if k != main['name']:
+                            self.cd[k] = max(0.0, self.cd[k] - cut)
+                for pg, dps in procs:
+                    self.hit(pg, dps * dt, key='aura:' + pg['name'])
+                self.advance(dt)
+            else:
+                self.starved += 0.8
+                amt = 1.0 * (pack_of(main) if (self.pack and main) else 1) * M.selfm[x]
+                self.dmg += amt
+                self.rec['basic']['dmg'] += amt
+                self.advance(0.8)
+        return self.dmg / FIGHT, self.starved / FIGHT
+
+
+def make_mods(build, runes=None, nodes=(), asc=None, notables=(), level=LEVEL):
+    M = Mods()
+    for nid in nodes:
+        for m in NODES[nid]['mods']:
+            apply_mod(M, m, build, NODES[nid]['name'])
+    if asc is not None:
+        for n in notables:
+            for m in asc['notables'][n]['mods']:
+                apply_mod(M, m, build, asc['notables'][n]['name'])
+    for gname, picks in (runes or {}).items():
+        for rname, ti in picks:
+            apply_rune(M, gname, RBY[rname], ti)
+    return finish(M, build)
+
+
+# ------------------------------------------------------------------ fast model
+class Fast:
+    """Damage of a build as a sum of sources measured once in the base fight; each source scales with mods."""
+
+    def __init__(self, build):
+        self.build = build
+        self.names = build['gems']
+        self.base = {}
+        M0 = make_mods(build)
+        for pack in (False, True):
+            s = FullSim(self.names, pack, True, M0)
+            d, _ = s.run()
+            self.base[pack] = (d, {k: dict(v) for k, v in s.rec.items()})
+            if not pack:
+                build['main'] = s.main['name'] if s.main else None
+        sl = FullSim(self.names, False, False, M0)
+        sl.run()
+        self.sp_use = sum(v.get('sp', 0) for v in sl.rec.values()) / FIGHT
+        u = FullSim(self.names, False, True, M0)
+        u.run()
+        self.sp_need = sum(v.get('sp', 0) for v in u.rec.values()) / FIGHT
+        self.M0 = M0
+        self._base = {}
+
+    def dps(self, M, pack, sp_limited=True):
+        d0, rec = self.base[pack]
+        x = 1 if pack else 0
+        tot = 0.0
+        for key, r in rec.items():
+            amt = r.get('dmg', 0)
+            if not amt:
+                continue
+            if key in ('basic',):
+                tot += amt / FIGHT * M.selfm[x] / self.M0.selfm[x]
+                continue
+            if key == 'proc':
+                continue
+            minion = key.startswith('min:')
+            aura = key.startswith('aura:')
+            name = key.split(':', 1)[1] if (minion or aura) else key
+            g = BY[name]
+            inc0 = r['w_inc'] / amt
+            c0 = r['w_c'] / amt
+            cd0 = r['w_cd'] / amt
+            tk0 = r['w_tk'] / amt
+            inc = M.inc_all if aura else M.inc[name]
+            if minion and M.minion_share:
+                pass
+            f = (1 + inc0 + inc) / (1 + inc0)
+            c = c0 + M.aura['crit'] + (0 if aura else M.crit_g[name])
+            cdm = 0.0 if M.overload else cd0 + M.aura['critdmg']
+            f *= (1 + c * (0.5 + cdm)) / (1 + c0 * (0.5 + cd0))
+            if M.overload:
+                f *= 1 + M.overload * (1 - (1 - min(c, 1.0)) ** 8)
+            tk = tk0 + M.aura['taken'] + (M.aura.get('taken_pk_w', 0) if pack else M.taken_st)
+            f *= tk / tk0
+            M0 = self.M0       # the recorded base fight already includes M0: scale by the change only
+            if minion:
+                f *= (M.gm_fast[name][x] / M0.gm_fast[name][x] * M.minm[x] / M0.minm[x]
+                      * (1 + M.min_speed) / (1 + M0.min_speed))
+            elif aura:
+                f *= M.selfm[x] / M0.selfm[x] * M.eff[name] * M.aura_eff[name]
+            else:
+                f *= M.gm_fast[name][x] / M0.gm_fast[name][x] * M.selfm[x] / M0.selfm[x]
+                if g['role'] in ('spam', 'channel'):
+                    f *= 1 + M.aura['spd_all'] + (M.aura['spd_matk'] if g['power'] == 'MATK' else 0)
+                else:
+                    f *= 1 + M.aura['cdr'] * 0.8
+            tot += amt / FIGHT * f
+        for share, pk, up in M.procs:
+            c = BASE_CRIT + M.aura['crit']
+            cf = (1 + c * (0.5 + (0 if M.overload else M.aura['critdmg']))) / (1 + BASE_CRIT * 0.5)
+            tot += share * DMAIN * (pk if pack else up) * (1 + M.inc_all) * cf * M.selfm[x]
+        if sp_limited and not M.blood:
+            need = self.sp_need * self.cost_factor(M)
+            gain = MAXSP * (1 + M.sp) * REGEN * (1 + M.regen)
+            if need > gain:
+                main_share = self.main_share(pack)
+                tot *= 1 - (1 - gain / need) * main_share * 0.85
+        return tot
+
+    def cost_factor(self, M):
+        _, rec = self.base[False]
+        tot = sum(r.get('sp', 0) for r in rec.values()) or 1
+        f = 0.0
+        for key, r in rec.items():
+            if not r.get('sp'):
+                continue
+            if key in M.hpcost:
+                continue
+            spd = 1 + M.aura['spd_all'] if BY[key]['role'] in ('spam', 'channel') else 1 + M.aura['cdr'] * 0.8
+            f += r['sp'] / tot * M.costm[key] * spd * max(0.5, 1 - M.cost)
+        return f
+
+    def main_share(self, pack):
+        d0, rec = self.base[pack]
+        m = self.build.get('main')
+        if not m or m not in rec:
+            return 0.5
+        return rec[m]['dmg'] / (d0 * FIGHT)
+
+    def score(self, M, sp_limited=True):
+        key = sp_limited
+        if key not in self._base:
+            self._base[key] = (self.dps(self.M0, False, sp_limited), self.dps(self.M0, True, sp_limited))
+        s0, p0 = self._base[key]
+        s = self.dps(M, False, sp_limited) / s0
+        p = self.dps(M, True, sp_limited) / p0
+        return 2 * s * p / (s + p)
+
+
+# ------------------------------------------------------------------ optimisers
+def rune_candidates(g):
+    out = []
+    for r in RUNES:
+        if r['name'] in AVOID_RUNES or g['id'] not in r['fits']:
+            continue
+        if not is_dmg(g) and g['role'] != 'summon':
+            if r['_model'] not in ('more', 'moon', 'fast', 'minion') and r['name'] != 'รูนเลือด':
+                continue
+            if g['role'] == 'aura' and r['_model'] == 'fast':
+                continue
+        out.append(r['name'])
+    return out
+
+
+def pick_runes(F, build, sockets=3, tier=2, nodes=(), asc=None, notables=()):
+    picks = {n: [] for n in build['gems']}
+    cands = {n: rune_candidates(BY[n]) for n in build['gems']}
+    base = F.score(make_mods(build, picks, nodes, asc, notables))
+    while True:
+        best = None
+        for n in build['gems']:
+            if len(picks[n]) >= sockets:
+                continue
+            used = {r for r, _ in picks[n]}
+            has_clear = any(RBY[r]['kind'] == CLEAR for r in used)
+            for rn in cands[n]:
+                if rn in used or (has_clear and RBY[rn]['kind'] == CLEAR):
+                    continue
+                trial = {k: list(v) for k, v in picks.items()}
+                trial[n].append((rn, tier))
+                sc = F.score(make_mods(build, trial, nodes, asc, notables))
+                if best is None or sc > best[0]:
+                    best = (sc, n, rn)
+        if best is None:
+            break
+        if best[0] < base * 1.0005:
+            # nothing adds damage any more: the rest of the sockets get utility runes (players pick to taste)
+            for n in build['gems']:
+                util = [r['name'] for r in RUNES if r['kind'] == 'อรรถประโยชน์' and BY[n]['id'] in r['fits']
+                        and r['name'] not in AVOID_RUNES]
+                for rn in util:
+                    if len(picks[n]) >= sockets:
+                        break
+                    if rn not in {x for x, _ in picks[n]}:
+                        picks[n].append((rn, tier))
+            break
+        picks[best[1]].append((best[2], tier))
+        base = best[0]
+    return picks
+
+
+def pick_asc(F, build, runes, nodes, max_notables=4):
+    best = None
+    for a in ASCS:
+        if a['sin'] != build['sin']:
+            continue
+        for combo in itertools.combinations(range(6), max_notables):
+            sc = F.score(make_mods(build, runes, nodes, a, combo))
+            if best is None or sc > best[0]:
+                best = (sc, a, combo)
+    return best[1], best[2]
+
+
+def start_node(sin):
+    return next(n['id'] for n in NODES if n['kind'] == 'start' and n['sector'] == sin)
+
+
+DEF_W = {'hp': 100, 'def': 0.08, 'mdef': 0.08, 'flee': 0.1, 'res': 40, 'dr': 150, 'leech': 500,
+         'regen_hp': 500, 'unbreakable': 8}
+
+
+def defence_value(nid):
+    v = 0.0
+    for m in NODES[nid]['mods']:
+        if m[0] in DEF_W:
+            v += DEF_W[m[0]] * (m[1] if len(m) > 1 and isinstance(m[1], (int, float)) else 1)
+    return v
+
+
+def bfs(have):
+    prev, dist = {}, {s0: 0 for s0 in have}
+    q = list(have)
+    i = 0
+    while i < len(q):
+        u = q[i]
+        i += 1
+        for v in ADJ[u]:
+            if v not in dist:
+                dist[v] = dist[u] + 1
+                prev[v] = u
+                q.append(v)
+    return prev, dist
+
+
+def path_to(v, have, prev):
+    path = []
+    w = v
+    while w not in have:
+        path.append(w)
+        w = prev[w]
+    return path
+
+
+def pick_tree(F, build, points, runes=None, asc=None, notables=(), offence_share=OFFENCE_SHARE):
+    """Greedy like a player: best damage per point for most points, then the nearest defence."""
+    alloc = [start_node(build['sin'])]
+    have = set(alloc)
+    spent = 0
+    off_points = round(points * offence_share)
+    cur = F.score(make_mods(build, runes, alloc, asc, notables))
+    while spent < off_points:
+        prev, dist = bfs(have)
+        best = None
+        for v, dv in dist.items():
+            if v in have or dv > off_points - spent or dv > 6:
+                continue
+            path = path_to(v, have, prev)
+            sc = F.score(make_mods(build, runes, alloc + path, asc, notables))
+            gain = (sc / cur - 1) / len(path)
+            if best is None or gain > best[0]:
+                best = (gain, path, sc)
+        if best is None or best[0] <= 0:
+            break
+        for w in reversed(best[1]):
+            alloc.append(w)
+            have.add(w)
+        spent += len(best[1])
+        cur = best[2]
+    off_spent = spent
+    while spent < points:
+        prev, dist = bfs(have)
+        best = None
+        for v, dv in dist.items():
+            if v in have or dv > points - spent or dv > 6:
+                continue
+            path = path_to(v, have, prev)
+            dv_ = sum(defence_value(w) for w in path) / len(path)
+            if best is None or dv_ > best[0]:
+                best = (dv_, path)
+        if best is None:
+            break
+        for w in reversed(best[1]):
+            alloc.append(w)
+            have.add(w)
+        spent += len(best[1])
+    return alloc[1:], spent, off_spent
+
+
+def optimise(build, level=LEVEL, sockets=3, tier=2, asc_points=8):
+    F = Fast(build)
+    points = level - 1
+    notables_n = asc_points // 2
+    runes = pick_runes(F, build, sockets, tier)
+    asc, combo = (pick_asc(F, build, runes, (), notables_n) if notables_n else (None, ()))
+    nodes, spent, off = pick_tree(F, build, points, runes, asc, combo)
+    runes = pick_runes(F, build, sockets, tier, nodes, asc, combo)
+    if notables_n:
+        asc, combo = pick_asc(F, build, runes, nodes, notables_n)
+    nodes, spent, off = pick_tree(F, build, points, runes, asc, combo)
+    return F, runes, asc, combo, nodes, spent, off
+
+
+# ------------------------------------------------------------------ run
+def full(build, M):
+    names = build['gems']
+    st_u, _ = FullSim(names, False, True, M).run()
+    pk_u, _ = FullSim(names, True, True, M).run()
+    st_b, s1 = FullSim(names, False, False, M).run()
+    pk_b, s2 = FullSim(names, True, False, M).run()
+    return st_u, pk_u, st_b, pk_b, max(s1, s2)
+
+
+LEVELS = [5, 15, 30, 50, 70, 90]
+
+
+def sockets_at(L):
+    return 1 if L < 15 else (2 if L < 57 else 3)          # bosses of dungeon 1 and 4
+
+
+def tier_at(L):
+    return 0 if L < 35 else (1 if L < 70 else 2)          # rune tier I / II / III
+
+
+def asc_points_at(L):
+    return 0 if L < 29 else 2 if L < 57 else 4 if L < 85 else 6   # bosses of dungeon 2, 4, 6 (7 at Lv 99)
+
+
+def slots_at(L):
+    return 4 if L < 43 else (5 if L < 71 else 6)          # bosses of dungeon 3 and 5
+
+
+def mods_at(r, L):
+    build = r['build']
+    pts = L - 1
+    off_n = min(r['off'], round(pts * OFFENCE_SHARE))
+    nodes = r['nodes'][:off_n] + r['nodes'][r['off']:r['off'] + (pts - off_n)]
+    k, ti = sockets_at(L), tier_at(L)
+    runes = {g: [(rn, ti) for rn, _ in picks[:k]] for g, picks in r['runes'].items()}
+    n_asc = asc_points_at(L) // 2
+    asc, combo = r['asc_obj'], ()
+    if n_asc and asc:
+        F = r['F']
+        combo = max(itertools.combinations(range(6), n_asc),
+                    key=lambda c: F.score(make_mods(build, runes, nodes, asc, c)))
+    return make_mods(build, runes, nodes, asc if n_asc else None, combo)
+
+
+def plain_mods(build):
+    """Gems only: no sin, no items (the reference for growth)."""
+    M = Mods()
+    return M
+
+
+def slot_factor(build, n):
+    names = build['gems'][:n]
+    full = build['gems']
+    M = plain_mods(build)
+    a = st.mean([FullSim(names, p, True, M).run()[0] for p in (False, True)])
+    b = st.mean([FullSim(full, p, True, M).run()[0] for p in (False, True)])
+    return a / b
+
+
+def power_at(L):
+    """Expected power (ATK of the weapon) at level L, like sim_balance.monsters()."""
+    D = json.load(open(os.path.join(REPO, 'NightCamp_Detail.json'), encoding='utf-8'))
+    sw = [(float(w['เลเวล']), float(w['ATK'])) for w in D['Weapons'] if w['ประเภท'] in ('ดาบ', 'คาตานะ')]
+    atk = st.median([a for l_, a in sw if L - 10 <= l_ <= L + 10])
+    upg = 1 + 0.05 * min(10, L // 10)          # +5% per upgrade, about one upgrade per 10 levels
+    items = 1 + 0.003 * L                       # random stats and set bonuses
+    return atk, atk * upg * items
+
+
+def curve(rows):
+    out = []
+    data_mon = {m['lv']: m for m in SB.monsters()}
+    for L in LEVELS:
+        st_mult, pk_mult, main_mult = [], [], []
+        for r in rows:
+            b = r['build']
+            M0 = plain_mods(b)
+            base_st = FullSim(b['gems'], False, True, M0).run()[0]
+            base_pk = FullSim(b['gems'], True, True, M0).run()[0]
+            ML = mods_at(r, L)
+            sf = r['slot'][slots_at(L)]
+            full_st = FullSim(b['gems'], False, False, ML).run()[0]
+            full_pk = FullSim(b['gems'], True, False, ML).run()[0]
+            st_mult.append(full_st / DMAIN * sf)
+            pk_mult.append(full_pk / DMAIN * sf)
+            main_mult.append(full_st / base_st)
+        atk, power = power_at(L)
+        eff = B.eff(min(B.GEM_MAX_REQ, L))
+        main_dps = power * B.D0 * eff
+        hit = main_dps * B.REF_T
+        dm = data_mon.get(L)
+        out.append({'lv': L, 'atk': atk, 'power': power, 'eff': eff, 'sockets': sockets_at(L), 'tier': TIER_TH[tier_at(L)],
+                    'asc': asc_points_at(L), 'slots': slots_at(L), 'build_st': st.mean(st_mult),
+                    'build_pk': st.mean(pk_mult), 'main_mult': st.mean(main_mult), 'main_dps': main_dps, 'hit': hit,
+                    'data_hp': dm['hp'] if dm else None})
+    return out
+
+
+TIER_TH = ('I', 'II', 'III')
+
+
+def fmt(x, nd=2):
+    return f'{x:.{nd}f}'
+
+
+def report(rows, cur):
+    L = ['# ผลตรวจสมดุลบิ้วเต็ม Aldria', '',
+         'ไฟล์นี้สร้างจาก `tools/sim_builds.py` ตรวจระบบบิ้วทั้งหมดรวมกัน: เจม 6 ช่อง + รูน + ต้นไม้แพสซีฟ + แขนงบาป + พลังบาป '
+         'ตัวเลขดาเมจทุกตัวเป็น "เท่าของสกิลหลัก" แบบเดียวกับ [ผลตรวจเจม](../skills/balance_report.md)', '',
+         '## วิธีตรวจ', '',
+         f'- เลเวลตัวละคร {LEVEL} (เจมเลเวล 20) ทุกเจมมีรูน 3 ช่อง ขั้น III แต้มต้นไม้ {LEVEL - 1} แต้ม แขนงบาป 8 แต้ม (4 notable)',
+         f'- ต้นไม้: ใช้ {OFFENCE_SHARE:.0%} ของแต้มกับดาเมจและ SP ที่เหลือกับ HP และป้องกัน (แบบที่ผู้เล่นทำจริง)',
+         f'- ไอเท็ม: นับแค่ SP สูงสุด +{ITEM_SP:.0%} และฟื้น SP +{ITEM_REGEN:.0%} (ค่าอื่นของไอเท็มเท่ากันทุกบิ้ว จึงไม่มีผลกับการเทียบ)',
+         '- ตัวจำลองเลือกรูน ทางเดินบนต้นไม้ และ notable ของแขนงเองแบบ "เลือกอันที่คุ้มที่สุดทีละขั้น" ไม่ได้หาคำตอบดีที่สุดจริง '
+         'ผู้เล่นที่วางแผนดีจะแรงกว่านี้เล็กน้อย',
+         '- สู้ 60 วิ กับบอส 1 ตัว และกับฝูง ใช้ SP จริง (ถ้า SP หมดต้องตีปกติ)',
+         '- **คะแนนเคลียร์ดัน**: ถ้าบิ้วเฉลี่ยใช้เวลาครึ่งหนึ่งกับฝูงและครึ่งหนึ่งกับบอส บิ้วนี้เร็วเท่าไหร่ (1.00 = เฉลี่ย) '
+         'ต้องอยู่ระหว่าง 0.85–1.15', '',
+         '## 1. บิ้วตัวอย่าง 14 แบบ (บาปละ 2)', '',
+         '| บิ้ว | บาป | แขนงบาป | เจมอย่างเดียว | ×รูน | ×ต้นไม้ | ×แขนงบาป | เป้าเดียว | ฝูง | SP ขาด | คะแนน |',
+         '|---|---|---|---|---|---|---|---|---|---|---|']
+    import math
+    gm = lambda a, b: math.sqrt(a * b)  # noqa: E731
+    for r in rows:
+        g, ru, tr, a = r['stages']
+        L.append(f"| {r['title']} | {r['sin']} | {r['asc']} | {fmt(g[1])} / {fmt(g[2])} | ×{fmt(gm(ru[1] / g[1], ru[2] / g[2]))} | "
+                 f"×{fmt(gm(tr[1] / ru[1], tr[2] / ru[2]))} | ×{fmt(gm(a[1] / tr[1], a[2] / tr[2]))} | {a[3]:.0f} | {a[4]:.0f} | "
+                 f"{a[5] * 100:.0f}% | {fmt(r['score'])} |")
+    sc = [r['score'] for r in rows]
+    L += ['', f'- คะแนนต่ำสุด {fmt(min(sc))} สูงสุด {fmt(max(sc))}',
+          '- "เจมอย่างเดียว" = เป้าเดียว / ฝูง รวมพลังบาปแล้ว ส่วน ×รูน ×ต้นไม้ ×แขนงบาป เป็นตัวคูณเฉลี่ยของเป้าเดียวกับฝูง (ไม่จำกัด SP)',
+          '- เป้าเดียว / ฝูง / SP ขาด คิดแบบใช้ SP จริงหลังใส่ทุกอย่าง', '',
+          '## 2. ของที่ตัวจำลองเลือก', '']
+    for r in rows:
+        L.append(f"### {r['title']} ({r['sin']}, {r['weapon']})\n")
+        L.append(f"- เจม: {', '.join(r['build']['gems'])}")
+        L.append(f"- แขนงบาป {r['asc']}: {', '.join(r['notables'])}")
+        rr = []
+        for gname, picks in r['runes'].items():
+            if picks:
+                rr.append(f"{gname} ({', '.join(x for x, _ in picks)})")
+        L.append('- รูน: ' + '; '.join(rr))
+        nts = [NODES[n]['name'] for n in r['nodes'] if NODES[n]['kind'] in ('notable', 'keystone')]
+        L.append(f"- ต้นไม้ ({r['spent']} แต้ม): " + ', '.join(nts))
+        L.append('')
+    L += ['## 3. พลังตามเลเวล และ HP มอนที่แนะนำ', '',
+          'ความคืบหน้าที่ใช้: ช่องรูนที่ 2 หลังบอสดัน 1 ช่องที่ 3 หลังบอสดัน 4 · รูนขั้น II ตั้งแต่ Lv 35 ขั้น III ตั้งแต่ Lv 70 · '
+          'แขนงบาป 2 แต้มหลังบอสดัน 2, 4, 6, 7 · ช่องสกิล 4 ช่องตอนเริ่ม 5 ช่องหลังบอสดัน 3 6 ช่องหลังบอสดัน 5 · '
+          'แต้มต้นไม้ = เลเวล − 1', '',
+          'พลัง = ATK ดาบค่ากลางในข้อมูล × ตีบวก (+5% ต่อ 10 เลเวล) × ค่าสุ่มและเซ็ต (+0.3% ต่อเลเวล) '
+          'สกิลหลักทำ DPS = พลัง × 2.0 × ประสิทธิภาพเจม', '',
+          '| เลเวล | พลัง | ช่องรูน / ขั้น | แต้มแขนงบาป | ช่องสกิล | บิ้วเต็ม (เท่าของสกิลหลัก) เป้าเดียว / ฝูง | ดาเมจโตจากรูน ต้นไม้ แขนง บาป |',
+          '|---|---|---|---|---|---|---|']
+    for c in cur:
+        L.append(f"| {c['lv']} | {c['power']:.0f} | {c['sockets']} / {c['tier']} | {c['asc']} | {c['slots']} | "
+                 f"{fmt(c['build_st'], 1)} / {fmt(c['build_pk'], 1)} | ×{fmt(c['main_mult'])} |")
+    L += ['', 'HP ที่แนะนำ (ใส่เป็น HP ในเกมได้เลย คิด DEF ของมอนที่หักดาเมจ 25% ไว้แล้ว):', '',
+          '| เลเวล | มอนธรรมดา (สกิลหลัก 2.5 ครั้ง) | อีลิท (×12) | มินิบอส (บิ้วเต็ม 20 วิ) | บอสดัน (บิ้วเต็ม 75 วิ) | ตัวคูณเทียบ HP ในข้อมูล |',
+          '|---|---|---|---|---|---|']
+    for c in cur:
+        hit = c['hit'] * c['main_mult']
+        normal = 2.5 * hit * (1 - BR.DEF_REDUCTION)
+        build_dps = c['main_dps'] * c['build_st']
+        mult = f"× {normal / c['data_hp']:.3f}" if c['data_hp'] else '-'
+        L.append(f"| {c['lv']} | {normal:,.0f} | {normal * 12:,.0f} | {build_dps * 20 * 0.75:,.0f} | {build_dps * 75 * 0.75:,.0f} | {mult} |")
+    L += ['', 'มอนธรรมดาตายใน 2–3 ทีของสกิลหลักที่ใส่รูนและต้นไม้แล้ว ส่วนบอสใช้เวลาราว 75 วิ กับบิ้วที่ครบตามเลเวล '
+          'ใช้ HP ในข้อมูลเป็นสัดส่วนระหว่างมอนเลเวลเดียวกันได้ (ตัวไหนอึดกว่าค่ากลาง) แล้วคูณด้วยตัวคูณในตาราง', '',
+          '## 4. ข้อจำกัดของการจำลอง', '',
+          '- ไม่จำลองการเดิน การหลบ HP ของผู้เล่น และการป้องกัน ค่าป้องกันบนต้นไม้จึงไม่มีผลกับคะแนน',
+          '- รูนที่ใช้ HP แทน SP (รูนเลือด) และรูนเสี่ยง (ผนึกโลหิต เฮือกสุดท้าย เกราะเลือด) ไม่ถูกเลือกอัตโนมัติ '
+          'เพราะการจำลองไม่มี HP แต่ผู้เล่นเลือกใช้ได้',
+          '- ร่างตื่นนับเป็นเวลาที่อยู่ในร่าง 30% ของการสู้ กลไกที่ขึ้นกับสถานการณ์ (ยืนนิ่ง HP ต่ำ ศัตรูธาตุมืด) ใช้ค่าเฉลี่ยตามที่เขียนในแต่ละโหนด',
+          '- ค่าทั้งหมดเป็นค่าตั้งต้น ต้องวัดใหม่เมื่อมีเกมจริง']
+    open(os.path.join(BUILD_DIR, 'build_report.md'), 'w', encoding='utf-8').write('\n'.join(L) + '\n')
+
+
+def main():
+    rows = []
+    for title, sin, weapon, _g in BUILDS:
+        build = {'title': title, 'sin': sin, 'weapon': weapon, 'gems': GEMS_OF[title]}
+        F, runes, asc, combo, nodes, spent, off = optimise(build)
+        res = {'title': title, 'sin': sin, 'weapon': weapon, 'build': build, 'runes': runes, 'off': off, 'F': F,
+               'asc_obj': asc, 'combo': combo,
+               'asc': asc['name'] if asc else None, 'notables': [asc['notables'][i]['name'] for i in combo],
+               'nodes': nodes, 'spent': spent}
+        stages = [('เจมอย่างเดียว', make_mods(build)),
+                  ('+รูน', make_mods(build, runes)),
+                  ('+ต้นไม้', make_mods(build, runes, nodes)),
+                  ('+แขนงบาป', make_mods(build, runes, nodes, asc, combo))]
+        res['stages'] = []
+        for label, M in stages:
+            su, pu, sb, pb, sv = full(build, M)
+            res['stages'].append((su / DMAIN, pu / DMAIN, sb / DMAIN, pb / DMAIN, sv))
+        res['stages'] = [(lbl,) + v for (lbl, _), v in zip(stages, res['stages'])]
+        res['slot'] = {6: 1.0, 5: slot_factor(build, 5), 4: slot_factor(build, 4)}
+        rows.append(res)
+        f = res['stages'][-1]
+        print(f"{title:24s} {sin:10s} ST {f[3]:6.1f} pack {f[4]:6.1f} starve {f[5] * 100:3.0f}% | {res['asc']} | pts {spent}")
+    ms = st.mean(r['stages'][-1][3] for r in rows)
+    mp = st.mean(r['stages'][-1][4] for r in rows)
+    for r in rows:
+        f = r['stages'][-1]
+        r['score'] = 2 / (ms / f[3] + mp / f[4])
+        if abs(r['score'] - 1) > 0.15:
+            FAIL.append(f"{r['title']}: คะแนนเคลียร์ดัน {r['score']:.2f}")
+        print(f"{r['title']:24s} score {r['score']:.2f}")
+    cur = curve(rows)
+    for c in cur:
+        print(c)
+    report(rows, cur)
+    out = []
+    for r in rows:
+        f = r['stages'][-1]
+        out.append({
+            'title': r['title'], 'sin': r['sin'], 'weapon_type': r['weapon'], 'level': LEVEL,
+            'gems': r['build']['gems'],
+            'runes': {g: [{'rune': rn, 'tier': TIER_TH[ti]} for rn, ti in picks] for g, picks in r['runes'].items()},
+            'ascendancy': r['asc'], 'ascendancy_notables': r['notables'],
+            'tree_nodes': r['nodes'], 'tree_points': r['spent'],
+            'tree_notables': [NODES[n]['name'] for n in r['nodes'] if NODES[n]['kind'] in ('notable', 'keystone')],
+            'dps_single_target_x_main': round(f[3], 1), 'dps_pack_x_main': round(f[4], 1),
+            'clear_score': round(r['score'], 3),
+        })
+    json.dump({'version': 1,
+               'about': 'Example builds picked by tools/sim_builds.py (greedy, like a player). '
+                        'DPS is in multiples of the main-skill DPS at gem level 20; tree_nodes are ids in passive_tree.json '
+                        'in the order they were taken.',
+               'builds': out},
+              open(os.path.join(BUILD_DIR, 'sample_builds.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    if FAIL:
+        print('FAIL', FAIL)
+        sys.exit(1)
+    print('all checks passed')
+
+
+if __name__ == '__main__':
+    main()

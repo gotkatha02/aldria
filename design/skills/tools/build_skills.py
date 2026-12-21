@@ -54,9 +54,9 @@ SPECIAL = {
     'charge': (1.00, 'ง้างก่อนปล่อย (นับเวลาง้างในเวลาใช้แล้ว)'),
     'dash': (0.95, 'พุ่งตัวไปด้วย'),
     'delay': (1.05, 'ดาเมจมาช้ากว่าปกติ'),
-    'execute': (0.77, '×2 กับเป้า HP ต่ำกว่า 30%'),
-    'vs_dark_50': (0.90, '+50% กับธาตุมืดและอมตะ'),
-    'vs_dark_x2': (0.70, '×2 กับธาตุมืดและอมตะ'),
+    'execute': (0.85, '×2 กับเป้า HP ต่ำกว่า 30%'),
+    'vs_dark_50': (0.87, '+50% กับธาตุมืดและอมตะ'),
+    'vs_dark_x2': (0.77, '×2 กับธาตุมืดและอมตะ'),
     'stealth_bonus': (0.85, '+50% จากล่องหนหรือด้านหลัง'),
     'counter': (1.25, 'ตัวเลขคือดาเมจตอนสวนกลับ'),
     'ki_finisher': (0.55, '+20% ต่อลูกปราณ (สูงสุด 5)'),
@@ -66,7 +66,7 @@ SPECIAL = {
     'pen30': (0.91, 'เมินป้องกัน 30%'),
     'leech': (0.95, 'ดูดเลือด'),
     'pull': (0.97, 'ดึงศัตรู'),
-    'hp_cost': (1.00, 'ใช้ HP แทน SP'),
+    'hp_cost': (0.95, 'ใช้ HP แทน SP'),
     'steal': (0.60, 'ขโมยทองหรือวัสดุ'),
     'needs_minion': (1.10, 'ต้องมีมินเนียน'),
     'curse_tax': (0.85, 'มีผลคำสาปติดไปด้วย'),
@@ -76,6 +76,17 @@ SPECIAL = {
     'charges2': (1.00, 'เก็บได้ 2 ครั้ง'),
     'spam_dot': (1.00, 'ไหม้ต่อเนื่อง ไม่ซ้อนในเป้าเดียว'),
 }
+
+# average effect of a special rule in a fight (single target, pack): the base multiplier above x this = 1
+SPECIAL_AVG = {
+    'execute': (1.176, 1.10),        # last 30% of HP at x2: about 18% of fight time
+    'vs_dark_50': (1.15, 1.15),      # about 30% of monsters are dark or undead
+    'vs_dark_x2': (1.30, 1.30),
+    'stealth_bonus': (1.15, 1.10),
+    'ki_finisher': (1.80, 1.80),     # 4 ki orbs on average
+    'pen30': (1.10, 1.10),           # monster DEF takes 25% off damage
+}
+SPECIAL_CRIT = {'crit20': 0.20, 'crit10': 0.10}
 
 ROLE_TH = {
     'spam': 'สกิลหลัก', 'burst': 'ระเบิดดาเมจ', 'dot': 'พื้นที่ต่อเนื่อง', 'channel': 'กดค้าง',
@@ -316,17 +327,31 @@ def cost(e, R):
     return max(1, round(f * max_sp(R)))
 
 
-def tags(e, el):
+PROJ_SHAPES = ('st', 'st2', 'pierce', 'chain', 'spread', 'return')
+GUN_CLASSES = ('มือปืน',)
+
+
+def tags(e, el, pw='-', has_dmg=False, cls=''):
+    """Gem tags. Runes use them to decide which gems they fit (see rune_spec.py)."""
     tg = []
     req, role, shape = e['req'], e['role'], e['shape']
     tg.append({'melee': 'ประชิด', 'shield': 'ประชิด', 'dual': 'ประชิด', 'ranged': 'ยิง', 'spell': 'เวท',
                'line': 'เส้น', 'phys': 'กายภาพ', 'any': ''}[req])
+    if has_dmg:
+        tg.append('ดาเมจ')
+        tg.append('โจมตี' if pw == 'ATK' else 'เวท')
+    if role in ('spam', 'channel'):
+        tg.append('สกิลหลัก')
     if role in ('summon',):
         tg.append('มินเนียน')
+        tg.append('ดาเมจ')
+    if cls in GUN_CLASSES:
+        tg.append('ปืน')
     if shape in ('cleave', 'circle_s', 'circle_m', 'circle_l', 'cone', 'barrage') or role == 'dot':
         tg.append('พื้นที่')
-    if shape in ('pierce', 'chain', 'spread', 'return') or (e['rng'] == 'far' and shape in ('st', 'st2')):
-        tg.append('กระสุน')
+    if (has_dmg and role in ('spam', 'burst') and shape in PROJ_SHAPES and e['rng'] in ('far', 'mid')
+            and req != 'line' and 'needs_minion' not in e.get('sp', [])):
+        tg.append('ลูกยิง')
     if e.get('dot') or role == 'dot' or 'spam_dot' in e.get('sp', []):
         tg.append('ต่อเนื่อง')
     extra = {'move': 'เคลื่อนที่', 'trap': 'กับดัก', 'channel': 'กดค้าง', 'buff': 'บัฟ', 'aura': 'ออร่า',
@@ -338,8 +363,12 @@ def tags(e, el):
     if e.get('cd') and role in ('burst', 'dot', 'trap', 'move', 'control', 'util'):
         tg.append('คูลดาวน์')
     if el not in ('กายภาพ', None, '-') and role not in ('aura', 'buff', 'heal', 'shield'):
-        tg.append('ธาตุ' + el)
-    return [x for x in tg if x]
+        tg += ['ธาตุ' + x for x in el.split('/')]
+    out = []
+    for x in tg:
+        if x and x not in out:
+            out.append(x)
+    return out
 
 
 def pct(x):
@@ -421,7 +450,7 @@ def build():
                             'L1': round(p1 * 100), 'L20': round(p20 * 100)})
         if effects:
             g['effects'] = effects
-        g['tags'] = tags(e, el)
+        g['tags'] = tags(e, el, pw, 'damage' in g and e['role'] != 'summon', s['คลาส'])
         g['_budget'] = {'L1': b1.get('value'), 'L20': b20.get('value')}
         g['_spec'] = e
         gems.append(g)
@@ -535,15 +564,16 @@ def md_tables(gems):
         seen.update(g['id'] for g in sel)
         sel.sort(key=lambda g: (g['gem_level_req']['L1'], g['role'], g['name']))
         lines.append(f'### {title} ({len(sel)})\n')
-        lines.append('| เจม | Lv | ประเภท | อาวุธ | ธาตุ | เวลา | คูลดาวน์ | SP | ดาเมจ L1→L20 | ผล | รายละเอียด |')
-        lines.append('|---|---|---|---|---|---|---|---|---|---|---|')
+        lines.append('| เจม | Lv | ประเภท | อาวุธ | ธาตุ | เวลา | คูลดาวน์ | SP | ดาเมจ L1→L20 | ผล | รายละเอียด | แท็ก |')
+        lines.append('|---|---|---|---|---|---|---|---|---|---|---|---|')
         for g in sel:
             cd = f"{g['cooldown_s']:g}" if g['cooldown_s'] else '-'
             if g['duration_s']:
                 cd += f" (อยู่ {g['duration_s']:g})"
             tm = f"{g['time_s']:g}" if g['time_s'] else '-'
             lines.append(f"| {g['name']} | {g['gem_level_req']['L1']} | {g['role_th']} | {g['weapon_th']} | {g['element']} | "
-                         f"{tm} | {cd} | {sp_text(g)} | {dmg_text(g)} | {effect_text(g) or '-'} | {g['description']} |")
+                         f"{tm} | {cd} | {sp_text(g)} | {dmg_text(g)} | {effect_text(g) or '-'} | {g['description']} | "
+                         f"{' '.join(g['tags'])} |")
         lines.append('')
     missing = [g['name'] for g in gems if g['id'] not in seen]
     if missing:

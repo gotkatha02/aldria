@@ -27,4 +27,5 @@
 ## ดีไซน์เกม Aldria
 
 - [สรุปดีไซน์](design/Aldria_GDD_TH.md) โหมด ดันบาป 7 ดัน ระบบบิ้วแบบ PoE พลังบาป กลุ่มอาวุธ และระบบไอเท็ม
-- [ระบบสกิล](design/skills/README.md) เจม 230 เจมพร้อมตัวเลขที่ตรวจสมดุลแล้ว ([ผลตรวจ](design/skills/balance_report.md))
+- [ระบบสกิล](design/skills/README.md) เจม 230 เจมและรูน 112 แบบ พร้อมตัวเลขที่ตรวจสมดุลแล้ว ([ผลตรวจเจม](design/skills/balance_report.md))
+- [ระบบบิ้ว](design/build/README.md) พลังบาป ต้นไม้แพสซีฟ 322 โหนด แขนงบาป 21 แขนง และความคืบหน้า ([ผลตรวจบิ้วเต็มและ HP มอน](design/build/build_report.md))
