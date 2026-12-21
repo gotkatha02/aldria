@@ -80,10 +80,11 @@ def gem_uptime(g, main):
 
 
 def gem_sustain(title, L):
-    """Heals (share of max HP per second), shields, damage cuts and leech from the build's gems at level L."""
+    """Heals (share of max HP per second), shields, damage cuts and leech from the build's gems at level L
+    (only the gems it has skill slots for at that level, in the build's order)."""
     out = dict(heal=0.0, less=1.0, hp=1.0, def_mult=1.0, dodge=0.0, kill_heal=0.0, leech=0.0, leech_temp=[],
                onhit=0.0, drain=0.0, heal_enemy=0.0, minion_gems=0, sources=[])
-    for i, name in enumerate(BUILD_GEMS[title]):
+    for i, name in enumerate(BUILD_GEMS[title][:BM._floor_point(L)['slots']]):
         g = GEMS[name]
         lv = gem_level_at(g, L)
         if not lv:

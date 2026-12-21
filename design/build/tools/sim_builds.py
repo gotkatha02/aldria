@@ -12,6 +12,7 @@ usage (repo root):  python3 design/build/tools/sim_builds.py      exit code 1 wh
                     add --calibrate after changing gems, runes, the tree or items: re-solves the scales of legendary
                     powers and boss sets (design/items/calibration.json), then checks with them
 """
+import functools
 import itertools
 import json
 import os
@@ -55,7 +56,8 @@ DMG_ROLES = ('spam', 'burst', 'dot', 'channel', 'trap', 'control', 'util', 'move
 CASTER = ('คทา', 'ออร์บ', 'คัมภีร์', 'ตะเกียง', 'กระดิ่งวิญญาณ', 'เครื่องดนตรี', 'คบเพลิง')
 FAIL = []
 
-# title, sin, weapon type, 6 gems. Two builds per sin, each built around one ascendancy's gems
+# title, sin, weapon type, 6 gems in the order a player slots them (4 skill slots until the dungeon 3 boss, 5 until
+# the dungeon 5 boss, so the level curve uses the first 4 or 5). Two builds per sin, each around one ascendancy's gems
 BUILDS = [
     ('อัศวินแสง ดาบมือเดียว', 'หยิ่งผยอง', 'ดาบ',
      ['ฟันศักดิ์สิทธิ์', 'ฟันจันทร์เสี้ยว', 'แสงกากบาทเผาผลาญ', 'ดาบแสงพิพากษา', 'เร่งเพลงดาบ', 'คำรามศึก']),
@@ -74,7 +76,7 @@ BUILDS = [
     ('เวทน้ำแข็ง', 'ราคะ', 'ออร์บ',
      ['หอกน้ำแข็ง', 'พายุหิมะ', 'หอกธารน้ำแข็ง', 'ผลึกระเบิด', 'ยุคน้ำแข็ง', 'พรเร่งร่าย']),
     ('ซามูไรเลือด', 'ริษยา', 'ดาบ',
-     ['ผ่าโลหิต', 'ฟันจันทร์เสี้ยว', 'ดื่มโลหิต', 'จันทร์สีเลือด', 'ใส่ธาตุดาบ', 'บ้าคลั่ง']),
+     ['ผ่าโลหิต', 'ฟันจันทร์เสี้ยว', 'ดื่มโลหิต', 'จันทร์สีเลือด', 'บ้าคลั่ง', 'ใส่ธาตุดาบ']),
     ('นายพรานกับหมาป่า', 'ริษยา', 'ธนู',
      ['ธนูเขี้ยวหมาป่า', 'ห่าฝนธนู', 'เรียกหมาป่า', 'เหยี่ยวโฉบล่า', 'สั่งขย้ำ', 'หอนเรียกพลัง']),
     ('เวทไฟ', 'ตะกละ', 'คทา',
@@ -87,6 +89,10 @@ BUILDS = [
      ['ระบำหุ่น', 'รัดด้าย', 'สร้างหุ่นรบ', 'ขึงด้ายเหล็ก', 'โรงละครหุ่นเชิด', 'พรทั่วทัพ']),
 ]
 GEMS_OF = {t: g for t, _, _, g in BUILDS}
+# Levelling guide, like a build guide tells players: (from level, notable) to walk to before the usual 70/30 split.
+# Found with design/planner: the blood samurai starts at Envy and its HP is on the Wrath side, so without this it
+# has no HP from the tree at the dungeon 4 boss (Lv 56) and dies even when it dodges well.
+GUIDE = {'ซามูไรเลือด': [(56, 'ผิวเหล็ก')]}
 AVOID_RUNES = {'รูนผนึกโลหิต', 'รูนเฮือกสุดท้าย', 'รูนเกราะเลือด', 'รูนเลือด'}   # HP costs and risks: player's choice, not auto-picked
 CLEAR = 'เคลียร์ฝูง'
 OFFENCE_SHARE = 0.70   # share of passive points spent on damage and SP; the rest on defence
@@ -728,6 +734,7 @@ def weapon_class(build):
 
 
 def gem_mults(sim, prm, build, key):
+    key = key + (tuple(build['gems']),)           # the level curve uses the same build with fewer gems
     if key not in _PCACHE:
         out = []
         for n in build['gems']:
@@ -1177,7 +1184,7 @@ def full(build, M):
 
 
 LEVELS = [5, 15, 30, 50, 70, 90]                      # rows of the report
-CURVE_LEVELS = [1] + list(range(5, 100, 5)) + [99]    # exported to level_curve.json (monsters use it)
+CURVE_LEVELS = list(range(1, 100))                     # every level, exported to level_curve.json (monsters use it)
 DEF_KEYS = ('hp', 'def', 'mdef', 'flee', 'res', 'dr', 'leech', 'regen_hp')
 
 
@@ -1190,28 +1197,58 @@ def tier_at(L):
 
 
 def asc_points_at(L):
-    return 0 if L < 29 else 2 if L < 57 else 4 if L < 85 else 6   # bosses of dungeon 2, 4, 6 (7 at Lv 99)
+    return 0 if L < 29 else 2 if L < 57 else 4 if L < 85 else 6 if L < 99 else 8   # bosses of dungeon 2, 4, 6, 7
 
 
 def slots_at(L):
     return 4 if L < 43 else (5 if L < 71 else 6)          # bosses of dungeon 3 and 5
 
 
-def mods_at(r, L):
-    build = r['build']
-    pts = L - 1
-    off_n = min(r['off'], round(pts * OFFENCE_SHARE))
-    nodes = r['nodes'][:off_n] + r['nodes'][r['off']:r['off'] + (pts - off_n)]
+def level_setup(r, L):
+    """What a typical player of this build has at level L: the gems it has slots for, runes, tree, ascendancy and
+    its best notables, items."""
+    build = dict(r['build'], gems=r['build']['gems'][:slots_at(L)])
+    nodes = nodes_at(r, L)
     k, ti = sockets_at(L), tier_at(L)
-    runes = {g: [(rn, ti) for rn, _ in picks[:k]] for g, picks in r['runes'].items()}
+    runes = {g: [(rn, ti) for rn, _ in picks[:k]] for g, picks in r['runes'].items() if g in build['gems']}
     n_asc = asc_points_at(L) // 2
     asc, combo = r['asc_obj'], ()
     it = items_at(r['leg'], L)
     if n_asc and asc:
-        F = r['F']
+        F = fast_for(build)
         combo = max(itertools.combinations(range(6), n_asc),
                     key=lambda c: F.score(make_mods(build, runes, nodes, asc, c, items=it)))
-    return make_mods(build, runes, nodes, asc if n_asc else None, combo, items=it)
+    return build, runes, nodes, (asc if n_asc else None), combo, it
+
+
+_FAST = {}
+
+
+def fast_for(build):
+    """The fast scorer for a build with the gems it has (one per gem list)."""
+    key = (build['title'], tuple(build['gems']))
+    if key not in _FAST:
+        _FAST[key] = Fast(build)
+    return _FAST[key]
+
+
+def mods_at(r, L):
+    build, runes, nodes, asc, combo, it = level_setup(r, L)
+    return make_mods(build, runes, nodes, asc, combo, items=it)
+
+
+def notables_by_level(r):
+    """The ascendancy notables the level curve gives this build, as runs of levels: [[from, to, [names]], ...]."""
+    runs = []
+    for L in range(1, 100):
+        if not asc_points_at(L) or not r['asc_obj']:
+            continue
+        names = [r['asc_obj']['notables'][i]['name'] for i in level_setup(r, L)[4]]
+        if runs and runs[-1][2] == names and runs[-1][1] == L - 1:
+            runs[-1][1] = L
+        else:
+            runs.append([L, L, names])
+    return runs
 
 
 def plain_mods(build):
@@ -1220,28 +1257,80 @@ def plain_mods(build):
     return M
 
 
-def slot_factor(build, n):
-    names = build['gems'][:n]
-    full = build['gems']
-    M = plain_mods(build)
-    a = st.mean([FullSim(names, p, True, M).run()[0] for p in (False, True)])
-    b = st.mean([FullSim(full, p, True, M).run()[0] for p in (False, True)])
-    return a / b
+@functools.lru_cache(maxsize=None)
+def _sword_atk(L):
+    """Median ATK of the swords in the data within 10 levels of L."""
+    D = json.load(open(os.path.join(REPO, 'NightCamp_Detail.json'), encoding='utf-8'))
+    sw = [(float(w['เลเวล']), float(w['ATK'])) for w in D['Weapons'] if w['ประเภท'] in ('ดาบ', 'คาตานะ')]
+    return st.median([a for l_, a in sw if L - 10 <= l_ <= L + 10])
 
 
 def power_at(L):
-    """Expected power (ATK of the weapon) at level L, like sim_balance.monsters()."""
-    D = json.load(open(os.path.join(REPO, 'NightCamp_Detail.json'), encoding='utf-8'))
-    sw = [(float(w['เลเวล']), float(w['ATK'])) for w in D['Weapons'] if w['ประเภท'] in ('ดาบ', 'คาตานะ')]
-    atk = st.median([a for l_, a in sw if L - 10 <= l_ <= L + 10])
+    """Expected power (ATK of the weapon) at level L, like sim_balance.monsters(), but never below an earlier
+    level's: a player keeps the best weapon found so far."""
+    atk = max(_sword_atk(l) for l in range(1, max(1, L) + 1))
     upg = 1 + 0.05 * min(10, L // 10)          # +5% per upgrade, about one upgrade per 10 levels
     return atk, atk * upg                       # affixes, powers and sets are in the build multiplier
 
 
-def nodes_at(r, L):
+# The tree a typical player has at level L. The search runs from the tree in allocation order, so the planner
+# (engine.js presetTree) repeats it exactly.
+def walk_to(order, have, left, targets):
+    """Walk to the build's own later nodes (`targets`, in plan order): each target with the nodes on the shortest
+    way to it, which cost points too. A target too far for the points left is skipped. Returns the points left."""
+    for v in targets:
+        if left <= 0:
+            break
+        if v in have:
+            continue
+        prev, dist = bfs(order)
+        if v not in dist or dist[v] > left:
+            continue
+        for w in reversed(path_to(v, have, prev)):
+            order.append(w)
+            have.add(w)
+        left -= dist[v]
+    return left
+
+
+@functools.lru_cache(maxsize=None)
+def _tree_at(sin, nodes, off, L, rush=()):
     pts = max(0, L - 1)
-    off_n = min(r['off'], round(pts * OFFENCE_SHARE))
-    return r['nodes'][:off_n] + r['nodes'][r['off']:r['off'] + (pts - off_n)]
+    off_n = min(off, round(pts * OFFENCE_SHARE))
+
+    def damage_first(n):
+        order = [start_node(sin)] + list(nodes[:n])
+        return order, set(order)
+
+    def rush_cost(n):
+        order, have = damage_first(n)
+        k = len(order)
+        walk_to(order, have, 10 ** 9, rush)
+        return len(order) - k
+
+    while rush and off_n > 0 and rush_cost(off_n) > pts - off_n:
+        off_n -= 1                                              # the guide's nodes come before some damage
+    order, have = damage_first(off_n)
+    left = walk_to(order, have, pts - off_n, rush)              # the levelling guide's nodes
+    left = walk_to(order, have, left, nodes[off:])              # along the build's own defence plan
+    walk_to(order, have, left, nodes[off_n:off])                # then more of the damage path
+    return tuple(order[1:])
+
+
+def guide_ids(title):
+    """The levelling guide of a sample build as [(from level, node id)]."""
+    by_name = {n['name']: n['id'] for n in NODES if n['kind'] in ('notable', 'keystone')}
+    return [(lv, by_name[name]) for lv, name in GUIDE.get(title, [])]
+
+
+def nodes_at(r, L):
+    """Passive tree a typical player of this build has at level L: 70% of the points along the build's damage path,
+    the rest along its own defence plan (the way to a node costs points too; a node too far for the points left is
+    skipped), then more of the damage path. Nodes of the build's levelling guide come first, taking points from
+    damage if they must. Every node is connected, as the game requires, and at level 96 this is exactly the sample
+    build's tree."""
+    rush = tuple(v for lv, v in guide_ids(r['build'].get('title')) if L >= lv)
+    return list(_tree_at(r['build']['sin'], tuple(r['nodes']), r['off'], L, rush))
 
 
 def defence_at(r, L):
@@ -1264,18 +1353,17 @@ def curve(rows, levels=LEVELS):
         st_mult, pk_mult, main_mult, per = [], [], [], []
         for r in rows:
             b = r['build']
+            names = b['gems'][:slots_at(L)]          # only the gems the player has slots for at this level
             M0 = plain_mods(b)
-            base_st = FullSim(b['gems'], False, True, M0).run()[0]
-            base_pk = FullSim(b['gems'], True, True, M0).run()[0]
+            base_st = FullSim(names, False, True, M0).run()[0]
             ML = mods_at(r, L)
-            sf = r['slot'][slots_at(L)]
-            full_st = FullSim(b['gems'], False, False, ML).run()[0]
-            full_pk = FullSim(b['gems'], True, False, ML).run()[0]
-            st_mult.append(full_st / DMAIN * sf)
-            pk_mult.append(full_pk / DMAIN * sf)
+            full_st = FullSim(names, False, False, ML).run()[0]
+            full_pk = FullSim(names, True, False, ML).run()[0]
+            st_mult.append(full_st / DMAIN)
+            pk_mult.append(full_pk / DMAIN)
             main_mult.append(full_st / base_st)
             per.append({'title': r['title'], 'sin': r['sin'], 'weapon': r['weapon'],
-                        'build_st': round(full_st / DMAIN * sf, 3), 'build_pk': round(full_pk / DMAIN * sf, 3),
+                        'build_st': round(full_st / DMAIN, 3), 'build_pk': round(full_pk / DMAIN, 3),
                         'main_mult': round(full_st / base_st, 3), 'tree_defence': defence_at(r, L)})
         atk, power = power_at(L)
         eff = B.eff(min(B.GEM_MAX_REQ, L))
@@ -1301,15 +1389,22 @@ def write_curve(cur_all):
     for c in cur_all:
         d = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in c.items() if k != 'builds'}
         d['recommended_hp'] = {k: round(v) for k, v in recommended_hp(c).items()}
-        d['builds'] = c['builds']
+        d['builds'] = [dict(b, tree_defence={k: (round(v, 10) if isinstance(v, float) else v)
+                                             for k, v in b['tree_defence'].items()}) for b in c['builds']]
         out.append(d)
-    json.dump({'version': 1,
-               'about': 'Player power by level from tools/sim_builds.py (typical player: progression, runes, tree, '
-                        'ascendancy, items by level). main_dps = main-skill DPS in game numbers; build_st / build_pk = '
-                        'whole-build DPS in multiples of it; tree_defence = defence from the passive tree. '
-                        'design/monsters uses it for monster HP and damage.',
-               'levels': out},
-              open(os.path.join(BUILD_DIR, 'level_curve.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    head = {'version': 1,
+            'about': 'Player power at every level from tools/sim_builds.py (typical player: the gems it has skill '
+                     'slots for, runes, a connected passive tree, ascendancy and items by level). main_dps = main-skill '
+                     'DPS in game numbers; build_st / build_pk = whole-build DPS in multiples of it; tree_defence = '
+                     'defence from the passive tree. design/monsters uses it for monster HP and damage, '
+                     'design/planner compares builds with it. One level per line.'}
+    with open(os.path.join(BUILD_DIR, 'level_curve.json'), 'w', encoding='utf-8') as f:
+        f.write('{\n')
+        for k, v in head.items():
+            f.write(f' {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)},\n')
+        f.write(' "levels": [\n')
+        f.write(',\n'.join('  ' + json.dumps(d, ensure_ascii=False, separators=(', ', ': ')) for d in out))
+        f.write('\n ]\n}\n')
 
 
 TIER_TH = ('I', 'II', 'III')
@@ -1399,10 +1494,16 @@ def report(rows, cur):
           'ความคืบหน้าที่ใช้: ช่องรูนที่ 2 หลังบอสดัน 1 ช่องที่ 3 หลังบอสดัน 4 · รูนขั้น II ตั้งแต่ Lv 35 ขั้น III ตั้งแต่ Lv 70 · '
           'แขนงบาป 2 แต้มหลังบอสดัน 2, 4, 6, 7 · ช่องสกิล 4 ช่องตอนเริ่ม 5 ช่องหลังบอสดัน 3 6 ช่องหลังบอสดัน 5 · '
           'แต้มต้นไม้ = เลเวล − 1', '',
+          'บิ้วตามเลเวล (ผู้เล่นทั่วไป): เจมตามลำดับในบิ้วเท่าที่มีช่องสกิล รูนเฉพาะในเจมที่ใส่อยู่ · '
+          'ต้นไม้ใช้แต้ม 70% ตามทางดาเมจของบิ้ว ที่เหลือเดินตามแผนป้องกันของบิ้ว (โหนดทางผ่านก็เสียแต้ม '
+          'โหนดที่ไกลเกินแต้มที่เหลือข้ามไปก่อน) โหนดในคู่มือเลเวลของบิ้ว (`GUIDE`) มาก่อน '
+          'ทุกโหนดต่อกันตามกติกาเกม และที่ Lv 96 ได้ต้นไม้เดียวกับบิ้วเต็ม · '
+          'แขนงบาปเลือก notable ที่ดีที่สุดตามแต้มที่มี · คิดครบทุกเลเวลใน `level_curve.json` ตารางนี้แสดงบางเลเวล', '',
           'ไอเท็มตามเลเวล (ผู้เล่นทั่วไป): ค่าสุ่มต่อชิ้น 1 ค่าก่อน Lv 25, 2 ค่าถึง Lv 59, 3 ค่าตั้งแต่ Lv 60 · '
           'พลังโจมตี 1 อันตั้งแต่ Lv 25, 2 อันตั้งแต่ Lv 60 · พลังเสริมตั้งแต่ Lv 45 · หมวกค่า SP/คูลดาวน์ตั้งแต่ Lv 30 · '
           'คุณภาพค่าสุ่ม 85% ขึ้นไปถึง 100% ที่ Lv 96 · ไม่นับเซ็ตบอส', '',
-          'พลัง = ATK ดาบค่ากลางในข้อมูล × ตีบวก (+5% ต่อ 10 เลเวล) ค่าสุ่มและพลังตำนานอยู่ในตัวคูณของบิ้ว '
+          'พลัง = ATK ดาบค่ากลางในข้อมูล (ไม่ต่ำกว่าเลเวลก่อนหน้า เพราะผู้เล่นเก็บอาวุธที่ดีที่สุดไว้) × ตีบวก '
+          '(+5% ต่อ 10 เลเวล) ค่าสุ่มและพลังตำนานอยู่ในตัวคูณของบิ้ว '
           'สกิลหลักทำ DPS = พลัง × 2.0 × ประสิทธิภาพเจม', '',
           '| เลเวล | พลัง | ช่องรูน / ขั้น | แต้มแขนงบาป | ช่องสกิล | บิ้วเต็ม (เท่าของสกิลหลัก) เป้าเดียว / ฝูง | ดาเมจโตจากรูน ต้นไม้ แขนง บาป ไอเท็ม |',
           '|---|---|---|---|---|---|---|']
@@ -1547,7 +1648,6 @@ def run_all():
             su, pu, sb, pb, sv = full(build, M)
             res['stages'].append((su / DMAIN, pu / DMAIN, sb / DMAIN, pb / DMAIN, sv))
         res['stages'] = [(lbl,) + v for (lbl, _), v in zip(stages, res['stages'])]
-        res['slot'] = {6: 1.0, 5: slot_factor(build, 5), 4: slot_factor(build, 4)}
         rows.append(res)
     return rows
 
@@ -1590,19 +1690,27 @@ def main():
             'gems': r['build']['gems'],
             'runes': {g: [{'rune': rn, 'tier': TIER_TH[ti]} for rn, ti in picks] for g, picks in r['runes'].items()},
             'ascendancy': r['asc'], 'ascendancy_notables': r['notables'],
-            'tree_nodes': r['nodes'], 'tree_points': r['spent'],
+            'tree_nodes': r['nodes'], 'tree_points': r['spent'], 'tree_offence_points': r['off'],
             'tree_notables': [NODES[n]['name'] for n in r['nodes'] if NODES[n]['kind'] in ('notable', 'keystone')],
             'items': {'affixes': {slot: [{'affix': k, 'value_pct': round(v * 100, 1)} for k, v in picks]
                                   for slot, picks in r['items']['aff'].items()},
                       'legendary_powers': [{'power': n, 'tier': TIER_TH[ti]} for n, ti in r['items']['pow']],
                       'boss_set': r['items']['set'][0] if r['items'].get('set') else None},
+            # what the level curve gives a typical player at lower levels (legendaries, no boss set)
+            'typical_items': {'affixes': {slot: [k for k, _ in picks] for slot, picks in r['leg']['aff'].items()},
+                              'legendary_powers': [n for n, _ in r['leg']['pow']]},
+            'typical_ascendancy_notables': notables_by_level(r),
+            'levelling_guide': [{'from_level': lv, 'node': NODES[v]['name'], 'id': v} for lv, v in guide_ids(r['title'])],
             'dps_single_target_x_main': round(f[3], 1), 'dps_pack_x_main': round(f[4], 1),
             'clear_score': round(r['score'], 3),
         })
     json.dump({'version': 1,
                'about': 'Example builds picked by tools/sim_builds.py (greedy, like a player). '
                         'DPS is in multiples of the main-skill DPS at gem level 20; tree_nodes are ids in passive_tree.json '
-                        'in the order they were taken.',
+                        'in the order they were taken (the first tree_offence_points for damage, the rest for defence). '
+                        'typical_items is the legendary loadout the level curve uses below level 96; '
+                        'typical_ascendancy_notables lists [from level, to level, notables] the curve picks; '
+                        'levelling_guide lists nodes the typical player of the build takes early (from that level).',
                'builds': out},
               open(os.path.join(BUILD_DIR, 'sample_builds.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     BI.main()          # items.json, csv and README tables with the calibrated numbers

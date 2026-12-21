@@ -31,3 +31,4 @@
 - [ระบบบิ้ว](design/build/README.md) พลังบาป ต้นไม้แพสซีฟ 322 โหนด แขนงบาป 21 แขนง และความคืบหน้า ([ผลตรวจบิ้วเต็มและ HP มอน](design/build/build_report.md))
 - [ระบบไอเท็ม](design/items/README.md) ช่องใส่ของ ค่าสุ่ม 43 แบบ พลังตำนาน 51 แบบ และเซ็ตบอส 7 เซ็ต
 - [มอนและบอส](design/monsters/README.md) มอน 42 ตัวในดันบาป 7 ดัน ม็อดอีลิท กลไกบอส ความยาก และสูตรป้องกันของผู้เล่น ([ผลจำลองการรอด](design/monsters/survival_report.md))
+- [เครื่องมือวางแผนบิ้ว](design/planner/README.md) หน้าเว็บไฟล์เดียว ([`aldria_planner.html`](design/planner/aldria_planner.html)) ลองประกอบบิ้วแล้วดู DPS ค่าป้องกัน และผลสู้กับมอนแต่ละดัน คิดด้วยสูตรเดียวกับตัวจำลองสมดุล

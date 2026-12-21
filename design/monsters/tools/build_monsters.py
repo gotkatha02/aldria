@@ -76,7 +76,11 @@ def _floor_point(L):
 
 @functools.lru_cache(maxsize=None)
 def rec_hp(L):
-    return {k: _interp(L, lambda c, k=k: c['recommended_hp'][k]) for k in ('normal', 'elite', 'miniboss', 'boss')}
+    """Recommended HP by monster type, never below the level before (a higher level is never weaker)."""
+    hp = {k: _interp(L, lambda c, k=k: c['recommended_hp'][k]) for k in ('normal', 'elite', 'miniboss', 'boss')}
+    if L > 1:
+        hp = {k: max(v, rec_hp(L - 1)[k]) for k, v in hp.items()}
+    return hp
 
 
 @functools.lru_cache(maxsize=None)
@@ -228,7 +232,7 @@ def unit(L):
     for b in SAMPLE:
         d = defence(b, L)
         vals.append(S.HIT_SHARE * d['max_hp'] / ((1 - cut(d['def_'], L)) * (1 - d['dr'])))
-    return st.median(vals)
+    return max(st.median(vals), unit(L - 1)) if L > 1 else st.median(vals)   # never below the level before
 
 
 def typical(L):
@@ -472,7 +476,8 @@ def md_tables(mons, levels):
     # ---- numbers by level and rosters
     T += ['', '## ตัวเลขตามเลเวล', '',
           'HP ของมอนแต่ละประเภทก่อนตัวปรับรายดัน และหน่วยดาเมจ (ตีปกติของมอนทั่วไป 1 ครั้ง ก่อนหักค่าป้องกัน) '
-          'ผู้เล่นทั่วไปคือค่ากลางของบิ้วตัวอย่าง 14 แบบ', '',
+          'ผู้เล่นทั่วไปคือค่ากลางของบิ้วตัวอย่าง 14 แบบ ทั้งสองค่าไม่ลดลงเมื่อเลเวลสูงขึ้น '
+          '(เลเวลที่พลังผู้เล่นตกเล็กน้อยใช้ค่าของเลเวลก่อนหน้า)', '',
           '| เลเวล | HP มอนทั่วไป | อีลิท | มินิบอส | บอส | หน่วยดาเมจ | HP ผู้เล่นทั่วไป | DEF | MDEF | FLEE | ลดดาเมจ |',
           '|---|---|---|---|---|---|---|---|---|---|---|']
     for lv in levels:

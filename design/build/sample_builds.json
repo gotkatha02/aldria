@@ -1,6 +1,6 @@
 {
  "version": 1,
- "about": "Example builds picked by tools/sim_builds.py (greedy, like a player). DPS is in multiples of the main-skill DPS at gem level 20; tree_nodes are ids in passive_tree.json in the order they were taken.",
+ "about": "Example builds picked by tools/sim_builds.py (greedy, like a player). DPS is in multiples of the main-skill DPS at gem level 20; tree_nodes are ids in passive_tree.json in the order they were taken (the first tree_offence_points for damage, the rest for defence). typical_items is the legendary loadout the level curve uses below level 96; typical_ascendancy_notables lists [from level, to level, notables] the curve picks; levelling_guide lists nodes the typical player of the build takes early (from that level).",
  "builds": [
   {
    "title": "อัศวินแสง ดาบมือเดียว",
@@ -193,6 +193,7 @@
     93
    ],
    "tree_points": 95,
+   "tree_offence_points": 66,
    "tree_notables": [
     "ปราบมาร",
     "ลงทัณฑ์",
@@ -259,6 +260,86 @@
     ],
     "boss_set": "เซ็ตอัศวินงูเชิดหุ่น"
    },
+   "typical_items": {
+    "affixes": {
+     "อาวุธ": [
+      "weapon_atk",
+      "elem_ธาตุแสง",
+      "attack_speed"
+     ],
+     "เครื่องประดับ": [
+      "dmg_attack",
+      "dmg_all",
+      "dmg_area"
+     ],
+     "หมวก": [
+      "cdr"
+     ]
+    },
+    "legendary_powers": [
+     "เอ็นกระดูก",
+     "ระฆังกังวาน",
+     "ผู้รักษาเวลา"
+    ]
+   },
+   "typical_ascendancy_notables": [
+    [
+     29,
+     34,
+     [
+      "ตะวันแผดเผา"
+     ]
+    ],
+    [
+     35,
+     44,
+     [
+      "ฟันตะวันขึ้น"
+     ]
+    ],
+    [
+     45,
+     47,
+     [
+      "ตะวันแผดเผา"
+     ]
+    ],
+    [
+     48,
+     56,
+     [
+      "ฟันตะวันขึ้น"
+     ]
+    ],
+    [
+     57,
+     84,
+     [
+      "ฟันตะวันขึ้น",
+      "ตะวันแผดเผา"
+     ]
+    ],
+    [
+     85,
+     98,
+     [
+      "ฟันตะวันขึ้น",
+      "ตะวันแผดเผา",
+      "โล่ตะวันพิฆาต"
+     ]
+    ],
+    [
+     99,
+     99,
+     [
+      "ฟันตะวันขึ้น",
+      "ตะวันแผดเผา",
+      "โล่ตะวันพิฆาต",
+      "มือรุ่งอรุณ"
+     ]
+    ]
+   ],
+   "levelling_guide": [],
    "dps_single_target_x_main": 198.5,
    "dps_pack_x_main": 382.2,
    "clear_score": 0.96
@@ -454,6 +535,7 @@
     109
    ],
    "tree_points": 95,
+   "tree_offence_points": 66,
    "tree_notables": [
     "ปราบมาร",
     "ลงทัณฑ์",
@@ -520,6 +602,65 @@
     ],
     "boss_set": "เซ็ตหมูป่าตะกละ"
    },
+   "typical_items": {
+    "affixes": {
+     "อาวุธ": [
+      "weapon_matk",
+      "elem_ธาตุแสง",
+      "spell_w"
+     ],
+     "เครื่องประดับ": [
+      "dmg_spell",
+      "dmg_all",
+      "dmg_proj"
+     ],
+     "หมวก": [
+      "cdr"
+     ]
+    },
+    "legendary_powers": [
+     "จารึกรูน",
+     "ปริซึมแสง",
+     "ผู้รักษาเวลา"
+    ]
+   },
+   "typical_ascendancy_notables": [
+    [
+     29,
+     56,
+     [
+      "ลานแสงดวงดาว"
+     ]
+    ],
+    [
+     57,
+     84,
+     [
+      "เยียวยาแสงดาว",
+      "ลานแสงดวงดาว"
+     ]
+    ],
+    [
+     85,
+     98,
+     [
+      "เยียวยาแสงดาว",
+      "ลานแสงดวงดาว",
+      "ขับไล่ด้วยแสงดาว"
+     ]
+    ],
+    [
+     99,
+     99,
+     [
+      "เยียวยาแสงดาว",
+      "ลานแสงดวงดาว",
+      "ขับไล่ด้วยแสงดาว",
+      "ตราดาวพิพากษา"
+     ]
+    ]
+   ],
+   "levelling_guide": [],
    "dps_single_target_x_main": 124.4,
    "dps_pack_x_main": 518.5,
    "clear_score": 0.9
@@ -715,6 +856,7 @@
     96
    ],
    "tree_points": 95,
+   "tree_offence_points": 66,
    "tree_notables": [
     "ชำนาญอาวุธ",
     "ปราบมาร",
@@ -781,6 +923,65 @@
     ],
     "boss_set": "เซ็ตอัศวินงูเชิดหุ่น"
    },
+   "typical_items": {
+    "affixes": {
+     "อาวุธ": [
+      "weapon_atk",
+      "attack_speed",
+      "elem_กายภาพ!"
+     ],
+     "เครื่องประดับ": [
+      "dmg_melee",
+      "dmg_attack",
+      "dmg_all"
+     ],
+     "หมวก": [
+      "cdr"
+     ]
+    },
+    "legendary_powers": [
+     "เอ็นกระดูก",
+     "เงาสะท้อนจันทร์",
+     "ผู้รักษาเวลา"
+    ]
+   },
+   "typical_ascendancy_notables": [
+    [
+     29,
+     56,
+     [
+      "จันทร์เลือด"
+     ]
+    ],
+    [
+     57,
+     84,
+     [
+      "จันทร์เลือด",
+      "ประหารจันทร์เลือด"
+     ]
+    ],
+    [
+     85,
+     98,
+     [
+      "จันทร์เลือด",
+      "ประหารจันทร์เลือด",
+      "ร่างยักษ์จันทร์เลือด"
+     ]
+    ],
+    [
+     99,
+     99,
+     [
+      "จันทร์เลือด",
+      "ฟันกากบาทจันทร์เลือด",
+      "ประหารจันทร์เลือด",
+      "ร่างยักษ์จันทร์เลือด"
+     ]
+    ]
+   ],
+   "levelling_guide": [],
    "dps_single_target_x_main": 174.7,
    "dps_pack_x_main": 353.3,
    "clear_score": 0.871
@@ -976,6 +1177,7 @@
     156
    ],
    "tree_points": 95,
+   "tree_offence_points": 66,
    "tree_notables": [
     "ชำนาญอาวุธ",
     "ปราบมาร",
@@ -1060,6 +1262,65 @@
     ],
     "boss_set": null
    },
+   "typical_items": {
+    "affixes": {
+     "อาวุธ": [
+      "weapon_atk",
+      "elem_ธาตุไฟ",
+      "attack_speed"
+     ],
+     "เครื่องประดับ": [
+      "dmg_attack",
+      "dmg_all",
+      "dmg_melee"
+     ],
+     "หมวก": [
+      "cdr"
+     ]
+    },
+    "legendary_powers": [
+     "เอ็นกระดูก",
+     "ปริซึมแสง",
+     "ผู้รักษาเวลา"
+    ]
+   },
+   "typical_ascendancy_notables": [
+    [
+     29,
+     56,
+     [
+      "แทงเขี้ยวมังกร"
+     ]
+    ],
+    [
+     57,
+     84,
+     [
+      "แทงเขี้ยวมังกร",
+      "ร่างผสานมังกร"
+     ]
+    ],
+    [
+     85,
+     98,
+     [
+      "แทงเขี้ยวมังกร",
+      "สว่านพายุเพลิง",
+      "ร่างผสานมังกร"
+     ]
+    ],
+    [
+     99,
+     99,
+     [
+      "แทงเขี้ยวมังกร",
+      "สว่านพายุเพลิง",
+      "ลมหายใจมังกรดำ",
+      "ร่างผสานมังกร"
+     ]
+    ]
+   ],
+   "levelling_guide": [],
    "dps_single_target_x_main": 119.3,
    "dps_pack_x_main": 517.8,
    "clear_score": 0.878
@@ -1255,6 +1516,7 @@
     94
    ],
    "tree_points": 95,
+   "tree_offence_points": 66,
    "tree_notables": [
     "ใจพิษ",
     "ชำนาญมีดคู่",
@@ -1321,6 +1583,65 @@
     ],
     "boss_set": "เซ็ตอัศวินงูเชิดหุ่น"
    },
+   "typical_items": {
+    "affixes": {
+     "อาวุธ": [
+      "weapon_atk",
+      "attack_speed",
+      "elem_กายภาพ!"
+     ],
+     "เครื่องประดับ": [
+      "dmg_attack",
+      "dmg_melee",
+      "dmg_all"
+     ],
+     "หมวก": [
+      "cdr"
+     ]
+    },
+    "legendary_powers": [
+     "เอ็นกระดูก",
+     "เงาสะท้อนจันทร์",
+     "ผู้รักษาเวลา"
+    ]
+   },
+   "typical_ascendancy_notables": [
+    [
+     29,
+     56,
+     [
+      "ระเบิดพิษคราส"
+     ]
+    ],
+    [
+     57,
+     84,
+     [
+      "เขี้ยวมัจจุราชคราส",
+      "ระเบิดพิษคราส"
+     ]
+    ],
+    [
+     85,
+     98,
+     [
+      "เขี้ยวคู่คราส",
+      "เขี้ยวมัจจุราชคราส",
+      "ระเบิดพิษคราส"
+     ]
+    ],
+    [
+     99,
+     99,
+     [
+      "เขี้ยวคู่คราส",
+      "เขี้ยวมัจจุราชคราส",
+      "ระเบิดพิษคราส",
+      "ร่างจันทรคราส"
+     ]
+    ]
+   ],
+   "levelling_guide": [],
    "dps_single_target_x_main": 170.4,
    "dps_pack_x_main": 534.3,
    "clear_score": 1.081
@@ -1516,6 +1837,7 @@
     88
    ],
    "tree_points": 95,
+   "tree_offence_points": 66,
    "tree_notables": [
     "สายตานักแม่นปืน",
     "ชำนาญปืนพก",
@@ -1599,6 +1921,72 @@
     ],
     "boss_set": null
    },
+   "typical_items": {
+    "affixes": {
+     "อาวุธ": [
+      "weapon_atk",
+      "elem_กายภาพ!",
+      "attack_speed"
+     ],
+     "เครื่องประดับ": [
+      "dmg_gun",
+      "dmg_attack",
+      "dmg_all"
+     ],
+     "หมวก": [
+      "cdr"
+     ]
+    },
+    "legendary_powers": [
+     "เอ็นกระดูก",
+     "เงาสะท้อนจันทร์",
+     "ผู้รักษาเวลา"
+    ]
+   },
+   "typical_ascendancy_notables": [
+    [
+     29,
+     41,
+     [
+      "รัวค้อนเที่ยงคืน"
+     ]
+    ],
+    [
+     42,
+     56,
+     [
+      "ลูกปรายดาวแดง"
+     ]
+    ],
+    [
+     57,
+     84,
+     [
+      "รัวค้อนเที่ยงคืน",
+      "ลูกปรายดาวแดง"
+     ]
+    ],
+    [
+     85,
+     98,
+     [
+      "รัวค้อนเที่ยงคืน",
+      "ลูกปรายดาวแดง",
+      "ยิงดาวตกนับร้อย"
+     ]
+    ],
+    [
+     99,
+     99,
+     [
+      "รัวค้อนเที่ยงคืน",
+      "ลูกปรายดาวแดง",
+      "ยิงดาวตกนับร้อย",
+      "ร่างมือปืนเที่ยงคืน"
+     ]
+    ]
+   ],
+   "levelling_guide": [],
    "dps_single_target_x_main": 168.4,
    "dps_pack_x_main": 459.8,
    "clear_score": 0.996
@@ -1794,6 +2182,7 @@
     156
    ],
    "tree_points": 95,
+   "tree_offence_points": 66,
    "tree_notables": [
     "ชำนาญธนู",
     "ตาอินทรี",
@@ -1876,6 +2265,65 @@
     ],
     "boss_set": null
    },
+   "typical_items": {
+    "affixes": {
+     "อาวุธ": [
+      "weapon_atk",
+      "elem_กายภาพ!",
+      "attack_speed"
+     ],
+     "เครื่องประดับ": [
+      "dmg_attack",
+      "dmg_all",
+      "dmg_main"
+     ],
+     "หมวก": [
+      "cdr"
+     ]
+    },
+    "legendary_powers": [
+     "ตั๊กแตนตำข้าว",
+     "แมวป่า",
+     "ผู้รักษาเวลา"
+    ]
+   },
+   "typical_ascendancy_notables": [
+    [
+     29,
+     56,
+     [
+      "สมาธิใต้จันทร์"
+     ]
+    ],
+    [
+     57,
+     84,
+     [
+      "สมาธิใต้จันทร์",
+      "ห่าศรแสงจันทร์"
+     ]
+    ],
+    [
+     85,
+     98,
+     [
+      "สมาธิใต้จันทร์",
+      "ยิงสไนป์จันทร์เงียบ",
+      "ห่าศรแสงจันทร์"
+     ]
+    ],
+    [
+     99,
+     99,
+     [
+      "สมาธิใต้จันทร์",
+      "ยิงสไนป์จันทร์เงียบ",
+      "ศรจันทร์ทะลวง",
+      "ห่าศรแสงจันทร์"
+     ]
+    ]
+   ],
+   "levelling_guide": [],
    "dps_single_target_x_main": 202.3,
    "dps_pack_x_main": 344.0,
    "clear_score": 0.905
@@ -2071,6 +2519,7 @@
     302
    ],
    "tree_points": 95,
+   "tree_offence_points": 66,
    "tree_notables": [
     "ชำนาญธนู",
     "ใจน้ำแข็ง",
@@ -2155,6 +2604,72 @@
     ],
     "boss_set": null
    },
+   "typical_items": {
+    "affixes": {
+     "อาวุธ": [
+      "weapon_matk",
+      "elem_ธาตุน้ำ",
+      "spell_w"
+     ],
+     "เครื่องประดับ": [
+      "dmg_spell",
+      "dmg_all",
+      "dmg_cd"
+     ],
+     "หมวก": [
+      "cdr"
+     ]
+    },
+    "legendary_powers": [
+     "สองฝัก",
+     "จารึกรูน",
+     "ผู้รักษาเวลา"
+    ]
+   },
+   "typical_ascendancy_notables": [
+    [
+     29,
+     33,
+     [
+      "ผลึกแตกดาว"
+     ]
+    ],
+    [
+     34,
+     56,
+     [
+      "หอกน้ำแข็งยักษ์"
+     ]
+    ],
+    [
+     57,
+     84,
+     [
+      "หอกน้ำแข็งยักษ์",
+      "ผลึกแตกดาว"
+     ]
+    ],
+    [
+     85,
+     98,
+     [
+      "หอกน้ำแข็งยักษ์",
+      "ผลึกแตกดาว",
+      "ร่างจักรพรรดิหิมะ"
+     ]
+    ],
+    [
+     99,
+     99,
+     [
+      "พายุจักรพรรดิหิมะ",
+      "หอกน้ำแข็งยักษ์",
+      "ผลึกแตกดาว",
+      "ร่างจักรพรรดิหิมะ"
+     ]
+    ]
+   ],
+   "levelling_guide": [],
    "dps_single_target_x_main": 140.1,
    "dps_pack_x_main": 703.3,
    "clear_score": 1.093
@@ -2169,8 +2684,8 @@
     "ฟันจันทร์เสี้ยว",
     "ดื่มโลหิต",
     "จันทร์สีเลือด",
-    "ใส่ธาตุดาบ",
-    "บ้าคลั่ง"
+    "บ้าคลั่ง",
+    "ใส่ธาตุดาบ"
    ],
    "runes": {
     "ผ่าโลหิต": [
@@ -2229,7 +2744,6 @@
       "tier": "III"
      }
     ],
-    "ใส่ธาตุดาบ": [],
     "บ้าคลั่ง": [
      {
       "rune": "รูนหนามคลุม",
@@ -2243,7 +2757,8 @@
       "rune": "รูนเปลือก",
       "tier": "III"
      }
-    ]
+    ],
+    "ใส่ธาตุดาบ": []
    },
    "ascendancy": "โรนินช่วงชิง",
    "ascendancy_notables": [
@@ -2350,6 +2865,7 @@
     174
    ],
    "tree_points": 95,
+   "tree_offence_points": 66,
    "tree_notables": [
     "จ่าฝูง",
     "สายใยสัตว์ป่า",
@@ -2433,6 +2949,78 @@
     ],
     "boss_set": null
    },
+   "typical_items": {
+    "affixes": {
+     "อาวุธ": [
+      "weapon_atk",
+      "elem_กายภาพ!",
+      "attack_speed"
+     ],
+     "เครื่องประดับ": [
+      "dmg_melee",
+      "dmg_attack",
+      "dmg_all"
+     ],
+     "หมวก": [
+      "cdr"
+     ]
+    },
+    "legendary_powers": [
+     "เอ็นกระดูก",
+     "ช่างตีเหล็ก",
+     "ผู้รักษาเวลา"
+    ]
+   },
+   "typical_ascendancy_notables": [
+    [
+     29,
+     34,
+     [
+      "จันทร์สีเลือดช่วงชิง"
+     ]
+    ],
+    [
+     35,
+     56,
+     [
+      "ผ่าโลหิตช่วงชิง"
+     ]
+    ],
+    [
+     57,
+     84,
+     [
+      "ผ่าโลหิตช่วงชิง",
+      "จันทร์สีเลือดช่วงชิง"
+     ]
+    ],
+    [
+     85,
+     98,
+     [
+      "ผ่าโลหิตช่วงชิง",
+      "จันทร์สีเลือดช่วงชิง",
+      "ฟันพายุช่วงชิง"
+     ]
+    ],
+    [
+     99,
+     99,
+     [
+      "ผ่าโลหิตช่วงชิง",
+      "จันทร์สีเลือดช่วงชิง",
+      "ฟันพายุช่วงชิง",
+      "พันใบไม้ร่วงช่วงชิง"
+     ]
+    ]
+   ],
+   "levelling_guide": [
+    {
+     "from_level": 56,
+     "node": "ผิวเหล็ก",
+     "id": 2
+    }
+   ],
    "dps_single_target_x_main": 199.6,
    "dps_pack_x_main": 489.4,
    "clear_score": 1.113
@@ -2641,6 +3229,7 @@
     83
    ],
    "tree_points": 95,
+   "tree_offence_points": 66,
    "tree_notables": [
     "จ่าฝูง",
     "สายใยสัตว์ป่า",
@@ -2724,6 +3313,73 @@
     ],
     "boss_set": null
    },
+   "typical_items": {
+    "affixes": {
+     "อาวุธ": [
+      "weapon_atk",
+      "minion_speed",
+      "minion_dmg"
+     ],
+     "เครื่องประดับ": [
+      "minion_dmg",
+      "dmg_all",
+      "dmg_attack"
+     ],
+     "หมวก": [
+      "cdr"
+     ]
+    },
+    "legendary_powers": [
+     "พรานหมาป่า",
+     "ฝูงกระจาย",
+     "ผู้รักษาเวลา"
+    ]
+   },
+   "typical_ascendancy_notables": [
+    [
+     29,
+     56,
+     [
+      "หมาป่าวิญญาณ"
+     ]
+    ],
+    [
+     57,
+     59,
+     [
+      "หมาป่าวิญญาณ",
+      "ร่างจ่าฝูง"
+     ]
+    ],
+    [
+     60,
+     84,
+     [
+      "หมาป่าวิญญาณ",
+      "เหยี่ยวจันทร์โฉบ"
+     ]
+    ],
+    [
+     85,
+     98,
+     [
+      "หมาป่าวิญญาณ",
+      "เหยี่ยวจันทร์โฉบ",
+      "ร่างจ่าฝูง"
+     ]
+    ],
+    [
+     99,
+     99,
+     [
+      "หมาป่าวิญญาณ",
+      "สั่งขย้ำจ่าฝูง",
+      "เหยี่ยวจันทร์โฉบ",
+      "ร่างจ่าฝูง"
+     ]
+    ]
+   ],
+   "levelling_guide": [],
    "dps_single_target_x_main": 138.7,
    "dps_pack_x_main": 433.4,
    "clear_score": 0.879
@@ -2906,6 +3562,7 @@
     113
    ],
    "tree_points": 95,
+   "tree_offence_points": 66,
    "tree_notables": [
     "ใจเพลิง",
     "เก็บเกี่ยววิญญาณ",
@@ -2987,6 +3644,72 @@
     ],
     "boss_set": null
    },
+   "typical_items": {
+    "affixes": {
+     "อาวุธ": [
+      "weapon_matk",
+      "elem_ธาตุไฟ",
+      "spell_w"
+     ],
+     "เครื่องประดับ": [
+      "dmg_spell",
+      "dmg_all",
+      "dmg_area"
+     ],
+     "หมวก": [
+      "cdr"
+     ]
+    },
+    "legendary_powers": [
+     "ไฟสุมขอน",
+     "งูเขียว",
+     "ผู้รักษาเวลา"
+    ]
+   },
+   "typical_ascendancy_notables": [
+    [
+     29,
+     42,
+     [
+      "ระเบิดดาวฤกษ์"
+     ]
+    ],
+    [
+     43,
+     56,
+     [
+      "วงแหวนโคโรนา"
+     ]
+    ],
+    [
+     57,
+     84,
+     [
+      "วงแหวนโคโรนา",
+      "ระเบิดดาวฤกษ์"
+     ]
+    ],
+    [
+     85,
+     98,
+     [
+      "เสาสุริยะ",
+      "วงแหวนโคโรนา",
+      "ระเบิดดาวฤกษ์"
+     ]
+    ],
+    [
+     99,
+     99,
+     [
+      "เสาสุริยะ",
+      "ทะเลดวงอาทิตย์",
+      "วงแหวนโคโรนา",
+      "ระเบิดดาวฤกษ์"
+     ]
+    ]
+   ],
+   "levelling_guide": [],
    "dps_single_target_x_main": 117.5,
    "dps_pack_x_main": 867.6,
    "clear_score": 1.044
@@ -3182,6 +3905,7 @@
     113
    ],
    "tree_points": 95,
+   "tree_offence_points": 66,
    "tree_notables": [
     "ดูดวิญญาณ",
     "ชำนาญเคียวใหญ่",
@@ -3249,6 +3973,65 @@
     ],
     "boss_set": "เซ็ตหมูป่าตะกละ"
    },
+   "typical_items": {
+    "affixes": {
+     "อาวุธ": [
+      "weapon_atk",
+      "elem_กายภาพ!",
+      "attack_speed"
+     ],
+     "เครื่องประดับ": [
+      "dmg_melee",
+      "dmg_attack",
+      "dmg_all"
+     ],
+     "หมวก": [
+      "cdr"
+     ]
+    },
+    "legendary_powers": [
+     "สองฝัก",
+     "เอ็นกระดูก",
+     "ผู้รักษาเวลา"
+    ]
+   },
+   "typical_ascendancy_notables": [
+    [
+     29,
+     56,
+     [
+      "ฟันเก็บเกี่ยวจันทร์"
+     ]
+    ],
+    [
+     57,
+     84,
+     [
+      "ฟันเก็บเกี่ยวจันทร์",
+      "ประหารจันทร์เต็มดวง"
+     ]
+    ],
+    [
+     85,
+     98,
+     [
+      "ฟันเก็บเกี่ยวจันทร์",
+      "ประหารจันทร์เต็มดวง",
+      "เกี่ยววิญญาณจันทร์"
+     ]
+    ],
+    [
+     99,
+     99,
+     [
+      "ฟันเก็บเกี่ยวจันทร์",
+      "ประหารจันทร์เต็มดวง",
+      "เคียววกกลับจันทร์",
+      "เกี่ยววิญญาณจันทร์"
+     ]
+    ]
+   ],
+   "levelling_guide": [],
    "dps_single_target_x_main": 148.6,
    "dps_pack_x_main": 440.7,
    "clear_score": 0.917
@@ -3444,6 +4227,7 @@
     179
    ],
    "tree_points": 95,
+   "tree_offence_points": 66,
    "tree_notables": [
     "ฟื้นฟูมานา",
     "เลี้ยงดวงไฟ",
@@ -3513,6 +4297,65 @@
     ],
     "boss_set": "เซ็ตอัศวินงูเชิดหุ่น"
    },
+   "typical_items": {
+    "affixes": {
+     "อาวุธ": [
+      "weapon_matk",
+      "minion_speed",
+      "minion_dmg"
+     ],
+     "เครื่องประดับ": [
+      "minion_dmg",
+      "sp_regen",
+      "max_sp"
+     ],
+     "หมวก": [
+      "sp_regen"
+     ]
+    },
+    "legendary_powers": [
+     "พรานหมาป่า",
+     "ฝูงหมาป่าคลั่ง",
+     "วิญญาณเทียน"
+    ]
+   },
+   "typical_ascendancy_notables": [
+    [
+     29,
+     56,
+     [
+      "สลับร่างละคร"
+     ]
+    ],
+    [
+     57,
+     84,
+     [
+      "สลับร่างละคร",
+      "ร่างจ้าวโรงหุ่น"
+     ]
+    ],
+    [
+     85,
+     98,
+     [
+      "การแสดงสามองก์",
+      "สลับร่างละคร",
+      "ร่างจ้าวโรงหุ่น"
+     ]
+    ],
+    [
+     99,
+     99,
+     [
+      "การแสดงสามองก์",
+      "ระบำหุ่นยักษ์",
+      "สลับร่างละคร",
+      "ร่างจ้าวโรงหุ่น"
+     ]
+    ]
+   ],
+   "levelling_guide": [],
    "dps_single_target_x_main": 183.2,
    "dps_pack_x_main": 356.0,
    "clear_score": 0.891
@@ -3708,6 +4551,7 @@
     314
    ],
    "tree_points": 95,
+   "tree_offence_points": 66,
    "tree_notables": [
     "ฟื้นฟูมานา",
     "เลี้ยงดวงไฟ",
@@ -3775,6 +4619,65 @@
     ],
     "boss_set": "เซ็ตอัศวินงูเชิดหุ่น"
    },
+   "typical_items": {
+    "affixes": {
+     "อาวุธ": [
+      "weapon_atk",
+      "elem_กายภาพ!",
+      "minion_dmg"
+     ],
+     "เครื่องประดับ": [
+      "dmg_line",
+      "minion_dmg",
+      "dmg_attack"
+     ],
+     "หมวก": [
+      "cdr"
+     ]
+    },
+    "legendary_powers": [
+     "ด้ายเงาคู่",
+     "พรานหมาป่า",
+     "ผู้รักษาเวลา"
+    ]
+   },
+   "typical_ascendancy_notables": [
+    [
+     29,
+     56,
+     [
+      "ระบำหุ่นยักษ์"
+     ]
+    ],
+    [
+     57,
+     84,
+     [
+      "ระบำหุ่นยักษ์",
+      "สลับร่างละคร"
+     ]
+    ],
+    [
+     85,
+     98,
+     [
+      "ระบำหุ่นยักษ์",
+      "สลับร่างละคร",
+      "รัดด้ายทองคำ"
+     ]
+    ],
+    [
+     99,
+     99,
+     [
+      "ระบำหุ่นยักษ์",
+      "สลับร่างละคร",
+      "ขึงด้ายทองคำ",
+      "รัดด้ายทองคำ"
+     ]
+    ]
+   ],
+   "levelling_guide": [],
    "dps_single_target_x_main": 136.7,
    "dps_pack_x_main": 463.7,
    "clear_score": 0.902
