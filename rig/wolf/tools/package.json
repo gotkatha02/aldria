@@ -1,0 +1,8 @@
+{
+  "name": "wolf-rig-tools",
+  "private": true,
+  "description": "Checks for the wolf rig's Spine export (spine-core 4.1)",
+  "dependencies": {
+    "@esotericsoftware/spine-core": "~4.1.56"
+  }
+}
