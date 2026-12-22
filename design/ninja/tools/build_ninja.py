@@ -121,14 +121,15 @@ def rushes(plan):
 KEPT = lambda p: {q: p[q] for q in ('runes', 'asc', 'notables', 'typical')}  # noqa: E731
 
 
-def grafts(present):
+def grafts(present, idle):
     """The damage nodes of the present tree with one ninja flower put in early, in the middle or late, with and without
-    its keystone. A flower pays only as a whole, so a plan made node by node takes it first or last, seldom in between."""
+    its keystone. A flower pays only as a whole, so a plan made node by node takes it first or last, seldom in between.
+    `idle`: does a node do nothing for this kit? Such nodes are only walked through."""
     own = [SBD.start_node(present['sin'])] + present['nodes'][:present['off']]
     for name in dict.fromkeys(n['ninja'] for n in SBD.NODES if n.get('ninja') and n['ninja'] != 'วงจักระ'):
         ids = [v for v, n in enumerate(SBD.NODES) if n.get('ninja') == name]
         for at, skip in itertools.product(GRAFT_AT, ('', 'keystone')):
-            goal = sorted((v for v in ids if SBD.NODES[v]['kind'] != skip), key=lambda v: SBD.NODES[v]['kind'] == 'small')
+            goal = sorted((v for v in ids if SBD.NODES[v]['kind'] != skip and not idle(v, own)), key=lambda v: SBD.NODES[v]['kind'] == 'small')
             order = own[:at + 1]
             have = set(order)
             SBD.walk_to(order, have, len(own) - len(order), goal)
@@ -158,10 +159,16 @@ def search(job):
         for plan, how in ((p, r) for p in plans for r in [None] + rushes(p)):
             flowers = tuple(sorted({SBD.NODES[n]['ninja'] for n in plan if SBD.NODES[n].get('ninja') and SBD.NODES[n]['kind'] != 'small'}))
             judge(in_order(stages, plan, how) if how is not None else at_the_end(plan), w, (flowers, how and SBD.NODES[how[0]]['ninja'], how is None))
-        for name, order in grafts(present) if present else ():
+        for name, order in grafts(present, lambda v, tree: idle(v, tree, w)) if present else ():
             judge(order, w, name)
 
+    def idle(v, tree, w):
+        rest_ = [n for n in tree[1:] if n != v]
+        return SBD.defence_value(v, w) == 0 and math.isclose(stages[-1].score(rest_), stages[-1].score(rest_ + [v]), rel_tol=1e-9)
+
     def judge(order, w, kind):
+        if any(SBD.NODES[v].get('ninja') and SBD.NODES[v]['kind'] != 'small' and idle(v, order, w) for v in order):
+            return                                            # a big node that does nothing for this kit: nobody would take it
         tree = SBD.walk_defence(order, SBD.LEVEL - 1, only=None, w=w)
         v = sum(math.log(s.score(order[1:s.points + 1])) for s in stages) / len(stages)
         v += math.log(100 + sum(SBD.defence_value(n, w) for n in tree)) / 2
