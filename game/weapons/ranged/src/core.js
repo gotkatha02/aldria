@@ -14,7 +14,7 @@
 
   // ---- สี: สีของตระกูล + ของกลาง + ที่ชิ้นนั้นแก้เอง ----
   const BASE = { WOOD: '#8a5f3e', LEATHER: '#6e4632', GOLD: '#d9a441', STEEL: '#aab2c0', WHITE: '#f2ece0', CAPE: '#c8423c', PANTS: '#6f8a58', GLOVE: '#5a80c8', BLADE: '#dfe6ee', GLOW2: '#6ad0f0', GLOW3: '#f08ac8' };
-  const colour = (family, own) => { const p = Object.assign({}, BASE, W.fam[family], own); if (!p.GLOW) p.GLOW = p.C; if (!p.GEM) p.GEM = p.GLOW; return p; };
+  const colour = (family, own) => { const p = Object.assign({ A: '#a8784a', B: '#c89a48', C: '#f0e4c8', D: '#5a4438' }, BASE, W.fam[family], own); if (!p.GLOW) p.GLOW = p.C; if (!p.GEM) p.GEM = p.GLOW; return p; };
   // ---- ธีมเลเวล 98 (ใช้ของใบ 28 ไปก่อน ถ้าใบ 26 มีฟังก์ชันธีมแล้วค่อยสลับที่เดียวตรงนี้) ----
   const THEME = {
     'งานวัดผี': { paint: { A: '#dc4a46', B: '#f8ecd8', C: '#ffd24a', D: '#5a2f52', GLOW: '#ffe27a', GLOW2: '#6ad8f0', GLOW3: '#8ae07a', WOOD: '#c8443e', GOLD: '#f0c048' } },
