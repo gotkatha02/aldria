@@ -61,6 +61,7 @@ node game/world/test/run.js z05                             # ตรวจปร
 | `put(ชื่อ, x, y, ฐานกี่ช่อง, { n })` | ตึก ฐานเดินชน 1 ช่อง = 1 ก้าวตามแนวเฉียง บ้าน `w: 6, d: 5` ใช้ฐาน 6 |
 | `prop(ชื่อ, x, y, { solid, tall, flip, n })` | ของ 1 ชิ้น `solid: true` หรือรัศมี = เดินชน `tall` = บังตัวแล้วจาง |
 | `scatter` `groves` `forest` `crops` `fence` | โปรยของ กลุ่มไม้ ป่าทึบ แปลงพืช รั้ว (`sharp: true` = รั้วมุมคม `gaps: [[x, y, กว้าง]]`) |
+| `line('rail'｜'stars'｜'furrow', จุด, { c })` | เส้นยาวบนพื้น: รางรถไฟ เส้นกลุ่มดาวฝังพื้น ร่องดิน เพิ่มเองได้ที่ `W.LINES` |
 | `decal(ชนิด, รูปหรือ null, { every, patch, colors })` | ของแบนบนพื้น: flowers grass pebbles leaves mushrooms shells crystals bones |
 | `npc(งาน, x, y, { art, name, hello })` | คน งาน: comet board smithy stash gems shop inn talk … |
 | `npc('talk', 0, 0, { art: 'cat', walk: [[x, y], …], rest, speed })` | คนหรือสัตว์เดินเล่นวนตามจุด |
@@ -94,6 +95,7 @@ node game/world/test/run.js z05                             # ตรวจปร
 - `live` วาดสดทุกเฟรม ใช้กับของเด่นไม่กี่ชิ้น (ใบกังหัน น้ำพุ ธง) ของที่มีเยอะห้ามมี `live`
 - ท้องฟ้า `sky: { clouds, rays, fall, colors, n, speed, sway, tint, top }` `fall`: petal leaf snow spore dust ember bubble star firefly
 - กลางคืนหรือในถ้ำ: `dark: 0.4, darkC: '22,12,64'` แล้วใช้โคมที่มี `light` ให้แสงนำทาง
+- แมพเดียวในโซนมืดหรืออากาศต่างจากแมพอื่น: ใส่ที่แมพนั้น `W.plan('z02_f2', { seed: 9, dark: 0.38, darkC: '10,30,40', tint, fog, sky: { fall: 'spore' } }, M => …)`
 
 ## กฎภาพ (ทุกโซนต้องดูเป็นเกมเดียวกัน)
 

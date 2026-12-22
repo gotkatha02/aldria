@@ -20,5 +20,5 @@
     if (hold < 0) for (const w of map.warps) if (Math.hypot(w.x - x, w.y - y) < 70) { if (have(w.to)) { enter(w.to, w.at); break; } else { say(`ทางไป ${w.name || w.to}${w.lv ? ' Lv ' + w.lv[0] : ''} ยังไม่เปิด`); hold = 3; } }
     R.draw({ x, y, dt, size: 1, target: go, player: (g, sx, sy, s) => { if (hero) hero.draw(g, sx, sy, s); else { g.fillStyle = '#c0392b'; g.fillRect(sx - 14 * s, sy - 110 * s, 28 * s, 110 * s); } } }); if (fade > 0) { R.g.setTransform(1, 0, 0, 1, 0, 0); R.g.globalAlpha = fade; R.g.fillStyle = '#120c1c'; R.g.fillRect(0, 0, cv.width, cv.height); R.g.globalAlpha = 1; } requestAnimationFrame(step);
   }
-  $('fast').onclick = e => { window.FAST = !window.FAST; e.target.classList.toggle('on', window.FAST); }; window.PLAY = { enter, get pos() { return map.org ? [(x - map.org.x) / 64, (y - map.org.y) / 64] : [x, y]; }, get map() { return map; }, R }; requestAnimationFrame(step);
+  $('fast').onclick = e => { window.FAST = !window.FAST; e.target.classList.toggle('on', window.FAST); }; window.PLAY = { enter, put(a, b) { x = a; y = b; go = path = null; R.fill = true; }, get pos() { return map.org ? [(x - map.org.x) / 64, (y - map.org.y) / 64] : [x, y]; }, get map() { return map; }, R }; requestAnimationFrame(step);
 })();

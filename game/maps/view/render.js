@@ -48,7 +48,7 @@
     }
 
     setMap(map, fog) {
-      this.map = map; this.fog = fog; this.set = A.lookSet ? A.lookSet(A.ART[map.dungeon], map.look || []) : A.ART[map.dungeon]; if (this.w) this.resize(this.w, this.h, this.pr); this.reset(); const { w, h, cells } = map, n = w * h; this.fade = new Float32Array(n).fill(1); this.objFade = map.objects.map(() => 1); this.fading = new Set(); this.ents = new Map();
+      this.map = map; this.fog = fog; this.set = A.lookSet ? A.lookSet(A.ART[map.dungeon], map.look || []) : A.ART[map.dungeon]; if (map.mood) this.set = Object.assign({}, this.set, map.mood, map.mood.sky && root.AldriaWorld ? { weather: root.AldriaWorld.sky(map.mood.sky) } : null); if (this.w) this.resize(this.w, this.h, this.pr); this.reset(); const { w, h, cells } = map, n = w * h; this.fade = new Float32Array(n).fill(1); this.objFade = map.objects.map(() => 1); this.fading = new Set(); this.ents = new Map();
       this.fogCv = mk(w, h); this.fogG = this.fogCv.getContext('2d'); this.fogImg = this.fogG.createImageData(w, h); this.fogA = new Float32Array(n).fill(255); this.fogV = -1; this.fogBusy = true; const c = parseInt(this.set.fog.slice(1), 16); for (let i = 0; i < n; i++) { const d = this.fogImg.data; d[i * 4] = c >> 16; d[i * 4 + 1] = c >> 8 & 255; d[i * 4 + 2] = c & 255; d[i * 4 + 3] = 255; }
       // ของนิ่งลงถังตามช่องเพื่อค้นเร็ว   จุด คน และมอนเปลี่ยนได้ตลอด จึงวาดสด
       this.bin = new Map(); const put = e => { e.cell = Math.min(h - 1, Math.floor(e.v)) * w + Math.min(w - 1, Math.floor(e.u)); e.key = e.u + e.v; e.x = (e.u - e.v) * K; e.y = (e.u + e.v) * HK; const k = (Math.floor(e.v) >> 3) * 1000 + (Math.floor(e.u) >> 3); if (!this.bin.has(k)) this.bin.set(k, []); this.bin.get(k).push(e); };

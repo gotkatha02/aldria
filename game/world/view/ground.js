@@ -153,6 +153,10 @@
   // เส้นยาวบนพื้น: รางรถไฟ ร่องน้ำ แถวดอกไม้   เพิ่มเองได้ W.LINES.ชื่อ = (p, l, V, lands) => {}
   W.LINES = {
     furrow(p, l) { p.seg(l.C, 13, fade('#5a3a24', 0.5)).seg(l.C.map(q => [q[0], q[1] - 4]), 5, '#b98a5c'); },
+    // รางรถไฟ   o.c = สีราง o.wood = สีหมอน
+    rail(p, l, V) { const C = l.C, w = l.wood || '#8a5f42', c = l.c || '#8f94a4', at = []; let d = 0; for (let i = 0; i + 1 < C.length; i++) { const a = C[i], b = C[i + 1], dx = b[0] - a[0], dy = (b[1] - a[1]) * 2, n = Math.hypot(dx, dy) || 1, m = [-dy / n, dx / n * 0.5]; at.push([a, m]); d += n; while (d >= 46) { d -= 46; const x = b[0] - dx * d / n, y = b[1] - dy / 2 * d / n; if (x < V[0] || x > V[2] || y < V[1] || y > V[3]) continue; const e = k => [x + m[0] * k, y + m[1] * k]; p.seg([[e(-63)[0] + 3, e(-63)[1] + 5], [e(63)[0] + 3, e(63)[1] + 5]], 19, 'rgba(38,24,74,.22)').seg([e(-62), e(62)], 17, ink(w, 0.6)).seg([e(-61), e(61)], 11, w).seg([[e(-59)[0] - 1.5, e(-59)[1] - 2.4], [e(59)[0] - 1.5, e(59)[1] - 2.4]], 2.6, tone(w, 0.35)); } } for (const k of [-38, 38]) { const L = at.map(([a, m]) => [a[0] + m[0] * k, a[1] + m[1] * k - 6]); if (L.length > 1) p.seg(L.map(q => [q[0], q[1] + 3]), 11, ink(c, 0.65)).seg(L, 7, c).seg(L.map(q => [q[0], q[1] - 1.8]), 2.4, tone(c, 0.55)); } },
+    // เส้นกลุ่มดาวฝังพื้น   o.c = สี   ดาวอยู่ที่จุดเดิมที่ให้มา (o.pts จากตัวสร้าง)
+    stars(p, l) { const c = l.c || '#ffd766'; p.seg(l.C, 7, fade(c, 0.22)).seg(l.C, 2.6, c); for (let i = 0; i < l.C.length; i += Math.max(1, Math.round(l.every || 8))) { const [x, y] = l.C[i], z = l.size || 8; p.path(`M${x} ${y - z}L${x + z * 0.4} ${y - z * 0.24}L${x + z * 1.5} ${y}L${x + z * 0.4} ${y + z * 0.24}L${x} ${y + z}L${x - z * 0.4} ${y + z * 0.24}L${x - z * 1.5} ${y}L${x - z * 0.4} ${y - z * 0.24}Z`, tone(c, 0.4), 2, ink(c, 0.45)); } },
   };
   // ของแบนบนพื้น   (p, x, y, r, q, ตัวเลือก, พื้นหลัก)
   W.DECAL = {
