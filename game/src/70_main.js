@@ -82,7 +82,7 @@
   function enterFloor(f) {
     const run = G.run, d = G.dunInfo(run.dungeon); run.floor = f; const W = G.startFloor(run, f); place(W); if (f === 4) G.song('boss');
     const first = run.pl.stats.runs <= 1 && f === 1;
-    if (f !== 4) banner(d.name + ' · ชั้น ' + f, first ? (TOUCH ? 'ลากนิ้วฝั่งซ้ายเพื่อเดิน ตัวละครตีเอง แตะปุ่มขวาใช้สกิล' : 'คลิกพื้นหรือ WASD เดิน ตัวละครตีเอง · 1–5 สกิล · Space หลบ') : f === 2 ? 'มีอีลิทสามตัวเฝ้าทางแยก' : f === 3 ? 'มินิบอสเฝ้าทางไปห้องบอส' : 'มอน Lv ' + W.monLevel);
+    if (f !== 4) banner(d.name + ' · ชั้น ' + f, first ? (TOUCH ? 'ลากนิ้วฝั่งซ้ายเพื่อเดิน ตัวละครตีเอง แตะปุ่มขวาใช้สกิล' : 'คลิกพื้นหรือ WASD เดิน ตัวละครตีเอง · 1–5 สกิล · Space หลบ') : f === 2 ? 'มีอีลิทสามตัวเฝ้าทางแยก' : f === 3 ? 'มินิบอสเฝ้าทางไปห้องบอส' : 'มอน Lv ' + W.monLevel + (W.look.length ? ' · ฝันร้าย: ' + W.look.map(k => G.LOOK_TH[k]).join(' + ') : ''));
   }
   function banner(a, b) {
     if (UI.say) UI.say(a, b);
@@ -221,7 +221,7 @@
   };
 
   // ------------------------------------------------------------------ frame loop
-  let last = 0, acc = 0;
+  let last = 0, acc = 0, early = 0;                       // early: the buttons of the title are painted before the town behind them is made
   const STEP = 1 / 60;
   G._readInput = () => readInput();
   G.tickFight = (dt) => {
@@ -239,7 +239,7 @@
     requestAnimationFrame(frame);
     const real = Math.min(0.25, (now - last) / 1000 || 0); last = now;
     if (G.cine) { const s = G.cine; try { s.frame(Math.min(real, 0.05)); } catch (e) { console.error(e); s.finish(true); G.cine = null; document.body.classList.remove('cine'); } return; }
-    if (UI.cur === 'title') { if (!G.scene) G.scene = G.titleScene(); if (G.scene) { const d = Math.min(real, 0.05); G.scene.tick(d); G.drawScene(G.scene, d, real); } return; }
+    if (UI.cur === 'title') { if (!G.scene) { if (++early < 4) return; early = 0; G.scene = G.titleScene(); } if (G.scene) { const d = Math.min(real, 0.05); G.scene.tick(d); G.drawScene(G.scene, d, real); } return; }
     if (UI.cur !== 'play' || !G.W) return; G.scene = null;
     const W = G.W; let drawn = 0;
     if (!G.paused && !turnFirst(W)) {
@@ -254,7 +254,8 @@
   const size = () => { G.sizeStage(innerWidth, innerHeight, Math.min(2, window.devicePixelRatio || 1)); };
 
   G.boot = async () => {
-    const canvas = document.getElementById('cv'); G.stage(canvas); size(); window.addEventListener('resize', size); setupPointer();
+    const canvas = document.getElementById('cv'), R = G.stage(canvas); if (G.store.get('aldria_q', null) == null && performance.now() > 1100) R.quality = 3;      // a slow phone on its first visit: small pictures first, the renderer sharpens them when there is time
+    size(); window.addEventListener('resize', size); setupPointer();
     if (G.store.get('aldria_upright', 0)) document.body.classList.add('upright');
     if (G.store.get('aldria_slow', 0)) G.setThrift(1);
     try { await Promise.race([Promise.all([document.fonts.load('600 17px Mitr', 'ก'), document.fonts.load('17px Sarabun', 'ก')]), new Promise(r => setTimeout(r, 900))]); } catch (e) { /* system font */ }

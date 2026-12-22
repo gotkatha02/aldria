@@ -44,11 +44,19 @@
     const b = W.boss && !W.boss.dead && !W.boss.decoy && !W.safe ? W.boss : null, k = b && G.dd(b.x, b.z, p.x, p.z) < 1100 ? 1 : 0, L = W.lean || (W.lean = [0, 0]), ease = Math.min(1, dt * 2.5), f = Math.exp(-Math.max(dt, 0.0001) * 9);
     L[0] += (k * G.clamp(b ? (b.x - p.x) * 0.3 : 0, -190, 190) - L[0]) * ease; L[1] += (k * G.clamp(b ? (b.z - p.z) * TILT * 0.4 - b.h * 0.3 : 0, -V.h * 0.2, V.h * 0.12) - L[1]) * ease;
     if (R.cam.set && f > 0.01) { R.cam.x += L[0] * (1 - f) / f; R.cam.y += L[1] * (1 - f) / f; }
-    const F = W.feel, go = W.goTo; if (FX) FX.frame(W, dt);
+    const F = W.feel, go = W.goTo; if (FX) FX.frame(W, dt); boxes(W);
     R.draw({ x: p.x, y: p.z, dt: Math.max(dt, 0.0001), real, size: (F && F.size) || 1, target: go ? { x: go.x, y: go.z } : null, player: (g, x, y, s) => { hero(W, g, x, y, s); g.setTransform(1, 0, 0, 1, 0, 0); }, ground: g => ground(W, g), mob: (g, m, x, y, s, born) => mob(W, g, m, x, y, s, born), actors: actors(W) });
     R.cam.x -= dx * 0.86; R.cam.y -= dy * 0.86;
     top(W, R.g);
   };
+
+  // how much room the renderer keeps for a common monster behind walls: its whole reach while it does something, its own
+  // size while it walks (with forty of them that is most of the pixels of a frame)
+  const LOOPS = { idle: 1, walk: 1, hurt: 1 };
+  function boxes(W) {
+    const one = (m, v) => { if (!v || v.kind !== 'normal') return; m.box = LOOPS[v.clip] ? v.room || (v.room = [v.r * 1.95 + 12, v.h * 1.2 + (v.D.fly || 0) * v.size + 26, v.r * 0.6 + 14]) : null; };
+    for (const e of W.ents) if (e.m) one(e.m, e.mods.length || e.immune > 0 || e.shieldUp ? null : e.view); for (const m of W.map.monsters) if (!m.e && !m.dead && m.view) one(m, m.view);
+  }
 
   // a picture without a fight: figures standing on a map (the title page)
   G.drawScene = (S, dt, real) => {
