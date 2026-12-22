@@ -39,7 +39,7 @@
     requestAnimationFrame(frame); const raw = last ? (now - last) / 1000 : 0, dt = Math.min(0.05, raw); last = now; if (!W || !cset) return; g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const t0 = performance.now();
     if (ui.tab === 'one' && mob) {
-      const box = mob.h * 1.5 + 60, z = Math.min(2.6, Math.min(H / box, W / (mob.D.w * mob.size * 4.2))), y = H * 0.5 + mob.h * 0.5 * z; floor(z, W / 2, y);
+      const box = mob.h * 1.85 + 60, z = Math.min(2.6, Math.min(H / box, W / (mob.D.w * mob.size * 4.2))), y = mob.kind === 'boss' ? H * 0.88 : H * 0.5 + mob.h * 0.5 * z; floor(z, W / 2, y);
       if (ui.spin) mob.face(now / 900 % 6.283); mob.update(dt * ui.slow); hitFx = hitFx.map(v => v + dt).filter(v => v < 0.35); for (const v of hitFx) { g.strokeStyle = `rgba(255,255,255,${1 - v / 0.35})`; g.lineWidth = 5; g.beginPath(); const r = (mob.r + 160 * v) * z; g.ellipse(W / 2, y, r, r / 2, 0, 0, 7); g.stroke(); }
       mob.draw(g, W / 2, y, z);
     } else {
@@ -50,7 +50,7 @@
     perf.cost += performance.now() - t0; perf.t += raw; perf.n++; if (perf.t > 0.5) { perf.fps = perf.n / perf.t; perf.ms = perf.cost / perf.n; perf.n = perf.t = perf.cost = 0; info(); slowN = ui.tab === 'crowd' && perf.fps < 27 ? slowN + 1 : 0; if (slowN > 3 && dpr > 1) { cap = Math.max(1, dpr - 0.5); slowN = -2; size(); open(ui.no); } } else if (ui.tab === 'one') info();
   }
   function info() {
-    const d = mob && mob.data, text = ui.tab === 'one' ? (d ? `${d.name} · ${KIND[d.kind]} · ${d.role} · ธาตุ${d.element}${msg ? ' · ' + msg : ''}` : '') : `${crowd.length} ตัว · ${Math.round(perf.fps)} fps${cap < 2 ? ' (ลดความละเอียดให้เครื่องนี้แล้ว)' : ''} · คิดและวาดเฟรมละ ${perf.ms.toFixed(1)} ms · อบภาพตอนเข้าดัน ${(bake / 1000).toFixed(2)} วิ`; if ($('info').textContent !== text) $('info').textContent = text;
+    const d = mob && mob.data, text = ui.tab === 'one' ? (d ? `${d.name} · ${KIND[d.kind]} · ${d.role} · ${d.element === 'ไม่มีธาตุ' ? '' : 'ธาตุ'}${d.element}${msg ? ' · ' + msg : ''}` : '') : `${crowd.length} ตัว · ${Math.round(perf.fps)} fps${cap < 2 ? ' (ลดความละเอียดให้เครื่องนี้แล้ว)' : ''} · คิดและวาดเฟรมละ ${perf.ms.toFixed(1)} ms · อบภาพตอนเข้าดัน ${(bake / 1000).toFixed(2)} วิ`; if ($('info').textContent !== text) $('info').textContent = text;
   }
   const size = () => { dpr = Math.min(cap, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; };
   const ro = new ResizeObserver(size); ro.observe(cv); size();

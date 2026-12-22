@@ -29,7 +29,7 @@ const want = src.filter(m => pick(m.dungeon));
     for (const fps of [20, 60, 144]) for (const set of sets) for (const name of set.names) for (const s of ['melee', ...A.DATA.find(x => x.name === name).skills.map(x => x.key)]) {
       const m = set.make(name), mv = A.move(m.D, m.data, s), hits = []; let t = 0, end = null; m.on('hit', e => hits.push([t, e])).on('end', () => { end = t; }); m.play('windup', { skill: s }); const lim = mv.tele + mv.atk + 1;
       while (t < lim) { t += 1 / fps; m.update(1 / fps); }
-      const w = mv.tele || A.STRIKE; ok(hits.length === mv.hits[0], `${name} ${s} โดน ${hits.length} ครั้ง ควร ${mv.hits[0]}`); if (hits[0]) { const e = Math.abs(hits[0][0] - w); worst = Math.max(worst, e); ok(e <= 1 / fps + 1e-6, `${name} ${s} โดนที่ ${hits[0][0]} ควร ${w}`); } ok(end !== null && !m.busy, `${name} ${s} ไม่กลับท่าพัก`);
+      const w = mv.tele || A.STRIKE; ok(hits.length === mv.hits[0], `${name} ${s} โดน ${hits.length} ครั้ง ควร ${mv.hits[0]}`); if (hits[0]) { const e = Math.abs(hits[0][0] - w); worst = Math.max(worst, e); ok(e <= 1 / fps + 1e-6, `${name} ${s} โดนที่ ${hits[0][0]} ควร ${w}`); } ok(end !== null && (!m.busy || (mv.style === 'bomb' && m.dead)), `${name} ${s} ไม่กลับท่าพัก`);
     }
     return `คลาดมากสุด ${(worst * 1000).toFixed(0)} ms (1 เฟรมที่ 20 fps)`;
   });

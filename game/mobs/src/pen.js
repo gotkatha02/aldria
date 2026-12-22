@@ -69,7 +69,7 @@
       const h = side > 0 ? P.hF : P.hB, fwd = h[0], k = o.reach || 1, x0 = sh[0] * side, y0 = sh[1], x1 = x0 + fwd * k, y1 = y0 + h[1] * k + fwd * 0.22 * v;
       const bend = (o.bend || 7) * k, dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, cx = (x0 + x1) / 2 - dy / L * bend * -side, cy = (y0 + y1) / 2 + dx / L * bend * -side;
       const item = side > 0 ? o.wpn : o.off;
-      const draw = () => item && !(side > 0 && HIDE.has(P.style)) && p.at(x1, y1, 1, q => item(q, P, v), side > 0 ? P.wr : (o.offRot ? P.wr * o.offRot : 0));
+      const draw = () => { if (!item || (side > 0 && HIDE.has(P.style))) return; const tip = p.marks.tip; p.at(x1, y1, 1, q => item(q, P, v), side > 0 ? P.wr : (o.offRot ? P.wr * o.offRot : 0)); if (side < 0) { p.marks.tipB = p.marks.tip; p.marks.tip = tip; } };
       if (o.itemUnder) draw();
       p.limb(x0, y0, cx, cy, x1, y1, aw, side > 0 ? o.arm || o.body : o.armB || dark(o.arm || o.body, 0.18), o.band); if (!o.itemUnder) draw();
       (o.fist || ((q, r) => q.ball(0, 0, r, r, o.hand || o.skin || o.arm || o.body, 3))) && p.at(x1, y1, 1, q => (o.fist ? o.fist(q, P, v) : q.ball(0, 0, aw * 0.72 + 1.6, aw * 0.72 + 1.6, o.hand || o.arm || o.body, 3)));
@@ -77,7 +77,7 @@
     };
     const legs = (p, P, v) => {
       if (o.robe) return; const a = P.step * 6.283, s = P.stride;
-      for (const side of v > 0 ? [-1, 1] : [1, -1]) { const ph = a + (side > 0 ? 0 : 3.1416), fx = side * gap + Math.sin(ph) * 9 * s, fy = -Math.max(0, Math.cos(ph)) * 7 * s - 3, bx = o.boot || dark(o.legs, 0.3); p.limb(side * gap * 0.8, -hip - 2, side * gap + (fx - side * gap) * 0.3 + 2, -hip * 0.5, fx, fy - 2, lw, o.legs); if (o.foot) p.at(fx, fy, 1, q => o.foot(q, P, v)); else p.ell(fx + 3, fy + 0.5, lw * 0.95, lw * 0.6, bx, 3.4); }
+      for (const side of v > 0 ? [-1, 1] : [1, -1]) { const ph = a + (side > 0 ? 0 : 3.1416), fx = side * gap + Math.sin(ph) * 9 * s, fy = -Math.max(0, Math.cos(ph)) * 7 * s - 3, bx = o.boot || dark(o.legs, 0.3); p.limb(side * gap * 0.8, -hip - 2, side * gap + (fx - side * gap) * 0.3 + 2, -hip * 0.5, fx, fy - (o.foot ? 11 : 2), lw, o.legs); if (o.foot) p.at(fx, fy, 1, q => o.foot(q, P, v)); else p.ell(fx + 3, fy + 0.5, lw * 0.95, lw * 0.6, bx, 3.4); }
     };
     return (p, P, v) => {
       if (o.under) o.under(p, v, P);

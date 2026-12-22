@@ -29,7 +29,7 @@
     heal: { w: { hF: [9, -34], hB: [-8, 8], wr: 0, head: -0.25 }, h: { hF: [22, 12], hB: [14, 12], wr: 1.8, lean: 0.18, sy: 0.94 }, fw: 'heal', fa: 'healed', atk: 0.8 },
     shoot: { w: { hF: [27, -2], hB: [24, 1], wr: 1.57, lean: -0.05, mouth: 0.4 }, h: { hF: [17, -9], hB: [15, -6], wr: 1.15, lean: -0.24, dx: -8, mouth: 1 }, fw: 'aim', fa: 'muzzle', atk: 0.6 },
     breath: { w: { head: -0.42, lean: -0.26, sx: 1.12, sy: 1.08, mouth: 0.35, hF: [-8, 4], hB: [-14, 2] }, h: { head: 0.2, lean: 0.32, mouth: 1, hF: [16, 16], hB: [-12, 14], dx: 4 }, fw: 'inhale', fa: 'breath', atk: 0.9 },
-    bomb: { w: { sx: 1.16, sy: 1.12, mouth: 1, hF: [12, -30], hB: [-12, -30], head: -0.1 }, h: { sx: 1.5, sy: 1.4, mouth: 1, alpha: 0 }, fw: 'fuse', fa: 'boom', atk: 0.45 },
+    bomb: { w: { sx: 1.16, sy: 1.12, mouth: 1, hF: [12, -30], hB: [-12, -30], head: -0.1 }, h: { sx: 1.5, sy: 1.4, mouth: 1 }, fw: 'fuse', fa: 'boom', atk: 0.45 },
     place: { w: { hF: [10, -32], hB: [-4, -30], wr: 0, lean: -0.12, head: -0.1, mouth: 0.6 }, h: { hF: [25, 17], hB: [18, 18], wr: 1.8, lean: 0.36, sy: 0.92, mouth: 1 }, fw: 'dynamite', fa: 'toss', atk: 0.6 },
     burrow: { w: { head: 0.3, lean: 0.2, mouth: 0.2, hF: [14, 14], wr: 1.7 }, h: { sy: 1.22, sx: 0.88, head: -0.3, mouth: 1, hF: [8, -34], hB: [-10, -28], wr: -0.2, z: 10 }, fw: 'dig', fa: 'erupt', atk: 0.8 },
     swoop: { w: { rot: -0.4, z: 26, flap: 1, mouth: 0.8, dx: -14 }, h: { rot: 0.5, z: -12, dx: 24, mouth: 1, sx: 1.08 }, fw: 'dive', fa: 'arc', atk: 0.5 },
@@ -50,9 +50,10 @@
     'boss:เพลงเสน่ห์': ['sing', '#ff9dc4', 3, 1], 'boss:คลื่นหมอก': ['cast', '#8fd8ff', 0.7], 'boss:ไฟจิ้งจอก': ['sky', '#ff8ac0', 0.7],
     'boss:ร้อยเส้นด้าย': ['puppets', '#eafff2', 0.9], 'boss:ด้ายตรึง': ['thread', '#eafff2', 0.7], 'boss:ลอกสกิล': ['mirror', '#8dffb4', 0.7],
     'boss:พุ่งขวิดลาวา': ['charge', '#ff8a2e', 0.9], 'boss:ลมหายใจลาวา': ['breath', '#ff7a2e', 2, 1], 'boss:กระทืบภูเขาไฟ': ['slam', '#ff8a2e', 0.9],
-    'boss:ดาวที่ร่วงหล่น': ['sky', '#fff3c4', 1.1], 'boss:ฟันแสงกากบาท': ['cross', '#ffe9a5', 0.8], 'boss:ดาวตก': ['sky', '#ffe27a', 0.8],
+    'boss:ดาวที่ร่วงหล่น': ['doom', '#fff3c4', 1.1], 'boss:ฟันแสงกากบาท': ['cross', '#ffe9a5', 0.8], 'boss:ดาวตก': ['sky', '#ffe27a', 0.8],
   };
   S.throwbig = { w: { hF: [2, -36], hB: [-10, -36], lean: -0.26, head: -0.1, sy: 1.06, mouth: 0.5, wr: 0 }, h: { hF: [33, -2], hB: [24, 0], lean: 0.36, dx: 8, mouth: 1, wr: 1.4 }, fw: 'heavy', fa: 'toss', atk: 0.7 };
+  S.doom = { w: { hF: [2, -40], hB: [-30, -38], wr: 0.35, lean: -0.1, head: -0.25, sy: 1.1, sx: 0.97, z: 12, mouth: 1, open: 1 }, h: { hF: [24, 18], hB: [-8, 18], wr: 2.5, lean: 0.3, sy: 0.82, sx: 1.16, mouth: 1 }, fw: 'doom', fa: 'quake', atk: 1.1 };
   const COLOR = { melee: '#ffffff', slam: '#e8cf92', swoop: '#d9d3ff', curse: '#c07bff', summon: '#ffe27a', whirl: '#dfe9ff', burrow: '#c79a68', spores: '#c5dc6b', poison_pool: '#a6e04a', bomb: '#ff5a3c', shield: '#9fd8ff',
     charge: '#ffd9a0', wave: '#6fd6ff', hollow: '#b5a0ff', thread: '#fff6dc', jump: '#8fe6dc', heal: '#7df0a0', ink: '#7a6ad8', fire_trail: '#ff8a2e', fan: '#ff8a2e', meteor: '#ffe9a5', split: '#ffffff' };
   const STRIKE = 0.12;                                      // วินาทีที่สะบัดจากง้างไปโดน
@@ -64,7 +65,7 @@
     if (!d) return null;
     const b = BOSS[d.key], own = def.moves && def.moves[d.key], style = own || (b ? b[0] : BY_KEY[d.key]), s = S[style];
     if (!s) return null;
-    return { key: d.key, name: d.name, style, color: b ? b[1] : (def.colors && def.colors[d.key]) || COLOR[d.key], atk: b ? b[2] : s.atk || 0.6, loop: b ? b[3] : s.loop, hits: (b && b[4]) || s.hits || [1, 0], tele: d.tele };
+    return { key: d.key, name: d.name, style, color: b ? b[1] : (def.colors && def.colors[d.key]) || COLOR[d.key], atk: b ? b[2] : s.atk || 0.6, loop: b ? b[3] : s.loop, hits: (b && b[4]) || s.hits || [1, 0], tele: d.tele, lethal: Boolean(d.lethal) };
   }
 
   const lerp = (a, b, k) => Array.isArray(a) ? [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k] : a + (b - a) * k;
@@ -126,6 +127,7 @@
       if (S[style].run && atom === 'recover' && v < 0.6) live.run = (st.t / 0.28) % 1;
       if (style === 'whirl' && atom === 'hold') live.spin = st.t * 13;
     } else { atom = st.clip; v = u; if (atom === 'die') live.alpha = u > 0.72 ? 1 - (u - 0.72) / 0.28 : 1; }
+    if (style === 'bomb' && st.clip === 'attack' && atom !== 'strike') live.alpha = 0;   // ระเบิดไปกับตัว
     const P = pose(def, atom, v, style);
     if (live.alpha !== undefined) P.alpha *= live.alpha;
     if (live.shake) P.shake = live.shake;
