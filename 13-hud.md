@@ -19,6 +19,8 @@ hud.update(state);                    // ทุกเฟรม: hp, skills, buff
 hud.number(sx, sy, value, { crit, element }); hud.loot(item); hud.show('select', data);
 ```
 
+หน้าตั้งค่าเสียงใช้ AldriaAudio.volume({ music, sfx }) กับ AldriaAudio.mute() จากใบ 5
+
 ## ผ่านเมื่อ
 
 - หน้าทดลองจำลองการสู้ครบทุกสถานะโดยไม่ต้องมีเกม

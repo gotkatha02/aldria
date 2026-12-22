@@ -24,6 +24,8 @@ fx.hit({ ... }); const h = fx.hazard({ kind: 'poison', x, y, r, dur: 8 }); fx.mo
 fx.update(dt); fx.ground(g, ox, oy, s); fx.top(g, ox, oy, s);      // จอ = x*s + ox, (y*0.5 - z)*s + oy
 ```
 
+เสียงมีให้แล้วจากใบ 5 (สาขา order/5-audio, game/audio/README.md): วงเตือนเรียก AldriaAudio.sfx('warn', { x, dur }) เสียงจบตรงจังหวะโดน บอสใช้ warn_boss
+
 ## ผ่านเมื่อ
 
 - หน้าทดลองเลือกมอนตัวไหน ท่าไหน ก็เห็นเตือน โดน และของค้างบนแมพของดันนั้น ครบ 77 ท่า
