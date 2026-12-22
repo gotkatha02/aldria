@@ -33,10 +33,10 @@ for (const [s, at] of lines('scenes.txt')) { const m = /^(\w+)(?: (\d))?: (.*)$/
 if (scenes.story.open.length !== 8 || scenes.story.end.length !== 7) err.push('ฉากเปิดต้อง 8 บรรทัด ฉากจบต้อง 7'); for (let i = 1; i < 8; i++) if (!scenes.gate[i] || !scenes.boss[N.bosses[i - 1].name]) err.push('ฉากดัน ' + i + ' ไม่ครบ');
 
 // ---------- ภารกิจ: รูปแบบเดียวกับ game/world/quests/script ของใบ 57 เพิ่มแค่หัวบท (chapter) เปลี่ยนโซนกลางไฟล์ได้ (zone) ยืมคนของโซน (use) และขั้นของดันท้ายเกม
-const KINDS = 'talk give ask find view part kill boss gather escort skill upgrade chest go'.split(' '), LATE = ['clear', 'shrine', 'mob', 'loot', 'pit', 'spend'], zones = {}, chapters = [], ALL = [];
+const KINDS = 'talk give ask find view part kill boss gather escort skill upgrade chest go'.split(' '), LATE = ['clear', 'shrine', 'mob', 'loot', 'pit'], zones = {}, chapters = [], ALL = [];
 const Z = n => zones[n] || (zones[n] = { people: {}, places: {}, items: {}, quests: [] });
 // รางวัล: xp = ส่วนของ XP ที่ใช้อัปหนึ่งเลเวลที่เลเวลนั้น  gold = เท่ากับทองจากมอนทั่วไปกี่ตัว  ใช้หน่วยเดียวกับใบ 57
-const PAY = { main: i => ({ xp: [0.24, 0.3, 0.38, 0.38][i], gold: [90, 120, 170, 170][i] }), end: () => ({ xp: 0.5, gold: 220 }), city: () => ({ xp: 0.18, gold: 80 }) }, MATS = ['iron', 'powder', 'crystal', 'core'];
+const PAY = { main: (i, lv, last) => Object.assign({ xp: [0.24, 0.3, 0.38, 0.38][i], gold: [90, 120, 170, 170][i] }, last ? { crystal: 1 + Math.floor(lv / 20) } : null), end: () => ({ xp: 0.5, gold: 220, core: 1 }), city: (i, lv) => Object.assign({ xp: 0.18, gold: 80 }, lv >= 40 ? { crystal: 1 } : null) }, MATS = ['iron', 'powder', 'crystal', 'core'];
 for (const f of fs.readdirSync(D).filter(f => /^q_.*\.txt$/.test(f)).sort()) {
   let zone = -1, q = null, st = null, mode = null, ch = null, line = 'main';
   for (const [s, at] of lines(f)) {
@@ -60,14 +60,14 @@ for (const f of fs.readdirSync(D).filter(f => /^q_.*\.txt$/.test(f)).sort()) {
       else if (k === 'part') { st.n = num(); st.part = rest.join(' '); if (!PARTS[st.part]) bad('ไม่มีชิ้นส่วน ' + st.part); st.mob = PARTS[st.part]; } else if (k === 'kill') { st.n = num(); st.mob = rest.join(' '); if (!MOB[st.mob]) bad('ไม่มีมอน ' + st.mob); } else if (k === 'boss') { st.n = 1; st.mob = rest.join(' '); if (!MOB[st.mob] || MOB[st.mob].kind !== 'miniboss') bad('ไม่ใช่เจ้าถิ่น ' + st.mob); }
       else if (k === 'gather') { st.n = num(); st.kind = rest.shift(); if (rest[0]) st.map = mapId(rest[0]); } else if (k === 'skill') { st.n = num(); st.map = mapId(rest[0]); } else if (k === 'go') st.map = mapId(rest[0]);
       // ขั้นของดันท้ายเกม: ชื่อเหตุการณ์ที่ G.listen บอกอยู่แล้ว
-      else if (k === 'clear') { st.dungeon = num(); st.n = 1; if (st.dungeon && !N.dungeons[st.dungeon - 1]) bad('ไม่มีดัน ' + st.dungeon); st.on = 'clear'; } else if (k === 'shrine') { st.n = num(); st.on = 'spot'; st.type = 'shrine'; } else if (k === 'mob') { st.n = num(); st.mob = rest.join(' '); if (!DMOB[st.mob]) bad('ไม่มีมอนในดัน ' + st.mob); else st.dungeon = DMOB[st.mob].dungeon; st.on = 'kill'; } else if (k === 'loot') { st.n = num(); st.rar = rest[0]; if (!['อีพิค', 'ตำนาน'].includes(st.rar)) bad('ไม่มีความหายาก ' + st.rar); st.on = 'loot'; } else if (k === 'pit') { st.tier = num(); st.n = 1; st.on = 'pit'; } else st.n = num() || 1;
+      else if (k === 'clear') { st.dungeon = num(); st.n = 1; if (st.dungeon && !N.dungeons[st.dungeon - 1]) bad('ไม่มีดัน ' + st.dungeon); st.on = 'clear'; } else if (k === 'shrine') { st.n = num(); st.on = 'spot'; st.type = 'shrine'; } else if (k === 'mob') { st.n = num(); st.foe = rest.join(' '); if (!DMOB[st.foe]) bad('ไม่มีมอนในดัน ' + st.foe); else st.dungeon = DMOB[st.foe].dungeon; st.on = 'kill'; } else if (k === 'loot') { st.n = num(); st.rar = rest[0]; if (!['อีพิค', 'ตำนาน'].includes(st.rar)) bad('ไม่มีความหายาก ' + st.rar); st.on = 'loot'; } else if (k === 'pit') { st.tier = num(); st.n = 1; st.on = 'pit'; } else st.n = num() || 1; if (LATE.includes(k)) st.map = 'z00_city';
       continue; }
     if (s[0] === '>') { m = /^>([+x]?) (.+?) \| (.+)$/.exec(s); if (!m || !st || st.k !== 'ask') { bad('ตัวเลือกผิดที่'); continue; } (st.options = st.options || []).push(Object.assign({ t: m[2], r: m[3] }, m[1] === 'x' ? { no: true } : null)); continue; }
     m = /^(-|\w+): (.*)$/.exec(s); if (!m) { bad('อ่านไม่ออก: ' + s); continue; } const L = [m[1] === '-' ? '' : who(m[1]), m[2]]; if (mode === 'offer') q.offer.push(L); else if (mode === 'end') q.end.push(L); else (st.say = st.say || []).push(L);
   }
 }
 for (const q of ALL) {
-  if (!q.offer.length || !q.end.length || !q.steps.length || !q.remind) err.push(q.id + ' ขาดบทรับ บทส่ง เป้าหมาย หรือบทเตือน'); q.pay = Object.assign(PAY[q.line](+q.id.slice(-1) - 1), q.pay || {});
+  if (!q.offer.length || !q.end.length || !q.steps.length || !q.remind) err.push(q.id + ' ขาดบทรับ บทส่ง เป้าหมาย หรือบทเตือน'); q.pay = Object.assign(PAY[q.line](+q.id.slice(-1) - 1, q.lv, q.line === 'main' && chapters[q.chapter - 1].quests.slice(-1)[0] === q.id), q.pay || {});
   if (q.lv < 1 || q.lv > 99) err.push(q.id + ' เลเวลผิด'); if (q.line === 'main' && q.zone) { const z = N.zones[q.zone]; if (q.lv < z.lv[0] || q.lv > z.lv[1]) err.push(`${q.id} เลเวล ${q.lv} ไม่อยู่ในช่วงของโซน`); }
   for (const st of q.steps) { if (['talk', 'give'].includes(st.k) && !st.say) err.push(`${q.id} คุยแต่ไม่มีบท: ${st.text}`); if (st.k === 'ask') { if (!(st.options || []).some(o => !o.no) || st.options.length < 2) err.push(q.id + ' คำถามไม่มีทางไปต่อ'); if (!st.say) err.push(q.id + ' ถามแต่ไม่มีคำถาม'); } if (st.k === 'give' && st.item && !q.steps.some(v => v.k === 'find' && v.item === st.item) && !st.limit) warn.push(`${q.id} ให้ของที่ไม่ได้หามา: ${st.item} (ถือว่ารับมาตอนรับภารกิจ)`); if (st.k === 'give' && st.part && !q.steps.some(v => v.k === 'part' && v.part === st.part)) err.push(`${q.id} ให้ชิ้นส่วนที่ไม่ได้ให้หา: ${st.part}`); }
 }
