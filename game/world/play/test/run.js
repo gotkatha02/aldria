@@ -63,6 +63,10 @@ test('คนให้บริการ: ยืนข้างตัวด้า
   hero(40); let n = 0; for (const id of towns) { const W = X.enter(id, {}); for (const q of W.map.npcs) if (q.role !== 'talk' && q.spot >= 0) for (let a = 0; a < 8; a++) { const x = q.x + Math.cos(a * 0.785) * 60, y = q.y + Math.sin(a * 0.785) * 60; if (!A.walkable(W.map, x, y)) continue; W.player.x = x; W.player.z = y; n++; ok(!!G.spotHere(W), `${id} ${q.name}: ยืนข้างตัวทิศ ${a} แล้วไม่มีปุ่ม`); } } ok(n > 300, 'ลองน้อยเกินไป ' + n);
 });
 
+test('คนยืนติดกัน: คนที่มีเครื่องหมายภารกิจได้ปุ่มก่อน', () => {
+  hero(95); const W = X.enter('z15_town', {}), a = W.map.npcs.find(q => q.name === 'แฝดคนพี่'), b = W.map.npcs.find(q => q.name === 'แฝดคนน้อง'); if (!ok(a && b, 'ไม่เจอแฝดดาว')) return; const who = () => { const s = G.spotHere(W); return s && X.whoAt(W, s); }; W.player.x = b.x - 24; W.player.z = b.y + 30; ok(who() === b, 'ไม่มีเครื่องหมาย: คนที่ใกล้กว่า', who() && who().name); a.mark = '?'; ok(who() === a, 'คนพี่มี ? ต้องได้ก่อน', who() && who().name); a.heard = '?'; ok(who() === b, 'ฟังแล้วกลับไปเป็นคนที่ใกล้กว่า'); a.mark = a.heard = '';
+});
+
 test('จุดที่ต้องไปยืนไม่อยู่ในเขตประตู: เดินไปซื้อของแล้วไม่หลุดออกจากเมือง', () => {
   hero(60); for (const id of maps) { const m = X.load(id); for (const s of m.spots) ok(!K.gateAt(m, s.x, s.y), `${id} ${s.name || s.gather || s.type} อยู่ในเขตประตู`); for (const q of m.npcs) ok(!K.gateAt(m, q.x, q.y), `${id} ${q.name} ยืนในเขตประตู`); }
   const W = X.enter('z12_town', { gate: 's' }), s = W.map.spots.find(q => q.type === 'shop'); ok(A.walkable(W.map, s.x, s.y), 'หน้าร้านว่าวต้องยืนได้'); const L = A.findPath(W.map, W.player.x, W.player.z, s.x, s.y); ok(L.length > 0 && L.every(q => !K.gateAt(W.map, q.x, q.y)), 'ทางจากประตูใต้ไปร้านว่าวต้องไม่ผ่านเขตประตู', L);
