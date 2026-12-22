@@ -9,6 +9,8 @@
   const disc = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, Math.max(0, r), 0, 7); g.fill(); };
   // แสงเรืองแบบการ์ตูน: วงคมซ้อนกันสามชั้น ข้างในสว่างกว่า
   const bloom = (g, p, r, c, a) => { const q = pale(c, 0.62), s = g.createRadialGradient(p[0], p[1], r * 0.5, p[0], p[1], r * 1.12); s.addColorStop(0, fade(q, a * 0.62)); s.addColorStop(1, fade(q, 0)); disc(g, p[0], p[1], r * 1.12, s); disc(g, p[0], p[1], r * 0.78, fade(q, a * 0.42)); disc(g, p[0], p[1], r * 0.58, fade(pale(c, 0.86), a * 0.8)); };
+  // แสงไฟนุ่มไม่มีขอบ ใช้กับไฟดวงใหญ่ที่อยู่ใกล้หน้า
+  const aura = (g, p, r, c, a) => { const s = g.createRadialGradient(p[0], p[1], r * 0.12, p[0], p[1], r); s.addColorStop(0, fade(pale(c, 0.45), a)); s.addColorStop(0.45, fade(pale(c, 0.2), a * 0.55)); s.addColorStop(1, fade(c, 0)); disc(g, p[0], p[1], r, s); };
   // แสงแตกแฉกหลังดวงไฟ
   const burst = (g, p, r0, r1, n, rot, c, w) => { g.fillStyle = c; g.beginPath(); for (let j = 0; j < n; j++) { const a = rot + j * TAU / n, r = lerp(r0, r1, j % 2 ? 0.62 : 1), b = (w || 0.9) * PI / n * 0.5; g.moveTo(p[0] + cos(a - b) * r0, p[1] + sin(a - b) * r0); g.lineTo(p[0] + cos(a) * r, p[1] + sin(a) * r); g.lineTo(p[0] + cos(a + b) * r0, p[1] + sin(a + b) * r0); } g.fill(); };
   const ring = (g, p, rx, ry, w, c, rot, a0, a1) => { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.ellipse(p[0], p[1], Math.max(0.1, rx), Math.max(0.1, ry), rot || 0, a0 || 0, a1 === undefined ? TAU : a1); g.stroke(); };
@@ -359,5 +361,71 @@
       const o = i.on(gk > 0.5 ? -6 : 26), hd = P2.pr([i.P.R.hx + i.P.R.lx, 0, i.P.R.hz + i.P.R.lz])[0], sd = o[0] > hd - 6 ? 1 : -1, x0 = sd * Math.max(sd * o[0], sd * hd + 24), s = since(i), T = s >= 0 ? s / 0.42 : -1, m = /channel|cast/.test(n) && k > 0.5 ? 4 : /ready|channel|cast|walk|run/.test(n) ? 2 : 0;
       for (let j = 0; j < m; j++) { const t = (u * (n === 'channel' ? 2 : 1) + j / m) % 1; note(g, x0 + sd * (3 + 9 * t + 3.5 * sin(t * 6 + j * 2)), o[1] - 2 - 24 * t, 0.85 + 0.25 * k, 0.25 * sin(t * 7 + j), pale(c, 0.5), ln, j % 2, sin(PI * t) * 1.4); }
       if (T >= 0 && T < 1 && /combo/.test(n)) for (let j = 0; j < 4; j++) { const a = (j - 2.3) * 0.62, r = 11 + 20 * (1 - (1 - T) * (1 - T)); note(g, x0 + sd * cos(a) * r, o[1] + sin(a) * r, 1.05, 0.25 * (j - 1.5), pale(c, 0.5), ln, j % 2, 1.7 * (1 - T)); }
+    } };
+
+  // ==== คบเพลิง: นักรบไฟ ถือห่างตัวเฉียงออก  เปลวไฟวาดใหม่สามชั้น ลู่ตามลมตอนวิ่งและตามแรงเหวี่ยงตอนฟัน
+  // st: heat = ไฟแรงแค่ไหน (1 ปกติ)   blow = พ่นไฟไปข้างหน้า 0-1
+  const NAT = ['#5c1a16', '#dc3b26', '#ff8b2b', '#ffd44c', '#fffbe0'], KIND = new WeakMap();
+  // คบเพลิงตามชื่อ: ลองปั้นตอนติดไฟกับตอนดับแล้วเทียบกัน จะรู้ว่าไฟอยู่ตรงไหน สูงเท่าไร สีอะไร   ไฟทรงพิเศษ (น้ำแข็ง ควัน ดาว) ใช้ของเดิม
+  const blaze = h => {
+    const o = h.own; if (!o) return { at: 18.6, len: 14, r: 4.4, own: 0 }; let k = KIND.get(o); if (k) return k; k = { at: 18.6, len: 0, r: 4, own: 1 };
+    try {
+      const H = root.AldriaHeroes, run = st => { const M = new H.Model(); M.reset(0); M.map = h.maps && h.maps.weapon || null; M.tag = 'weapon'; o.draw(H.gripAt(M, [0, 0, 0], [1, 0, 0, 0, 1, 0, 0, 0, 1]), Object.assign({ time: 0 }, st), 0, h); return Array.from({ length: M.n }, (_, j) => Array.from(M.b.slice(j * 32, j * 32 + 20))); }, A = run({ flame: 1, ph: 0, wind: 0 }), B = run({ flame: 1, out: 1 });
+      const n = A.length - B.length; let s = 0; while (s < B.length && A[s][0] === B[s][0] && A[s][1] === B[s][1]) s++; let F = A.slice(s, s + n); for (let j = Math.max(0, s - 2); j <= s; j++) if (A[j] && A[j][0] === 1 && A[j + 1] && A[j + 1][0] === 0 && A[j + n - 1] && A[j + n - 1][0] === 1) { F = A.slice(j, j + n); break; } const cones = F.filter(q => q[0] === 0).length;
+      if ((n === 4 && cones === 2) || (n === 5 && cones === 3)) { const L0 = F.filter(q => q[0] === 0).map(q => q[9] - q[6]), e = F.find(q => q[0] === 1), top = Math.max(...F.filter(q => q[0] === 0).map(q => q[9])); void L0; k.r = e[16]; k.at = e[6] - k.r * 0.8; k.len = Math.max(top - k.at, k.r * 2.2); k.d = e[1]; k.i = F[F.length - 1][1]; }
+    } catch (e) { /* ทรงที่ปั้นลองไม่ได้ ใช้ไฟเดิมของมัน */ } KIND.set(o, k); return k;
+  };
+  const palTone = (i, m) => { const p = i.h.pal, n = m * 16 + 4; return '#' + [0, 1, 2].map(k => p[n + k].toString(16).padStart(2, '0')).join(''); };
+  const fuel = i => { const k = blaze(i.h); if (!k.own) return NAT; const d = k.d === undefined ? tint(i) : palTone(i, k.d), e = k.i === undefined ? tint(i) : palTone(i, k.i); return [mix(d, INK, 0.72), mix(d, '#3a0c1c', 0.2), mix(d, e, 0.3), mix(e, d, 0.12), pale(e, 0.65)]; };
+  // ลมที่เปลวไฟเจอ (หน่วยจอ): เดินวิ่ง = สวนทางที่ไป   ท่าโจมตี = สวนทางหัวคบเพลิงที่กำลังเหวี่ยง   พ่นไฟ = ลมปากพัดไปข้างหน้า
+  const draft = i => { const P = i.P, R = i.h.pup.R, n = P.clip; if (/walk|run/.test(n)) { const s = 0.36 * (i.w.st.wind || 0.8); return [-s * R.sa, s * R.ca * L.M.TILT]; } if (!/combo|cast/.test(n)) return [0, 0]; const h = i.h, T = h.natural(n), d = 0.03 / T, Q = L.poseOf(i.H, h, h.clip, Math.max(0, P.u - d), true), at = q => h.pup.pr(L.reach(i.H, h, q.W[0]).tip), a = at(P), b = at(Q), v = [(b[0] - a[0]) / 0.03, (b[1] - a[1]) / 0.03], m = Math.hypot(...v), k = m ? Math.min(1.7, m * 0.0022) / m : 0, f = since(i) >= 0 ? 1.4 * (i.w.st.blow || 0) : 0; return [v[0] * k + f * R.sa, v[1] * k + f * R.ca * L.M.TILT]; };
+  K.torch = { size: 1.14,
+    ready: [
+      { t: 0.2, R: [100, -10, 26], D: [116, 50], L: [-42, 4, 22], lean: 4, z: -5.6, yaw: -16, tw: -10, st: { heat: 1 } },
+      { t: 0.2, R: [100, -7, 26], D: [116, 53], L: [-42, 8, 22], lean: 3, z: -4.6, yaw: -16, tw: -9, st: { heat: 1 } },
+      { t: 0.2, R: [100, -13, 26], D: [116, 47], L: [-42, 0, 22], lean: 5, z: -6.8, yaw: -16, tw: -11, st: { heat: 1 } }],
+    moves: [
+      [ // ฟาดเฉียงจากบนนอกลงล่างใน
+        { t: 0.08549999999999999, R: [106, 34, 26], D: [134, 66], L: [-22, 6, 22], lean: -2, z: -5, y: -1, tw: -30, st: { heat: 1.1 } },
+        { t: 0.1045, R: [116, 46, 27], D: [152, 68], L: [-12, 12, 22], lean: -8, z: -6, y: -2.4, tw: -38, st: { heat: 1.25 } },
+        { t: 0.05, R: [16, 4, 21], D: [20, 12], L: [-84, -8, 25], feet: 'lungeL', lean: 16, z: -9, y: 4, tw: 4, s: 1, fx: 'flames', st: { heat: 1.5 }, cape: 38 },
+        { t: 0.06, R: [-44, -24, 20], D: [-60, -26], L: [-118, -14, 25], feet: 'lungeL', lean: 22, z: -11, y: 5, tw: 32, s: 1, st: { heat: 1.35 }, cape: 46 },
+        { t: 0.133, R: [-52, -32, 19], D: [-86, -34], L: [-122, -18, 25], feet: 'lungeL', lean: 20, z: -11, y: 5, tw: 36, s: 1, st: { heat: 1.1 }, cape: 32 }],
+      [ // พ่นไฟ: สูดลมเข้าเต็มปอด แล้วก้มเป่าผ่านคบเพลิง
+        { t: 0.13, R: [104, 2, 25], D: [124, 58], L: [-84, 4, 26], lean: -15, z: -4, y: -1, tw: -18, st: { heat: 0.75, blow: 0 }, cape: 20 },
+        { t: 0.07, R: [6, -20, 21.8], D: [4, 28], L: [-108, -14, 26], feet: 'lungeR', lean: 15, z: -8, y: 3, tw: 14, fx: 'breath', st: { heat: 1.1, blow: 1 }, cape: 40 },
+        { t: 0.1, R: [6, -22, 21.8], D: [4, 24], L: [-110, -18, 26], feet: 'lungeR', lean: 18, z: -8.8, y: 3, tw: 15, st: { heat: 1.2, blow: 1.15 }, cape: 46 },
+        { t: 0.16, R: [16, -20, 21.4], D: [20, 34], L: [-98, -18, 25], feet: 'lungeR', lean: 13, z: -8, y: 3, tw: 10, st: { heat: 1, blow: 0.1 }, cape: 30 }],
+      [ // กระโดดชูสุดแขน แล้วทิ้งเข่าปักไฟลงพื้น
+        { t: 0.108, R: [74, 40, 24], D: [92, 70], L: [-40, 10, 22], feet: 'close', lean: -4, z: -4, tw: -20, st: { heat: 1.1 } },
+        { t: 0.156, R: [66, 66, 27], D: [120, 82], L: [-70, 20, 26], feet: 'air', lean: -13, z: -1, air: 12, tw: -22, st: { heat: 1.4 }, cape: 54 },
+        { t: 0.05, R: [16, 14, 21], D: [10, 30], L: [-92, 0, 26], feet: 'air', lean: 12, z: -6, air: 5, tw: 0, s: 1, st: { heat: 1.5 } },
+        { t: 0.06, R: [8, -32, 21.4], D: [6, -34], L: [-112, 10, 26], feet: 'kneel', lean: 26, z: -18, y: 4, tw: 14, s: 1, fx: 'firewall', st: { heat: 1.9 }, cape: 60 },
+        { t: 0.216, R: [8, -34, 21], D: [8, -32], L: [-114, 16, 26], feet: 'kneel', lean: 23, z: -17.4, y: 4, tw: 14, st: { heat: 1.6 }, cape: 40 }]],
+    cast: [
+      { t: 0.14, R: [54, -40, 15], D: [70, 40], L: [16, -30, 16], feet: 'close', lean: 21, z: -14, y: -1, tw: -8, st: { heat: 0.55 } },
+      { t: 0.1, R: [96, 18, 26], D: [112, 58], L: [-66, -16, 25], feet: 'side', lean: 0, z: -6, tw: -14, s: 1, st: { heat: 1.3 }, cape: 36 },
+      { t: 0.18, R: [100, 46, 28.4], D: [114, 62], L: [-74, -14, 27.4], feet: 'side', lean: -9, z: -5, tw: -18, fx: 'cast', st: { heat: 2, palm: 1 }, cape: 58 },
+      { t: 0.16, R: [100, 42, 28.2], D: [116, 60], L: [-74, -8, 27.2], feet: 'side', lean: -7, z: -6.2, tw: -17, st: { heat: 1.75, palm: 1 }, cape: 44 }],
+    channel: [
+      { t: 0.6, R: [100, 26, 27], D: [116, 58], L: [-60, 0, 26], feet: 'wide', lean: 0, z: -8.6, tw: -14, st: { heat: 1.5, palm: 0.9 }, cape: 34 },
+      { t: 0.6, R: [100, 33, 27], D: [116, 62], L: [-60, 10, 26], feet: 'wide', lean: -2, z: -7, tw: -14, st: { heat: 1.8, palm: 1 }, cape: 50 }],
+    hold: { p: [20, -4, 1], D: [118, 50, 0], b: 4 },
+    pose(p, i) { const w = i.u * TAU, n = i.name; if (n === 'channel') { p.v[34] += 3.4 * sin(w); p.v[36] += 3.4 * cos(w); } const k = blaze(i.h); if (!k.own) p.st = Object.assign({}, p.st, { out: 1 }); else if (k.len) p.st = Object.assign({}, p.st, { flame: 0.02 }); room(p, i, 26, /cast|channel|combo/.test(n) ? 62 : 46); },
+    // ยืนเล่น: หรี่ไฟแล้วสะพายเฉียงหลัง หัวโผล่ข้างหัวฝั่งขวา
+    rest(w, i) { const V = V3, d = V.unit([0.78, -0.06, 0.66]), x = V.unit(V.cross([0, 1, 0], d)); w.at = 'back'; w.o = [-3, w.o[1] - 26, -18]; w.ax = V.cols(x, V.cross(d, x), d); const k = blaze(i.h); w.st = Object.assign(pad(Object.assign({}, w.st, { coil: 0, out: k.own ? 0 : 1, flame: k.len ? 0.02 : 0.5 }), d, 26, 1.14, 36), { own: i.h.own ? 1 : 0, heat: 0.5 }); },
+    over(P, w, a) { if (!w.far) { w.far = 1; if (w.st.own) toward(w, a, 1); } return 0; },
+    under(g, i) { if (i.w.at === 'ground') return; const f = i.w.st.heat === undefined ? 1 : i.w.st.heat, C = fuel(i), k = blaze(i.h), p = i.on(k.len ? k.at + 4 : 16), w = i.P.u * TAU, W = draft(i), q = k.len ? [p[0] + W[0] * 9, p[1] - 8 * f + W[1] * 6] : p; aura(g, q, 27 + 8 * f + sin(w * 3), mix(C[2], '#ffc65c', 0.35), 0.5 + 0.12 * f); if (f > 1.6 && /cast|channel/.test(i.P.clip)) burst(g, q, 14, 22 + 9 * f, 12, i.P.u * 1.2, fade(pale(C[3], 0.6), 0.7), 0.9); },
+    draw(g, i) {
+      if (i.w.at === 'ground') return; const s = i.w.st, n = i.P.clip, u = i.P.u, w = u * TAU, f = s.heat === undefined ? 1 : s.heat, C = fuel(i), k = blaze(i.h), z = 1.3 * L.BIG * K.torch.size, W = draft(i), v = Math.hypot(...W), p = i.on(k.at + 0.6), R = i.h.pup.R, loop = /ready|walk|run|channel/.test(n), t = w * (loop ? 3 : 5);
+      if (k.len) {
+        const lean = Math.atan2(W[0], 1 - W[1]), len = k.len * z * 1.16 * f * clamp(Math.hypot(W[0], 1 - W[1]), 0.45, 1.4), r = k.r * z * (0.62 + 0.5 * f) * (1 - 0.12 * Math.min(1, v)); fire(g, p, len, r, clamp(lean, -2.6, 2.6), 0.22 * sin(t + 1) + clamp(W[0], -1, 1) * 0.3, t, C);
+      }
+      // พ่นไฟไปข้างหน้า
+      const b = since(i) >= 0 ? s.blow || 0 : 0; if (b > 0.05) { const fx = R.sa, fy = R.ca * L.M.TILT, m = Math.hypot(fx, fy); fire(g, [p[0] + fx * 5, p[1] - 9 + fy * 6], (14 + 34 * m) * b, (6 + 4.5 * b) * (1 + 0.7 * (1 - m)), Math.atan2(fx, -fy), 0.12 * sin(t), t * 1.4, C); }
+      // สะเก็ดไฟปลิวจากปลายเปลว
+      const m = f > 1.2 ? 6 : 4, L1 = k.len ? k.len * z * f * 0.8 : 14; for (let j = 0; j < m; j++) { const q = (u * (loop ? 1 : 2) + j / m) % 1, x = p[0] + sin(j * 2.4) * 5 + 3 * sin(q * 7 + j) + W[0] * (L1 + 26 * q), y = p[1] - L1 * (1 - 0.6 * Math.min(1, v)) - (18 + 6 * f) * q + W[1] * 16 * q, e = (2 - 1.3 * q) * (0.8 + 0.25 * f); g.globalAlpha = sin(PI * Math.min(1, q * 1.1)); g.fillStyle = q < 0.45 ? C[3] : C[2]; g.beginPath(); g.moveTo(x, y - e * 1.3); g.lineTo(x + e * 0.8, y); g.lineTo(x, y + e * 1.3); g.lineTo(x - e * 0.8, y); g.fill(); } g.globalAlpha = 1;
+      // ไฟบนฝ่ามือว่าง
+      const h = palm(i), a = n === 'ready' ? 0.5 : (s.palm || 0) * (n === 'cast' ? step(0.36, 0.52, u) : 1); if (a > 0.05 && (h[2] > mid(i) - 2 || Math.abs(h[0]) > 24)) { aura(g, [h[0], h[1] - 12 * a], 24 * a, C[2], 0.7); fire(g, [h[0], h[1] - 4], 19 * a, 5.6 * a, 0, 0.3 * sin(w + 2), t, C); }
     } };
 })(typeof self !== 'undefined' ? self : globalThis);
