@@ -122,6 +122,7 @@
 .ah.up .me{grid-template-columns:50px 120px}.ah.up .bar+.bar{width:112px}.ah.up .bar+.bar+.bar{width:104px}.ah.up .xp{width:92px}.ah.up .bar span{inset:0 4px 0 11px;font-size:12px}.ah.up .mapbox,.ah.up .mini{width:120px}.ah.up .mini{height:76px}.ah.up .buffs{width:164px}.ah.up .bf.bad{padding:0 6px 0 0}.ah.up .bf.bad b::before{content:none}
 .ah.away .play,.ah.away .low,.ah.away .nums,.ah.away .marks0{visibility:hidden}
 .ah .tall.sel{grid-template-columns:1fr;grid-template-rows:auto minmax(180px,34%) 1fr auto;row-gap:9px}.ah .tall.sel .stage{grid-row:2}.ah .tall.sel .tabs{grid-row:1;grid-template-columns:repeat(4,1fr)}.ah .tall.sel .info{grid-row:3}.ah .tall.sel .ft{grid-row:4}
+@media(min-height:760px){.ah .tall.sel .tb{height:84px}}
 .ah .tall.res .cols{grid-template-columns:1fr;align-content:start}.ah .tall.res .box{overflow:visible}.ah .tall.set .gr{grid-template-columns:1fr}.ah .tall.pause .g{grid-template-columns:1fr}.ah .tall.pause .g .bt.go{grid-column:1}
 
 @keyframes ah-say{0%{opacity:0;transform:translate(-50%,10px)}10%,78%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-6px)}}
