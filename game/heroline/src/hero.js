@@ -15,7 +15,7 @@
     set(o) {
       o = Object.assign({}, o); delete o.design; if (!this.look) o.design = 'line'; super.set(o); this.w = L.refit(H, this.w); this.lk = L.lookOf(this.look, H.SINS); this.pup = new L.Body(this.lk); const still = P => P.src || (P.src = H.idle(0, { weapon: this.w, sex: this.look.sex }));
       const kit = this.kit = { weapon: (g, w, ca, sa, x, y, S, P) => L.weapon(H, this, g, w, ca, sa, x, y, S, P), reach: w => L.reach(H, this, w), over: (P, w, yaw) => L.over(this.w.kit, P, w, yaw) }; L.suitKit(H, this, kit, still); L.capKit(H, this, kit, still);
-      this.key = JSON.stringify([this.lk, this.look.sex, this.w.id, this.look.gear]) + Object.values(this.layers).map(tag).join(); this.fresh = true; return this;
+      this.key = JSON.stringify([this.lk, this.look.sex, this.w.id, tag(this.w.kit), this.look.gear]) + Object.values(this.layers).map(tag).join(); this.fresh = true; return this;
     }
     // ท่าดิบของคลิป แล้วผ่าน pose() ในคีย์ของอาวุธ (ถ้ามี)  ตัว ชุด อาวุธ วงดาบ และจุดโดนจึงใช้ท่าเดียวกันเสมอ
     tune(p, name, u) { const K = this.w.kit; return K && K.pose ? K.pose(p, { name, u, armed: this.armed, H, h: this, V: H.V3 }) || p : p; }
