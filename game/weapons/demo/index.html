@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>กำแพงอาวุธ Aldria</title>
+<meta name="claude:search" content="กำแพงอาวุธของเกม Aldria ดูอาวุธทุกชื่อแยกตามชนิดและตระกูล แตะแล้วอัศวินถือจริง หมุนดูและฟันได้">
+<style>
+:root{color-scheme:light;--ink:#2b1d24;--paper:#f4e6c8;--card:#fffaf0;--sun:#ffd24a;--red:#cf4540;--mute:#6a5760;--line:3px solid var(--ink)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 "Noto Sans Thai","Sarabun","Leelawadee UI",Thonburi,sans-serif}
+#stage{position:sticky;top:env(safe-area-inset-top,0);z-index:3;height:min(40vh,340px);min-height:230px;border-bottom:var(--line);background:#b9a06a;overflow:hidden}#cv{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+#who{position:absolute;left:12px;right:12px;top:10px;pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;gap:4px}#who h1,#who p{margin:0;background:var(--card);border:var(--line);border-radius:12px;padding:2px 12px}#who h1{font-size:19px;line-height:1.35}#who p{font-size:14px;border-width:2px}
+.acts{position:absolute;left:12px;right:12px;bottom:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+button,select{font:inherit;font-weight:600;color:var(--ink);background:var(--card);border:var(--line);border-radius:12px;padding:6px 14px;min-height:44px;cursor:pointer}button[aria-pressed=true]{background:var(--sun)}#hit{background:var(--red);color:#fff}:focus-visible{outline:3px solid #2a7fb8;outline-offset:2px}
+#kinds{display:flex;gap:8px;overflow-x:auto;padding:12px 12px 4px;scrollbar-width:none}#kinds::-webkit-scrollbar{display:none}#kinds button{flex:none}#kinds small{font-weight:500;margin-left:6px;opacity:.75}
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px}.tools select{max-width:100%}
+#wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;padding:4px 12px 40px}#wall button{border-width:2px;border-radius:14px;padding:4px 4px 7px;display:flex;flex-direction:column;align-items:center;font-size:14px;line-height:1.3;font-weight:500;overflow-wrap:anywhere}#wall canvas{width:88px;height:88px}#wall.black canvas{filter:brightness(0)}#wall.hide span{visibility:hidden;height:0}
+#wall button[aria-pressed=true] span{visibility:visible;height:auto}#none{padding:20px 12px}
+@media(min-width:900px){body{display:grid;grid-template-columns:minmax(360px,440px) 1fr;align-items:start}#stage{height:100vh;border-bottom:0;border-right:var(--line)}#kinds{flex-wrap:wrap}}
+@media(max-height:480px) and (max-width:899px){#stage{position:relative}}
+</style></head><body>
+<div id="stage"><canvas id="cv" aria-label="อัศวินถืออาวุธที่เลือก ลากซ้ายขวาเพื่อหมุน"></canvas><div id="who" aria-live="polite"><h1></h1><p></p></div><div class="acts"><button id="idle">ยืน</button><button id="ready">ตั้งท่า</button><button id="run">วิ่ง</button><button id="hit">ฟัน</button></div></div>
+<main><div id="kinds" aria-label="ชนิดอาวุธ"></div>
+<div class="tools"><select id="fam" aria-label="ตระกูล"></select><select id="rar" aria-label="ความหายาก"></select><select id="plus" aria-label="ตีบวก"></select><button id="hide" aria-pressed="false">ซ่อนชื่อ</button><button id="black" aria-pressed="false">เงาดำ</button></div>
+<div id="wall"></div><p id="none" hidden>ชนิดนี้ไม่มีอาวุธในตระกูลที่เลือก</p></main>
+<!--SCRIPTS-->
+</body></html>
