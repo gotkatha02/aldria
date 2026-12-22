@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>มินเนียน Aldria</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#21161f;--paper:#fff3d6;--card:#fffaf0;--sun:#f4b93c;--red:#c9434a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--paper);color:var(--ink)}
+body{font:16px/1.45 Kanit,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit;background:var(--card);border:2.5px solid var(--ink);border-radius:12px;min-height:44px;padding:6px 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--sun);font-weight:600}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+h1{font-size:clamp(22px,4vw,32px);line-height:1.1;margin:0;font-weight:600}h2{font-size:19px;font-weight:600;margin:26px 0 8px}h3{font-size:15px;font-weight:600;margin:12px 0 6px}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px max(16px,3vw)}
+canvas{display:block;width:100%;border-block:3px solid var(--ink)}
+#stage{height:min(62vh,600px);min-height:330px;touch-action:manipulation}
+#view{height:300px;border:3px solid var(--ink);border-radius:14px}
+main{padding:10px max(16px,3vw) 48px;max-width:1240px;margin:auto}
+.row{display:flex;flex-wrap:wrap;gap:8px}#info{margin:0;font-size:15px;min-height:24px}
+.sw{width:18px;height:18px;border-radius:50%;display:inline-block;border:2px solid var(--ink);vertical-align:-3px;margin-right:6px}
+</style>
+</head>
+<body>
+<header class="top"><h1>มินเนียนของผู้เล่น</h1><label>ดัน <select id="dun"></select></label></header>
+<canvas id="stage" aria-label="มินเนียนสู้กับมอน 30 ตัว"></canvas>
+<main>
+<p id="info" role="status"></p>
+<h3>บาปของผู้เล่น</h3><div class="row" id="sins"></div>
+<h3>เรียกหรือเก็บมินเนียน</h3><div class="row" id="gems"></div>
+<h3>กับดักและหุ่น</h3><div class="row" id="traps"></div>
+<h2>ดูทีละท่า</h2>
+<div class="row" id="pick"></div><h3>ท่า</h3><div class="row" id="moves"></div><br>
+<canvas id="view" aria-label="ท่าของมินเนียน ด้านหน้าและด้านหลัง"></canvas>
+</main>
+<!--SCRIPTS-->
+<script src="demo.js"></script>
+</body>
+</html>

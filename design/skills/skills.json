@@ -8,6 +8,7 @@
   "gem_level_req": "base + round((gem level - 1) * (96 - base) / 19)",
   "max_sp": "150 + 2.5 * character level",
   "sp_regen_per_sec": "2.5% of max SP",
+  "energy": "gems with ninja_school pay chakra_cost / chakra_reserve (design/ninja/ninja.json), all others sp_cost / sp_reserve_pct",
   "reach_multiplier": {
    "melee": 1.15,
    "mid": 1.07,
@@ -93,7 +94,6 @@
     "L1": 4,
     "L20": 11
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 223,
@@ -148,7 +148,6 @@
     "L1": 5,
     "L20": 12
    },
-   "chakra_cost": 12,
    "reaction_element": [
     "ลม"
    ],
@@ -211,7 +210,6 @@
     "L1": 4,
     "L20": 10
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 201,
@@ -271,7 +269,6 @@
     "L1": 4,
     "L20": 10
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 161,
@@ -322,7 +319,6 @@
     "time": "60 / 2"
    },
    "sp_reserve_pct": 25,
-   "chakra_reserve": 12,
    "effects": [
     {
      "label": "ความเร็วโจมตี %",
@@ -377,7 +373,6 @@
     "time": null
    },
    "sp_reserve_pct": 25,
-   "chakra_reserve": 12,
    "effects": [
     {
      "label": "ดาเมจ % ต่อชั้น",
@@ -435,7 +430,6 @@
     "L1": 19,
     "L20": 41
    },
-   "chakra_cost": 42,
    "effects": [
     {
      "label": "ATK %",
@@ -503,7 +497,6 @@
     "L1": 12,
     "L20": 30
    },
-   "chakra_cost": 31,
    "effects": [
     {
      "label": "ลดดาเมจที่ได้รับ %",
@@ -561,7 +554,6 @@
     "L1": 10,
     "L20": 21
    },
-   "chakra_cost": 22,
    "effects": [
     {
      "label": "ศัตรูรับดาเมจเพิ่ม %",
@@ -614,7 +606,6 @@
     "L1": 7,
     "L20": 15
    },
-   "chakra_cost": 16,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 494,
@@ -675,7 +666,6 @@
     "L1": 5,
     "L20": 12
    },
-   "chakra_cost": 12,
    "reaction_element": [
     "ไฟ"
    ],
@@ -740,7 +730,6 @@
     "L1": 4,
     "L20": 10
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 59,
@@ -793,7 +782,6 @@
     "L1": 3,
     "L20": 9
    },
-   "chakra_cost": 0,
    "reaction_element": [
     "ไฟ"
    ],
@@ -856,7 +844,6 @@
     "L1": 8,
     "L20": 17
    },
-   "chakra_cost": 17,
    "reaction_element": [
     "ไฟ"
    ],
@@ -920,7 +907,6 @@
     "L1": 4,
     "L20": 10
    },
-   "chakra_cost": 0,
    "reaction_element": [
     "น้ำ"
    ],
@@ -984,7 +970,6 @@
     "L1": 6,
     "L20": 14
    },
-   "chakra_cost": 14,
    "reaction_element": [
     "น้ำ"
    ],
@@ -1042,7 +1027,6 @@
     "L1": 3,
     "L20": 9
    },
-   "chakra_cost": 0,
    "reaction_element": [
     "สายฟ้า"
    ],
@@ -1099,7 +1083,6 @@
     "L1": 8,
     "L20": 17
    },
-   "chakra_cost": 17,
    "reaction_element": [
     "ไฟ"
    ],
@@ -1156,7 +1139,6 @@
     "L1": 16,
     "L20": 35
    },
-   "chakra_cost": 36,
    "effects": [
     {
      "label": "ร่ายเร็วขึ้น % (เวท 5 ครั้งถัดไป)",
@@ -1206,7 +1188,6 @@
     "time": null
    },
    "sp_reserve_pct": 20,
-   "chakra_reserve": 10,
    "effects": [
     {
      "label": "ความเร็วโจมตี % (สกิลยิง)",
@@ -1264,7 +1245,6 @@
     "L1": 3,
     "L20": 9
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 80,
@@ -1329,7 +1309,6 @@
     "L1": 6,
     "L20": 14
    },
-   "chakra_cost": 14,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 484,
@@ -1386,7 +1365,6 @@
     "L1": 7,
     "L20": 15
    },
-   "chakra_cost": 16,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 549,
@@ -1441,7 +1419,6 @@
     "L1": 4,
     "L20": 10
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 29,
@@ -1495,7 +1472,6 @@
     "L1": 3,
     "L20": 9
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 48,
@@ -1555,7 +1531,6 @@
     "L1": 5,
     "L20": 12
    },
-   "chakra_cost": 0,
    "reaction_element": [
     "ลม"
    ],
@@ -1619,7 +1594,6 @@
     "L1": 6,
     "L20": 12
    },
-   "chakra_cost": 12,
    "reaction_element": [
     "ดิน"
    ],
@@ -1677,10 +1651,6 @@
     "base": "45% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 7,
-    "L20": 15
-   },
    "chakra_cost": 16,
    "ninja_school": "ลอบสังหาร",
    "damage": {
@@ -1732,10 +1702,6 @@
     "keywords": "ATK / พิษ",
     "base": "283% ของ ATK",
     "time": "3"
-   },
-   "sp_cost": {
-    "L1": 3,
-    "L20": 8
    },
    "chakra_cost": 0,
    "ninja_school": "ลอบสังหาร",
@@ -1803,10 +1769,6 @@
     "base": "41% ของ ATK",
     "time": "5 / 0.5"
    },
-   "sp_cost": {
-    "L1": 7,
-    "L20": 17
-   },
    "chakra_cost": 17,
    "ninja_school": "มายา",
    "damage": {
@@ -1862,10 +1824,6 @@
     "base": "239% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 5,
-    "L20": 12
-   },
    "chakra_cost": 12,
    "ninja_school": "ลอบสังหาร",
    "damage": {
@@ -1917,10 +1875,6 @@
     "keywords": "เดิน / ช้า / ซ่อน / โจมตี / คริ",
     "base": null,
     "time": "5.0"
-   },
-   "sp_cost": {
-    "L1": 14,
-    "L20": 29
    },
    "chakra_cost": 30,
    "ninja_school": "ลอบสังหาร",
@@ -1978,10 +1932,6 @@
     "base": "1071% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 5,
-    "L20": 12
-   },
    "chakra_cost": 12,
    "ninja_school": "ลอบสังหาร",
    "damage": {
@@ -2033,10 +1983,6 @@
     "keywords": "ATK / โอกาส",
     "base": "150% ของ ATK",
     "time": null
-   },
-   "sp_cost": {
-    "L1": 5,
-    "L20": 12
    },
    "chakra_cost": 12,
    "ninja_school": "ลอบสังหาร",
@@ -2092,7 +2038,6 @@
     "L1": 7,
     "L20": 19
    },
-   "chakra_cost": 19,
    "effects": [
     {
      "label": "ฟื้น HP %",
@@ -2145,7 +2090,6 @@
     "L1": 68,
     "L20": 146
    },
-   "chakra_cost": 100,
    "effects": [
     {
      "label": "ฟื้นด้วย HP %",
@@ -2194,7 +2138,6 @@
     "time": null
    },
    "sp_reserve_pct": 30,
-   "chakra_reserve": 15,
    "effects": [
     {
      "label": "MATK %",
@@ -2248,7 +2191,6 @@
     "time": null
    },
    "sp_reserve_pct": 20,
-   "chakra_reserve": 10,
    "effects": [
     {
      "label": "ความเร็วเคลื่อนที่ %",
@@ -2302,7 +2244,6 @@
     "time": null
    },
    "sp_reserve_pct": 25,
-   "chakra_reserve": 12,
    "effects": [
     {
      "label": "ลดดาเมจที่ได้รับ %",
@@ -2356,7 +2297,6 @@
     "time": null
    },
    "sp_reserve_pct": 25,
-   "chakra_reserve": 12,
    "effects": [
     {
      "label": "คริติคอล %",
@@ -2410,7 +2350,6 @@
     "time": null
    },
    "sp_reserve_pct": 25,
-   "chakra_reserve": 12,
    "effects": [
     {
      "label": "ความเร็วร่าย %",
@@ -2465,7 +2404,6 @@
     "L1": 3,
     "L20": 9
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 139,
@@ -2519,7 +2457,6 @@
     "L1": 8,
     "L20": 18
    },
-   "chakra_cost": 19,
    "damage": {
     "kind": "ต่อจังหวะ",
     "L1": 44,
@@ -2571,7 +2508,6 @@
     "time": null
    },
    "sp_reserve_pct": 25,
-   "chakra_reserve": 12,
    "effects": [
     {
      "label": "ATK %",
@@ -2628,7 +2564,6 @@
     "L1": 3,
     "L20": 9
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 156,
@@ -2682,7 +2617,6 @@
     "L1": 3,
     "L20": 9
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 146,
@@ -2736,7 +2670,6 @@
     "L1": 7,
     "L20": 15
    },
-   "chakra_cost": 16,
    "reaction_element": [
     "ลม"
    ],
@@ -2796,7 +2729,6 @@
     "L1": 5,
     "L20": 12
    },
-   "chakra_cost": 12,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 60,
@@ -2852,7 +2784,6 @@
     "L1": 6,
     "L20": 15
    },
-   "chakra_cost": 16,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 543,
@@ -2903,7 +2834,6 @@
     "time": null
    },
    "sp_reserve_pct": 20,
-   "chakra_reserve": 10,
    "effects": [
     {
      "label": "คริติคอล % ตอนยืนนิ่ง",
@@ -2963,7 +2893,6 @@
     "L1": 5,
     "L20": 10
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 271,
@@ -3017,7 +2946,6 @@
     "L1": 9,
     "L20": 15
    },
-   "chakra_cost": 16,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 599,
@@ -3072,7 +3000,6 @@
     "L1": 10,
     "L20": 15
    },
-   "chakra_cost": 16,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 568,
@@ -3124,7 +3051,6 @@
     "time": null
    },
    "sp_reserve_pct": 25,
-   "chakra_reserve": 12,
    "effects": [
     {
      "label": "ความเร็วโจมตี %",
@@ -3182,7 +3108,6 @@
     "L1": 5,
     "L20": 10
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 212,
@@ -3236,7 +3161,6 @@
     "L1": 26,
     "L20": 41
    },
-   "chakra_cost": 42,
    "effects": [
     {
      "label": "ลดดาเมจที่ได้รับ %",
@@ -3291,7 +3215,6 @@
     "time": null
    },
    "sp_reserve_pct": 15,
-   "chakra_reserve": 8,
    "effects": [
     {
      "label": "สะท้อนดาเมจประชิด %",
@@ -3341,7 +3264,6 @@
     "time": null
    },
    "sp_reserve_pct": 20,
-   "chakra_reserve": 10,
    "effects": [
     {
      "label": "มินเนียนรับดาเมจแทน %",
@@ -3398,7 +3320,6 @@
     "L1": 16,
     "L20": 29
    },
-   "chakra_cost": 30,
    "effects": [
     {
      "label": "ฟื้น HP %",
@@ -3450,7 +3371,6 @@
     "L1": 5,
     "L20": 10
    },
-   "chakra_cost": 0,
    "reaction_element": [
     "ไฟ"
    ],
@@ -3507,7 +3427,6 @@
     "L1": 6,
     "L20": 11
    },
-   "chakra_cost": 0,
    "reaction_element": [
     "ไฟ"
    ],
@@ -3570,7 +3489,6 @@
     "L1": 8,
     "L20": 13
    },
-   "chakra_cost": 13,
    "reaction_element": [
     "ไฟ"
    ],
@@ -3625,7 +3543,6 @@
     "time": "60"
    },
    "sp_reserve_pct": 25,
-   "chakra_reserve": 12,
    "effects": [
     {
      "label": "ความเร็วโจมตี %",
@@ -3683,7 +3600,6 @@
     "L1": 29,
     "L20": 47
    },
-   "chakra_cost": 48,
    "reaction_element": [
     "ไฟ"
    ],
@@ -3749,7 +3665,6 @@
     "L20": 11
    },
    "sp_cost_per": "ต่อวิ",
-   "chakra_cost": 11,
    "reaction_element": [
     "ไฟ"
    ],
@@ -3821,7 +3736,6 @@
     "L1": 9,
     "L20": 14
    },
-   "chakra_cost": 14,
    "reaction_element": [
     "ไฟ"
    ],
@@ -3882,7 +3796,6 @@
     "L1": 12,
     "L20": 18
    },
-   "chakra_cost": 19,
    "reaction_element": [
     "ไฟ"
    ],
@@ -3947,7 +3860,6 @@
     "L1": 18,
     "L20": 31
    },
-   "chakra_cost": 32,
    "reaction_element": [
     "ไฟ"
    ],
@@ -4005,7 +3917,6 @@
     "L1": 5,
     "L20": 10
    },
-   "chakra_cost": 0,
    "reaction_element": [
     "สายฟ้า"
    ],
@@ -4062,7 +3973,6 @@
     "L1": 7,
     "L20": 12
    },
-   "chakra_cost": 12,
    "reaction_element": [
     "สายฟ้า"
    ],
@@ -4117,7 +4027,6 @@
     "time": "1 / 15"
    },
    "sp_reserve_pct": 20,
-   "chakra_reserve": 10,
    "reaction_element": [
     "น้ำ"
    ],
@@ -4175,7 +4084,6 @@
     "time": "0.6"
    },
    "sp_reserve_pct": 20,
-   "chakra_reserve": 10,
    "reaction_element": [
     "สายฟ้า"
    ],
@@ -4233,7 +4141,6 @@
     "time": null
    },
    "sp_reserve_pct": 20,
-   "chakra_reserve": 10,
    "reaction_element": [
     "ไฟ"
    ],
@@ -4286,7 +4193,6 @@
     "time": "60 / 1.5"
    },
    "sp_reserve_pct": 25,
-   "chakra_reserve": 12,
    "effects": [
     {
      "label": "MATK %",
@@ -4344,7 +4250,6 @@
     "L1": 13,
     "L20": 21
    },
-   "chakra_cost": 22,
    "reaction_element": [
     "ไฟ",
     "น้ำ",
@@ -4406,7 +4311,6 @@
     "L1": 5,
     "L20": 10
    },
-   "chakra_cost": 0,
    "reaction_element": [
     "ไฟ"
    ],
@@ -4470,7 +4374,6 @@
     "L1": 9,
     "L20": 17
    },
-   "chakra_cost": 17,
    "damage": {
     "kind": "ต่อจังหวะ",
     "L1": 61,
@@ -4525,7 +4428,6 @@
     "L1": 11,
     "L20": 17
    },
-   "chakra_cost": 17,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 119,
@@ -4575,7 +4477,6 @@
     "time": null
    },
    "sp_reserve_pct": 20,
-   "chakra_reserve": 10,
    "reaction_element": [
     "ไฟ"
    ],
@@ -4642,7 +4543,6 @@
     "L1": 10,
     "L20": 15
    },
-   "chakra_cost": 16,
    "effects": [
     {
      "label": "เป้ารับดาเมจเพิ่ม %",
@@ -4699,7 +4599,6 @@
     "L1": 7,
     "L20": 12
    },
-   "chakra_cost": 12,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 336,
@@ -4753,7 +4652,6 @@
     "L1": 29,
     "L20": 47
    },
-   "chakra_cost": 48,
    "effects": [
     {
      "label": "MATK %",
@@ -4811,7 +4709,6 @@
     "L1": 15,
     "L20": 27
    },
-   "chakra_cost": 28,
    "damage": {
     "kind": "ต่อการโจมตีของมินเนียน",
     "L1": 14,
@@ -4869,7 +4766,6 @@
     "L1": 18,
     "L20": 31
    },
-   "chakra_cost": 32,
    "reaction_element": [
     "ไฟ"
    ],
@@ -4925,7 +4821,6 @@
     "time": null
    },
    "sp_reserve_pct": 25,
-   "chakra_reserve": 12,
    "effects": [
     {
      "label": "คริติคอล %",
@@ -4983,7 +4878,6 @@
     "L1": 29,
     "L20": 47
    },
-   "chakra_cost": 48,
    "effects": [
     {
      "label": "ATK %",
@@ -5046,7 +4940,6 @@
     "L1": 7,
     "L20": 12
    },
-   "chakra_cost": 12,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 232,
@@ -5108,7 +5001,6 @@
     "L1": 9,
     "L20": 15
    },
-   "chakra_cost": 16,
    "reaction_element": [
     "น้ำ"
    ],
@@ -5168,7 +5060,6 @@
     "L1": 7,
     "L20": 12
    },
-   "chakra_cost": 12,
    "effects": [
     {
      "label": "ดาเมจกับดักเพิ่ม %",
@@ -5223,7 +5114,6 @@
     "L1": 9,
     "L20": 16
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 320,
@@ -5277,7 +5167,6 @@
     "L1": 26,
     "L20": 41
    },
-   "chakra_cost": 42,
    "effects": [
     {
      "label": "คริติคอล %",
@@ -5335,7 +5224,6 @@
     "L1": 5,
     "L20": 9
    },
-   "chakra_cost": 0,
    "reaction_element": [
     "ลม"
    ],
@@ -5395,7 +5283,6 @@
     "L1": 6,
     "L20": 11
    },
-   "chakra_cost": 0,
    "reaction_element": [
     "ลม"
    ],
@@ -5453,7 +5340,6 @@
     "L1": 10,
     "L20": 15
    },
-   "chakra_cost": 16,
    "reaction_element": [
     "สายฟ้า"
    ],
@@ -5511,7 +5397,6 @@
     "L1": 18,
     "L20": 31
    },
-   "chakra_cost": 32,
    "damage": {
     "kind": "ต่อการโจมตีของมินเนียน",
     "L1": 41,
@@ -5574,7 +5459,6 @@
     "L1": 7,
     "L20": 12
    },
-   "chakra_cost": 12,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 493,
@@ -5628,7 +5512,6 @@
     "L1": 10,
     "L20": 15
    },
-   "chakra_cost": 16,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 125,
@@ -5681,7 +5564,6 @@
     "L1": 14,
     "L20": 25
    },
-   "chakra_cost": 26,
    "reaction_element": [
     "สายฟ้า"
    ],
@@ -5740,7 +5622,6 @@
     "L1": 29,
     "L20": 47
    },
-   "chakra_cost": 48,
    "effects": [
     {
      "label": "ATK % (คุณและมินเนียน)",
@@ -5792,7 +5673,6 @@
     "L1": 29,
     "L20": 47
    },
-   "chakra_cost": 48,
    "effects": [
     {
      "label": "ความเร็วโจมตี % (คุณและมินเนียน)",
@@ -5844,7 +5724,6 @@
     "L1": 5,
     "L20": 9
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 198,
@@ -5898,7 +5777,6 @@
     "L1": 13,
     "L20": 21
    },
-   "chakra_cost": 22,
    "effects": [
     {
      "label": "เป้ารับดาเมจเพิ่ม % (จากมินเนียน 1.5 เท่า)",
@@ -5946,7 +5824,6 @@
     "base": null,
     "time": "60"
    },
-   "sp_reserve_pct": 25,
    "chakra_reserve": 12,
    "ninja_school": "ลอบสังหาร",
    "effects": [
@@ -6007,10 +5884,6 @@
     "base": "495% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 7,
-    "L20": 12
-   },
    "chakra_cost": 12,
    "ninja_school": "ลอบสังหาร",
    "damage": {
@@ -6067,10 +5940,6 @@
     "base": "973% ของ ATK",
     "time": "0.8"
    },
-   "sp_cost": {
-    "L1": 8,
-    "L20": 14
-   },
    "chakra_cost": 14,
    "ninja_school": "ลอบสังหาร",
    "damage": {
@@ -6123,10 +5992,6 @@
     "keywords": "พิษ / ATK",
     "base": "149% ของ ATK",
     "time": null
-   },
-   "sp_cost": {
-    "L1": 5,
-    "L20": 9
    },
    "chakra_cost": 0,
    "ninja_school": "ลอบสังหาร",
@@ -6189,10 +6054,6 @@
     "base": "ATK +20%",
     "time": null
    },
-   "sp_cost": {
-    "L1": 29,
-    "L20": 47
-   },
    "chakra_cost": 48,
    "ninja_school": "ลอบสังหาร",
    "effects": [
@@ -6243,10 +6104,6 @@
     "keywords": "ระเบิด / พิษ / วง / ATK / แรง",
     "base": "505% ของ ATK",
     "time": null
-   },
-   "sp_cost": {
-    "L1": 8,
-    "L20": 14
    },
    "chakra_cost": 15,
    "ninja_school": "ลอบสังหาร",
@@ -6299,10 +6156,6 @@
     "keywords": "เดิน / คริ",
     "base": null,
     "time": "7.5"
-   },
-   "sp_cost": {
-    "L1": 21,
-    "L20": 33
    },
    "chakra_cost": 34,
    "ninja_school": "ลอบสังหาร",
@@ -6360,10 +6213,6 @@
     "base": "443% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 4,
-    "L20": 8
-   },
    "chakra_cost": 0,
    "ninja_school": "ลอบสังหาร",
    "damage": {
@@ -6413,10 +6262,6 @@
     "keywords": "วาร์ป / เป้า / ATK / พิษ",
     "base": "45% ของ ATK",
     "time": null
-   },
-   "sp_cost": {
-    "L1": 12,
-    "L20": 18
    },
    "chakra_cost": 19,
    "ninja_school": "ลอบสังหาร",
@@ -6469,10 +6314,6 @@
     "base": "564% ของ ATK",
     "time": "0.6 / 3"
    },
-   "sp_cost": {
-    "L1": 5,
-    "L20": 10
-   },
    "chakra_cost": 0,
    "ninja_school": "ลอบสังหาร",
    "damage": {
@@ -6523,10 +6364,6 @@
     "keywords": "ทะลุ / ATK / ชิ่ง / คอมโบ / แรงขึ้น / ซ้ำ",
     "base": "276% ของ ATK",
     "time": "3"
-   },
-   "sp_cost": {
-    "L1": 5,
-    "L20": 9
    },
    "chakra_cost": 0,
    "ninja_school": "ลอบสังหาร",
@@ -6579,10 +6416,6 @@
     "base": "357% ของ ATK",
     "time": "3"
    },
-   "sp_cost": {
-    "L1": 5,
-    "L20": 9
-   },
    "chakra_cost": 0,
    "ninja_school": "ลอบสังหาร",
    "damage": {
@@ -6633,10 +6466,6 @@
     "keywords": "วง / ขยาย / ATK / พุ่ง / ชิ่ง / คอมโบ / แรงขึ้น / ซ้ำ / แรง",
     "base": "28% ของ ATK",
     "time": "2.4 / 0.12 / 3"
-   },
-   "sp_cost": {
-    "L1": 10,
-    "L20": 15
    },
    "chakra_cost": 16,
    "ninja_school": "ลอบสังหาร",
@@ -6690,10 +6519,6 @@
     "keywords": "ไฟ / ระเบิด / ATK / MATK / ธาตุ",
     "base": "801% ของ ATK",
     "time": "0.5"
-   },
-   "sp_cost": {
-    "L1": 5,
-    "L20": 9
    },
    "chakra_cost": 0,
    "reaction_element": [
@@ -6749,10 +6574,6 @@
     "keywords": "ไฟ / ATK / MATK / ธาตุ",
     "base": "157% ของ ATK",
     "time": null
-   },
-   "sp_cost": {
-    "L1": 4,
-    "L20": 10
    },
    "chakra_cost": 0,
    "reaction_element": [
@@ -6818,10 +6639,6 @@
     "base": "1525% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 7,
-    "L20": 12
-   },
    "chakra_cost": 12,
    "reaction_element": [
     "ลม"
@@ -6882,10 +6699,6 @@
     "base": "1679% ของ ATK",
     "time": "0.8"
    },
-   "sp_cost": {
-    "L1": 7,
-    "L20": 12
-   },
    "chakra_cost": 12,
    "reaction_element": [
     "สายฟ้า"
@@ -6942,10 +6755,6 @@
     "base": "193% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 12,
-    "L20": 31
-   },
    "chakra_cost": 32,
    "ninja_school": "ร่างแยก",
    "damage": {
@@ -6999,10 +6808,6 @@
     "base": null,
     "time": null
    },
-   "sp_cost": {
-    "L1": 15,
-    "L20": 23
-   },
    "chakra_cost": 24,
    "ninja_school": "ร่างแยก",
    "effects": [
@@ -7051,10 +6856,6 @@
     "keywords": "ช้า",
     "base": null,
     "time": "5"
-   },
-   "sp_cost": {
-    "L1": 13,
-    "L20": 21
    },
    "chakra_cost": 22,
    "ninja_school": "มายา",
@@ -7116,7 +6917,6 @@
     "L1": 13,
     "L20": 23
    },
-   "chakra_cost": 24,
    "effects": [
     {
      "label": "ฟื้น HP % ต่อวิ",
@@ -7171,7 +6971,6 @@
     "L1": 10,
     "L20": 18
    },
-   "chakra_cost": 19,
    "damage": {
     "kind": "ต่อจังหวะ",
     "L1": 34,
@@ -7233,7 +7032,6 @@
     "L1": 22,
     "L20": 35
    },
-   "chakra_cost": 36,
    "effects": [
     {
      "label": "ฟื้น HP %",
@@ -7288,7 +7086,6 @@
     "time": null
    },
    "sp_reserve_pct": 30,
-   "chakra_reserve": 15,
    "effects": [
     {
      "label": "ATK %",
@@ -7337,7 +7134,6 @@
     "time": null
    },
    "sp_reserve_pct": 20,
-   "chakra_reserve": 10,
    "effects": [
     {
      "label": "ความเร็วเคลื่อนที่ %",
@@ -7391,7 +7187,6 @@
     "time": null
    },
    "sp_reserve_pct": 30,
-   "chakra_reserve": 15,
    "effects": [
     {
      "label": "คูลดาวน์เร็วขึ้น %",
@@ -7440,7 +7235,6 @@
     "time": null
    },
    "sp_reserve_pct": 25,
-   "chakra_reserve": 12,
    "effects": [
     {
      "label": "เมินป้องกันศัตรู %",
@@ -7492,7 +7286,6 @@
     "L1": 16,
     "L20": 29
    },
-   "chakra_cost": 30,
    "effects": [
     {
      "label": "โล่ดูดซับ % HP",
@@ -7544,7 +7337,6 @@
     "L1": 29,
     "L20": 47
    },
-   "chakra_cost": 48,
    "effects": [
     {
      "label": "ลดดาเมจที่ได้รับ %",
@@ -7596,7 +7388,6 @@
     "L1": 33,
     "L20": 53
    },
-   "chakra_cost": 54,
    "effects": [
     {
      "label": "ฟื้น SP % ทันที",
@@ -7655,7 +7446,6 @@
     "L1": 6,
     "L20": 11
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 212,
@@ -7715,7 +7505,6 @@
     "L1": 9,
     "L20": 14
    },
-   "chakra_cost": 14,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 364,
@@ -7766,7 +7555,6 @@
     "time": null
    },
    "sp_reserve_pct": 25,
-   "chakra_reserve": 12,
    "effects": [
     {
      "label": "ดาเมจมินเนียน %",
@@ -7818,7 +7606,6 @@
     "L1": 26,
     "L20": 47
    },
-   "chakra_cost": 48,
    "effects": [
     {
      "label": "ATK และ MATK %",
@@ -7877,10 +7664,6 @@
     "base": "108% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 6,
-    "L20": 11
-   },
    "chakra_cost": 0,
    "ninja_school": "กระบวนท่า",
    "damage": {
@@ -7932,10 +7715,6 @@
     "base": "460% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 4,
-    "L20": 10
-   },
    "chakra_cost": 0,
    "ninja_school": "กระบวนท่า",
    "damage": {
@@ -7984,13 +7763,9 @@
     "level_max": 5,
     "cooldown_s": 3,
     "range": null,
-    "keywords": null,
+    "keywords": "",
     "base": null,
     "time": null
-   },
-   "sp_cost": {
-    "L1": 7,
-    "L20": 12
    },
    "chakra_cost": 12,
    "ninja_school": "กระบวนท่า",
@@ -8034,10 +7809,6 @@
     "keywords": "คริ / เร็ว / โจมตี / ร่าย",
     "base": null,
     "time": null
-   },
-   "sp_cost": {
-    "L1": 22,
-    "L20": 35
    },
    "chakra_cost": 36,
    "ninja_school": "กระบวนท่า",
@@ -8093,10 +7864,6 @@
     "base": "411% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 5,
-    "L20": 10
-   },
    "chakra_cost": 0,
    "ninja_school": "กระบวนท่า",
    "damage": {
@@ -8148,7 +7915,6 @@
     "base": "ATK +3%",
     "time": null
    },
-   "sp_reserve_pct": 15,
    "chakra_reserve": 8,
    "ninja_school": "กระบวนท่า",
    "effects": [
@@ -8201,10 +7967,6 @@
     "base": "1200% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 7,
-    "L20": 13
-   },
    "chakra_cost": 0,
    "ninja_school": "กระบวนท่า",
    "damage": {
@@ -8253,13 +8015,9 @@
     "level_max": 5,
     "cooldown_s": 7,
     "range": "392% → 616%",
-    "keywords": "SP / ลูก / พุ่ง / วิญญาณ / ATK / เพิ่ม / พลัง",
+    "keywords": "จักระ / ลูก / พุ่ง / วิญญาณ / ATK / เพิ่ม / พลัง",
     "base": "616% ของ ATK",
     "time": null
-   },
-   "sp_cost": {
-    "L1": 11,
-    "L20": 17
    },
    "chakra_cost": 17,
    "ninja_school": "กระบวนท่า",
@@ -8310,10 +8068,6 @@
     "keywords": "ดาเมจ / ลดลง / ATK / เดิน / ช้า",
     "base": "45% ATK",
     "time": null
-   },
-   "sp_cost": {
-    "L1": 26,
-    "L20": 41
    },
    "chakra_cost": 42,
    "ninja_school": "กระบวนท่า",
@@ -8370,7 +8124,6 @@
     "time": null
    },
    "sp_reserve_pct": 25,
-   "chakra_reserve": 12,
    "effects": [
     {
      "label": "ความเร็วโจมตี % ต่อชั้น",
@@ -8432,7 +8185,6 @@
     "L20": 11
    },
    "sp_cost_per": "ต่อวิ",
-   "chakra_cost": 11,
    "damage": {
     "kind": "ต่อจังหวะ 0.25 วิ",
     "L1": 52,
@@ -8487,7 +8239,6 @@
     "L1": 20,
     "L20": 31
    },
-   "chakra_cost": 32,
    "damage": {
     "kind": "ต่อการโจมตีของมินเนียน",
     "L1": 46,
@@ -8542,7 +8293,6 @@
     "L1": 15,
     "L20": 25
    },
-   "chakra_cost": 25,
    "effects": [
     {
      "label": "เป้ารับดาเมจจากคุณเพิ่ม %",
@@ -8596,7 +8346,6 @@
     "time": null
    },
    "sp_reserve_pct": 25,
-   "chakra_reserve": 12,
    "effects": [
     {
      "label": "ดาเมจเพิ่มเป็นธาตุที่เลือก %",
@@ -8649,7 +8398,6 @@
     "L1": 5,
     "L20": 9
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 201,
@@ -8703,7 +8451,6 @@
     "L1": 18,
     "L20": 31
    },
-   "chakra_cost": 32,
    "damage": {
     "kind": "ต่อการโจมตีของมินเนียน",
     "L1": 21,
@@ -8760,7 +8507,6 @@
     "L1": 7,
     "L20": 13
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 152,
@@ -8813,7 +8559,6 @@
     "L1": 6,
     "L20": 11
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 101,
@@ -8877,7 +8622,6 @@
     "L20": 11
    },
    "sp_cost_per": "ต่อวิ",
-   "chakra_cost": 11,
    "damage": {
     "kind": "ต่อจังหวะ 0.25 วิ",
     "L1": 60,
@@ -8934,7 +8678,6 @@
     "L1": 7,
     "L20": 12
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 296,
@@ -8995,7 +8738,6 @@
     "L1": 9,
     "L20": 16
    },
-   "chakra_cost": 0,
    "reaction_element": [
     "ดิน"
    ],
@@ -9060,7 +8802,6 @@
     "L1": 8,
     "L20": 14
    },
-   "chakra_cost": 14,
    "reaction_element": [
     "ดิน"
    ],
@@ -9127,7 +8868,6 @@
     "L1": 7,
     "L20": 12
    },
-   "chakra_cost": 12,
    "reaction_element": [
     "ดิน"
    ],
@@ -9186,7 +8926,6 @@
     "L1": 21,
     "L20": 33
    },
-   "chakra_cost": 34,
    "effects": [
     {
      "label": "ลดดาเมจที่ได้รับ %",
@@ -9244,7 +8983,6 @@
     "L1": 22,
     "L20": 40
    },
-   "chakra_cost": 41,
    "effects": [
     {
      "label": "ATK %",
@@ -9309,7 +9047,6 @@
     "L1": 13,
     "L20": 21
    },
-   "chakra_cost": 22,
    "effects": [
     {
      "label": "ศัตรูทำดาเมจลดลง %",
@@ -9363,7 +9100,6 @@
     "L1": 9,
     "L20": 15
    },
-   "chakra_cost": 16,
    "reaction_element": [
     "ไฟ"
    ],
@@ -9427,7 +9163,6 @@
     "L1": 10,
     "L20": 18
    },
-   "chakra_cost": 19,
    "reaction_element": [
     "ไฟ"
    ],
@@ -9491,7 +9226,6 @@
     "L1": 9,
     "L20": 17
    },
-   "chakra_cost": 17,
    "reaction_element": [
     "ไฟ"
    ],
@@ -9561,7 +9295,6 @@
     "L1": 9,
     "L20": 15
    },
-   "chakra_cost": 16,
    "reaction_element": [
     "ไฟ"
    ],
@@ -9622,7 +9355,6 @@
     "time": null
    },
    "sp_reserve_pct": 20,
-   "chakra_reserve": 10,
    "reaction_element": [
     "ไฟ"
    ],
@@ -9680,7 +9412,6 @@
     "L1": 11,
     "L20": 17
    },
-   "chakra_cost": 17,
    "reaction_element": [
     "ไฟ"
    ],
@@ -9755,7 +9486,6 @@
     "L1": 5,
     "L20": 10
    },
-   "chakra_cost": 0,
    "reaction_element": [
     "น้ำ"
    ],
@@ -9813,7 +9543,6 @@
     "L1": 7,
     "L20": 12
    },
-   "chakra_cost": 12,
    "reaction_element": [
     "น้ำ"
    ],
@@ -9879,7 +9608,6 @@
     "L20": 11
    },
    "sp_cost_per": "ต่อวิ",
-   "chakra_cost": 11,
    "reaction_element": [
     "น้ำ"
    ],
@@ -9939,7 +9667,6 @@
     "L1": 9,
     "L20": 15
    },
-   "chakra_cost": 16,
    "reaction_element": [
     "น้ำ"
    ],
@@ -9996,7 +9723,6 @@
     "L1": 20,
     "L20": 35
    },
-   "chakra_cost": 36,
    "reaction_element": [
     "น้ำ"
    ],
@@ -10052,7 +9778,6 @@
     "L1": 12,
     "L20": 21
    },
-   "chakra_cost": 22,
    "tags": [
     "เวท",
     "ควบคุม",
@@ -10105,7 +9830,6 @@
     "L1": 18,
     "L20": 29
    },
-   "chakra_cost": 30,
    "reaction_element": [
     "น้ำ"
    ],
@@ -10161,7 +9885,6 @@
     "time": "5 / 4"
    },
    "sp_reserve_pct": 25,
-   "chakra_reserve": 12,
    "effects": [
     {
      "label": "ความเร็วโจมตีและร่าย %",
@@ -10210,7 +9933,6 @@
     "time": "5"
    },
    "sp_reserve_pct": 20,
-   "chakra_reserve": 10,
    "effects": [
     {
      "label": "ฟื้น HP % ต่อวิ",
@@ -10259,7 +9981,6 @@
     "time": null
    },
    "sp_reserve_pct": 25,
-   "chakra_reserve": 12,
    "effects": [
     {
      "label": "ระยะเวลาสกิล %",
@@ -10312,7 +10033,6 @@
     "L20": 11
    },
    "sp_cost_per": "ต่อวิ",
-   "chakra_cost": 11,
    "reaction_element": [
     "ไฟ"
    ],
@@ -10374,7 +10094,6 @@
     "time": null
    },
    "sp_reserve_pct": 20,
-   "chakra_reserve": 10,
    "effects": [
     {
      "label": "ศัตรูรอบตัวช้าลง %",
@@ -10423,7 +10142,6 @@
     "time": null
    },
    "sp_reserve_pct": 30,
-   "chakra_reserve": 15,
    "effects": [
     {
      "label": "ศัตรูรอบตัวรับดาเมจเพิ่ม %",
@@ -10477,7 +10195,6 @@
     "L1": 6,
     "L20": 10
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 255,
@@ -10530,7 +10247,6 @@
     "L1": 5,
     "L20": 9
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 176,
@@ -10583,7 +10299,6 @@
     "L1": 5,
     "L20": 10
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 40,
@@ -10636,7 +10351,6 @@
     "L1": 22,
     "L20": 35
    },
-   "chakra_cost": 36,
    "reaction_element": [
     "ไฟ"
    ],
@@ -10696,7 +10410,6 @@
     "L1": 12,
     "L20": 21
    },
-   "chakra_cost": 22,
    "effects": [
     {
      "label": "ดาเมจ 6 นัดถัดไป % (เฉลี่ย)",
@@ -10747,7 +10460,6 @@
     "time": null
    },
    "sp_reserve_pct": 25,
-   "chakra_reserve": 12,
    "effects": [
     {
      "label": "ดาเมจยิงเพิ่มเป็นธาตุที่เลือก %",
@@ -10801,7 +10513,6 @@
     "L1": 6,
     "L20": 11
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 46,
@@ -10856,7 +10567,6 @@
     "L1": 7,
     "L20": 11
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 243,
@@ -10911,7 +10621,6 @@
     "L1": 6,
     "L20": 11
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 59,
@@ -10972,7 +10681,6 @@
     "L1": 8,
     "L20": 12
    },
-   "chakra_cost": 12,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 113,
@@ -11028,7 +10736,6 @@
     "L1": 9,
     "L20": 15
    },
-   "chakra_cost": 16,
    "reaction_element": [
     "ไฟ"
    ],
@@ -11096,7 +10803,6 @@
     "L1": 11,
     "L20": 17
    },
-   "chakra_cost": 17,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 591,
@@ -11160,7 +10866,6 @@
     "L1": 7,
     "L20": 12
    },
-   "chakra_cost": 12,
    "reaction_element": [
     "น้ำ"
    ],
@@ -11215,7 +10920,6 @@
     "time": null
    },
    "sp_reserve_pct": 25,
-   "chakra_reserve": 12,
    "effects": [
     {
      "label": "ลดดาเมจที่ได้รับ %",
@@ -11275,7 +10979,6 @@
     "L1": 6,
     "L20": 11
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 248,
@@ -11331,7 +11034,6 @@
     "L1": 7,
     "L20": 12
    },
-   "chakra_cost": 12,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 458,
@@ -11386,7 +11088,6 @@
     "L1": 6,
     "L20": 11
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 114,
@@ -11442,7 +11143,6 @@
     "L1": 9,
     "L20": 14
    },
-   "chakra_cost": 14,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 652,
@@ -11499,7 +11199,6 @@
     "L1": 12,
     "L20": 18
    },
-   "chakra_cost": 19,
    "damage": {
     "kind": "ต่อจังหวะ",
     "L1": 28,
@@ -11557,7 +11256,6 @@
     "L1": 18,
     "L20": 31
    },
-   "chakra_cost": 32,
    "damage": {
     "kind": "ต่อการโจมตีของมินเนียน",
     "L1": 66,
@@ -11614,7 +11312,6 @@
     "L1": 8,
     "L20": 12
    },
-   "chakra_cost": 12,
    "tags": [
     "เส้น",
     "เคลื่อนที่",
@@ -11661,7 +11358,6 @@
     "L1": 5,
     "L20": 10
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 212,
@@ -11715,7 +11411,6 @@
     "L1": 14,
     "L20": 25
    },
-   "chakra_cost": 25,
    "tags": [
     "เส้น",
     "ควบคุม",
@@ -11768,7 +11463,6 @@
     "L1": 7,
     "L20": 12
    },
-   "chakra_cost": 12,
    "damage": {
     "kind": "ต่อจังหวะ",
     "L1": 26,
@@ -11831,7 +11525,6 @@
     "L1": 7,
     "L20": 12
    },
-   "chakra_cost": 12,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 416,
@@ -11896,7 +11589,6 @@
     "L1": 18,
     "L20": 29
    },
-   "chakra_cost": 30,
    "damage": {
     "kind": "ต่อจังหวะ",
     "L1": 59,
@@ -11960,7 +11652,6 @@
     "L1": 5,
     "L20": 9
    },
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 190,
@@ -12015,7 +11706,6 @@
     "L1": 5,
     "L20": 9
    },
-   "chakra_cost": 0,
    "reaction_element": [
     "ไฟ"
    ],
@@ -12079,7 +11769,6 @@
     "L1": 18,
     "L20": 28
    },
-   "chakra_cost": 29,
    "reaction_element": [
     "ไฟ"
    ],
@@ -12135,7 +11824,6 @@
     "time": null
    },
    "sp_reserve_pct": 25,
-   "chakra_reserve": 12,
    "reaction_element": [
     "ไฟ"
    ],
@@ -12190,7 +11878,6 @@
     "L1": 26,
     "L20": 47
    },
-   "chakra_cost": 48,
    "effects": [
     {
      "label": "ฟื้น HP % ต่อวิ ใกล้โคม",
@@ -12243,7 +11930,6 @@
     "L1": 13,
     "L20": 23
    },
-   "chakra_cost": 24,
    "effects": [
     {
      "label": "ฟื้น HP %",
@@ -12298,7 +11984,6 @@
     "L1": 33,
     "L20": 53
    },
-   "chakra_cost": 54,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 1321,
@@ -12359,7 +12044,6 @@
     "L1": 20,
     "L20": 35
    },
-   "chakra_cost": 36,
    "reaction_element": [
     "ไฟ"
    ],
@@ -12415,7 +12099,6 @@
     "L1": 16,
     "L20": 29
    },
-   "chakra_cost": 30,
    "reaction_element": [
     "ไฟ"
    ],
@@ -12471,7 +12154,6 @@
     "L1": 12,
     "L20": 21
    },
-   "chakra_cost": 22,
    "reaction_element": [
     "ไฟ"
    ],
@@ -12527,7 +12209,6 @@
     "L1": 5,
     "L20": 10
    },
-   "chakra_cost": 0,
    "reaction_element": [
     "ไฟ"
    ],
@@ -12586,7 +12267,6 @@
     "L1": 5,
     "L20": 8
    },
-   "chakra_cost": 0,
    "reaction_element": [
     "ไฟ"
    ],
@@ -12652,7 +12332,6 @@
     "L1": 23,
     "L20": 37
    },
-   "chakra_cost": 38,
    "reaction_element": [
     "ไฟ"
    ],
@@ -12717,7 +12396,6 @@
    },
    "sp_cost": null,
    "hp_cost_pct": 2,
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 181,
@@ -12779,7 +12457,6 @@
     "L1": 7,
     "L20": 12
    },
-   "chakra_cost": 12,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 264,
@@ -12833,7 +12510,6 @@
    },
    "sp_cost": null,
    "hp_cost_pct": 8,
-   "chakra_cost": 0,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 576,
@@ -12896,7 +12572,6 @@
     "L1": 7,
     "L20": 12
    },
-   "chakra_cost": 12,
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 373,
@@ -12950,7 +12625,6 @@
     "L1": 15,
     "L20": 26
    },
-   "chakra_cost": 26,
    "effects": [
     {
      "label": "จ่าย HP ปัจจุบัน %",
@@ -13008,7 +12682,6 @@
     "L1": 5,
     "L20": 9
    },
-   "chakra_cost": 0,
    "reaction_element": [
     "ลม"
    ],
@@ -13066,7 +12739,6 @@
     "L1": 9,
     "L20": 15
    },
-   "chakra_cost": 16,
    "reaction_element": [
     "ลม"
    ],
@@ -13134,7 +12806,6 @@
     "L1": 10,
     "L20": 15
    },
-   "chakra_cost": 16,
    "reaction_element": [
     "ลม"
    ],
@@ -13194,7 +12865,6 @@
     "L1": 7,
     "L20": 12
    },
-   "chakra_cost": 12,
    "reaction_element": [
     "ลม"
    ],
@@ -13249,7 +12919,6 @@
     "time": null
    },
    "sp_reserve_pct": 20,
-   "chakra_reserve": 10,
    "effects": [
     {
      "label": "FLEE",
@@ -13304,13 +12973,9 @@
     "level_max": 20,
     "cooldown_s": null,
     "range": null,
-    "keywords": null,
+    "keywords": "",
     "base": null,
     "time": null
-   },
-   "sp_cost": {
-    "L1": 5,
-    "L20": 12
    },
    "chakra_cost": 12,
    "reaction_element": [
@@ -13367,13 +13032,9 @@
     "level_max": 20,
     "cooldown_s": null,
     "range": null,
-    "keywords": null,
+    "keywords": "",
     "base": null,
     "time": null
-   },
-   "sp_cost": {
-    "L1": 10,
-    "L20": 26
    },
    "chakra_cost": 26,
    "reaction_element": [
@@ -13429,13 +13090,9 @@
     "level_max": 20,
     "cooldown_s": null,
     "range": null,
-    "keywords": null,
+    "keywords": "",
     "base": null,
     "time": null
-   },
-   "sp_cost": {
-    "L1": 5,
-    "L20": 14
    },
    "chakra_cost": 14,
    "reaction_element": [
@@ -13494,13 +13151,9 @@
     "level_max": 20,
     "cooldown_s": null,
     "range": null,
-    "keywords": null,
+    "keywords": "",
     "base": null,
     "time": null
-   },
-   "sp_cost": {
-    "L1": 6,
-    "L20": 15
    },
    "chakra_cost": 16,
    "ninja_school": "กระบวนท่า",
@@ -13560,13 +13213,9 @@
     "level_max": 20,
     "cooldown_s": null,
     "range": null,
-    "keywords": null,
+    "keywords": "",
     "base": null,
     "time": null
-   },
-   "sp_cost": {
-    "L1": 7,
-    "L20": 18
    },
    "chakra_cost": 19,
    "ninja_school": "มายา",
@@ -13626,13 +13275,9 @@
     "level_max": 20,
     "cooldown_s": null,
     "range": null,
-    "keywords": null,
+    "keywords": "",
     "base": null,
     "time": null
-   },
-   "sp_cost": {
-    "L1": 8,
-    "L20": 21
    },
    "chakra_cost": 22,
    "ninja_school": "มายา",
@@ -13686,13 +13331,9 @@
     "level_max": 20,
     "cooldown_s": null,
     "range": null,
-    "keywords": null,
+    "keywords": "",
     "base": null,
     "time": null
-   },
-   "sp_cost": {
-    "L1": 7,
-    "L20": 18
    },
    "chakra_cost": 19,
    "ninja_school": "ร่างแยก",
@@ -13749,13 +13390,9 @@
     "level_max": 20,
     "cooldown_s": null,
     "range": null,
-    "keywords": null,
+    "keywords": "",
     "base": null,
     "time": null
-   },
-   "sp_cost": {
-    "L1": 6,
-    "L20": 15
    },
    "chakra_cost": 16,
    "ninja_school": "ร่างแยก",
@@ -13810,13 +13447,9 @@
     "level_max": 20,
     "cooldown_s": null,
     "range": null,
-    "keywords": null,
+    "keywords": "",
     "base": null,
     "time": null
-   },
-   "sp_cost": {
-    "L1": 3,
-    "L20": 8
    },
    "chakra_cost": 0,
    "reaction_element": [
@@ -13876,13 +13509,9 @@
     "level_max": 20,
     "cooldown_s": null,
     "range": null,
-    "keywords": null,
+    "keywords": "",
     "base": null,
     "time": null
-   },
-   "sp_cost": {
-    "L1": 21,
-    "L20": 53
    },
    "chakra_cost": 80,
    "ninja_school": "ลอบสังหาร",

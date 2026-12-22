@@ -14,7 +14,7 @@ global.AldriaEngine = require(path.join(ROOT, 'design/planner/engine.js'));
 const load = f => require(path.join(ROOT, 'game/src', f + '.js'));
 ['00_util', '05_loadouts', '06_mondata', '07_ninja', '10_rules', '20_items', '40_art'].forEach(load);
 const G = global.G;
-['50_world', '51_status', '52_player', '53_support', '54_monsters', '55_allies', '56_floor'].forEach(load);
+['50_world', '51_status', '52_player', '53_support', '54_monsters', '55_allies', '56_floor', '57_events'].forEach(load);
 G.UI = null; G.sfx = nop; G.Vfx = { ok: false }; G.VIEW.h = 720;
 load('70_main'); load('80_bot');
 // pictures cost time and change nothing
@@ -45,7 +45,7 @@ G.simRun = (W, secs, o) => {
     if (o.bot) G._readInput(); else { G.input.mx = G.input.mz = 0; }
     G.tickFight(1 / 60); W.nums.length = 0;
     if (W.over || (o.until && o.until(W))) break;
-    if (p.ch < 10) W.stat.chakra.dry += 1 / 60;
+    if (p.num.pools.chakra.on && p.ch < 10) W.stat.chakra.dry += 1 / 60;
   }
   G.botOn = false; return W;
 };

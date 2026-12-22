@@ -1,10 +1,7 @@
 // รวมทุกอย่างเป็นหน้าเดียว: node game/maps/tools/build_demo.js -> demo/aldria_maps.html
-const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..'), WOLF = path.join(R, '../../rig/wolf/studio'), read = f => fs.readFileSync(f, 'utf8'), j = (...a) => path.join(R, ...a);
-const char = JSON.parse(read(path.join(WOLF, 'chars/wolf8k/char.json'))), S = char.skeleton, keep = ['default', 'weapon_f/sword'], anims = ['idle', 'walk', 'run'];
-const skeleton = Object.assign({}, S, { skins: S.skins.filter(s => keep.includes(s.name)), animations: Object.fromEntries(anims.map(a => [a, S.animations[a]])) }), images = {};
-for (const s of skeleton.skins) for (const slot of Object.values(s.attachments)) for (const [n, a] of Object.entries(slot)) { const k = a.path || n, f = path.join(WOLF, 'chars/wolf8k/images', k + '.png'); if (fs.existsSync(f)) images[k] = 'data:image/png;base64,' + fs.readFileSync(f).toString('base64'); }
-const wolf = `const WOLF = ${JSON.stringify({ skeleton, meta: { durations: char.meta.durations, speed: char.meta.speed, body: char.meta.body }, images })};`;
-const art = fs.readdirSync(j('art')).filter(f => /^d\d/.test(f)).sort();
-const files = [path.join(WOLF, 'rig.js'), ...['config', 'grid', 'layouts', 'data', 'gen', 'nav', 'pit'].map(f => j('src', f + '.js')), j('art/kit.js'), j('art/common.js'), ...art.map(f => j('art', f)), j('art/mobs.js'), ...['wolf', 'render', 'minimap'].map(f => j('view', f + '.js')), j('demo/app.js')];
-const tag = s => '<script>\n' + s.replace(/<\/script/g, '<\\/script') + '\n</script>';
-const html = read(j('demo/index.html')).replace('<!--SCRIPTS-->', () => tag(wolf) + '\n' + files.map(f => tag(read(f))).join('\n')); fs.writeFileSync(j('demo/aldria_maps.html'), html); console.log('demo/aldria_maps.html', (html.length / 1e6).toFixed(2) + ' MB');
+const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..'), read = f => fs.readFileSync(f, 'utf8'), j = (...a) => path.join(R, ...a), list = (dir, names) => names.map(f => j(dir, f + '.js'));
+const files = [
+  ...list('src', ['config', 'grid', 'layouts', 'data', 'town', 'gen', 'nav', 'spots', 'pit']), ...list('art', ['kit', 'common', 'spots', 'looks', ...fs.readdirSync(j('art')).filter(f => /^d\d/.test(f)).sort().map(f => f.slice(0, -3)), 'mobs', 'town']), ...list('view', ['render', 'cast', 'minimap']),
+  ...list('../heroes/src', ['data', 'model', 'weapons', 'moves', 'render', 'hero']), ...list('../mobs/src', ['data', 'moves', 'pen', 'fx', 'boxes', 'art1', 'art2', 'art3', 'art4', 'art5', 'art6', 'art7', 'mobs']), ...list('demo', ['fight', 'app']),
+];
+const html = read(j('demo/index.html')).replace('<!--SCRIPTS-->', () => files.map(f => '<script>\n' + read(f).replace(/<\/script/g, '<\\/script') + '\n</script>').join('\n')); fs.writeFileSync(j('demo/aldria_maps.html'), html); console.log('demo/aldria_maps.html', (html.length / 1e6).toFixed(2) + ' MB');
