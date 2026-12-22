@@ -271,9 +271,67 @@ section('8. seed เซฟ ใส่ของ และเทียบของ'
   const te = sys.toEngine({ [W]: l1, [A]: l2 }).slots; ok(te[W].pow && !te[A].pow, 'พลังซ้ำ');
 });
 
-section('9. ส่วนคำนวณไม่แตะ DOM', () => {
-  const src = require('fs').readFileSync(path.join(__dirname, '../items.js'), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '');
-  ok(!/\bdocument\b|localStorage|innerHTML|Math\.random|Date\.now/.test(src), 'พบ DOM หรือการสุ่มที่ไม่ใช้ seed');
+section('9. เซฟจากเกมต้นแบบแปลงมาแล้วของครบทุกชิ้น', () => {
+  // old_saves.json ทำจากโค้ดเกมต้นแบบจริง (makeItem ตีบวก เปลี่ยนค่า ล็อก สลัก ใส่) 3 เซฟ
+  const CV = require('../convert.js'), old = require('./old_saves.json'), clone = x => JSON.parse(JSON.stringify(x));
+  const MAT = { scrap: 'iron', dust: 'powder', crystal: 'crystal', core: 'core' };
+  let n = 0, lines = 0, worst = 0;
+  const value = (o, a) => a[1] / sys.affixFull(a[0], o.lv);
+  for (const pl of old) {
+    const before = JSON.stringify(pl), { S, report } = CV.fromPrototype(sys, pl);
+    ok(CV.isOld(pl) && !CV.isOld(S) && !CV.isOld({ v: 2, inv: S, bag: [], equip: {} }), 'แยกเซฟเก่ากับใหม่');
+    ok(JSON.stringify(pl) === before, 'เซฟเดิมต้องไม่ถูกแก้');
+    ok(JSON.stringify(CV.fromPrototype(sys, pl).S) === JSON.stringify(S), 'แปลงซ้ำต้องได้เหมือนเดิม');
+    ok(!report.lost.length && !report.changed.length, 'ของต้องไม่หายและไม่ถูกเปลี่ยน ' + JSON.stringify(report.changed.concat(report.lost)).slice(0, 200));
+    const got = S.bag.concat(sys.SLOTS.map(s => S.equip[s]).filter(Boolean)), src = pl.bag.concat(Object.values(pl.equip));
+    ok(got.length === src.length && report.items === src.length, `ของ ${got.length}/${src.length} ชิ้น`);
+    // เรียงตามลำดับที่แปลง: กระเป๋า แล้วของที่ใส่
+    const list = got.slice().sort((a, b) => a.id - b.id), order = pl.bag.concat(['w', 'h', 't', 'b', 'a', 's'].map(k => pl.equip[k]).filter(Boolean));
+    order.forEach((o, i) => {
+      const it = list[i]; n++;
+      ok(it.slot === sys.SLOT[o.slot] && it.lv === o.lv && it.rar === o.rarity && it.plus === o.plus && Boolean(it.lock) === Boolean(o.locked) && (it.set || null) === (o.set || null), `${o.name}: ข้อมูลหลัก`);
+      ok(o.set ? true : it.name === o.name, `${o.name}: ชื่อ`); if (o.slot === 'w') ok(it.type === o.wtype, 'ประเภทอาวุธ');
+      ok(String(it.pow) === String(o.pow), `${o.name}: พลัง`); ok(it.aff.length === o.aff.length, `${o.name}: จำนวนค่าสุ่ม`);
+      o.aff.forEach((a, j) => { lines++; const b = it.aff[j], full = sys.affixFull(a[0], o.lv), d = Math.abs(sys.affixValue(it, b) / full - value(o, a)) / value(o, a); worst = Math.max(worst, d); ok(b.k === a[0] && (a[0] !== 'res' || b.el === a[2]) && Boolean(b.g) === (a[3] === '★'), `${o.name}: ค่า ${a[0]}`); ok(d <= 0.045, `${o.name}: ${a[0]} ต่างจากเดิม ${(d * 100).toFixed(1)}%`); });
+      if (o.rerolls) ok(it.rr && it.rr.i === o.rerollIdx && it.rr.n === o.rerolls, `${o.name}: บรรทัดที่เปลี่ยนค่า`);
+    });
+    for (const k in pl.equip) ok(S.equip[sys.SLOT[k]] && S.equip[sys.SLOT[k]].name.length > 0, 'ของที่ใส่ ' + k);
+    ok(S.gold === pl.gold && Object.keys(MAT).every(m => S.mats[MAT[m]] === pl.mats[m]) && D.sets.every(s => S.tokens[s.sin] === (pl.seals[s.name] || 0)), 'ทอง วัสดุ ตรา');
+    ok(JSON.stringify(S.codex) === JSON.stringify(pl.codex) && S.player.lv === pl.level && S.player.weapon === pl.wtype, 'สมุดพลังและผู้เล่น');
+  }
+  // ข้อมูลเพี้ยน: ไม่ล้มทั้งเซฟ ชิ้นที่กู้ไม่ได้ต้องรายงานพร้อมต้นฉบับ
+  const x = clone(old[2]), k = x.bag.length; x.bag.push(null, { slot: 'zz', name: 'ของแปลก' }); x.gold = 'x'; x.mats = null; x.codex = { 'ไม่มีจริง': 1 };
+  const leg = x.bag.find(q => q && q.rarity === 3), two = x.bag.find(q => q && q.rarity === 2); leg.pow = ['พลังที่เลิกใช้', 0]; two.aff[0][0] = 'เลิกใช้'; x.bag.find(q => q && q.set).set = 'เซ็ตที่เลิกใช้';
+  const bad = CV.fromPrototype(sys, x);
+  ok(bad.report.lost.length === 2 && bad.report.lost[1].item.name === 'ของแปลก' && bad.report.items === k + Object.keys(x.equip).length, 'ชิ้นที่กู้ไม่ได้');
+  ok(bad.report.changed.length === 3 && bad.S.gold === 0 && !Object.keys(bad.S.codex).length, 'ของที่ข้อมูลเลิกใช้ได้ค่าใหม่แทน ' + JSON.stringify(bad.report.changed));
+  let threw = false; try { CV.fromPrototype(sys, sys.newGame('x')); } catch (e) { threw = true; } ok(threw, 'เซฟใหม่ต้องไม่ถูกแปลงซ้ำ');
+  return `${n} ชิ้น ${lines} ค่าสุ่ม ต่างจากเดิมมากสุด ${(worst * 100).toFixed(1)}%`;
+});
+
+section('10. ของตกพื้น: ป้ายไม่ทับกัน ตัวกรอง และเก็บแล้วได้ครบ', () => {
+  const { Ground, place, CFG } = require('../loot.js'), S = sys.newGame('loot', { weapon: 'ดาบ', lv: 50 });
+  const over = L => { let n = 0; for (let i = 0; i < L.length; i++) for (let j = 0; j < i; j++) if (Math.abs(L[i].x - L[j].x) < (L[i].w + L[j].w) / 2 - 1e-6 && Math.abs(L[i].y - L[j].y) < (L[i].h + L[j].h) / 2 - 1e-6) n++; return n; };
+  const r = sys.rngOf(S); let far = 0;
+  for (const [n, spread] of [[2, 0], [30, 0], [60, 120], [200, 60], [200, 900]]) for (let k = 0; k < 4; k++) { const L = Array.from({ length: n }, (_, i) => ({ x: r() * spread, y: r() * spread / 2, w: 60 + r() * 150, h: 22, rank: i % 5 })), P = place(L); ok(over(P) === 0, `ป้าย ${n} ใบทับกัน ${over(P)} คู่`); if (n === 60) far = Math.max(far, ...P.map((p, i) => Math.hypot(p.x - L[i].x, p.y - L[i].y))); }
+  ok(place([{ x: 5, y: 6, w: 9, h: 9 }])[0].x === 5, 'ป้ายเดียวอยู่ที่เดิม');
+  const wall = (x, y) => x < 40, G = new Ground({ seed: 4, ok: wall }), sum = { n: 0, gold: 0, tok: 0 }, m = t => ({ w: t.length * 7 + 14, h: 22 });
+  for (let i = 0; i < 40; i++) { const d = sys.rollDrop(S, { kind: 'boss', level: 50, sin: 'ราคะ' }); sum.n += d.items.length; sum.gold += d.gold; sum.tok += d.tokens['ราคะ']; G.drop(i % 3 * 10, i % 5 * 10, d, { d: 4 }); }
+  ok(G.list.every(q => wall(q.x, q.y)), 'ของตกในกำแพง'); ok(G.list.every(q => !q.item || q.item.d === 4), 'ของจำดันที่ดรอป');
+  ok(G.update(0.1, 0, 0) === null, 'ยังลอยอยู่เก็บไม่ได้');
+  const all = G.layout(m, 'a'); ok(over(all) === 0 && all.length === sum.n && G.layout(m, 'a') === all, 'ป้ายบนพื้นจริง'); const b = all[3]; ok(G.find(b.x, b.y / 0.5) === b.q, 'แตะป้ายได้ของชิ้นนั้น');
+  G.filter(3); const top = G.layout(m, 'a'); ok(top.length < all.length && top.every(x => x.q.item.rar >= 3), 'ตัวกรองตำนาน'); G.filter(3, true); ok(G.layout(m, 'a').length === all.length, 'โชว์ทุกป้ายชั่วคราว');
+  const got = { n: 0, gold: 0, tok: 0 }, bag = S.bag.length, g0 = S.gold; for (let i = 0; i < 400 && G.list.length; i++) { const q = G.list[0], x = G.update(0.1, q.x, q.y); if (x) { sys.collect(S, x); got.n += x.items.length; got.gold += x.gold; got.tok += x.tokens['ราคะ'] || 0; } }
+  ok(JSON.stringify(got) === JSON.stringify(sum) && S.bag.length - bag === sum.n && S.gold - g0 === sum.gold && !G.list.length, 'เก็บครบ ' + JSON.stringify([got, sum])); ok(CFG.FILTER.length === 4, 'ชื่อตัวกรอง');
+  sys.load(sys.save(S));
+  return `60 ป้ายในจุดเดียว ขยับไกลสุด ${Math.round(far)}`;
+});
+
+section('11. ส่วนคำนวณไม่แตะ DOM', () => {
+  for (const f of ['items.js', 'convert.js', 'loot.js']) {
+    const src = require('fs').readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '');
+    ok(!/\bdocument\b|localStorage|innerHTML|Math\.random|Date\.now/.test(src), f + ' พบ DOM หรือการสุ่มที่ไม่ใช้ seed');
+  }
 });
 
 console.log(`\nตรวจ ${checks.toLocaleString('en-US')} จุด ไม่ผ่าน ${fails}`);
