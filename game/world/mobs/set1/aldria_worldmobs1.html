@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>มอนโลกเปิด โซน 1–3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#21161f;--paper:#fff3d6;--card:#fffaf0;--sun:#f4b93c;--red:#c9434a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--paper);color:var(--ink)}
+body{font:16px/1.45 Kanit,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit;background:var(--card);border:2.5px solid var(--ink);border-radius:12px;min-height:44px;padding:6px 14px;cursor:pointer}
+button[aria-pressed=true],button[aria-selected=true]{background:var(--sun);font-weight:600}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.1;margin:0;font-weight:600}h2{font-size:16px;font-weight:600;margin:14px 0 6px}
+p{margin:0}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px max(16px,3vw)}.top select{flex:1 1 200px;max-width:340px}
+#stage{display:block;width:100%;height:min(54vh,520px);min-height:320px;background:#93c55f;border-block:3px solid var(--ink);touch-action:manipulation}
+main{padding:4px max(16px,3vw) 48px;max-width:1240px;margin:auto}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+#info{min-height:46px;padding-top:10px;font-size:15px}
+.cols{display:grid;gap:0 32px}@media(min-width:820px){.cols{grid-template-columns:1fr 1fr}}
+input[type=range]{width:100%;accent-color:var(--red);height:32px}
+@media(max-width:819px){#stage{position:sticky;top:0;z-index:1;height:44vh;min-height:270px}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="top"><h1>มอนโลกเปิด โซน 1–3</h1><select id="dungeon" aria-label="โซน"></select>
+  <div class="row" role="tablist"><button type="button" role="tab" id="t-one">ดูทีละตัว</button><button type="button" role="tab" id="t-crowd">ฝูง 40 ตัว</button></div></div>
+<canvas id="stage" role="img" aria-label="ภาพมอนกำลังขยับ"></canvas>
+<main>
+  <p id="info" role="status"></p>
+  <div id="one">
+    <h2>ตัว</h2><div class="row" id="mobs"></div>
+    <h2>ท่า</h2><div class="row" id="moves"></div>
+    <div class="cols"><div><h2>ทิศ</h2><div class="row" id="dirs"></div></div><div><h2>สถานะ</h2><div class="row" id="stats"></div></div></div>
+    <h2><label for="slow">ความเร็วดูภาพ <span id="slowv">ปกติ</span></label></h2><input id="slow" type="range" min="0.1" max="1" step="0.1" value="1">
+  </div>
+  <div id="crowd" hidden><div class="row"><button type="button" id="c-fight" aria-pressed="true">สุ่มตี</button><button type="button" id="c-stat" aria-pressed="false">ติดสถานะครึ่งฝูง</button><button type="button" id="c-big" aria-pressed="true">มีตัวซุ่มกับเจ้าถิ่น</button></div></div>
+</main>
+<script>
+// moves.js — ท่าทางของมอนเป็นตัวเลขล้วน ไม่แตะ DOM
+// ท่าโจมตี 1 ท่ามี 2 โพสหลัก: w = ง้างสุด, h = ตอนโดน  ระบบเติมช่วงระหว่างให้
+//   พัก -> w ช้าๆ ตลอดเวลาเตือน -> สะบัดไป h ใน 0.12 วิสุดท้าย (โดนพอดีตอนหมดเวลาเตือน) -> กลับท่าพัก
+// ช่องของโพส: hF hB = มือหน้า/หลังเทียบกับไหล่ [ไปข้างหน้า, ลงล่าง], wr = มุมอาวุธ (0 ชี้ขึ้น, + ไปข้างหน้า), lean head = เอียงตัว/หัว,
+//   mouth eye angry = หน้า, step = จังหวะก้าว, flap = ปีก, open = กางตัว (กลีบ เกราะ)  และช่องที่ใช้ตอนวาดสด: dx z sx sy rot alpha sink shake
+(function (root) {
+  const A = root.AldriaMobs = root.AldriaMobs || {};
+  const REST = { hF: [7, 19], hB: [-6, 19], wr: 0.25, lean: 0, head: 0, mouth: 0, eye: 1, angry: 0, step: 0, stride: 0, flap: 0, open: 0,
+    dx: 0, z: 0, sx: 1, sy: 1, rot: 0, alpha: 1, sink: 0, shake: 0, phase: 1, hp: 1 };
+  const S = {
+    // --- โจมตีปกติ
+    melee: { w: { hF: [-13, -20], wr: -1.3, lean: -0.16, hB: [12, 4], sy: 1.04, sx: 0.97 }, h: { hF: [25, 5], wr: 2, lean: 0.24, hB: [-14, 10], dx: 9, sx: 1.05, sy: 0.95 }, fa: 'arc' },
+    thrust: { w: { hF: [-17, 6], wr: 1.35, lean: -0.14, hB: [14, -2], dx: -5 }, h: { hF: [32, 0], wr: 1.6, lean: 0.28, hB: [-16, 8], dx: 12 }, fa: 'stab' },
+    punch: { w: { hF: [-16, -10], hB: [10, 0], lean: -0.18, sy: 1.03 }, h: { hF: [36, 2], hB: [-14, 8], lean: 0.24, dx: 10, sx: 1.05, sy: 0.96 }, fa: 'arc' },
+    bite: { w: { dx: -9, rot: -0.14, sx: 1.08, sy: 0.9, head: -0.3, mouth: 0.7, lean: -0.15 }, h: { dx: 17, rot: 0.12, sx: 1.1, sy: 0.97, head: 0.35, mouth: 1, lean: 0.25 }, fa: 'bite' },
+    spit: { w: { dx: -5, rot: -0.12, sx: 1.12, sy: 0.94, head: -0.35, mouth: 0.25, lean: -0.15, hF: [14, -16], wr: 0.05 }, h: { dx: 5, rot: 0.1, sx: 0.94, sy: 1.04, head: 0.3, mouth: 1, lean: 0.18, hF: [27, -4], wr: 0.9 }, fw: 'orb', fa: 'spit' },
+    // --- สกิล
+    slam: { w: { hF: [8, -34], hB: [-7, -34], wr: -0.7, lean: -0.2, head: -0.15, sy: 1.12, sx: 0.93, z: 5, mouth: 0.6 }, h: { hF: [20, 15], hB: [8, 18], wr: 2.35, lean: 0.34, head: 0.1, sy: 0.8, sx: 1.18, mouth: 1 }, fw: 'ground', fa: 'quake', atk: 0.7 },
+    charge: { w: { hF: [-12, 8], hB: [-15, 6], wr: 1.35, lean: 0.24, head: 0.22, dx: -13, sy: 0.88, sx: 1.08, stride: 0.5 }, h: { hF: [28, 0], hB: [-18, 4], wr: 1.57, lean: 0.42, head: 0.1, dx: 14, sx: 1.12, sy: 0.93, stride: 1.4 }, fw: 'dust', fa: 'dash', atk: 0.7, run: 1 },
+    cast: { w: { hF: [15, -24], hB: [11, 0], wr: 0.05, lean: -0.1, head: -0.12, mouth: 0.4 }, h: { hF: [29, -4], hB: [-13, 8], wr: 1, lean: 0.22, dx: 5, mouth: 1 }, fw: 'orb', fa: 'spit', atk: 0.6 },
+    curse: { w: { hF: [21, -16], hB: [17, -20], wr: 0.1, lean: 0.1, head: 0.14, mouth: 0.3 }, h: { hF: [31, -8], hB: [27, -10], wr: 0.7, lean: 0.26, dx: 6, mouth: 1 }, fw: 'hex', fa: 'hex', atk: 0.6 },
+    sky: { w: { hF: [7, -37], hB: [-10, 6], wr: 0, lean: -0.14, head: -0.32, sy: 1.05 }, h: { hF: [27, 12], hB: [-14, 0], wr: 1.6, lean: 0.24, sy: 0.93, sx: 1.05 }, fw: 'sky', fa: 'skyfall', atk: 0.7 },
+    summon: { w: { hF: [17, -30], hB: [-17, -30], wr: -0.1, lean: -0.12, head: -0.38, mouth: 1, sy: 1.06 }, h: { hF: [20, 13], hB: [-19, 13], wr: 0.7, head: 0.1, sy: 0.92, sx: 1.07, mouth: 0.7 }, fw: 'rings', fa: 'rings', atk: 0.7 },
+    whirl: { w: { hF: [-20, 0], hB: [-16, 2], wr: -1.65, lean: -0.14, sy: 0.92, sx: 1.04 }, h: { hF: [30, 0], hB: [-26, 0], wr: 1.57, sy: 1.02 }, fw: 'coil', fa: 'spin', atk: 3, loop: 1, hits: [6, 0.5] },
+    shield: { w: { hB: [21, -4], hF: [12, -2], wr: 0.5, lean: 0.14, sy: 0.9, sx: 1.06, head: 0.1 }, h: { hB: [35, -8], hF: [22, 6], wr: 1.5, lean: 0.32, dx: 15, sx: 1.06 }, fw: 'guard', fa: 'quake', atk: 0.6 },
+    hollow: { w: { hF: [-12, -24], wr: -1.3, lean: -0.1, head: 0.15 }, h: { hF: [27, 6], wr: 2.1, lean: 0.28, dx: 14 }, fw: 'vanish', fa: 'arc', atk: 0.55 },
+    jump: { w: { hF: [4, -30], hB: [-10, -26], wr: -0.7, lean: 0.12 }, h: { hF: [18, 14], hB: [-10, 12], wr: 2.4, lean: 0.3, sy: 0.76, sx: 1.2 }, fw: 'leap', fa: 'quake', atk: 0.7 },
+    thread: { w: { hF: [25, -14], hB: [-24, -14], wr: 0.5, lean: -0.12, head: -0.08 }, h: { hF: [31, 2], hB: [25, 6], wr: 1.2, lean: 0.28, dx: 5 }, fw: 'strings', fa: 'threads', atk: 0.7 },
+    heal: { w: { hF: [9, -34], hB: [-8, 8], wr: 0, head: -0.25 }, h: { hF: [22, 12], hB: [14, 12], wr: 1.8, lean: 0.18, sy: 0.94 }, fw: 'heal', fa: 'healed', atk: 0.8 },
+    shoot: { w: { hF: [27, -2], hB: [24, 1], wr: 1.57, lean: -0.05, mouth: 0.4 }, h: { hF: [17, -9], hB: [15, -6], wr: 1.15, lean: -0.24, dx: -8, mouth: 1 }, fw: 'aim', fa: 'muzzle', atk: 0.6 },
+    breath: { w: { head: -0.42, lean: -0.26, sx: 1.12, sy: 1.08, mouth: 0.35, hF: [-8, 4], hB: [-14, 2] }, h: { head: 0.2, lean: 0.32, mouth: 1, hF: [16, 16], hB: [-12, 14], dx: 4 }, fw: 'inhale', fa: 'breath', atk: 0.9 },
+    bomb: { w: { sx: 1.16, sy: 1.12, mouth: 1, hF: [12, -30], hB: [-12, -30], head: -0.1 }, h: { sx: 1.5, sy: 1.4, mouth: 1 }, fw: 'fuse', fa: 'boom', atk: 0.45 },
+    place: { w: { hF: [10, -32], hB: [-4, -30], wr: 0, lean: -0.12, head: -0.1, mouth: 0.6 }, h: { hF: [25, 17], hB: [18, 18], wr: 1.8, lean: 0.36, sy: 0.92, mouth: 1 }, fw: 'dynamite', fa: 'toss', atk: 0.6 },
+    burrow: { w: { head: 0.3, lean: 0.2, mouth: 0.2, hF: [14, 14], wr: 1.7 }, h: { sy: 1.22, sx: 0.88, head: -0.3, mouth: 1, hF: [8, -34], hB: [-10, -28], wr: -0.2, z: 10 }, fw: 'dig', fa: 'erupt', atk: 0.8 },
+    swoop: { w: { rot: -0.4, z: 26, flap: 1, mouth: 0.8, dx: -14 }, h: { rot: 0.5, z: -12, dx: 24, mouth: 1, sx: 1.08 }, fw: 'dive', fa: 'arc', atk: 0.5 },
+    sing: { w: { hF: [18, -12], hB: [-16, -6], head: -0.3, lean: -0.12, mouth: 0.7, open: 0.7 }, h: { hF: [30, -14], hB: [-24, -10], head: -0.12, lean: 0.05, mouth: 1, open: 1, sy: 1.03 }, fw: 'notes', fa: 'song', atk: 3, loop: 1 },
+    trail: { w: { lean: 0.2, dx: -4 }, h: { lean: 0.36, hF: [-10, 8], hB: [-16, 6], wr: -1.2, dx: 6, stride: 1.4 }, fw: 'dust', fa: 'flames', atk: 1.2, run: 1 },
+    split: { w: { sx: 1.2, sy: 0.8 }, h: { sx: 1.45, sy: 0.6 }, fw: null, fa: 'splitting', atk: 0.4 },
+    cross: { w: { hF: [-10, -34], wr: -0.9, hB: [10, -24], lean: -0.2, head: -0.15, sy: 1.06 }, h: { hF: [28, 8], wr: 2.2, hB: [-18, 12], lean: 0.32, dx: 10, sx: 1.06, sy: 0.94 }, fw: 'cross', fa: 'cross', atk: 0.8 },
+    puppets: { w: { hF: [24, -34], hB: [-24, -34], wr: 0.2, head: -0.2, lean: -0.08, open: 1 }, h: { hF: [28, 4], hB: [-27, 4], head: 0.15, sy: 0.96 }, fw: 'strings', fa: 'rings', atk: 0.9 },
+    mirror: { w: { hF: [20, -8], hB: [16, -14], head: 0.05, open: 0.6 }, h: { hF: [31, -10], hB: [-20, -6], lean: 0.2, dx: 6 }, fw: 'mirror', fa: 'hex', atk: 0.7 },
+  };
+  // สกิลใน monsters.json -> ท่า  (มอนแต่ละตัวแทนที่ได้ใน def.moves)
+  const BY_KEY = { split: 'split', slam: 'slam', swoop: 'swoop', curse: 'curse', summon: 'summon', whirl: 'whirl', burrow: 'burrow', spores: 'breath', poison_pool: 'cast', bomb: 'bomb', shield: 'shield',
+    charge: 'charge', wave: 'cast', hollow: 'hollow', thread: 'thread', jump: 'jump', heal: 'heal', ink: 'curse', fire_trail: 'trail', fan: 'spit', meteor: 'sky' };
+  const BOSS = {
+    'boss:หาวง่วง': ['breath', '#c9b5ff', 0.9], 'boss:เหวี่ยงเก้าอี้โยก': ['throwbig', '#c98d55', 0.7], 'boss:ยิงลูกซองนอนอยู่': ['shoot', '#ffd34e', 0.7],
+    'boss:พุ่งตะกละ': ['charge', '#e8cf92', 0.9], 'boss:อาเจียนพิษ': ['breath', '#a6e04a', 0.8], 'boss:ทุบหน้าดิน': ['slam', '#e8cf92', 0.8],
+    'boss:รัวปืนสองมือ': ['shoot', '#ffd34e', 3, 1, [12, 0.25]], 'boss:ระเบิดไดนาไมต์': ['place', '#ff6a3c', 0.7], 'boss:กระโดดทับ': ['jump', '#ffd34e', 0.8],
+    'boss:เพลงเสน่ห์': ['sing', '#ff9dc4', 3, 1], 'boss:คลื่นหมอก': ['cast', '#8fd8ff', 0.7], 'boss:ไฟจิ้งจอก': ['sky', '#ff8ac0', 0.7],
+    'boss:ร้อยเส้นด้าย': ['puppets', '#eafff2', 0.9], 'boss:ด้ายตรึง': ['thread', '#eafff2', 0.7], 'boss:ลอกสกิล': ['mirror', '#8dffb4', 0.7],
+    'boss:พุ่งขวิดลาวา': ['charge', '#ff8a2e', 0.9], 'boss:ลมหายใจลาวา': ['breath', '#ff7a2e', 2, 1], 'boss:กระทืบภูเขาไฟ': ['slam', '#ff8a2e', 0.9],
+    'boss:ดาวที่ร่วงหล่น': ['doom', '#fff3c4', 1.1], 'boss:ฟันแสงกากบาท': ['cross', '#ffe9a5', 0.8], 'boss:ดาวตก': ['sky', '#ffe27a', 0.8],
+  };
+  S.throwbig = { w: { hF: [2, -36], hB: [-10, -36], lean: -0.26, head: -0.1, sy: 1.06, mouth: 0.5, wr: 0 }, h: { hF: [33, -2], hB: [24, 0], lean: 0.36, dx: 8, mouth: 1, wr: 1.4 }, fw: 'heavy', fa: 'toss', atk: 0.7 };
+  S.doom = { w: { hF: [2, -40], hB: [-30, -38], wr: 0.35, lean: -0.1, head: -0.25, sy: 1.1, sx: 0.97, z: 12, mouth: 1, open: 1 }, h: { hF: [24, 18], hB: [-8, 18], wr: 2.5, lean: 0.3, sy: 0.82, sx: 1.16, mouth: 1 }, fw: 'doom', fa: 'quake', atk: 1.1 };
+  const COLOR = { melee: '#ffffff', slam: '#e8cf92', swoop: '#d9d3ff', curse: '#c07bff', summon: '#ffe27a', whirl: '#dfe9ff', burrow: '#c79a68', spores: '#c5dc6b', poison_pool: '#a6e04a', bomb: '#ff5a3c', shield: '#9fd8ff',
+    charge: '#ffd9a0', wave: '#6fd6ff', hollow: '#b5a0ff', thread: '#fff6dc', jump: '#8fe6dc', heal: '#7df0a0', ink: '#7a6ad8', fire_trail: '#ff8a2e', fan: '#ff8a2e', meteor: '#ffe9a5', split: '#ffffff' };
+  const STRIKE = 0.12;                                      // วินาทีที่สะบัดจากง้างไปโดน
+
+  // ท่าของสกิล: คืน { key, style, color, atk, loop, hits, tele }
+  function move(def, data, skill) {
+    if (!skill || skill === 'melee') { const s = def.melee || 'melee'; return { key: 'melee', style: s, color: def.meleeColor || COLOR.melee, atk: S[s].atk || 0.42, tele: def.tele || (data.kind === 'normal' ? 0.35 : 0.5), hits: [1, 0] }; }
+    const d = data.skills.find(x => x.key === skill || x.name === skill || 'boss:' + skill === x.key) || data.skills.find(x => x.card === skill);
+    if (!d) return null;
+    const b = BOSS[d.key], own = def.moves && def.moves[d.key], style = own || (b ? b[0] : BY_KEY[d.key]), s = S[style];
+    if (!s) return null;
+    return { key: d.key, name: d.name, style, color: b ? b[1] : (def.colors && def.colors[d.key]) || COLOR[d.key], atk: b ? b[2] : s.atk || 0.6, loop: b ? b[3] : s.loop, hits: (b && b[4]) || s.hits || [1, 0], tele: d.tele, lethal: Boolean(d.lethal) };
+  }
+
+  const lerp = (a, b, k) => Array.isArray(a) ? [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k] : a + (b - a) * k;
+  function mix(a, b, k) { const o = Object.assign({}, a); for (const c in b) o[c] = lerp(a[c], b[c], k); return o; }
+  const ease = u => u * u * (3 - 2 * u), out = u => 1 - (1 - u) * (1 - u), sin = Math.sin, PI = Math.PI;
+  const rest = def => Object.assign({}, REST, def.rest);
+  const target = (R, k) => Object.assign({}, R, { eye: 1, angry: 1 }, k);
+
+  // โพสของแต่ละช่วงย่อย v = 0..1   ช่วงย่อยที่อบเป็นเฟรมได้: idle walk wind strike hold recover hurt die
+  const ATOMS = { idle: 8, walk: 8, wind: 6, strike: 4, hold: 6, recover: 5, hurt: 2, die: 8 };
+  function pose(def, atom, v, style) { const P = pose0(def, atom, v, style); P.style = style || ''; return P; }
+  function pose0(def, atom, v, style) {
+    const R = rest(def), w = sin(v * 2 * PI), s = S[style];
+    if (atom === 'idle') { R.sy = 1 + 0.025 * w; R.sx = 1 - 0.018 * w; R.head += 0.05 * w; R.hF = [R.hF[0], R.hF[1] - 1.5 * w]; R.hB = [R.hB[0], R.hB[1] - 1.5 * w]; R.flap = w; R.open = 0.1 + 0.1 * w; R.step = v; if (v > 0.86 && R.eye === 1) R.eye = 0; return R; }
+    if (atom === 'walk') {
+      R.step = v; R.stride = 1; R.flap = sin(v * 4 * PI); const g = def.gait || 'step', b = Math.abs(sin(v * 2 * PI));
+      if (g === 'step') { R.z += b * 3; R.lean += 0.08; R.hF = [R.hF[0] + 6 * w, R.hF[1]]; R.hB = [R.hB[0] - 6 * w, R.hB[1]]; R.head += 0.04 * sin(v * 4 * PI); }
+      else if (g === 'heavy') { R.z += b * 4; R.rot += 0.05 * w; R.hF = [R.hF[0] + 7 * w, R.hF[1]]; R.hB = [R.hB[0] - 7 * w, R.hB[1]]; }
+      else if (g === 'hop') { const j = Math.max(0, sin(v * 2 * PI)); R.z += j * 13; R.sy = 1 + 0.14 * sin(v * 2 * PI); R.sx = 2 - R.sy; R.rot = 0.07 * Math.cos(v * 2 * PI); }
+      else if (g === 'float') { R.z += 4 * w; R.rot = 0.1; }
+      else if (g === 'crawl') { R.sx = 1 + 0.09 * w; R.sy = 1 - 0.06 * w; R.lean = 0.08 * w; }
+      return R;
+    }
+    if (atom === 'wind') return mix(R, target(R, s.w), v);
+    if (atom === 'strike') return mix(target(R, s.w), target(R, s.h), v * v);
+    if (atom === 'hold') { const p = target(R, s.h); p.step = v; p.flap = w; p.lean += 0.04 * sin(v * 4 * PI); p.hF = [p.hF[0], p.hF[1] + 3 * sin(v * 4 * PI)]; p.hB = [p.hB[0], p.hB[1] - 3 * sin(v * 4 * PI)]; return p; }
+    if (atom === 'recover') return mix(target(R, s.h), R, ease(Math.max(0, (v - 0.35) / 0.65)));
+    if (atom === 'hurt') return Object.assign(mix(R, Object.assign({}, R, { dx: -8, rot: -0.12, lean: -0.22, head: -0.25, hF: [-4, 4], hB: [-14, 2], mouth: 1 }), 1 - v), { eye: 0, hurt: 1 });
+    // ตาย
+    const d = def.die || 'fall', k = out(v), P = Object.assign(R, { eye: 0, dead: 1, mouth: 0.6 });
+    if (d === 'fall') { P.rot = -1.45 * ease(Math.min(1, v * 1.7)); P.hF = lerp(P.hF, [6, -26], k); P.hB = lerp(P.hB, [-14, -20], k); P.head = -0.3 * k; P.dx = -14 * k; P.z = 10 * sin(Math.min(1, v * 1.7) * PI); }
+    else if (d === 'splat') { P.sy = 1 - 0.78 * k; P.sx = 1 + 0.6 * k; }
+    else if (d === 'crumble') { P.sy = 1 - 0.6 * ease(v); P.sx = 1 + 0.22 * ease(v); P.lean = 0.3 * k; P.head = 0.6 * k; P.hF = [P.hF[0] + 6 * k, 26]; P.hB = [P.hB[0] - 6 * k, 26]; P.open = -k; }
+    else if (d === 'burst') { P.sx = P.sy = 1 + 0.5 * k; }
+    else if (d === 'drop') { P.rot = 1.2 * k; P.z = -(def.fly || 0) * ease(Math.min(1, v * 2)); P.flap = -1; P.sy = 1 - 0.25 * k; }
+    else if (d === 'fade') { P.sy = 1 + 0.35 * k; P.sx = 1 - 0.35 * k; P.z += 16 * k; }
+    return P;
+  }
+
+  // แปลงเวลาของท่า -> ช่วงย่อย + ค่าที่ใช้วาดสด (ต่อเนื่องไม่กระตุก)
+  // st = { clip, t, dur, time, mv, solo }  solo = attack ที่เล่นโดยไม่ได้ง้างก่อน จึงมีช่วงสะบัดนำ 0.12 วิ
+  function sample(def, st) {
+    const u = st.dur ? Math.min(1, st.t / st.dur) : 0; let atom, v, live = {};
+    const mv = st.mv, style = mv && mv.style;
+    if (st.clip === 'idle' || st.clip === 'walk') { atom = st.clip; v = u; }
+    else if (st.clip === 'windup') {
+      const left = st.dur - st.t, sk = Math.min(STRIKE, st.dur * 0.35);
+      if (left <= sk) { atom = 'strike'; v = 1 - left / sk; } else { atom = 'wind'; v = out(Math.min(1, st.t / Math.max(0.12, Math.min(0.45, (st.dur - sk) * 0.55)))); }
+      const f = Math.min(1, st.t / Math.max(0.01, st.dur - sk));
+      live.shake = style === 'bomb' ? 3.5 * f * f : 1.6 * f * f;
+      if (style === 'burrow') { const h = def.h; live.sink = atom === 'strike' ? 1 - v : Math.min(1, f / 0.32); live.shake = 0; live.hide = live.sink * h; }
+      if (style === 'hollow') live.alpha = atom === 'strike' ? 0.12 + 0.88 * v : Math.max(0.1, 1 - f / 0.35);
+      if (style === 'jump') { const a = 0.26; live.crouch = f < a ? sin(f / a * PI) : 0; live.air = f < a ? 0 : sin((f - a) / (1 - a) * PI * 0.5) * (atom === 'strike' ? 1 - v * v : 1); }
+    } else if (st.clip === 'attack') {
+      const pre = st.solo ? STRIKE : 0;
+      if (st.t < pre) { atom = 'strike'; v = st.t / pre; }
+      else if (mv.loop && st.t < st.dur - 0.25) { atom = 'hold'; v = ((st.t - pre) / 0.5) % 1; }
+      else { const a = mv.loop ? st.dur - 0.25 : pre; atom = 'recover'; v = Math.min(1, (st.t - a) / Math.max(0.05, st.dur - a)); }
+      if (S[style].run && atom === 'recover' && v < 0.6) live.run = (st.t / 0.28) % 1;
+      if (style === 'whirl' && atom === 'hold') live.spin = st.t * 13;
+    } else { atom = st.clip; v = u; if (atom === 'die') live.alpha = u > 0.72 ? 1 - (u - 0.72) / 0.28 : 1; }
+    if (style === 'bomb' && st.clip === 'attack' && atom !== 'strike') live.alpha = 0;   // ระเบิดไปกับตัว
+    const P = pose(def, atom, v, style);
+    if (live.alpha !== undefined) P.alpha *= live.alpha;
+    if (live.shake) P.shake = live.shake;
+    if (live.sink) P.sink = live.sink;
+    if (live.crouch) { P.sy *= 1 - 0.28 * live.crouch; P.sx *= 1 + 0.18 * live.crouch; }
+    if (live.air) P.z += live.air * 95;
+    if (live.run !== undefined) P.step = live.run;
+    P.spin = live.spin || 0;
+    return { atom, v, u, P, style };
+  }
+  Object.assign(A, { REST, STYLES: S, ATOMS, STRIKE, move, pose, sample });
+})(typeof self !== 'undefined' ? self : globalThis);
+</script>
+<script>
+// pen.js — ปากกาการ์ตูน เส้นขอบหนา สีแบนมีเงา 1 ชั้น แบบเดียวกับแมพ  และโครงคนที่มอนหลายตัวใช้ร่วมกัน
+(function (root) {
+  const A = root.AldriaMobs = root.AldriaMobs || {}, LINE = '#21161f';
+  const paths = new Map(), P2 = d => { let p = paths.get(d); if (!p) { if (paths.size > 6000) paths.clear(); paths.set(d, p = new Path2D(d)); } return p; };
+  const rgb = h => { if (h.length === 4) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); };
+  const mixes = new Map();
+  function mixHex(a, b, k) { const id = a + b + k; let c = mixes.get(id); if (!c) { const x = rgb(a), y = rgb(b); if (mixes.size > 4000) mixes.clear(); mixes.set(id, c = '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join('')); } return c; }
+  const dark = (c, k) => mixHex(c, '#2a1238', k === undefined ? 0.28 : k), lite = (c, k) => mixHex(c, '#fff6dc', k === undefined ? 0.35 : k);
+
+  class Pen {
+    constructor(g) { this.g = g; this.k = 1; this.lw = 4; this.tint = null; this.halo = null; this.marks = {}; g.lineJoin = g.lineCap = 'round'; }
+    begin() { this.marks = {}; this.base = this.g.getTransform().inverse(); }
+    col(c) { return this.halo ? this.halo : this.tint && c[0] === '#' ? mixHex(c, this.tint[0], this.tint[1]) : c; }
+    // จุดอ้างอิงให้เอฟเฟกต์เกาะ: tip = ปลายอาวุธหรือมือ, mouth = ปาก, top = เหนือหัว
+    mark(n, x, y) { const m = this.base.multiply(this.g.getTransform()); this.marks[n] = [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]; return this; }
+    ink(p, fill, lw, line) {
+      const g = this.g; if (fill) { g.fillStyle = this.col(fill); p ? g.fill(p) : g.fill(); }
+      let w = lw === undefined ? this.lw : lw; if (w && line === undefined) w = w > 4.6 && !fill ? w - 4.5 * (1 - this.k) : w * this.k; if (this.halo) w = (w || 0) + 9;      // k = ให้เส้นหนาเท่ากันบนจอทุกขนาดตัว เส้นรองใต้ด้าม (w > 4.6) หักเฉพาะขอบ
+      if (w) { g.lineWidth = w; g.strokeStyle = this.col(line || LINE); p ? g.stroke(p) : g.stroke(); } return this;
+    }
+    path(d, fill, lw, line) { return this.ink(P2(d), fill, lw, line); }
+    // พื้นสีมีเงาด้านขวาล่าง (แสงมาจากซ้ายบน)
+    cel(d, fill, o) {
+      const p = P2(d), g = this.g; o = o || {}; if (this.halo) return this.ink(p, fill);
+      this.ink(p, o.dark || dark(fill), 0); g.save(); g.clip(p); g.translate(o.x === undefined ? -6 : o.x, o.y === undefined ? -5 : o.y); this.ink(p, fill, 0); g.restore();
+      if (o.in) { g.save(); g.clip(p); o.in(this); g.restore(); } return this.ink(p, null, o.lw);
+    }
+    ell(x, y, rx, ry, fill, lw, line, rot) { const g = this.g; g.beginPath(); g.ellipse(x, y, Math.abs(rx), Math.abs(ry), rot || 0, 0, 7); return this.ink(null, fill, lw, line); }
+    dot(x, y, r, fill, lw, line) { return this.ell(x, y, r, r, fill, lw, line); }
+    ball(x, y, rx, ry, fill, lw) { if (this.halo) return this.ell(x, y, rx, ry, fill, lw); this.ell(x, y, rx, ry, dark(fill), 0); const g = this.g; g.save(); g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.clip(); this.ell(x - rx * 0.2, y - ry * 0.18, rx, ry, fill, 0); g.restore(); return this.ell(x, y, rx, ry, null, lw); }
+    seg(pts, lw, line) { const g = this.g; g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); return this.ink(null, null, lw, line); }
+    poly(pts, fill, lw, line) { const g = this.g; g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); return this.ink(null, fill, lw, line); }
+    // แขนขาโค้ง: เส้นหนามีขอบ
+    limb(x0, y0, cx, cy, x1, y1, w, c, c2) {
+      const g = this.g, go = () => { g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx, cy, x1, y1); };
+      go(); this.ink(null, null, w + (this.halo ? 6 : 7 * this.k), LINE); if (this.halo) return this; go(); this.ink(null, null, w, c);
+      if (c2) { g.save(); g.setLineDash([w * 0.55, w * 1.1]); g.lineCap = 'butt'; go(); this.ink(null, null, w, c2); g.restore(); } return this;
+    }
+    at(x, y, s, fn, rot) { const g = this.g; g.save(); g.translate(x, y); if (rot) g.rotate(rot); if (s) Array.isArray(s) ? g.scale(s[0], s[1]) : g.scale(s, s); fn(this); g.restore(); return this; }
+  }
+
+  // ------------------------------------------------------------ หน้า
+  // ตา 2 ข้าง: P.eye 0 หลับ 1 ลืม, P.angry คิ้วโกรธ, P.dead ตากากบาท   o = { c: สีตาขาว, pupil, glow, lid, cool }
+  // lid = สีหนัง: ตอนพักหรี่ตาจ้องเขม็ง ตอนง้างหนังตาหายไป ตาเบิกโพลง  cool = หนังตาเกือบตรง ดูนิ่งแบบมือปืน
+  function eyes(p, x, y, d, s, P, o) {
+    o = o || {}; if (p.halo) return;
+    for (const e of [-1, 1]) {
+      const ex = x + e * d;
+      if (P.dead || P.hurt) p.path(`M${ex - 4 * s} ${y - 4 * s}l${8 * s} ${8 * s}M${ex + 4 * s} ${y - 4 * s}l${-8 * s} ${8 * s}`, null, 3 * s, o.glow);
+      else if (o.glow) p.ell(ex, y, 4.2 * s, (P.eye < 0.5 ? 1.8 : 5.2 + P.angry) * s, o.glow, 0);
+      else if (P.eye < 0.5) p.path(`M${ex - 5 * s} ${y}q${5 * s} ${4 * s} ${10 * s} 0`, null, 3 * s);
+      else p.ell(ex, y, 5.4 * s, 6.4 * s, o.c || '#fff', 2.5 * s).dot(ex + 1.6 * s, y + 0.8 * s, 2.5 * s, o.pupil || LINE, 0);
+      if (o.lid && P.eye >= 0.5 && P.angry <= 0.4 && !P.dead && !P.hurt) {
+        const hi = o.cool ? 2.2 : 5, lo = o.cool ? 0.8 : -0.4, yl = y - (e < 0 ? hi : lo) * s, yr = y - (e < 0 ? lo : hi) * s, g = p.g;
+        g.save(); g.beginPath(); g.ellipse(ex, y, 5.4 * s + 1.3, 6.4 * s + 1.3, 0, 0, 7); g.clip(); p.path(`M${ex - 9 * s} ${y - 10 * s}L${ex + 9 * s} ${y - 10 * s}L${ex + 9 * s} ${yr}L${ex - 9 * s} ${yl}Z`, o.lid, 0); g.restore();
+        p.path(`M${ex - 7.4 * s} ${yl}L${ex + 7.4 * s} ${yr}`, null, 5 * s);
+      }
+      if (P.angry > 0.4 && !P.dead) p.path(`M${ex - 7 * s} ${y - (e < 0 ? 10 : 6) * s}L${ex + 7 * s} ${y - (e < 0 ? 6 : 10) * s}`, null, (o.lid ? 5 : 3.6) * s, o.glow);
+    }
+  }
+  // ปาก: m 0 ปิด 1 อ้ากว้าง
+  function mouth(p, x, y, w, m, o) {
+    o = o || {}; if (p.halo) return; if (m < 0.12) { p.path(`M${x - w} ${y}q${w} ${w * 0.6} ${2 * w} 0`, null, 3); return; }
+    const h = w * (0.35 + m * 0.95); p.ell(x, y + h * 0.25, w, h, o.c || '#5a1f33', 3);
+    if (o.teeth) p.path(`M${x - w * 0.75} ${y - h * 0.4}l${w * 0.32} ${h * 0.5}l${w * 0.4} ${-h * 0.62}l${w * 0.4} ${h * 0.62}l${w * 0.34} ${-h * 0.5}z`, '#fff6dc', 2);
+  }
+
+  // ------------------------------------------------------------ โครงคน
+  // o: hip neck(x,y) sh(x,y) ขนาดตัว / body arm legs hand boot สี / aw lw ความหนาแขนขา
+  //    torso(p,v,P) head(p,v,P) back(p,v,P) wpn(p,P,v) off(p,P,v) = วาดชิ้นนั้น (มือเป็นจุดศูนย์กลางของ wpn/off)  v = 1 หันหน้า, -1 หันหลัง
+  const HIDE = new Set(['throwbig', 'place']);             // ท่าที่ถือของอื่นอยู่ในมือ ซ่อนอาวุธก่อน
+  function human(o) {
+    const hip = o.hip || 22, nk = o.neck || [0, -46], sh = o.sh || [14, -41], aw = o.aw || 7, lw = o.lw || 8, gap = o.gap || 8;
+    const hand = (p, side, P, v) => {
+      const h = side > 0 ? P.hF : P.hB, fwd = h[0], k = o.reach || 1, x0 = sh[0] * side, y0 = sh[1], x1 = x0 + fwd * k, y1 = y0 + h[1] * k + fwd * 0.22 * v;
+      const bend = (o.bend || 7) * k, dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, cx = (x0 + x1) / 2 - dy / L * bend * -side, cy = (y0 + y1) / 2 + dx / L * bend * -side;
+      const item = side > 0 ? o.wpn : o.off;
+      const draw = () => { if (!item || (side > 0 && HIDE.has(P.style))) return; const tip = p.marks.tip; p.at(x1, y1, 1, q => item(q, P, v), side > 0 ? P.wr : (o.offRot ? P.wr * o.offRot : 0)); if (side < 0) { p.marks.tipB = p.marks.tip; p.marks.tip = tip; } };
+      if (o.itemUnder) draw();
+      p.limb(x0, y0, cx, cy, x1, y1, aw, side > 0 ? o.arm || o.body : o.armB || dark(o.arm || o.body, 0.18), o.band); if (!o.itemUnder) draw();
+      (o.fist || ((q, r) => q.ball(0, 0, r, r, o.hand || o.skin || o.arm || o.body, 3))) && p.at(x1, y1, 1, q => (o.fist ? o.fist(q, P, v) : q.ball(0, 0, aw * 0.72 + 1.6, aw * 0.72 + 1.6, o.hand || o.arm || o.body, 3)));
+      if (side > 0 && (!o.wpn || HIDE.has(P.style))) p.mark('tip', x1, y1); if (side > 0) p.mark('hand', x1, y1); else p.mark('handB', x1, y1);
+    };
+    const legs = (p, P, v) => {
+      if (o.robe) return; const a = P.step * 6.283, s = P.stride;
+      for (const side of v > 0 ? [-1, 1] : [1, -1]) { const ph = a + (side > 0 ? 0 : 3.1416), fx = side * gap + Math.sin(ph) * 9 * s, fy = -Math.max(0, Math.cos(ph)) * 7 * s - 3, bx = o.boot || dark(o.legs, 0.3); p.limb(side * gap * 0.8, -hip - 2, side * gap + (fx - side * gap) * 0.3 + 2, -hip * 0.5, fx, fy - (o.foot ? 11 : 2), lw, o.legs); if (o.foot) p.at(fx, fy, 1, q => o.foot(q, P, v)); else p.ell(fx + 3, fy + 0.5, lw * 0.95, lw * 0.6, bx, 3.4); }
+    };
+    return (p, P, v) => {
+      if (o.under) o.under(p, v, P);
+      legs(p, P, v);
+      p.at(0, -hip, 1, q => {
+        q.g.translate(0, hip); if (v > 0) { if (o.back) o.back(q, v, P); hand(q, -1, P, v); } else { hand(q, 1, P, v); if (o.offFront) hand(q, -1, P, v); }
+        o.torso(q, v, P); if (v < 0 && o.back && !o.backUnderHead) o.back(q, v, P);
+        if (v < 0 && !o.offFront) hand(q, -1, P, v);
+        q.at(nk[0], nk[1], 1, h => { o.head(h, v, P); h.mark('top', 0, -(o.headH || 44)); h.mark('mouth', (o.mx === undefined ? 10 : o.mx), (o.my === undefined ? -6 : o.my)); }, P.head);
+        if (v > 0) hand(q, 1, P, v);
+      }, P.lean);
+    };
+  }
+  // เสื้อและชุดยาวแบบพื้นฐาน
+  const tunic = (c, belt, extra) => (p, v, P) => { p.cel('M-16 -46Q0 -50 16 -46L20 -17Q0 -9 -20 -17Z', c); if (belt) p.path('M-18.5 -25Q0 -18 18.5 -25', null, 5, belt); if (extra) extra(p, v, P); };
+  const robe = (c, trim, extra) => (p, v, P) => { const s = Math.sin(P.step * 6.283) * 3 * P.stride; p.cel(`M-16 -46Q0 -50 16 -46Q23 -22 ${28 + s} -2Q${14 + s} 5 0 3Q${-14 + s} 5 ${-28 + s} -2Q-23 -22 -16 -46Z`, c); if (trim) p.path(`M${-26 + s} -8Q0 4 ${26 + s} -8`, null, 4.5, trim); if (extra) extra(p, v, P); };
+  const skull = (c, more) => (p, v, P) => { p.ball(0, -17, 20, 19.5, c); if (more) more(p, v, P); };
+  const blade = (L, c, o) => (p, P) => { o = o || {}; const w = o.w || 5; p.path(`M0 2L0 ${12}`, null, 8).path('M0 2L0 12', null, 3.5, o.grip || '#8a5630').cel(`M${-w} -2L${-w} ${-L}L${w * 0.4} ${-L - w * 2.2}L${w} ${-L}L${w} -2Z`, c || '#dfe3ee', { x: -w * 0.7, y: 0, lw: 3.5 }).path(`M${-w * 2.1} -1L${w * 2.1} -1`, null, 7).path(`M${-w * 2} -1L${w * 2} -1`, null, 3, o.guard || '#c9a042').mark('tip', 0, -L); };
+  const pole = (L, c, topFn) => (p, P) => { p.path(`M0 26L0 ${-L}`, null, 8.5).path(`M0 26L0 ${-L}`, null, 4, c || '#8a5630'); if (topFn) p.at(0, -L, 1, topFn); p.mark('tip', 0, -L - 8); };
+
+  // เสี้ยวดาวที่ฝังในตัวบอสทุกตัว: โตและสว่างขึ้นเมื่อ HP ลด  (x, y) = จุดที่เสียบ s = ขนาด rot = มุม 0 ชี้ขึ้น
+  const shard = (p, x, y, s, P, rot) => { if (p.halo) return; const lost = 1 - (P.hp === undefined ? 1 : P.hp); p.at(x, y, s * (1 + 0.8 * lost), q => q.path('M-2 5L-13 -7L-8 -9L-9 -24L-2 -13L4 -36L8 -12L16 -19L13 -3L6 5Z', mixHex('#a98bea', '#d9c8ff', lost), 3).path('M0 1L-4 -8L-5 -15L0 -8L4 -25L4 -8Z', '#f4eeff', 0), rot || 0); };
+  // รอยแตกสีดาวบางๆ ของอีลิทและมินิบอส  d = เส้นทาง SVG สั้นๆ ใกล้จุดที่ใช้โจมตี
+  const crack = (p, d, w) => { if (!p.halo) p.path(d, null, w || 2.6, '#c9b2ff'); };
+
+  const DEFS = {}, def = (name, o) => { DEFS[name] = o; };
+  Object.assign(A, { Pen, LINE, mixHex, dark, lite, eyes, mouth, human, tunic, robe, skull, blade, pole, shard, crack, DEFS, def });
+})(typeof self !== 'undefined' ? self : globalThis);
+</script>
+<script>
+// fx.js — สัญญาณเตือนตอนง้าง ร่องรอยตอนตี และของที่ติดตัวตอนโดนสถานะ  วาดสดทับตัวมอน
+// ทุกตัวหน่วยเดียวกับภาพมอน (ก่อนคูณขนาด) จุด (0,0) = พื้นใต้เท้า แกน x ไปทางที่มอนหัน
+(function (root) {
+  const A = root.AldriaMobs, { LINE, mixHex } = A, PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos;
+  const star = (p, x, y, r, c, rot, lw) => { const q = []; for (let i = 0; i < 8; i++) { const a = i * PI / 4 + (rot || 0), k = i % 2 ? r * 0.34 : r; q.push([x + cos(a) * k, y + sin(a) * k]); } p.poly(q, c, lw === undefined ? 2.5 : lw); };
+  const note = (p, x, y, s, c) => p.at(x, y, s, q => q.path('M4 0L4 -20L14 -16', null, 7).path('M4 0L4 -20L14 -16', null, 3, c).ell(0, 1, 5.5, 4.2, c, 2.5));
+  const flame = (p, x, y, s, t) => p.at(x, y, [s, s * (1 + 0.18 * sin(t))], q => q.path('M-9 0Q-13 -12 -4 -20Q-3 -13 1 -14Q2 -24 0 -30Q13 -20 10 -6Q9 2 0 3Q-7 3 -9 0Z', '#ff7a2e', 3).path('M-4 0Q-6 -8 0 -14Q6 -7 4 0Q0 3 -4 0Z', '#ffe27a', 0));
+  const ring = (p, r, c, lw, y) => p.ell(0, y || 0, r, r * 0.5, null, lw, c);
+  const alpha = (p, a, fn) => { const g = p.g, o = g.globalAlpha; g.globalAlpha = o * Math.max(0, Math.min(1, a)); fn(); g.globalAlpha = o; };
+  const orb = (p, x, y, r, c) => { alpha(p, 0.35, () => p.dot(x, y, r * 1.7, c, 0)); p.dot(x, y, r, c, 3).dot(x - r * 0.25, y - r * 0.25, r * 0.5, mixHex(c, '#ffffff', 0.7), 0); };
+
+  // ง้าง: f = 0..1 ความคืบหน้า, t = เวลาจริง, m = จุดอ้างอิง, D = ข้อมูลภาพมอน
+  const WIND = {
+    orb(p, f, t, m, c) { const [x, y] = m.tip || m.mouth; for (let i = 0; i < 6; i++) { const a = i * 1.05 + t * 2, k = 1 - ((t * 1.6 + i / 6) % 1); alpha(p, 1 - k * 0.7, () => p.dot(x + cos(a) * 34 * k, y + sin(a) * 30 * k, 3, c, 0)); } orb(p, x, y, 4 + 11 * f + sin(t * 20) * f, c); },
+    hex(p, f, t, m, c) { const [x, y] = m.tip || m.mouth, r = 9 + 15 * f; p.at(x, y, 1, q => { q.dot(0, 0, r, null, 6).dot(0, 0, r, null, 2.8, c); const a = []; for (let i = 0; i < 5; i++) { const b = i * 4 * PI / 5; a.push([cos(b) * r, sin(b) * r]); } q.poly(a, null, 2.6, c); }, t * 2.4); },
+    ground(p, f, t, m, c, D) { const r = D.w * (1.9 - 0.9 * f); alpha(p, 0.4 + 0.6 * f, () => ring(p, r, c, 3 + 2 * f)); for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.4, y = ((t * 1.3 + i * 0.37) % 1); alpha(p, f * (1 - y), () => p.dot(cos(a) * D.w * 1.1, sin(a) * D.w * 0.5 - y * 30, 3.5, c, 2)); } },
+    dust(p, f, t, m, c, D) { for (let i = 0; i < 4; i++) { const k = (t * 2.2 + i / 4) % 1; alpha(p, (1 - k) * 0.9, () => p.dot(-D.w * 0.6 - k * 34, -3 - k * 12 - i * 2, 4 + k * 8, '#e6d3b0', 2.2)); } },
+    sky(p, f, t, m, c, D) { const y = -D.h - 34, x = 6; for (let i = 0; i < 3; i++) alpha(p, 0.25 + 0.4 * f, () => p.seg([[x + (i - 1) * 16, y + 24], [x + (i - 1) * 9, y + 44 + 6 * sin(t * 9 + i)]], 3, c)); star(p, x, y, 8 + 17 * f + 2 * sin(t * 18), c, t * 1.6, 3); star(p, x, y, 4 + 7 * f, '#ffffff', t * 1.6, 0); },
+    doom(p, f, t, m, c, D) { const y = -D.h - 48; for (let i = 0; i < 10; i++) { const a = i * PI / 5 + t * 0.7, r = 30 + 26 * f; p.seg([[6 + cos(a) * r, y + sin(a) * r], [6 + cos(a) * (r + 16 + 16 * f), y + sin(a) * (r + 16 + 16 * f)]], 4.5, i % 2 ? c : '#ff9dc4'); } star(p, 6, y, 18 + 26 * f, c, t * 1.4, 4); star(p, 6, y, 9 + 14 * f, '#ffffff', t * 1.4, 0); },
+    rings(p, f, t, m, c) { const [x, y] = m.top || [0, -60]; for (let i = 0; i < 3; i++) { const k = (t * 1.5 + i / 3) % 1; alpha(p, 1 - k, () => { p.g.beginPath(); p.g.arc(x, y + 8, 14 + k * 38, -2.6, -0.54); p.ink(null, null, 6.5); p.g.beginPath(); p.g.arc(x, y + 8, 14 + k * 38, -2.6, -0.54); p.ink(null, null, 3, c); }); } },
+    coil(p, f, t, m, c, D) { for (let i = 0; i < 2; i++) { const a = t * 5 + i * PI; alpha(p, 0.3 + 0.6 * f, () => { p.g.beginPath(); p.g.ellipse(0, -D.h * 0.32, D.w * 1.35, D.w * 0.6, 0, a, a + 1.6); p.ink(null, null, 4, c); }); } },
+    guard(p, f, t, m, c, D) { const x = Math.max((m.handB || [0])[0], D.w * 0.55), y = -D.h * 0.42, r = D.h * 0.4; alpha(p, 0.28 + 0.14 * sin(t * 6), () => p.ell(x + 8, y, r * 0.55, r, c, 0)); p.ell(x + 8, y, r * 0.55, r, null, 2.5 + 2 * f, c); if (f > 0.75) alpha(p, 0.5 + 0.5 * sin(t * 30), () => p.ell(x + 8, y, r * 0.55, r, null, 6, '#ffffff')); },
+    vanish(p, f, t, m, c, D) { for (let i = 0; i < 7; i++) { const k = (t * 0.9 + i / 7) % 1, x = sin(i * 2.4) * D.w * 0.6; alpha(p, (1 - k) * 0.85, () => p.dot(x + 5 * sin(t * 3 + i), -k * D.h * 0.9, 6 - 4 * k, c, 0)); } ring(p, D.w * 0.8, c, 2.5); },
+    leap(p, f, t, m, c, D) { if (f < 0.26) WIND.dust(p, f, t, m, c, D); },
+    strings(p, f, t, m, c) { const a = m.tip || [30, -50], b = m.handB || [-30, -50]; for (let i = 0; i < 3; i++) { p.g.beginPath(); p.g.moveTo(a[0], a[1]); p.g.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + (i - 1) * 16 * f + 4 * sin(t * 24 + i * 2), b[0], b[1]); p.ink(null, null, 2.6, c); } },
+    heal(p, f, t, m, c) { const [x, y] = m.tip || m.top; p.at(x, y - 6, 0.6 + 0.6 * f, q => q.path('M-4 -12L4 -12L4 -4L12 -4L12 4L4 4L4 12L-4 12L-4 4L-12 4L-12 -4L-4 -4Z', c, 3)); for (let i = 0; i < 4; i++) { const k = (t + i / 4) % 1; alpha(p, 1 - k, () => p.dot(sin(i * 2.1) * 30, -k * 60, 3, c, 0)); } },
+    aim(p, f, t, m, c) { const [x, y] = m.tip || m.hand, r = 22 - 14 * f; alpha(p, 0.9, () => { p.dot(x + 14, y + 3, r, null, 5).dot(x + 14, y + 3, r, null, 2.4, c); p.seg([[x + 14 - r - 6, y + 3], [x + 14 - r + 4, y + 3]], 2.4, c).seg([[x + 14 + r - 4, y + 3], [x + 14 + r + 6, y + 3]], 2.4, c); }); },
+    inhale(p, f, t, m, c) { const [x, y] = m.mouth || m.tip; for (let i = 0; i < 8; i++) { const k = 1 - ((t * 1.7 + i / 8) % 1), a = (i % 4 - 1.5) * 0.33; alpha(p, 1 - k * 0.8, () => p.dot(x + 6 + cos(a) * 62 * k, y + sin(a) * 62 * k, 2.5 + 3 * k, c, 1.8)); } },
+    fuse(p, f, t, m, c, D) { const [x, y] = m.top || [0, -D.h]; star(p, x, y, 7 + 7 * f + 3 * sin(t * 40), '#ffe27a', t * 12, 2.5); const r = D.w * (0.9 + 0.5 * f); alpha(p, 0.35 + 0.5 * Math.abs(sin(t * (6 + 16 * f))), () => ring(p, r, c, 4)); },
+    dynamite(p, f, t, m, c) { const [x, y] = m.tip || m.hand; p.at(x, y - 6, 1, q => { for (const d of [-9, 0, 9]) q.path(`M${d - 4} 4l8 0l0 -24l-8 0z`, '#d9482f', 3); q.path('M-14 -7l28 0', null, 4, '#e8d3a0'); }, 0.15 * sin(t * 12)); star(p, x + 2, y - 34 + 8 * f, 7 + 2 * sin(t * 38), '#ffe27a', t * 10); },
+    heavy(p, f, t, m, c) { const [x, y] = m.hand || m.tip; p.at(x - 4, y - 14, 1, q => q.path('M-22 12Q0 24 24 10', null, 9).path('M-22 12Q0 24 24 10', null, 4.5, '#c98d55').path('M-14 8L-20 -30M12 8L4 -34M-19 -14L8 -18M-20 -28L4 -32', null, 9).path('M-14 8L-20 -30M12 8L4 -34M-19 -14L8 -18M-20 -28L4 -32', null, 4.5, '#a5673a').path('M-16 4L20 0', null, 9).path('M-16 4L20 0', null, 5, '#c98d55'), -0.3 + 0.12 * sin(t * 6)); },
+    dig(p, f, t, m, c, D) { const k = Math.min(1, f / 0.3), r = D.w * 0.95 * k; p.ell(0, 0, r, r * 0.42, '#3a2622', 4); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; p.dot(cos(a) * r, sin(a) * r * 0.42 - Math.abs(sin(t * 14 + i * 1.7)) * 7 * k, 6 + (i % 3) * 2, i % 2 ? c : mixHex(c, '#2a1238', 0.25), 3); } },
+    dive(p, f, t, m, c, D) { for (let i = 0; i < 3; i++) alpha(p, 0.3 + 0.5 * f, () => p.seg([[-20 - i * 9, -D.h - 26 + i * 12], [-44 - i * 9 - 10 * f, -D.h - 40 + i * 12]], 3, c)); },
+    notes(p, f, t, m, c) { const [x, y] = m.mouth || m.top; for (let i = 0; i < 4; i++) { const k = (t * 0.9 + i / 4) % 1; alpha(p, 1 - k, () => note(p, x + 16 + k * 44, y - 10 - 26 * k + 9 * sin(t * 4 + i * 2), 0.65 + 0.35 * f, c)); } },
+    cross(p, f, t, m, c) { const [x, y] = m.tip || m.hand; p.at(x, y, 1, q => { const r = 16 + 20 * f; q.seg([[-r, 0], [r, 0]], 8).seg([[0, -r], [0, r]], 8).seg([[-r, 0], [r, 0]], 4, c).seg([[0, -r], [0, r]], 4, c); }, PI / 4 + t); },
+    mirror(p, f, t, m, c) { const [x, y] = m.tip || m.hand; p.at(x + 10, y - 4, 0.4 + 0.6 * f, q => q.path('M0 -36L20 -16L20 16L0 36L-20 16L-20 -16Z', mixHex(c, '#ffffff', 0.35), 4).path('M-10 -14L6 -26M-10 0L12 -16', null, 3.5, '#ffffff'), 0.06 * sin(t * 6)); },
+  };
+  // ตอนตี: f = 0..1 ของช่วงตี
+  const HIT = {
+    arc(p, f, t, m, c, D) { if (f > 0.45) return; const k = f / 0.45, r = Math.max(D.w * 1.25, D.h * 0.55); alpha(p, 0.7 * (1 - k), () => p.at(D.w * 0.45, -D.h * 0.4, [1, 0.86], q => { const g = q.g; g.beginPath(); g.arc(0, 0, r, -1.5 + k * 0.5, 0.95 + k * 0.3); g.arc(-r * 0.15, 0, r * 0.9, 0.95 + k * 0.3, -1.5 + k * 0.5, true); g.closePath(); q.ink(null, c, 3); })); },
+    stab(p, f, t, m, c) { if (f > 0.4) return; const [x, y] = m.tip || m.hand; alpha(p, 1 - f / 0.4, () => { for (const d of [-9, 0, 9]) p.seg([[x - 34, y + d], [x + 12 + (d ? 0 : 14), y + d]], 3.5, c); star(p, x + 8, y, 15, '#ffffff', f * 3); }); },
+    bite(p, f, t, m, c) { if (f > 0.4) return; const [x, y] = m.mouth || m.tip; alpha(p, 1 - f / 0.4, () => { for (const a of [-0.7, 0, 0.7]) p.seg([[x + cos(a) * 12, y + sin(a) * 12], [x + cos(a) * (26 + 30 * f), y + sin(a) * (26 + 30 * f)]], 4, c); }); },
+    spit(p, f, t, m, c, D, v) { const [x, y] = m.tip || m.mouth; if (f > 0.55) return; const k = f / 0.55; alpha(p, 1 - k, () => { for (const a of [-0.45, 0, 0.45]) p.dot(x + 8 + cos(a) * 46 * k, y + sin(a) * 40 * k + v * 12 * k, 9 * (1 - k * 0.5), c, 3); star(p, x + 4, y, 16 * (1 - k) + 4, '#ffffff', 0.4, 0); }); },
+    hex(p, f, t, m, c) { if (f < 0.6) WIND.hex(p, 1 - f, t * 2, m, c); },
+    quake(p, f, t, m, c, D) { if (f > 0.7) return; const k = f / 0.7; alpha(p, 1 - k, () => { ring(p, D.w * (0.9 + 1.3 * k), LINE, 9); ring(p, D.w * (0.9 + 1.3 * k), c, 5); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.3, r = D.w * (0.9 + 0.9 * k); p.dot(cos(a) * r, sin(a) * r * 0.5 - sin(k * PI) * 26, 6 * (1 - k * 0.4), mixHex(c, '#6b4a35', 0.4), 3); } }); },
+    dash(p, f, t, m, c, D) { if (f > 0.7) return; alpha(p, 1 - f, () => { for (let i = 0; i < 4; i++) p.seg([[-D.w * 0.7, -10 - i * D.h * 0.2], [-D.w * 0.7 - 34 - 12 * ((i * 7 + t * 30) % 3), -10 - i * D.h * 0.2]], 4, c); }); WIND.dust(p, 1, t, m, c, D); },
+    skyfall(p, f, t, m, c, D) { if (f > 0.5) return; const k = f / 0.5; alpha(p, 1 - k, () => star(p, 6 + 50 * k, -D.h - 34 - 40 * k, 22 * (1 - k) + 6, c, t * 6, 3)); },
+    rings(p, f, t, m, c, D) { if (f > 0.8) return; alpha(p, 1 - f / 0.8, () => { for (const d of [0, 0.25]) if (f > d) ring(p, D.w * (0.7 + 2 * (f - d)), c, 4); }); },
+    spin(p, f, t, m, c, D) { for (let i = 0; i < 3; i++) { const a = t * 13 + i * TAU / 3; alpha(p, 0.85, () => { const e = (r, w, col) => { p.g.beginPath(); p.g.ellipse(0, -D.h * 0.36, r, r * 0.46, 0, a, a + 1.25); p.ink(null, null, w, col); }; e(D.w * 1.75, 9); e(D.w * 1.75, 5, c); }); } },
+    threads(p, f, t, m, c, D, v) { if (f > 0.6) return; const [x, y] = m.hand || m.tip; alpha(p, 1 - f / 0.6, () => { for (const a of [-0.35, 0, 0.35]) { const L = 90 * Math.min(1, f * 5 + 0.3); p.seg([[x, y], [x + cos(a) * L, y + sin(a) * L * 0.6 + v * 12]], 3, c); } }); },
+    healed(p, f, t, m, c, D) { HIT.rings(p, f, t, m, c, D); for (let i = 0; i < 6; i++) alpha(p, 1 - f, () => p.at(cos(i * 1.05) * 36, sin(i * 1.05) * 16 - 50 * f, 0.5, q => q.path('M-4 -12L4 -12L4 -4L12 -4L12 4L4 4L4 12L-4 12L-4 4L-12 4L-12 -4L-4 -4Z', c, 4))); },
+    muzzle(p, f, t, m, c, D, v, mv) { const n = mv && mv.hits[0] > 1 ? (t / mv.hits[1]) % 1 : f * 2.4; if (n > 1) return; for (const h of mv && mv.hits[0] > 1 ? [m.tip, m.tipB] : [m.tip]) if (h) alpha(p, 1 - n, () => star(p, h[0] + 12, h[1], 24 - 12 * n, c, n * 2, 3)); },
+    breath(p, f, t, m, c, D, v, mv) { if (!(mv && mv.loop) && f > 0.75) return; const [x, y] = m.mouth || m.tip; for (let i = 0; i < 12; i++) { const k = (t * 2 + i / 12) % 1, a = sin(i * 2.7) * 0.42; alpha(p, (1 - k) * 0.95, () => p.dot(x + 6 + cos(a) * 92 * k, y + sin(a) * 70 * k + v * 30 * k, 6 + 14 * k, i % 3 ? c : mixHex(c, '#ffffff', 0.5), 2.6)); } },
+    boom(p, f, t, m, c, D) { const k = f; alpha(p, 1 - k, () => { star(p, 0, -D.h * 0.4, D.w * (1.4 + 1.6 * k), '#ff8a2e', 0.3, 4); star(p, 0, -D.h * 0.4, D.w * (0.9 + 1.1 * k), '#ffe27a', 0.8, 0); ring(p, D.w * (1 + 2 * k), c, 5); }); },
+    toss(p, f, t, m, c, D) { if (f > 0.5) return; const [x, y] = m.hand || m.tip, k = f / 0.5; alpha(p, 1 - k, () => { for (const d of [-8, 0, 8]) p.seg([[x - 10, y + d], [x + 40 + 20 * k, y + d]], 3.5, c); }); },
+    erupt(p, f, t, m, c, D) { if (f < 0.85) { const r = D.w * 0.95 * (1 - f * 0.4); p.ell(0, 0, r, r * 0.36, '#3a2622', 4); } HIT.quake(p, f, t, m, c, D); },
+    flames(p, f, t, m, c, D) { for (let i = 0; i < 5; i++) { const k = (t * 1.4 + i / 5) % 1; alpha(p, 1 - k, () => flame(p, -D.w * 0.4 - k * 60, 2 - (i % 2) * 5, 0.9 - 0.4 * k, t * 20 + i)); } },
+    song(p, f, t, m, c, D) { WIND.notes(p, 1, t, m, c); for (let i = 0; i < 3; i++) { const k = (t * 0.8 + i / 3) % 1; alpha(p, 1 - k, () => ring(p, D.w * (0.7 + 2.2 * k), c, 4)); } },
+    cross(p, f, t, m, c, D) { if (f > 0.55) return; const k = f / 0.55; alpha(p, 1 - k, () => p.at(D.w * 0.7, -D.h * 0.4, 1, q => { const r = D.w * (1 + 0.5 * k); for (const a of [0.78, -0.78]) { q.seg([[-cos(a) * r, -sin(a) * r], [cos(a) * r, sin(a) * r]], 14); q.seg([[-cos(a) * r, -sin(a) * r], [cos(a) * r, sin(a) * r]], 8, c); } })); },
+    splitting(p, f, t, m, c, D) { alpha(p, 1 - f, () => { for (const s of [-1, 1]) p.dot(s * D.w * (0.4 + f), -8 - 22 * sin(f * PI), 7, D.blood || c, 3); }); },
+  };
+  // ประกายก่อนโดน: ทุกท่าใช้เหมือนกัน เห็นแล้วคือ "หลบเดี๋ยวนี้"
+  function glint(p, k, m, D, z) { z = z || 1; const [x, y] = m.tip || m.mouth || m.top || [0, -D.h]; alpha(p, sin(k * PI), () => { star(p, x, y, (26 * sin(k * PI) + 6) * z, '#ffffff', 0.4 + k, 3); p.seg([[x - 40 * k * z, y], [x + 40 * k * z, y]], 3, '#ffffff'); }); }
+
+  // ท่าตาย (lethal ในข้อมูล): วงหนามแดงกะพริบกับหัวกะโหลก
+  function lethal(p, f, t, D) { const n = 16, r = D.w * 1.5, q = [], b = 0.55 + 0.45 * Math.abs(sin(t * (5 + 7 * f))); for (let i = 0; i < n * 2; i++) { const a = i * PI / n + t * 0.4, k = r * (i % 2 ? 1 : 1.18); q.push([cos(a) * k, sin(a) * k * 0.5]); } alpha(p, b, () => p.poly(q, null, 7).poly(q, null, 4, '#ff3b4a')); p.at(-D.w * 0.95, -D.h - 6, 1.1 + 0.12 * sin(t * 12), s => s.path('M-13 0Q-14 -17 0 -18Q14 -17 13 0L8 4L8 11L-8 11L-8 4Z', '#fff6ea', 3.6).dot(-5, -3, 3.6, '#ff3b4a', 0).dot(5, -3, 3.6, '#ff3b4a', 0).path('M-3 5L-3 11M3 5L3 11', null, 2.4)); }
+  // ------------------------------------------------------------ สถานะ (ทุกอันวนครบรอบใน 1 วินาที)
+  const ALIAS = { 'ไหม้': 'burn', 'เผา': 'burn', 'แข็ง': 'freeze', 'แช่แข็ง': 'freeze', 'พิษ': 'poison', 'มึน': 'stun', 'ช้า': 'slow', 'ช้าลง': 'slow', 'หลับ': 'sleep', 'คำสาป': 'curse', 'เลือดไหล': 'bleed', 'ตรึง': 'root', 'ตาบอด': 'blind' };
+  const TINT = { freeze: ['#8fdcff', 0.62], burn: ['#ff6a2a', 0.34], poison: ['#7fd43a', 0.42], curse: ['#8a4ad0', 0.4], slow: ['#5a78b8', 0.36] };
+  const STATUS = {
+    burn(p, t, D) { for (let i = 0; i < 4; i++) flame(p, (i - 1.5) * D.w * 0.52, -4 - (i % 2) * D.h * 0.32, 0.62 + 0.12 * sin(t * TAU + i * 2), t * TAU * 3 + i * 1.7); },
+    freeze(p, t, D) { alpha(p, 0.42, () => p.path(`M${-D.w} 5L${-D.w * 1.05} ${-D.h * 0.55}L${-D.w * 0.5} ${-D.h - 6}L${D.w * 0.55} ${-D.h - 2}L${D.w * 1.05} ${-D.h * 0.5}L${D.w} 5Q0 14 ${-D.w} 5Z`, '#bfefff', 0)); p.path(`M${-D.w} 5L${-D.w * 1.05} ${-D.h * 0.55}L${-D.w * 0.5} ${-D.h - 6}L${D.w * 0.55} ${-D.h - 2}L${D.w * 1.05} ${-D.h * 0.5}L${D.w} 5Q0 14 ${-D.w} 5Z`, null, 3.5, '#e8fbff').path(`M${-D.w * 0.7} ${-D.h * 0.5}L${-D.w * 0.3} ${-D.h * 0.8}M${-D.w * 0.7} ${-D.h * 0.3}L${-D.w * 0.5} ${-D.h * 0.45}`, null, 5, '#ffffff'); },
+    poison(p, t, D) { for (let i = 0; i < 4; i++) { const k = (t + i / 4) % 1; alpha(p, 1 - k * k, () => p.dot(sin(i * 2.3) * D.w * 0.8, -D.h * (0.35 + 0.75 * k), 3 + 4 * k, '#a6e04a', 2.5)); } },
+    stun(p, t, D) { for (let i = 0; i < 3; i++) { const a = (t + i) * TAU / 3; star(p, cos(a) * 26, -D.h - 10 + sin(a) * 8, 8, '#ffe27a', t * PI + i, 2.5); } },
+    slow(p, t, D) { for (let i = 0; i < 2; i++) { const k = (t + i / 2) % 1; alpha(p, 1 - k, () => ring(p, D.w * (1.35 - 0.7 * k), '#8fb0ff', 4)); } p.at(D.w * 0.7, -D.h - 4, 0.8, q => q.path('M-7 -8L0 -1L7 -8M-7 1L0 8L7 1', null, 8).path('M-7 -8L0 -1L7 -8M-7 1L0 8L7 1', null, 4, '#8fb0ff')); },
+    sleep(p, t, D) { for (let i = 0; i < 3; i++) { const k = (t + i / 3) % 1; alpha(p, 1 - k, () => p.at(D.w * 0.4 + 22 * k, -D.h - 26 * k, 0.5 + 0.6 * k, q => q.path('M-6 -7L6 -7L-6 7L6 7', null, 8).path('M-6 -7L6 -7L-6 7L6 7', null, 4, '#dfe9ff'))); } },
+    curse(p, t, D) { p.at(0, -D.h - 14, 1, q => q.dot(0, 0, 9, '#c07bff', 3).dot(-3.5, -1, 2.4, LINE, 0).dot(3.5, -1, 2.4, LINE, 0).seg([[-3, 5], [3, 5]], 2.4), 0.12 * sin(t * TAU)); },
+    bleed(p, t, D) { for (let i = 0; i < 3; i++) { const k = (t + i / 3) % 1; alpha(p, 1 - k, () => p.dot((i - 1) * D.w * 0.45, -D.h * 0.45 * (1 - k), 4, '#d9304a', 2.5)); } },
+    root(p, t, D) { p.path(`M${-D.w} 3Q${-D.w * 0.7} -26 ${-D.w * 0.3} 2Q0 -30 ${D.w * 0.35} 3Q${D.w * 0.7} -24 ${D.w} 3`, null, 9).path(`M${-D.w} 3Q${-D.w * 0.7} -26 ${-D.w * 0.3} 2Q0 -30 ${D.w * 0.35} 3Q${D.w * 0.7} -24 ${D.w} 3`, null, 4.5, '#8a9a4a'); },
+    blind(p, t, D) { alpha(p, 0.75, () => { for (let i = 0; i < 4; i++) p.dot((i - 1.5) * 11, -D.h * 0.8 + 3 * sin(t * TAU + i), 10, '#3a3050', 0); }); },
+  };
+  function eliteRing(p, t, D, c) { ring(p, D.w * 1.15, LINE, 7); ring(p, D.w * 1.15, c, 3.5); for (let i = 0; i < 4; i++) { const a = (t + i) * PI / 2; star(p, cos(a) * D.w * 1.15, sin(a) * D.w * 0.575, 6, c, t * PI / 2, 2); } }
+  Object.assign(A, { FX: { WIND, HIT, STATUS, ALIAS, TINT, glint, lethal, eliteRing } });
+})(typeof self !== 'undefined' ? self : globalThis);
+</script>
+<script>
+// mobs.js — มอนของโลกเปิด: ข้อมูลอยู่ในไฟล์โซนละไฟล์ (game/world/mobs/zNN.js) ภาพใช้ปากกาชุดเดียวกับ game/mobs (AldriaMobs.def)
+//   AldriaWorld.mobs(5, [{ name: 'กระรอกลูกสน', kind: 'normal', role: 'ฝูง', element: 'ลม', melee: true, skills: ['swoop'], lv: [29, 31], note: '...' }, ...]);
+//   kind: normal = ทั่วไป, elite = ตัวซุ่ม/ตัวแข็ง, miniboss = เจ้าถิ่น (บอสสนาม โซนละ 1 ตัว)   ค่าพลังคิดจากเลเวลกับ role ด้วยสูตรเดียวกับ design/monsters/monsters.json
+(function (root) {
+  const W = root.AldriaWorld = root.AldriaWorld || {}, M = root.AldriaMobs = root.AldriaMobs || {}; W.MOBS = W.MOBS || {};
+  // ท่า 22 แบบที่เกมเล่นได้แล้ว: key: [ชื่อ, เวลาเตือน, รูปพื้นที่]
+  W.SKILLS = { split: ['แตกร่าง', 0, '-'], charge: ['พุ่งชน', 0.8, 'เส้นยาว'], slam: ['ทุบพื้น', 0.8, 'วงเล็ก'], swoop: ['โฉบ', 0.5, 'เป้าเดียว'], curse: ['คำสาป', 0.6, 'เป้าเดียว'], poison_pool: ['บ่อพิษ', 0.5, 'วงกลาง'], spores: ['โปรยผง', 0.6, 'วงกลาง'], burrow: ['มุดดิน', 1.5, 'วงเล็ก'], screech: ['คลื่นเสียง', 1, 'กรวย'], fire_trail: ['ทางไฟ', 0, 'แนวทางเดิน'], shield: ['ตั้งโล่', 3, 'วงเล็ก'], bomb: ['วางระเบิด', 1.2, 'วงเล็ก'], thread: ['ด้ายดึง', 0.6, 'เส้นยาว 3 เส้น'], hollow: ['ร่างกลวง', 1.5, 'เป้าเดียว'], fan: ['ยิงพัด', 0.4, 'พัด 3 นัด'], wave: ['คลื่นน้ำ', 0.6, 'เส้นยาว'], jump: ['กระโดดทุบ', 0.9, 'วงเล็ก'], summon: ['เรียกลูกฝูง', 1, '-'], heal: ['ซ่อมพวก', 1, 'วงกลาง'], meteor: ['ดาวตก', 1, '3 วงเล็ก'], whirl: ['ลมหมุน', 0.5, 'วงเล็ก'], ink: ['หมึกจารึก', 0.8, 'เป้าเดียว'] };
+  W.ROLES = { 'ฝูง': [0.6, 0.7, 6, 10], 'ทั่วไป': [1, 1, 3, 5], 'ถึก': [1.8, 1.3, 1, 2], 'ยิงไกล': [0.7, 0.9, 2, 3], 'บิน': [0.7, 0.9, 3, 5], 'ระเบิด': [0.5, 0.6, 3, 6], 'สนับสนุน': [0.9, 0.6, 1, 2] };      // เลือด ดาเมจ ฝูงน้อยสุด ฝูงมากสุด
+  W.mobs = (zone, L) => { W.MOBS[zone] = L; M.DATA = M.DATA || []; for (const m of L) { m.zone = zone; if (!W.ROLES[m.role]) throw new Error(m.name + ': ไม่รู้จัก role ' + m.role); for (const k of m.skills) if (!W.SKILLS[k]) throw new Error(m.name + ': ไม่รู้จักท่า ' + k); if (!M.DATA.some(d => d.name === m.name)) M.DATA.push({ name: m.name, dungeon: 'zone' + zone, kind: m.kind, role: m.role, element: m.element, melee: m.melee !== false, skills: m.skills.map(k => ({ key: k, name: W.SKILLS[k][0], card: W.SKILLS[k][0], tele: W.SKILLS[k][1], area: W.SKILLS[k][2] })) }); } return L; };
+  W.mob = name => { for (const z in W.MOBS) { const m = W.MOBS[z].find(m => m.name === name); if (m) return m; } return null; };
+  if (typeof module !== 'undefined' && module.exports) module.exports = W;
+})(typeof self !== 'undefined' ? self : globalThis);
+</script>
+<script>
+// mobs/roster.js — มอนโลกเปิด 75 ตัว โซนละ 5: ทั่วไป 3 ตัวซุ่ม 1 เจ้าถิ่น 1   ชื่อ เลเวล หน้าที่ และท่าตายตัวแล้ว แชทโซนใช้ชื่อนี้วางมอน แชทมอนวาดภาพตามช่อง look
+// ภาพของโซน N อยู่ใน art_zNN.js (AldriaMobs.def('ชื่อ', {...}))   part = ชิ้นส่วนที่ดรอป ใช้ทำเควสกับคราฟต์   at = แมพที่อยู่
+(function (root) {
+  const W = root.AldriaWorld || (typeof require !== 'undefined' && require('../src/mobs.js')), N = 'normal', E = 'elite', B = 'miniboss';
+  const zone = (n, L) => W.mobs(n, L.map(([name, kind, role, element, skills, lv, at, part, look, o]) => Object.assign({ name, kind, role, element, skills: skills.split(' '), lv, at, part, look, melee: !['ยิงไกล', 'สนับสนุน'].includes(role) }, o)));
+  zone(1, [
+    ['กระต่ายหูทิวลิป', N, 'ฝูง', 'ดิน', 'swoop', [1, 3], 'f1', 'หูทิวลิปแห้ง', 'กระต่ายกลมสีครีม หูเป็นดอกทิวลิปบานสีชมพูสองดอก หูตูมตอนตกใจ บานตอนโกรธ หางเป็นใบไม้ กระโดดเด้งสูงกว่าตัว'],
+    ['ผึ้งแบกถังน้ำผึ้ง', N, 'บิน', 'ลม', 'poison_pool', [2, 5], 'f1 f2', 'น้ำผึ้งก้นถัง', 'ผึ้งอ้วนใส่หมวกฟาง หนีบถังไม้มีน้ำผึ้งหยด บินส่ายเพราะถังหนัก ท่าโจมตีคือคว่ำถัง'],
+    ['ลูกหญ้าเจ้าชู้กลิ้ง', N, 'ทั่วไป', 'ดิน', 'charge', [4, 7], 'f2', 'หนามหญ้าเจ้าชู้', 'ก้อนหญ้าหนามกลมสีเขียวทอง มีตาสองข้างโผล่กลางขน ใบไม้กับเศษผ้าติดเต็มตัว กลิ้งแทนเดิน'],
+    ['แกะพายุ', E, 'ถึก', 'ลม', 'charge whirl', [3, 7], 'f1 f2', 'ขนแกะพายุ', 'แกะเขาม้วน ขนเป็นก้อนเมฆครึ้มสีเทาอมม่วง มีสายฟ้าเล็กแลบในขน เขาทองแดง ก้าวแล้วขนฟู'],
+    ['โมลินโต ตุ่นแบกกังหัน', B, 'ถึก', 'ดิน', 'burrow slam whirl', [7, 7], 'f2', 'ใบกังหันหัก', 'ตุ่นยักษ์สายตาสั้นใส่แว่นกลม แบกกังหันลมทั้งหลังไว้บนหลัง ใบหมุนเร็วขึ้นตามความโกรธ กรงเล็บเป็นพลั่ว'],
+  ]);
+  zone(2, [
+    ['เห็ดเป่าแตร', N, 'ยิงไกล', 'พิษ', 'spores', [8, 10], 'f1', 'สปอร์แตร', 'เห็ดทรัมเป็ตสีส้มขาสั้น ปากดอกเป็นปากแตร เป่าสปอร์เป็นตัวโน้ต แก้มป่องก่อนเป่า'],
+    ['หอยทากบ้านเห็ด', N, 'ถึก', 'พิษ', 'shield', [9, 12], 'f1 f2', 'เมือกหอยทากเงิน', 'หอยทากแบกบ้านเห็ดหลังจิ๋ว มีหน้าต่างไฟเปิดปิดและปล่องควัน หดเข้าบ้านแล้วปิดประตูตอนตั้งโล่'],
+    ['แมงมุมถักไหมพรม', N, 'ทั่วไป', 'มืด', 'thread', [11, 14], 'f2', 'ก้อนไหมพรมเรืองแสง', 'แมงมุมขนฟูใส่ถุงเท้า 8 สีไม่ซ้ำ ถือไม้ถักสองอัน ก้นเป็นก้อนไหมพรม ดึงคนด้วยไหมพรม'],
+    ['กบพรางหมวกเห็ด', E, 'ทั่วไป', 'พิษ', 'jump spores', [10, 14], 'f1 f2', 'หมวกเห็ดลายจุด', 'กบตัวใหญ่ซ่อนใต้หมวกเห็ดแดงลายจุด ตอนพรางเห็นแค่เห็ดกับตาสองดวง ลุกขึ้นมาแล้วลิ้นยาวม้วน'],
+    ['มอสเซลลา ราชินีเชื้อรา', B, 'สนับสนุน', 'พิษ', 'spores summon heal', [14, 14], 'f2', 'มงกุฎเชื้อรา', 'ราชินีเห็ดสูงสง่า หมวกเห็ดซ้อนสามชั้นเป็นมงกุฎ กระโปรงเป็นครีบเห็ดเรืองแสงสีฟ้า มีเห็ดเด็กเดินตามชายกระโปรง'],
+  ]);
+  zone(3, [
+    ['ปูหีบสมบัติ', N, 'ถึก', 'น้ำ', 'shield', [15, 17], 'f1', 'บานพับสนิม', 'ปูเสฉวนอยู่ในหีบสมบัติเก่า เปิดฝาแล้วเห็นตาบนก้านกับเหรียญทอง ปิดฝาตอนตั้งโล่ ก้ามขวาใหญ่'],
+    ['นางนวลโจรสลัด', N, 'บิน', 'ลม', 'swoop', [16, 19], 'f1 f2', 'ขนนางนวลแถบแดง', 'นางนวลอ้วนผูกผ้าโพกหัวแดง ผ้าปิดตาข้างเดียว คาบช้อนส้อมแทนดาบ โฉบแล้วขโมยของกิน'],
+    ['เม่นทะเลกลิ้งชายหาด', N, 'ฝูง', 'น้ำ', 'charge', [18, 21], 'f2', 'หนามเม่นทะเล', 'เม่นทะเลกลมสีม่วงเข้ม หนามยาวปลายขาว มีตาดุและปากยิ้มฟันเดียว กลิ้งเป็นแถว'],
+    ['หมึกต้นหนเรือผี', E, 'ยิงไกล', 'น้ำ', 'ink thread', [17, 21], 'f1 f2', 'เข็มทิศจมน้ำ', 'หมึกยักษ์ใส่หมวกต้นหน หมุนพวงมาลัยเรือด้วยหนวดสองเส้น อีกหนวดถือแผนที่เปียก พ่นหมึกใส่แผนที่'],
+    ['กัปตันเต่าเกาะปืนใหญ่', B, 'ถึก', 'น้ำ', 'bomb fan shield', [21, 21], 'f2', 'กระสุนปืนใหญ่เปลือกหอย', 'เต่าทะเลเฒ่าหนวดสาหร่าย กระดองเป็นเกาะเล็กมีต้นมะพร้าว เสากระโดงหัก และปืนใหญ่สามกระบอกหันรอบตัว'],
+  ]);
+  zone(4, [
+    ['แมงป่องเข็มนาฬิกา', N, 'ทั่วไป', 'พิษ', 'poison_pool', [22, 24], 'f1', 'เข็มนาทีพิษ', 'แมงป่องสีทองแดง หลังเป็นหน้าปัดนาฬิกา หางเป็นเข็มนาทีเดินติ๊กๆ ต่อยตอนเข็มชี้ 12'],
+    ['จิ้งจอกทรายหูใบเรือ', N, 'ฝูง', 'ลม', 'burrow', [23, 26], 'f1 f2', 'ผ้าคลุมจิ้งจอก', 'เฟนเนกหูใหญ่เท่าใบเรือใช้ร่อน ใส่ผ้าคลุมโจรทะเลทราย มุดทรายเห็นแต่หูโผล่วิ่ง'],
+    ['มัมมี่ม้วนตำรา', N, 'ถึก', 'มืด', 'curse', [25, 28], 'f2', 'เศษม้วนตำรา', 'มัมมี่พันด้วยม้วนกระดาษมีตัวหนังสือแทนผ้า หน้าเหลือตาเดียวเรืองแสง คลี่ม้วนอ่านคำสาป'],
+    ['ภูตทรายในขวดแก้ว', E, 'ยิงไกล', 'ดิน', 'whirl hollow', [24, 28], 'f1 f2', 'ขวดแก้วทรายไหล', 'ภูตตัวบนเป็นทรายไหลรูปคนกอดอก ตัวล่างอยู่ในนาฬิกาทรายแก้ว พลิกขวดแล้วทรายหมุนเป็นพายุ'],
+    ['สฟิงซ์แมวหลับเวลา', B, 'ทั่วไป', 'ศักดิ์สิทธิ์', 'curse meteor slam', [28, 28], 'f2', 'กระดิ่งสฟิงซ์', 'แมวสฟิงซ์หินยักษ์นอนหมอบ เครื่องหัวแถบฟ้าทอง นาฬิกาทรายแตกครอบหาง ลืมตาข้างเดียวตอนโกรธ'],
+  ]);
+  zone(5, [
+    ['ทานูกิตีพุง', N, 'ทั่วไป', 'ดิน', 'screech', [29, 31], 'f1', 'ใบบัวทานูกิ', 'ทานูกิพุงกลมใส่หมวกใบบัว ห้อยน้ำเต้า ตีพุงเป็นกลองแล้วคลื่นเสียงออก หางลายห่วง'],
+    ['ลิงแช่น้ำพุร้อน', N, 'ยิงไกล', 'น้ำ', 'fan', [30, 33], 'f1 f2', 'ผ้าขนหนูอุ่น', 'ลิงหน้าแดงแก้มอุ่น ผ้าขนหนูพับบนหัว นั่งในถังไม้มีขาเดิน ปาลูกเกาลัดร้อนกับน้ำอุ่น'],
+    ['ร่มผีขาเดียว', N, 'ฝูง', 'วิญญาณ', 'jump', [32, 35], 'f2', 'ซี่ร่มไม้ไผ่', 'ร่มกระดาษน้ำมันสีแดงหุบบานได้ ตาเดียวกลมโต ลิ้นยาว ขาเดียวใส่เกี๊ยะ กระโดดเด้ง'],
+    ['นินจาใบเมเปิล', E, 'ทั่วไป', 'ลม', 'hollow whirl', [31, 35], 'f1 f2', 'ดาวกระจายใบแดง', 'ร่างนินจาทำจากใบเมเปิลซ้อนกัน ผ้าปิดปากม่วง ตาเหลือง สลายเป็นใบไม้ปลิวแล้วโผล่ด้านหลัง'],
+    ['เทนงูพัดหมื่นใบ', B, 'บิน', 'ลม', 'whirl swoop fan', [35, 35], 'f2', 'พัดเทนงู', 'เทนงูจมูกยาวร่างใหญ่ ปีกดำอมแดง ชุดนักบวชภูเขา รองเท้าฟันเดียว ถือพัดใบเมเปิลยักษ์ พัดครั้งเดียวใบไม้ทั้งลานลอย'],
+  ]);
+  zone(6, [
+    ['กบโคมใบบัว', N, 'ทั่วไป', 'น้ำ', 'wave', [36, 38], 'f1', 'ไส้โคมกบ', 'กบเขียวมรกต คางป่องเรืองแสงเหมือนโคม สวมใบบัวเป็นงอบ แสงคางกะพริบก่อนพ่นน้ำ'],
+    ['ยุงหลอดกาแฟ', N, 'บิน', 'พิษ', 'swoop', [37, 40], 'f1 f2', 'ปีกยุงใส', 'ยุงลายพุงใสเห็นน้ำแดงข้างใน ปากเป็นหลอดงอลายทาง บินเสียงหวี่ พุงโตขึ้นตอนดูดได้'],
+    ['ต้นโกงกางเดินได้', N, 'ถึก', 'ดิน', 'thread', [39, 42], 'f2', 'ฝักโกงกาง', 'ต้นโกงกางรากหลายขาเดินเหมือนแมงมุม หน้าอยู่ที่ลำต้น มีหอยกับปูเกาะ ยื่นรากรัดคน'],
+    ['จระเข้บัวลอย', E, 'ถึก', 'น้ำ', 'burrow charge', [38, 42], 'f1 f2', 'เกล็ดจระเข้ตะไคร่', 'จระเข้หลังปกคลุมใบบัวและดอกบัวชมพู ตอนซุ่มเห็นแต่ดอกบัวสองดอกกับตา อ้าปากกว้างเห็นฟันทอง'],
+    ['ปู่ปลาบึกหลังวิหาร', B, 'ถึก', 'น้ำ', 'wave slam summon', [42, 42], 'f2', 'หนวดปลาบึก', 'ปลาบึกยักษ์เฒ่าหนวดยาว หลังมีซากศาลาไม้กับโคมกระดาษติดอยู่ ใช้ครีบเดินบนโคลน หิ่งห้อยวนรอบ'],
+  ]);
+  zone(7, [
+    ['เพนกวินลากเลื่อน', N, 'ฝูง', 'น้ำ', 'charge', [43, 45], 'f1', 'ผ้าพันคอเพนกวิน', 'เพนกวินตัวกลมใส่ผ้าพันคอไหมพรมลายไม่ซ้ำ ไถลพุงบนเลื่อนไม้เล็ก ชนแล้วล้มกลิ้ง'],
+    ['ตุ๊กตาหิมะหัวกลับ', N, 'ยิงไกล', 'น้ำ', 'fan', [44, 47], 'f1 f2', 'จมูกแครอทแช่แข็ง', 'ตุ๊กตาหิมะหัวอยู่ล่างก้อนใหญ่อยู่บน เดินด้วยแขนกิ่งไม้ ปาหิมะจากถังที่ครอบก้น'],
+    ['หมาป่าเกล็ดหิมะ', N, 'ทั่วไป', 'น้ำ', 'swoop', [46, 49], 'f2', 'เขี้ยวเกล็ดน้ำแข็ง', 'หมาป่าขาวฟ้า แผงคอเป็นเกล็ดหิมะหกแฉก หางเป็นหิมะปลิว รอยเท้าเป็นดาวน้ำแข็ง'],
+    ['วอลรัสงาระฆัง', E, 'ถึก', 'น้ำ', 'slam shield', [45, 49], 'f1 f2', 'งาระฆังแตก', 'วอลรัสหนวดฟูใส่หมวกขนสัตว์ งาสองข้างแขวนกระดิ่งน้ำแข็ง ทุบพื้นแล้วกระดิ่งดัง'],
+    ['แมมมอธแสงเหนือ', B, 'ถึก', 'น้ำ', 'slam charge meteor', [49, 49], 'f2', 'ขนแมมมอธออโรรา', 'แมมมอธยักษ์ขนยาวไล่สีแสงเหนือเขียวม่วง งาผลึกน้ำแข็งโค้ง หลังมีหิมะกับต้นสนเล็ก หายใจเป็นหมอก'],
+  ]);
+  zone(8, [
+    ['หนูเฟืองจิ๋ว', N, 'ฝูง', 'ไม่มีธาตุ', 'bomb', [50, 52], 'f1', 'เฟืองฟันหนู', 'หนูทองเหลืองไขลาน กุญแจหมุนบนหลัง หางเป็นลวด ตาหลอดไฟ แบกลูกระเบิดเท่าตัว'],
+    ['กาน้ำชาบินได้', N, 'บิน', 'ไฟ', 'fan', [51, 54], 'f1 f2', 'ฝากาทองแดง', 'กาน้ำชาทองแดงติดใบพัดบนฝา พวยกาเป็นปากกระบอก ยิงน้ำเดือดเป็นพัด ไอน้ำพุ่งตอนโกรธ'],
+    ['หัวรถจักรหัวร้อน', N, 'ถึก', 'ไฟ', 'charge', [53, 56], 'f2', 'หม้อต่อไอน้ำร้าว', 'หัวรถจักรคันเล็กมีหน้าโกรธ คิ้วเป็นเหล็ก ปล่องพ่นควันตามอารมณ์ วิ่งด้วยล้อสี่ล้อบนพื้นไม่มีราง'],
+    ['ช่างเชื่อมไร้หัว', E, 'สนับสนุน', 'ไฟ', 'heal fire_trail', [52, 56], 'f1 f2', 'หน้ากากช่างเชื่อม', 'ชุดช่างเชื่อมตัวใหญ่ข้างในว่าง หน้ากากลอยเหนือคอมีไฟฟ้าส่อง หัวเชื่อมลากประกายไฟ ซ่อมพวกได้'],
+    ['คาบูส ปูกินเหล็ก', B, 'ถึก', 'ไม่มีธาตุ', 'slam charge bomb', [56, 56], 'f2', 'ก้ามไฮดรอลิก', 'ปูจักรกลยักษ์จากรถขุด กระดองเป็นตู้รถไฟเก่า ก้ามซ้ายเป็นแม่เหล็ก ก้ามขวาเป็นบุ้งกี๋ เศษเหล็กลอยติดตัว'],
+  ]);
+  zone(9, [
+    ['ลิงขว้างทุเรียน', N, 'ยิงไกล', 'ดิน', 'bomb', [57, 59], 'f1', 'หนามทุเรียนเหล็ก', 'ลิงหางยาวใส่หน้ากากใบตอง สะพายเป้ทุเรียน โยนทุเรียนแล้วเอามือปิดหู'],
+    ['หม้อข้าวหม้อแกงกลืนคน', N, 'ถึก', 'พิษ', 'poison_pool', [58, 61], 'f1 f2', 'ฝาหม้อแกง', 'ต้นหม้อข้าวหม้อแกงลิงใหญ่ ฝาเปิดปิดเหมือนปาก น้ำย่อยเขียวกระฉอก เดินด้วยราก มีกระดูกปลาลอยข้างใน'],
+    ['นกเงือกหน้ากากไม้', N, 'บิน', 'ลม', 'screech', [60, 63], 'f2', 'จะงอยนกเงือก', 'นกเงือกใหญ่สวมหน้ากากไม้แกะลายชนเผ่าสมมติ จะงอยสีส้มเหลือง ปีกดำลายขาว ร้องเป็นวงเสียง'],
+    ['เสือดาวเถาวัลย์', E, 'ทั่วไป', 'ดิน', 'jump hollow', [59, 63], 'f1 f2', 'เถาวัลย์ลายดาว', 'เสือดาวตัวเป็นเถาวัลย์ถัก ลายจุดเป็นดอกไม้สีม่วง ตาสีอำพัน ซุ่มบนกิ่งแล้วหายเข้าพุ่มไม้'],
+    ['โกเลมรากไทรพันปี', B, 'ถึก', 'ดิน', 'burrow slam summon', [63, 63], 'f2', 'หัวใจรากไทร', 'ยักษ์รากไทรพันรอบซากวิหารหิน อกมีแก้วสีเขียวเต้นเป็นหัวใจ ไหล่มีรังนก แขนข้างหนึ่งเป็นเสาหิน'],
+  ]);
+  zone(10, [
+    ['ลูกโป่งหน้ายิ้มค้าง', N, 'ระเบิด', 'วิญญาณ', 'bomb', [64, 66], 'f1', 'ยางลูกโป่งไม่แตก', 'ลูกโป่งวิญญาณหลากสีหน้ายิ้มค้าง เชือกยาวลากพื้น ป่องขึ้นแล้วหน้าเปลี่ยนเป็นร้องไห้ก่อนระเบิด'],
+    ['ม้าหมุนไร้คนขี่', N, 'ทั่วไป', 'วิญญาณ', 'charge', [65, 68], 'f1 f2', 'เสาม้าหมุนลายเกลียว', 'ม้าไม้ลายดอกไม้หลุดจากม้าหมุน ยังมีเสาเกลียวทองปักกลางหลัง ลอยขึ้นลงเป็นจังหวะเพลง ตาว่างเรืองแสง'],
+    ['ตุ๊กตาชิงรางวัล', N, 'ยิงไกล', 'มืด', 'curse', [67, 70], 'f2', 'ป้ายหมายเลขรางวัล', 'ตุ๊กตาหมีขนปุยเย็บปะ กระดุมตาไม่เท่ากัน ห้อยป้ายเลขรางวัล ถือเข็มกับด้าย เย็บคำสาปใส่เงาคน'],
+    ['ตัวตลกเงาสองหน้า', E, 'ทั่วไป', 'มืด', 'hollow fan', [66, 70], 'f1 f2', 'หน้ากากสองอารมณ์', 'ตัวตลกผอมสูง หน้ากากครึ่งยิ้มครึ่งร้องไห้ ชุดสี่เหลี่ยมขนมเปียกปูนม่วงดำ เงาบนพื้นขยับไม่ตรงกับตัว ปาไพ่'],
+    ['เจ้าของงานวัดเที่ยงคืน', B, 'สนับสนุน', 'วิญญาณ', 'summon whirl curse', [70, 70], 'f2', 'แส้ม้วนตั๋ว', 'ชายร่างอ้วนหนวดงอน หมวกทรงสูงมีไฟเทียนรอบปีก เสื้อคลุมเป็นเต็นท์ละครสัตว์ลายทาง ท่อนล่างเป็นหมอก แส้ทำจากตั๋วเข้างาน'],
+  ]);
+  zone(11, [
+    ['หนังสือกัดนิ้ว', N, 'ฝูง', 'มืด', 'swoop', [71, 73], 'f1', 'ที่คั่นหนังสือเขี้ยว', 'หนังสือปกหนังมีฟันตามขอบกระดาษ ที่คั่นเป็นลิ้น กระพือปกบิน สันปกมีตาเดียว'],
+    ['ผึ้งองครักษ์ลาเวนเดอร์', N, 'บิน', 'ลม', 'charge', [72, 75], 'f1 f2', 'เหล็กในทองม่วง', 'ผึ้งม่วงขนนุ่มใส่เกราะไหล่ทอง ถือทวนเหล็กใน บินเรียงแถวเป็นตัว V'],
+    ['เม่นผลึกคริสตัล', N, 'ถึก', 'ศักดิ์สิทธิ์', 'fan', [74, 77], 'f2', 'หนามผลึก', 'เม่นตัวอ้วน หนามเป็นแท่งคริสตัลม่วงฟ้า ขดเป็นก้อนแล้วแสงหักเหเป็นรุ้ง ยิงหนามเป็นพัด'],
+    ['โกเลมหมึกสอบตก', E, 'ทั่วไป', 'มืด', 'ink slam', [73, 77], 'f1 f2', 'ขวดหมึกหก', 'ก้อนหมึกดำม่วงใส่หมวกบัณฑิตเอียง กระดาษข้อสอบคะแนนศูนย์แปะเต็มตัว มือถือปากกาขนนกแทนดาบ'],
+    ['ศาสตราจารย์นกฮูกขนนก', B, 'ยิงไกล', 'ศักดิ์สิทธิ์', 'ink meteor curse', [77, 77], 'f2', 'ปากกาขนนกใหญ่', 'นกฮูกยักษ์ใส่แว่นข้างเดียวกับเสื้อคลุมครู ปีกเป็นปากกาขนนกเรียงซ้อน หนังสือลอยรอบตัว ชี้ไม้แล้วดาวตก'],
+  ]);
+  zone(12, [
+    ['แกะเมฆฟ้าร้อง', N, 'ทั่วไป', 'ลม', 'slam', [78, 80], 'f1', 'ปุยเมฆอัดก้อน', 'แกะตัวเป็นก้อนเมฆขาวลอยพื้น ขาเป็นสายฟ้าสี่เส้น ร้องแล้วฟ้าร้อง เมฆดำตอนโกรธ'],
+    ['ฝูงปลาบินเรือเหาะ', N, 'ฝูง', 'ลม', 'swoop', [79, 82], 'f1 f2', 'ครีบใสปลาบิน', 'ปลาบินหัวเป็นเรือเหาะลายทาง ครีบเป็นใบพัดผ้า ว่ายในอากาศเป็นฝูง หางมีธงเล็ก'],
+    ['อัศวินว่าวกระดาษ', N, 'ยิงไกล', 'ลม', 'thread', [81, 84], 'f2', 'หางว่าวริบบิ้น', 'อัศวินพับจากกระดาษว่าวลายตาราง เชือกว่าวห้อยเป็นผ้าคลุม ถือหอกม้วนกระดาษ เบาจนลมพัดเอียง'],
+    ['กริฟฟินขนทอง', E, 'บิน', 'ศักดิ์สิทธิ์', 'swoop whirl', [80, 84], 'f1 f2', 'ขนกริฟฟินทอง', 'กริฟฟินหัวอินทรีขาว ตัวสิงโตทอง ปลายปีกเป็นเมฆ ใส่ปลอกคอผู้พิทักษ์ลมเก่า'],
+    ['วาฬเมฆฟ้าคำราม', B, 'ถึก', 'ลม', 'wave screech meteor', [84, 84], 'f2', 'เพลงวาฬในขวด', 'วาฬยักษ์ลอยฟ้าพุงเป็นเมฆ หลังเป็นเกาะเล็กมีซากประภาคาร ครีบเป็นปีก หายใจเป็นสายรุ้ง ร้องแล้วฝนลูกเห็บตก'],
+  ]);
+  zone(13, [
+    ['แมงกะพรุนกระดิ่งแก้ว', N, 'ฝูง', 'น้ำ', 'poison_pool', [85, 87], 'f1', 'กระดิ่งแก้วใต้น้ำ', 'แมงกะพรุนใสทรงกระดิ่ง ลูกตุ้มแก้วแกว่งข้างใน หนวดเป็นลูกปัด เรืองแสงสลับสีเป็นจังหวะ'],
+    ['ม้าน้ำทหารทวน', N, 'ทั่วไป', 'น้ำ', 'charge', [86, 89], 'f1 f2', 'ทวนปะการัง', 'ม้าน้ำตัวตรงใส่เกราะเปลือกหอย หมวกพู่สาหร่าย ทวนปะการังแดง หางม้วนเด้งไปข้างหน้า'],
+    ['ปักเป้าทุ่นระเบิด', N, 'ระเบิด', 'น้ำ', 'bomb', [88, 90], 'f2', 'หนามทุ่นระเบิด', 'ปลาปักเป้าเหล็กสนิมมีหนามแบบทุ่นระเบิด โซ่ขาดห้อยท้อง พองจนตาเหลือกก่อนระเบิด'],
+    ['ฉลามคาบสมอ', E, 'ถึก', 'น้ำ', 'charge jump', [87, 90], 'f1 f2', 'โซ่สมอฉลาม', 'ฉลามหัวค้อนมีรอยแผล คาบสมอเรือใหญ่ โซ่พันตัว ครีบหลังขาดเป็นธงโจรสลัด'],
+    ['ราชินีแองเกลอร์ไฟลวง', B, 'ยิงไกล', 'มืด', 'thread ink wave', [90, 90], 'f2', 'โคมล่อราชินี', 'ปลาแองเกลอร์ยักษ์สวมมงกุฎซากเรือ โคมล่อที่หัวเป็นรูปสาวน้อยถือโคม ปากกว้างฟันใส ชายครีบเป็นชุดราตรีขาด'],
+  ]);
+  zone(14, [
+    ['ไข่มังกรมีขา', N, 'ระเบิด', 'ไฟ', 'bomb', [88, 90], 'f1', 'เปลือกไข่มังกร', 'ไข่มังกรลายเกล็ดมีขาสองข้างโผล่ รอยร้าวเรืองแสงส้ม วิ่งชนแล้วแตกเป็นไฟ'],
+    ['อัศวินเกราะเขี้ยวมังกร', N, 'ถึก', 'ไม่มีธาตุ', 'shield', [89, 92], 'f1 f2', 'เขี้ยวเกราะ', 'อัศวินร้างใส่เกราะทำจากกระดูกและเขี้ยวมังกร โล่เป็นเกล็ดเดียวใหญ่ หมวกเป็นกะโหลกมังกรเล็ก ตาแดง'],
+    ['ไวเวิร์นโครงกระดูก', N, 'บิน', 'ไฟ', 'fire_trail', [91, 94], 'f2', 'กระดูกปีกไวเวิร์น', 'ไวเวิร์นเหลือแต่กระดูก ปีกขาดมีเปลวไฟแทนเยื่อ อกมีถ่านแดง บินทิ้งทางไฟ'],
+    ['ลูกมังกรหัวดื้อ', E, 'ทั่วไป', 'ไฟ', 'fan slam', [90, 94], 'f1 f2', 'เกล็ดลูกมังกร', 'ลูกมังกรแดงอ้วนปีกเล็กไป กอดเหรียญทองกระสอบหนึ่ง พ่นไฟแล้วสำลัก เขางอกข้างเดียว'],
+    ['ไวเธอร์มอว์ มังกรไม่ยอมตาย', B, 'ถึก', 'ไฟ', 'screech fire_trail meteor', [94, 94], 'f2', 'หัวใจถ่านมังกร', 'มังกรกระดูกยักษ์ลุกครึ่งตัวจากพื้น หัวใจถ่านเต้นในซี่โครง เขาหักข้างหนึ่ง ธงของนักล่าที่แพ้ปักเต็มหลัง'],
+  ]);
+  zone(15, [
+    ['เศษดาวร้องเพลง', N, 'ฝูง', 'ศักดิ์สิทธิ์', 'split', [93, 95], 'f1', 'ผงเศษดาว', 'เศษดาวห้าแฉกบิ่นมีหน้าง่วง ลอยหมุนช้าๆ ร้องเป็นเสียงกล่องดนตรี แตกแล้วเหลือดาวจิ๋วสองดวง'],
+    ['หมึกอวกาศกลืนแสง', N, 'ทั่วไป', 'มืด', 'ink', [94, 97], 'f1 f2', 'หมึกกาแล็กซี', 'หมึกตัวใสเห็นกาแล็กซีหมุนข้างใน หนวดปลายเป็นดาว ดูดแสงโคมรอบตัวจนมืด'],
+    ['นักดาราศาสตร์กลวง', N, 'ยิงไกล', 'มืด', 'meteor', [96, 99], 'f2', 'เลนส์กล้องร้าว', 'เสื้อคลุมนักดูดาวข้างในว่าง หัวเป็นลูกโลกท้องฟ้าหมุน ถือกล้องดูดาวยาวเป็นไม้เท้า ชี้แล้วดาวตก'],
+    ['อัศวินสุริยุปราคา', E, 'ทั่วไป', 'มืด', 'whirl shield', [95, 99], 'f1 f2', 'ขอบวงแหวนสุริยะ', 'อัศวินเกราะดำขอบทอง หมวกเป็นดวงอาทิตย์ถูกบัง วงแหวนไฟหมุนหลังหัว ดาบเป็นเสี้ยวจันทร์'],
+    ['ผู้ทอฟ้าคนสุดท้าย', B, 'ยิงไกล', 'ศักดิ์สิทธิ์', 'thread meteor hollow', [99, 99], 'f2', 'ด้ายฟ้ายามค่ำ', 'หญิงชราร่างยักษ์โปร่งแสง หกแขนทอผ้าฟ้ากลางคืนบนกี่ลอย ผมเป็นทางช้างเผือก ผ้าที่ทอขาดเป็นหลุมดำ'],
+  ]);
+  if (typeof module !== 'undefined' && module.exports) module.exports = W;
+})(typeof self !== 'undefined' ? self : globalThis);
+</script>
+<script>
+// art_z01.js — มอนโซน 1 ทุ่งกังหันลม   ท่าเฉพาะตัวอยู่ใน STYLES ขึ้นต้น z1_   v = 1 เห็นหน้า, -1 เห็นหลัง  หันขวา เท้าอยู่ 0,0
+(function (root) {
+  const A = root.AldriaMobs, { def, eyes, mouth, dark, lite, LINE, STYLES } = A, TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos;
+  const cl = (x, a, b) => Math.max(a === undefined ? 0 : a, Math.min(b === undefined ? 1 : b, x)), mix = (a, b, k) => a + (b - a) * k;
+  const rope = (p, d, w, c) => p.path(d, null, w + 4.6).path(d, null, w, c);                                   // เส้นสีมีขอบ
+  const hi = (p, d, w, c) => p.halo ? p : p.path(d, null, w, c);                                               // ไฮไลต์ ไม่มีขอบ
+  const shade = (p, d, a) => { if (p.halo) return p; const g = p.g, o = g.globalAlpha; g.globalAlpha = o * (a || 0.2); p.path(d, '#2a1238', 0); g.globalAlpha = o; return p; };
+  const fade = (p, a, fn) => { const g = p.g, o = g.globalAlpha; g.globalAlpha = o * a; fn(p); g.globalAlpha = o; };
+  // ก้อนปุย: วงกลมหลายวงขอบเดียว มีเงาและไฮไลต์ต่อก้อน   L = [[x, y, r], …]
+  const puffs = (p, L, c, k, o) => { o = o || {}; for (const [x, y, r] of L) p.dot(x, y, r * k, LINE, 4.2); if (p.halo) return; for (const [x, y, r] of L) p.dot(x, y, r * k + 0.4, o.dark || dark(c, 0.3), 0); for (const [x, y, r] of L) p.dot(x - r * 0.14, y - r * 0.17, r * k * 0.86, c, 0); for (const [x, y, r, h] of L) if (h) p.path(`M${x - r * 0.62} ${y - r * 0.18}Q${x - r * 0.5} ${y - r * 0.68} ${x + r * 0.02} ${y - r * 0.72}`, null, 4, o.lite || lite(c, 0.5)); };
+  // เวลาจริงของเจ้าถิ่น (วาดสด): หมุนต่อเนื่องแม้ความเร็วเปลี่ยน   ตั้ง AldriaMobs.CLOCK เป็นวินาทีเพื่อหยุดเวลาตอนถ่ายภาพ
+  const now = () => A.CLOCK !== undefined ? A.CLOCK : (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+  const wheel = () => { let t0 = now(), a = 0.35; return speed => { const t = now(), dt = cl(t - t0, 0, 0.1); t0 = t; return (a = (a + speed * dt) % TAU); }; };
+
+  // ============================================================ กระต่ายหูทิวลิป
+  const petal = 'M0 1C-10 -3 -10 -15 0 -23C10 -15 10 -3 0 1Z', PINK = '#f583ab', PINK2 = '#d9558a', LEAF = '#5f9e45';
+  // o: 0 ตูม 1 บานเต็ม
+  const tulip = (p, o, k) => p.at(0, 0, k || 1, q => {
+    q.at(0, 0, [0.9, 0.94], r => r.path(petal, PINK2, 3.6)); if (o > 0.5) for (const e of [-1, 0, 1]) { q.path(`M0 -4L${e * 6 * o} ${-19 - 2 * o}`, null, 2.4, '#8a5a2a').dot(e * 6 * o, -19 - 2 * o, 2.6, '#ffd94a', 2); }
+    for (const e of [-1, 1]) q.at(e * 2, 0, 1, r => r.cel(petal, PINK, { x: -3, y: -2, lw: 3.6, dark: PINK2 }), e * (0.12 + 0.8 * o)); q.at(0, 1, [0.95, 0.86 - 0.24 * o], r => { r.cel(petal, lite(PINK, 0.22), { x: -3, y: -2, lw: 3.6, dark: PINK }); hi(r, 'M-3.5 -6Q-5 -12 -1.5 -17', 2.6, '#ffe3ee'); });
+    q.path('M-5 0Q0 5 5 0', null, 5, LEAF);
+  });
+  STYLES.z1_bound = { w: { z: 58, rot: -0.3, dx: -12, sy: 1.12, sx: 0.92, mouth: 0.6 }, h: { z: 0, rot: 0.22, dx: 26, sy: 0.82, sx: 1.18, mouth: 1 }, fw: 'dive', fa: 'arc', atk: 0.5 };
+  STYLES.z1_bop = { w: { rot: -0.2, dx: -9, sy: 0.8, sx: 1.14, mouth: 0.3 }, h: { rot: 0.22, dx: 17, z: 10, sy: 1.08, sx: 1.02, mouth: 1 }, fa: 'arc' };
+  def('กระต่ายหูทิวลิป', { w: 25, h: 54, gait: 'hop', walk: 0.66, idle: 1.5, melee: 'z1_bop', die: 'fall', bits: PINK, moves: { swoop: 'z1_bound' },
+    draw(p, P, v) {
+      const a = P.step * TAU, s = P.stride, up = s > 0.5 ? Math.max(0, sin(a)) : 0, air = Math.max(up, P.style === 'z1_bound' ? P.angry * cl((P.sy - 0.85) * 4) : 0), CR = '#fff1da', bud = P.hurt || P.dead, bloom = bud ? 0 : cl(0.38 + P.open * 0.5 + 0.7 * P.angry);
+      p.at(0, -up * 17, 1, q => {
+        const foot = (x, y, r) => q.at(x, y, 1, f => f.cel('M-9 2Q-10 -6 0 -6Q13 -7 13 -1Q13 3 5 3.5Q-6 4 -9 2Z', CR, { x: -2, y: -2, lw: 3.6 }), r), ear = (x, y, e) => { const t = e * 0.36 + (s > 0.5 ? -0.42 * cos(a) : 0.05 * P.flap * e) - 0.1 + (bud ? e * 0.5 - 0.5 : 0) - 0.12 * P.angry + (e < 0 && s < 0.5 && !P.angry ? -0.22 * (P.step > 0.5 && P.step < 0.8 ? 1 : 0) : 0); q.at(x, y, 1, r => { rope(r, `M0 4Q${-e * 4} -8 0 -18`, 5, LEAF); r.at(0, -17, 1, t2 => tulip(t2, bloom, 0.84), e * 0.1); }, t); };
+        const body = () => q.ball(-8, -15, 17, 14.5, CR), head = () => q.ball(7, -24, 17.5, 15.5, CR);
+        const tail = (x, y, k) => q.at(x, y, k, t => { for (const [r, c] of [[-0.75, dark(LEAF, 0.15)], [0.15, LEAF]]) t.at(0, 0, 1, u => { u.cel('M2 2C-8 5 -20 0 -24 -12C-12 -14 0 -10 2 2Z', c, { x: -1, y: -4, lw: 3.6 }); hi(u, 'M-3 -2Q-11 -5 -18 -10', 2.2, '#b9dd8a'); }, r + 0.12 * P.flap); });
+        foot(-11 - air * 6, -3 + air * 3, air * 0.9); if (v > 0) { tail(-22, -17, 0.8); body(); ear(-1, -35, -1); ear(15, -35, 1); head(); }
+        else { ear(-1, -35, -1); ear(15, -36, 1); head(); body(); tail(-9, -16, 1.05); }
+        foot(-3 - air * 7, -2 + air * 4, air * 0.9);
+        if (v > 0) {
+          for (const x of [8, 16]) q.ball(x + air * 4, -5 - air * 5, 4.6, 4.4, CR, 3.4);
+          eyes(q, 11, -26, 7, 0.86, P); if (!p.halo) for (const x of [0, 21.5]) q.ell(x, -19, 3.4, 2.4, '#ffb3bf', 0);
+          q.path('M9 -21.5L14.5 -21.5L11.7 -18.8Z', '#e0607a', 2.2); if (P.mouth > 0.25) q.ell(11.7, -14, 4.6, 2 + 3.4 * P.mouth, '#5a1f33', 2.8); else q.path('M7.5 -16.6Q9.6 -14.6 11.7 -17Q13.8 -14.6 16 -16.6', null, 2.6); q.path(`M9.2 ${-15.6 - P.mouth}l5 0l-.3 ${4.8 + P.mouth}l-4.4 0z`, '#fff', 2);
+        }
+        q.mark('mouth', 15, -15).mark('tip', 22, -24).mark('top', 8, -72);
+      });
+    } });
+
+  // ============================================================ ผึ้งแบกถังน้ำผึ้ง
+  const HONEY = '#f5a81c', HON2 = '#ffd35c', WOOD = '#b9793f';
+  STYLES.z1_pour = { w: { lift: 1, tilt: -0.55, tw: -0.22, z: 12, mouth: 0.6 }, h: { lift: 1, tilt: 2.35, tw: 0.3, z: 2, dx: 7, mouth: 1 }, fw: 'orb', fa: 'spit', atk: 0.7 };
+  STYLES.z1_sting = { w: { tw: 0.55, dx: -9, z: 9, mouth: 0.3 }, h: { tw: -1.15, dx: 22, z: -4, mouth: 0.8 }, fa: 'stab', atk: 0.45 };
+  def('ผึ้งแบกถังน้ำผึ้ง', { w: 33, h: 68, fly: 26, gait: 'float', idle: 1.1, walk: 0.8, melee: 'z1_sting', die: 'drop', bits: HONEY, rest: { lift: 0, tilt: 0, tw: 0 }, moves: { poison_pool: 'z1_pour' }, colors: { poison_pool: HONEY },
+    draw(p, P, v) {
+      const a = P.step * TAU, sway = 0.13 * sin(a) * (1 - P.angry), sag = 2.4 * sin(a + 1), Y = '#ffc936', B = '#5b3440', bx = mix(5 + sway * -20, P.tilt < 0 ? 37 : 29, P.lift), by = mix(5 + sag, P.tilt < 0 ? -40 : -30, P.lift);
+      const wing = (far) => { const w = (Math.round(P.step * 8 + P.angry * 7) % 2 ? 1 : -1) * 0.34 - (far ? 0.12 : 0); p.at(far ? -4 : -14, -48, 1, q => fade(q, p.halo ? 1 : 0.86, r => { r.cel('M0 2C-22 0 -40 -14 -34 -27C-26 -36 -4 -22 2 0Z', '#dff3ff', { x: -2, y: -3, lw: 3.4, dark: '#a9d3ee' }).cel('M0 3C-16 6 -30 6 -32 -3C-24 -9 -8 -6 2 1Z', '#cdeaff', { x: -2, y: -2, lw: 3.2, dark: '#9cc8e6' }); hi(r, 'M-8 -7Q-20 -14 -28 -24', 2, '#ffffff'); }), (far ? 0.5 : 0) + w); };
+      const bucket = () => {
+        const t = P.tilt + sway * 1.6; p.at(bx, by, 1, q => {
+          rope(q, 'M-12 -9Q0 -32 12 -9', 2.6, '#8a8494'); q.cel('M-14.5 -10L14.5 -10L11.5 13Q0 18 -11.5 13Z', WOOD, { x: -4, y: -1, dark: '#855026' }); q.path('M-5 -8L-4 15M5 -8L4 15', null, 2, '#855026'); q.path('M-13.4 -3Q0 1.5 13.4 -3M-12.2 8Q0 12.5 12.2 8', null, 4.6, '#6f6877');
+          q.ell(0, -10, 14.5, 5, '#855026', 3.6).ell(0, -9.6, 11.5, 3.4, HONEY, 0); if (P.tilt < 1.2) q.path('M3 -8Q3 2 4.4 4Q7.5 7 9 3.4Q9.4 -2 11.6 -7.4Z', HONEY, 2.6); hi(q, 'M-6 -10.6L0 -11.4', 2.2, '#fff0b8'); q.mark('tip', 0, -13);
+        }, t);
+        if (P.tilt > 1.5) { const k = cl((P.tilt - 1.5) / 0.7), x = bx + 13, y = by + 8; p.path(`M${x - 5} ${y - 5}Q${x + 2} ${y - 9} ${x + 8} ${y - 3}Q${x + 11} ${y + 22 * k} ${x + 9} ${y + 47 * k}Q${x + 2} ${y + 54 * k} ${x - 4} ${y + 47 * k}Q${x - 4} ${y + 18 * k} ${x - 5} ${y - 5}Z`, HONEY, 3.4); hi(p, `M${x - 0.5} ${y}Q${x + 2} ${y + 16 * k} ${x + 0.5} ${y + 38 * k}`, 3, HON2); p.ell(x + 3, y + 50 * k, 15 * k + 3, 5 * k + 2, HONEY, 3.2); }
+        else if (P.lift < 0.5) { const d = (P.step * 2) % 1; p.path(`M${bx + 7} ${by + 13 + d * 16}q3.4 5 0 7.4q-3.4 -2.4 0 -7.4z`, HONEY, 2.2); }
+      };
+      const legs = () => { const hx = bx, hy = by - 21 * cos(P.tilt * 0.5); for (const [x, y] of [[-9, -17], [6, -14]]) p.limb(x, y, (x + hx) / 2 + (x < 0 ? -4 : 5), (y + hy) / 2 + 1, hx + (x < 0 ? -4 : 3) + 14 * P.lift * (x > 0 ? 0.2 : -0.6), hy + 8 * P.lift, 3.6, B); };
+      wing(true); if (v < 0) { legs(); bucket(); }
+      p.at(0, -34, 1, q => {
+        q.g.translate(0, 34); q.path('M-24 -31L-37 -27L-25 -24Z', B, 3.4); if (P.style === 'z1_sting') q.mark('tip', -38, -27);
+        q.cel('M-29 -30C-29 -48 -12 -55 4 -54C22 -53 30 -42 29 -31C28 -18 14 -12 -2 -13C-18 -13 -29 -18 -29 -30Z', Y, { x: -5, y: -5, dark: '#e0941f', in: r => { r.path('M-20 -56Q-26 -34 -18 -10M-6 -58Q-12 -34 -4 -8', null, 8.6, B); if (v < 0) r.path('M10 -58Q5 -34 12 -8', null, 8.6, B); } }); hi(q, 'M-12 -47Q-4 -51 4 -50', 4, '#fff0ae');
+        if (v > 0) { eyes(q, 14, -32, 8.7, 1.1, P); if (!p.halo) for (const x of [2.5, 26]) q.ell(x, -25, 3.2, 2.3, '#ff9a6a', 0); mouth(q, 14.5, -21, 4, P.mouth); if (P.angry < 0.2 && !P.dead && !p.halo) { const d = P.step; q.path(`M${-1 - d * 6} ${-49 - d * 7}q-4.5 4 -1.6 6.6q4 .6 1.6 -6.6z`, '#aee6ff', 2); } }
+        // หมวกฟาง
+        q.at(6, -52, 1, h => { h.path('M-6 -9Q-12 -22 -21 -20M9 -10Q14 -24 23 -21', null, 5.4).dot(-21, -20, 3.4, B, 2.6).dot(23, -21, 3.4, B, 2.6); h.cel('M-25 1Q-24 -6 0 -7Q25 -7 26 0Q14 8 0 7Q-16 8 -25 1Z', '#f0d08a', { x: -3, y: -3, dark: '#cfa050' }).cel('M-14 -2Q-14 -19 0 -19Q14 -19 14.5 -2Q0 3 -14 -2Z', '#f0d08a', { x: -4, y: -3, dark: '#cfa050' }); h.path('M-14 -4Q0 1 14.4 -4', null, 5, '#d94f45'); hi(h, 'M-19 0.4Q-12 4 -3 4.4M-8 -14Q-4 -16 0 -16', 2.2, '#fff0c4'); h.path('M20 4l6 3M17 5l3 5', null, 2.6, '#cfa050'); }, -0.1 + P.angry * -0.16 + 0.04 * P.flap);
+        q.mark('mouth', 24, -22).mark('top', 9, -74);
+      }, P.tw);
+      wing(false); if (v > 0) { bucket(); legs(); }
+    } });
+
+  // ============================================================ ลูกหญ้าเจ้าชู้กลิ้ง
+  // ชั้นหนามงอปลาย: วาดครั้งเดียวแล้วหมุนเอา
+  const burr = (n, r0, r1, h, off) => { let d = ''; for (let i = 0; i < n; i++) { const a = (i + (off || 0)) / n * TAU, b = (i + 1 + (off || 0)) / n * TAU, m = (a + b) / 2, P = (r, t) => `${(cos(t) * r).toFixed(1)} ${(sin(t) * r).toFixed(1)}`; d += (i ? 'L' : 'M') + P(r0, a) + `Q${P(r1 * 0.88, m)} ${P(r1, m + h)}Q${P((r0 + r1) / 2, m + h * 0.7)} ${P(r0, b)}`; } return d + 'Z'; };
+  const B1 = burr(13, 22, 34, 0.2), B1x = burr(13, 21, 42, 0.12), B2 = burr(11, 14, 25, 0.24, 0.4), B3 = burr(9, 8, 15.5, 0.25);
+  STYLES.z1_roll = { w: { roll: -2, dx: -15, bris: 1, sx: 1.06, sy: 0.95, mouth: 0.4 }, h: { roll: -1, dx: 16, bris: 0.9, blur: 1, sx: 1.1, sy: 0.94, mouth: 1 }, fw: 'dust', fa: 'dash', atk: 0.7, run: 1 };
+  STYLES.z1_burst = { w: { roll: -0.12, dx: -8, sx: 0.86, sy: 0.86, mouth: 0.2 }, h: { roll: 0.1, dx: 13, bris: 1.25, sx: 1.12, sy: 1.12, mouth: 1 }, fa: 'arc' };
+  def('ลูกหญ้าเจ้าชู้กลิ้ง', { w: 31, h: 64, gait: 'roll', walk: 1.05, idle: 1.7, melee: 'z1_burst', die: 'crumble', bits: '#e0c24a', rest: { roll: 0, bris: 0, blur: 0 }, moves: { charge: 'z1_roll' },
+    draw(p, P, v) {
+      const r = (P.stride > 0.5 && !P.angry ? P.step : 0) * TAU + P.roll * TAU + (P.stride < 0.5 && !P.angry ? 0.09 * P.flap : 0), C1 = '#b3a63a', C2 = '#dcc748', C3 = '#f6e384', bob = P.stride > 0.5 ? Math.abs(sin(P.step * TAU * 1.5)) * 2.5 : 0;
+      p.at(0, -31 - bob, 1, q => {
+        q.at(0, 0, 1, w => { if (P.bris > 0.35) w.at(0, 0, 0.9 + 0.1 * P.bris, u => u.path(B1x, C1, 4)); else w.path(B1, C1, 4); w.path(B2, C2, 3, '#7d6f22'); w.path(B3, C3, 2.4, '#b89f34');
+          // ของที่ติดมา: ใบเมเปิลเขียว ผ้าลายตาราง ถุงเท้าข้างเดียวที่ใครทำหาย ดอกเดซี่
+          w.at(-19, -13, 1, u => { u.cel('M0 9C-11 4 -12 -8 -3 -15C8 -11 11 2 0 9Z', '#6fae4c', { x: -2, y: -2, lw: 3.2 }); hi(u, 'M-1 5L-2 -9', 2.2, '#c4e59a'); }, -0.7);
+          w.at(17, 17, 1, u => { u.cel('M-9 -7L8 -9L10 7L3 5L0 9L-7 6Z', '#e05a4e', { x: -2, y: -2, lw: 3.2 }); hi(u, 'M-8 -1L9 -2M-1 -7L1 6', 2.4, '#ffd6c4'); }, 0.4);
+          w.at(-14, 19, 1, u => { u.cel('M-5 -12L5 -12L6 0Q15 1 15 6Q14 10 6 9L-4 9Q-7 4 -5 -12Z', '#7ec3e6', { x: -2, y: -2, lw: 3.2 }); hi(u, 'M-4 -8L5 -8M-4.5 -4L5 -4', 2.6, '#ffffff'); }, 2.6);
+          w.at(20, -15, 1, u => { for (let i = 0; i < 6; i++) u.ell(cos(i * TAU / 6) * 5.4, sin(i * TAU / 6) * 5.4, 3.6, 3.2, '#ffffff', 2.2); u.dot(0, 0, 3.4, '#ffc936', 2); });
+        }, r);
+        shade(q, 'M27 -12Q30 16 6 28Q-14 32 -24 18Q4 26 27 -12Z', 0.22);
+        if (P.blur > 0.3 && !p.halo) fade(q, 0.75 * P.blur, () => { for (const k of [0, 1, 2]) { q.g.beginPath(); q.g.arc(0, 0, 25 + k * 5, 2.2 + k * 0.9, 3.7 + k * 0.9); q.ink(null, null, 4, '#fff2ac'); } });
+        if (v > 0) { q.path('M-10 -4Q-9 -16 5 -16Q21 -17 22 -4Q22 9 6 9Q-9 9 -10 -4Z', '#3f2f16', 3); q.at(0, 0, 1, e => { eyes(e, 6.5, -4, 7.6, 1.2, P); if (P.mouth > 0.15) mouth(e, 7, 7.5, 5, P.mouth, { teeth: true }); }); for (const [x, e] of [[-1, 1], [14, -1]]) q.at(x, -15, 1, b => b.path('M-7 0Q-5 -6 0 -4Q5 -8 7 -1Q0 4 -7 0Z', C3, 2.8), e * (P.angry > 0.4 ? 0.5 : -0.25)); }
+        q.mark('mouth', 18, 6).mark('tip', 32, -4).mark('top', 0, -44);
+      });
+    } });
+
+  // ============================================================ แกะพายุ
+  const bolt = (p, x, y, s, r) => p.at(x, y, s, q => q.path('M3 -14L-7 2L0 2L-5 14L9 -3L1 -3L6 -14Z', '#ffe95e', 3), r || 0);
+  STYLES.z1_butt = { w: { lean: -0.3, dx: -12, rot: -0.07, sy: 1.04, mouth: 0.5, puff: 0.5 }, h: { lean: 0.36, dx: 20, rot: 0.06, sx: 1.05, mouth: 1, puff: 0.2 }, fa: 'arc', atk: 0.5 };
+  STYLES.z1_ram = { w: { lean: 0.42, dx: -16, sy: 0.92, sx: 1.05, stride: 0.6, puff: 1, mouth: 0.2 }, h: { lean: 0.5, dx: 18, sx: 1.1, sy: 0.96, stride: 1.4, puff: 0.3, mouth: 1 }, fw: 'dust', fa: 'dash', atk: 0.7, run: 1 };
+  const copper = '#d98646', copper2 = '#a5562c', FACE = '#57496e';
+  const horn = (p, k) => p.at(0, 0, k, q => { q.path('M4 4C6 -14 -14 -23 -25 -12C-35 -1 -26 17 -12 14C-1 11 -3 -3 -13 -2', null, 15).path('M4 4C6 -14 -14 -23 -25 -12C-35 -1 -26 17 -12 14C-1 11 -3 -3 -13 -2', null, 9.4, copper); hi(q, 'M0 -7C-7 -16 -18 -16 -25 -8', 3, '#ffc98a'); q.path('M5 -4L-3 -2M-3 -14L-6 -7M-15 -18L-14 -10M-27 -11L-21 -6M-30 3L-22 1M-22 15L-19 8', null, 2.8, copper2); });
+  def('แกะพายุ', { w: 58, h: 118, gait: 'heavy', walk: 0.86, idle: 2, melee: 'z1_butt', die: 'fall', bits: '#9d93bd', rest: { puff: 0 }, moves: { charge: 'z1_ram' }, colors: { charge: '#ffe95e', whirl: '#cfd6ff' },
+    draw(p, P, v) {
+      const a = P.step * TAU, s = P.stride, W = '#9a90bb', k = 1 + 0.05 * P.open + 0.13 * P.puff + (s > 0.5 ? 0.05 * Math.abs(sin(a)) : 0) + 0.04 * P.angry, f = Math.floor(P.step * 8), hx = 40 + P.lean * 20, hy = -66 + P.lean * 46 + P.head * 14;
+      const leg = (x, ph, c) => { const fx = x + sin(a + ph) * 12 * s, up = Math.max(0, cos(a + ph)) * 9 * s; p.limb(x, -40, x + sin(a + ph) * 3 * s - 2, -22 - up * 0.4, fx, -7 - up, 9, c); p.at(fx + 1, -up, 1, q => q.cel('M-7.5 -9L7 -9L9.5 0Q0 3 -8.5 0Z', copper, { x: -2, y: -1, lw: 3.6 }).path('M1 -7L1.6 1', null, 2.4, copper2)); };
+      const head = () => p.at(hx, hy, 1, q => {
+        q.at(-9, -13, [0.82, 0.82], r => horn(r, 1)); 
+        if (v > 0) {
+          q.cel('M-17 -15C-14 -29 12 -31 18 -14C23 -2 24 12 15 20C8 26 -4 24 -9 15C-15 5 -20 -4 -17 -15Z', FACE, { x: -5, y: -4, dark: '#3f3354' }); q.path('M-3 9C2 3 17 4 19 11C18 21 4 24 -1 18C-4 15 -5 12 -3 9Z', '#7d6d99', 0); q.path('M6 12L8.5 14.5M15 11.5L13.6 14.4', null, 3);
+          eyes(q, 5, -7, 9.6, 1.24, P, { c: '#fff3b8', lid: FACE }); if (P.mouth > 0.2) q.ell(10, 20, 6, 2 + 5 * P.mouth, '#5a1f33', 3).path('M7 17l6 0l0 3l-6 0z', '#fff', 1.6); else q.path('M6 19.5Q10 17.4 15 19', null, 3);
+        } else { q.cel('M-17 -15C-14 -29 12 -31 18 -14C22 2 16 14 4 15C-10 14 -20 0 -17 -15Z', FACE, { x: -5, y: -4, dark: '#3f3354' }); }
+        q.at(-20, -4, 1, r => r.cel('M4 -3C-6 -9 -18 -4 -20 4C-10 8 0 7 5 3Z', '#7d6d99', { x: -2, y: -2, lw: 3.4 }), 0.35 + 0.1 * P.flap - 0.4 * P.angry);
+        puffs(q, [[-8, -26, 9], [4, -29, 10, 1], [14, -24, 7]], W, k * 0.98);
+        q.at(-6, -11, 1, r => horn(r, 1)); if (v > 0) A.crack(q, 'M-26 -24l5 5l-2 5l6 3');
+        q.mark('mouth', 18, 18).mark('tip', 24, 2);
+      }, P.lean * 0.7 + P.head * 0.5);
+      leg(-30, 3.1, '#3f3354'); leg(16, 0, '#3f3354'); if (v < 0) head();
+      // ขนเมฆครึ้ม
+      const B = [[-44, -52, 17], [-36, -70, 19, 1], [-14, -82, 22, 1], [12, -78, 20, 1], [26, -60, 18], [18, -42, 17], [-4, -38, 19], [-28, -40, 18], [-8, -60, 26]], C = B.map(([x, y, r, h], i) => [x + sin(a + i * 1.9) * 1.2, y + cos(a + i * 2.3) * 1.2, r, h]);
+      // ไก่บอกทิศลมที่ปลิวมาติดขน หมุนติ้วตอนโกรธ
+      p.at(-24, -92 - 8 * (k - 1) * 10, 1, q => { rope(q, 'M0 12L0 -16', 2.6, '#8a8494'); const c = cos(0.35 + 0.3 * P.flap + P.angry * 9); q.at(0, -16, [Math.abs(c) < 0.25 ? 0.25 * Math.sign(c || 1) : c, 1], r => { rope(r, 'M-15 0L16 0', 2.6, '#f0c04a'); r.path('M15 -5L24 0L15 5Z', '#f0c04a', 3); r.cel('M-13 -4Q-17 -15 -12 -20Q-8 -13 -2 -12Q3 -13 4 -20Q8 -25 12 -20L16 -17L11 -15Q12 -5 2 -2Q-8 -1 -13 -4Z', '#f0c04a', { x: -2, y: -2, lw: 3.2 }); r.path('M5 -23Q8 -29 11 -23', '#e05a4e', 2.4); }); });
+      puffs(p, C, W, k, { dark: '#6c6292', lite: '#cdc6e6' });
+      if (!p.halo) { hi(p, 'M-26 -54q5 -9 14 -5M4 -62q8 -6 14 2M-18 -36q8 6 16 0', 3.4, '#6c6292'); }
+      const on = P.angry > 0.5 ? 3 : f === 2 || f === 3 ? 1 : f === 6 ? 2 : 0; if (on & 1) bolt(p, -30, -56, 1.05, 0.2); if (on & 2) bolt(p, 8, -52, 1.15, -0.25); if (P.angry > 0.5) { bolt(p, -10, -84, 0.95, 0.5); bolt(p, -48, -36, 0.8, -0.3); }
+      if (v < 0) puffs(p, [[-46, -58, 11, 1]], '#b7aed4', k);
+      leg(-20, 0.2, '#57496e'); leg(26, 3.3, '#57496e'); if (v > 0) { puffs(p, [[22, -46, 13], [24, -66, 12, 1]], W, k, { dark: '#6c6292', lite: '#cdc6e6' }); head(); }
+      p.mark('top', hx, hy - 48);
+    } });
+
+  // ============================================================ โมลินโต ตุ่นแบกกังหัน (เจ้าถิ่น วาดสด)
+  const FUR = '#846179', FUR2 = '#5f4059', SKIN = '#f2a9a0', STEEL = '#c3cbd9', STONE = '#f1dfbd', spinMill = wheel();
+  STYLES.z1_gale = { w: { hF: [-6, 22], hB: [-16, 20], lean: 0.3, head: 0.25, sy: 0.9, sx: 1.05, mouth: 0.3 }, h: { hF: [30, 8], hB: [-30, 8], lean: 0.12, head: -0.1, mouth: 1, sy: 1.02 }, fw: 'coil', fa: 'spin', atk: 3, loop: 1, hits: [6, 0.5] };
+  STYLES.z1_slam = { w: { hF: [36, -56], hB: [-24, -54], lean: -0.16, head: -0.12, sy: 1.1, sx: 0.95, z: 4, mouth: 0.7 }, h: { hF: [30, 18], hB: [6, 24], lean: 0.32, head: 0.08, sy: 0.82, sx: 1.16, mouth: 1 }, fw: 'ground', fa: 'quake', atk: 0.8 };
+  STYLES.z1_dig = { w: { hF: [36, -56], hB: [10, 6], lean: -0.2, head: -0.1, sy: 1.04, mouth: 0.4 }, h: { hF: [38, 10], hB: [-16, 10], lean: 0.26, head: 0.1, dx: 10, sy: 0.95, sx: 1.05, mouth: 1 }, fa: 'arc', atk: 0.55 };
+  const shovel = (p) => { p.cel('M-13 -4Q-15 -12 0 -13Q15 -12 13 -4L14 12Q8 27 0 31Q-8 27 -14 12Z', STEEL, { x: -4, y: -3, dark: '#8892a8' }); p.path('M0 -10L0 20', null, 3, '#8892a8'); hi(p, 'M-8 -5L-8 11', 3.4, '#f4f8ff'); p.path('M-12 13L-6 15M12 13L6 15', null, 2.6, '#8892a8'); };
+  const sail = (p, torn) => { rope(p, 'M0 -4L0 -64', 4.6, '#9a6238'); p.cel(torn ? 'M3 -14L19 -13L18 -28L12 -31L19 -37L20 -48L10 -52L8 -60L3 -62Z' : 'M3 -13L19 -13L21 -62L3 -62Z', '#fff6e4', { x: -4, y: 0, lw: 3.4, dark: '#dcc6b8' }); if (!p.halo) { p.path(torn ? 'M3 -26L18 -26M3 -39L18 -39' : 'M3 -26L19.4 -26M3 -39L20 -39M3 -51L20.4 -51', null, 2.6, '#c9a07a'); if (!torn) p.path('M3 -62L21 -62L20.6 -51L3 -51Z', '#e05a4e', 3); } };
+  const mill = (p, P, v, rage, ang, fast) => {
+    p.cel('M-25 4L-18 -76L18 -76L25 4Q0 12 -25 4Z', STONE, { x: -8, y: 0, dark: '#cdb08c' });
+    if (!p.halo) p.path('M-14 -60l9 0M4 -52l9 0M-19 -30l8 0M10 -24l9 0M-12 -12l10 0M-15 -44l7 0', null, 2.6, '#c9ab84');
+    const lit = rage > 0.5 || P.angry > 0.6; p.path('M-9 -30Q-9 -44 1 -44Q11 -44 11 -30L11 -18L-9 -18Z', lit ? '#ff9a2e' : '#7a4a5a', 3.4);
+    // ผู้เช่าในกังหัน: ลูกเจี๊ยบโผล่หน้าต่าง ตกใจทุกครั้งที่ตุ่นอาละวาด
+    if (!p.halo && !P.dead) p.at(1, -19 + (P.angry > 0.5 ? 0 : 3 * Math.max(0, sin(now() * 1.3))), 1, q => { q.path('M-8 0Q-9 -17 0 -17Q9 -17 8 0Z', '#ffe06a', 2.6).path('M-1 -17q1 -4 4 -4', null, 2.4); const r = P.angry > 0.5 ? 1.9 : 1.3; q.dot(-3.4, -10, r, LINE, 0).dot(4.4, -10, r, LINE, 0).path('M-3 -7.5L4.4 -7.5L.7 -2.8Z', '#ff7a2e', 1.8); });
+    rope(p, 'M-22 -8Q0 0 22 -8', 4.8, '#8a5630');
+    p.cel('M-25 -73Q0 -84 25 -73Q17 -98 2 -116Q-2 -118 -5 -115Q-18 -98 -25 -73Z', '#e0604c', { x: -7, y: -3, dark: '#a83c40' }); if (!p.halo) p.path('M-16 -84Q0 -92 17 -84M-10 -96Q0 -102 11 -96', null, 3, '#a83c40'); hi(p, 'M-14 -88Q-10 -99 -4 -107', 3.4, '#ffa98a');
+    p.dot(-1, -118, 4, '#f0c04a', 3);
+    p.at(0, -80, 1, q => { if (fast > 0.35 && !p.halo) fade(q, 0.4 * fast, () => q.dot(0, 0, 63, '#fff6e4', 0)); fade(q, 1 - 0.45 * fast, () => { for (let i = 0; i < 4; i++) q.at(0, 0, 1, r => sail(r, rage > 0.5 && i !== 2), ang + i * TAU / 4); }); if (fast > 0.35 && !p.halo) for (let i = 0; i < 4; i++) { q.g.beginPath(); q.g.arc(0, 0, 60 - i * 9, ang * 1.3 + i * 1.6, ang * 1.3 + i * 1.6 + 1.1); q.ink(null, null, 3.4, i % 2 ? '#e05a4e' : '#ffffff'); } q.dot(0, 0, 8.5, '#c98a4a', 3.8).dot(-2, -2, 3, '#ffd9a0', 0); });
+  };
+  def('โมลินโต ตุ่นแบกกังหัน', { w: 68, h: 140, gait: 'heavy', walk: 1.15, idle: 2.4, melee: 'z1_dig', tele: 0.55, die: 'fall', bits: FUR, shade: 0.95, rest: { hF: [10, 28], hB: [-8, 28] }, moves: { whirl: 'z1_gale', slam: 'z1_slam' }, colors: { whirl: '#eaf6ff', slam: '#e3c793' },
+    draw(p, P, v) {
+      const rage = P.phase > 1 || P.hp < 0.5 ? 1 : 0, gale = P.style === 'z1_gale' ? P.angry : 0, mad = P.angry > 0.4 || rage, ang = spinMill(P.dead ? 0.4 : 0.9 + rage * 3.4 + P.angry * 4.5 + gale * 13), fast = cl((rage * 0.15 + P.angry * 0.3 + gale * 0.7) * (P.dead ? 0 : 1)), a = P.step * TAU, s = P.stride, T = now();
+      const foot = (x, ph) => { const fx = x + sin(a + ph) * 11 * s, up = Math.max(0, cos(a + ph)) * 9 * s; p.at(fx, -2 - up, 1, q => { q.cel('M-17 2Q-19 -13 -2 -14Q16 -14 20 -3Q21 4 8 4.5Q-10 6 -17 2Z', SKIN, { x: -4, y: -3, dark: '#d07f80' }); q.path('M10 -4L11 4M2 -3L2.6 4.6', null, 3); }); };
+      const arm = (e) => { const h = e > 0 ? P.hF : P.hB, x0 = e > 0 ? 34 : -28, y0 = -70, up = P.style === 'burrow' ? cl(-h[1] / 30) : 0, x1 = x0 + h[0] * 1.15 + e * (7 + 24 * up), y1 = y0 + h[1] * 1.25 + 4 - 26 * up, ax = x1 - x0, ay = y1 - y0, L = Math.hypot(ax, ay) || 1; p.limb(x0, y0, (x0 + x1) / 2 + e * 13 - ay / L * 4, (y0 + y1) / 2 - 2, x1, y1, 19, e > 0 ? FUR : dark(FUR, 0.18)); p.at(x1, y1, 1.06, q => { q.ball(0, 0, 11.5, 11, SKIN, 3.8); q.at(0, 6, 1, shovel); if (e > 0) q.mark('tip', 0, 36).mark('hand', 0, 6); else q.mark('handB', 0, 6); }, Math.atan2(ay, ax) - TAU / 4 - e * 0.12); };
+      const back = () => p.at(-33, -58, 0.98, q => mill(q, P, v, rage, ang, fast), -0.17 - P.lean * 0.35 + 0.02 * P.flap);
+      foot(-24, 3.14); foot(26, 0);
+      p.at(0, -16, 1, b => {
+        b.g.translate(0, 16); if (v > 0) { back(); arm(-1); } else { arm(1); }
+        const head = () => p.at(20, -94, 1, q => {
+          if (v > 0) {
+            q.cel('M-34 12C-40 -14 -22 -33 2 -32C24 -31 36 -18 44 -8C52 -2 54 8 45 13C32 21 16 26 -4 25C-22 25 -31 21 -34 12Z', FUR, { x: -7, y: -6, dark: FUR2 });
+            q.path('M10 8C16 -1 34 -8 46 -3C53 1 52 11 43 14C30 20 12 22 10 8Z', '#d9b0ab', 0); hi(q, 'M-22 -14Q-14 -26 2 -27', 4, '#b48aa6');
+            if (P.mouth > 0.2) q.path(`M14 14Q28 19 42 12Q41 ${20 + 12 * P.mouth} 28 ${21 + 12 * P.mouth}Q16 ${22 + 10 * P.mouth} 14 14Z`, '#6a2438', 3.6).path('M20 16l5 1l0 6l-5 -1zM27 17l5 -1l0 6l-5 1z', '#fff', 2); else if (rage) q.path('M14 14Q28 18 42 11L40 20Q28 26 17 22Z', '#fff6dc', 3.4).path('M22 16l1 7M29 16l0 7M36 14l-1 7', null, 2.2); else q.path('M14 15Q27 20 41 13', null, 3.6);
+            q.path('M16 10l-13 3M17 13l-11 7', null, 2.8); q.ball(50, -3 + 1.4 * sin(T * 5), 9.5, 8.2, '#f0768a', 3.8); hi(q, 'M45 -7Q48 -9.4 51 -8.6', 3, '#ffd0d8');
+            // แว่นหนาเตอะ: ปกติตาเป็นเม็ดถั่ว โกรธแล้วเลนส์ขยายตาจนเต็มแว่น
+            const slip = mad ? 0 : 1.6 + 1.4 * sin(T * 0.9); q.at(0, slip, 1, g => {
+              g.path('M-8 -9L-30 -14', null, 6.6).path('M-8 -9L-30 -14', null, 3, '#f0c04a'); for (const [x, y, r] of [[3, -8, 13], [29, -10, 12]]) {
+                g.dot(x, y, r + 1.6, null, 9).dot(x, y, r, mad ? '#ffffff' : '#d7f1f4', 0); if (!g.halo) {
+                  if (P.dead || P.hurt) g.path(`M${x - 5} ${y - 5}l10 10M${x + 5} ${y - 5}l-10 10`, null, 3.6); else if (P.eye < 0.5) g.path(`M${x - 5} ${y + 1}q5 4 10 0`, null, 3.4); else if (mad) g.dot(x + 2.4, y + 1, 6.6, rage ? '#e0453f' : '#8a4a2a', 0).dot(x + 2.8, y + 1.2, 3.4, LINE, 0).dot(x, y - 2, 1.8, '#fff', 0); else g.dot(x + 2 + 2 * sin(T * 0.7), y + 1, 2.4, LINE, 0);
+                  g.path(`M${x - 7} ${y - 3}L${x - 2} ${y - 9}`, null, 3.2, '#ffffff'); if (rage && x > 20) g.path(`M${x - 11} ${y - 3}L${x - 1} ${y + 1}L${x + 3} ${y - 7}M${x - 1} ${y + 1}L${x + 2} ${y + 11}`, null, 2.4, '#5a6a7a'); }
+                g.dot(x, y, r, null, 4.2, '#f0c04a'); } g.path('M16 -10L18 -10', null, 6, '#f0c04a'); if (mad) g.path('M-12 -28L13 -21M43 -29L20 -22', null, 7.5, '#3f2a3c'); else g.path('M-7 -26Q3 -31 12 -26M22 -27Q31 -31 39 -26', null, 5.5, '#3f2a3c'); });
+            if (rage && !P.dead && !p.halo) for (const i of [0, 1]) { const k = (T * 1.4 + i / 2) % 1; fade(q, 1 - k, r => r.dot(56 + k * 16, -4 - i * 3 - k * 6, 4 + 5 * k, '#ffffff', 2.4)); }
+          } else { q.cel('M-34 12C-40 -14 -22 -33 2 -32C24 -31 40 -20 44 -6C40 16 16 24 -4 25C-22 25 -31 21 -34 12Z', FUR, { x: -7, y: -6, dark: FUR2 }); q.ball(47, -8, 7, 6, '#f0768a', 3.6); q.path('M34 -13L-30 -16', null, 7).path('M34 -13L-30 -16', null, 3, '#f0c04a'); }
+          q.path('M-6 -30L-9 -40M1 -31L2 -42M8 -30L13 -38', null, 5.4, FUR2); q.mark('mouth', 46, 14).mark('top', 0, -58);
+        }, P.head + P.lean * 0.35);
+        if (v < 0) head();
+        b.cel('M-46 -12C-58 -44 -48 -88 -8 -94C34 -98 56 -66 54 -34C53 -18 50 -10 44 -6C14 4 -26 4 -46 -12Z', FUR, { x: -9, y: -6, dark: FUR2 });
+        if (v > 0) { b.path('M-8 -10C-18 -44 0 -66 22 -66C44 -64 50 -36 44 -9C28 -2 6 -2 -8 -10Z', '#c79aa0', 0); hi(b, 'M8 -44q8 5 16 0M10 -30q9 5 18 0', 3, '#a5788a'); rope(b, 'M-26 -86Q-8 -50 -34 -18', 6.6, '#9a6238'); rope(b, 'M26 -88Q46 -60 48 -26', 6.6, '#9a6238'); b.path('M-22 -58l11 -2l2 10l-11 2z', '#f0c04a', 3.2).path('M38 -58l10 2l-1 10l-10 -2z', '#f0c04a', 3.2); A.crack(b, 'M50 -48l-7 6l3 7l-8 6'); }
+        // ผ้าพันคอเขียว
+        if (v > 0) { b.cel('M-26 -82Q6 -58 48 -72L50 -62Q8 -44 -30 -72Z', '#6fae4c', { x: -3, y: -3, lw: 3.8 }); b.cel('M-22 -74L-34 -52L-22 -54L-17 -46L-8 -66Z', '#6fae4c', { x: -3, y: -2, lw: 3.8 }); head(); arm(1); } else { arm(-1); b.path('M-52 -34Q-62 -30 -66 -20', null, 11).path('M-52 -34Q-62 -30 -66 -20', null, 5, SKIN); back(); }
+      }, P.lean * 0.6);
+    } });
+  // กรอบภาพ สร้างโดย set1/tools/build_boxes.py ห้ามแก้มือ
+  Object.assign(A.BOXES = A.BOXES || {}, {
+    "กระต่ายหูทิวลิป": {"idle|":[-50,-80,44,10],"walk|":[-51,-97,49,10],"hurt|":[-50,-79,39,10],"die|":[-50,-79,39,10],"wind|z1_bop":[-50,-80,44,10],"strike|z1_bop":[-50,-80,44,10],"recover|z1_bop":[-50,-80,45,10],"wind|z1_bound":[-50,-80,44,21],"strike|z1_bound":[-50,-80,44,21],"recover|z1_bound":[-50,-80,45,11]},
+    "ผึ้งแบกถังน้ำผึ้ง": {"idle|":[-63,-99,41,46],"walk|":[-57,-100,46,47],"hurt|":[-63,-87,41,35],"die|":[-63,-87,41,35],"wind|z1_sting":[-63,-99,54,35],"strike|z1_sting":[-52,-99,54,35],"recover|z1_sting":[-63,-99,41,35],"wind|z1_pour":[-63,-99,62,35],"strike|z1_pour":[-52,-99,71,43],"recover|z1_pour":[-63,-99,71,43]},
+    "ลูกหญ้าเจ้าชู้กลิ้ง": {"idle|":[-42,-73,42,11],"walk|":[-46,-80,46,14],"hurt|":[-42,-73,42,11],"die|":[-42,-73,42,11],"wind|z1_burst":[-47,-73,44,14],"strike|z1_burst":[-51,-82,51,20],"recover|z1_burst":[-51,-82,51,20],"wind|z1_roll":[-50,-81,50,18],"strike|z1_roll":[-50,-81,50,19],"recover|z1_roll":[-50,-81,50,18]},
+    "แกะพายุ": {"idle|":[-71,-143,70,10],"walk|":[-74,-146,74,11],"hurt|":[-69,-142,70,10],"die|":[-69,-142,71,10],"wind|z1_butt":[-71,-150,70,10],"strike|z1_butt":[-71,-150,82,10],"recover|z1_butt":[-71,-147,82,10],"wind|z1_ram":[-72,-155,85,10],"strike|z1_ram":[-72,-155,87,10],"recover|z1_ram":[-71,-148,87,10],"wind|whirl":[-70,-145,70,10],"strike|whirl":[-70,-145,70,10],"recover|whirl":[-70,-145,70,10],"hold|whirl":[-71,-145,71,10]}
+  });
+})(typeof self !== 'undefined' ? self : globalThis);
+</script>
+<script>
+// art_z02.js — มอนโซน 2 ป่าเห็ดยักษ์   ท่าเฉพาะตัวอยู่ใน STYLES ขึ้นต้น z2_   v = 1 เห็นหน้า, -1 เห็นหลัง  หันขวา เท้าอยู่ 0,0
+(function (root) {
+  const A = root.AldriaMobs, { def, eyes, mouth, dark, lite, mixHex, LINE, STYLES } = A, TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos;
+  const cl = (x, a, b) => Math.max(a === undefined ? 0 : a, Math.min(b === undefined ? 1 : b, x)), mix = (a, b, k) => a + (b - a) * k;
+  const rope = (p, d, w, c) => p.path(d, null, w + 4.6).path(d, null, w, c);
+  const hi = (p, d, w, c) => p.halo ? p : p.path(d, null, w, c);
+  const fade = (p, a, fn) => { const g = p.g, o = g.globalAlpha; g.globalAlpha = o * Math.max(0, a); fn(p); g.globalAlpha = o; };
+  const now = () => A.CLOCK !== undefined ? A.CLOCK : (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+  // หมวกเห็ดโดม: จุดยึดกลางขอบล่าง  w ครึ่งกว้าง h สูง  spots [[x, y, rx, ry], …] เป็นสัดส่วน
+  const cap = (p, w, h, c, o) => {
+    o = o || {}; const b = o.b === undefined ? h * 0.2 : o.b; if (o.gill) { p.ell(0, 0, w * 0.97, b, o.gill, 4.2); if (!p.halo) for (let i = -4; i <= 4; i++) p.path(`M${i * w * 0.05} ${-b * 0.4}L${i * w * 0.2} ${b * (0.95 - Math.abs(i) * 0.09)}`, null, 2.2, o.rib || dark(o.gill, 0.2)); }
+    const d = `M${-w} 0C${-w * 1.02} ${-h * 0.72} ${-w * 0.55} ${-h} 0 ${-h}C${w * 0.55} ${-h} ${w * 1.02} ${-h * 0.72} ${w} 0Q${w * 0.55} ${b * (o.lift ? 0.2 : 0.9)} 0 ${b * (o.lift ? 0.1 : 1)}Q${-w * 0.55} ${b * (o.lift ? 0.2 : 0.9)} ${-w} 0Z`;
+    p.cel(d, c, { x: -w * 0.13, y: -h * 0.12, dark: o.dark, in: q => { for (const [x, y, rx, ry] of o.spots || []) q.ell(x * w, y * h, rx * w, (ry || rx * 0.7) * w, o.sc || '#fff1d8', 0); } }); hi(p, `M${-w * 0.74} ${-h * 0.42}Q${-w * 0.56} ${-h * 0.8} ${-w * 0.16} ${-h * 0.88}`, 4.4, o.hi || lite(c, 0.55)); return p;
+  };
+  // สัญญาณเสริมของโซนนี้
+  const noteAt = (p, x, y, s, c, r) => p.at(x, y, s, q => q.path('M4 0L4 -20L15 -16', null, 7.5).path('M4 0L4 -20L15 -16', null, 3.4, c).ell(0, 1, 6, 4.6, c, 2.6), r || 0);
+  A.FX.HIT.z2_toot = (p, f, t, m, c, D, v) => { const [x, y] = m.mouth || m.tip; for (let i = 0; i < 14; i++) { const k = cl(f * 1.5 - (i % 5) * 0.09), a = sin(i * 2.7) * 0.5; if (k > 0 && k < 1) fade(p, (1 - k) * 0.95, () => p.dot(x + 8 + cos(a) * 92 * k, y + sin(a) * 76 * k + v * 26 * k, 5 + 13 * k, i % 3 ? c : '#fff3b0', 2.6)); } for (let i = 0; i < 4; i++) { const k = cl(f * 1.35 - i * 0.1); if (k > 0 && k < 1) fade(p, 1.2 - k * 1.2, () => noteAt(p, x + 16 + k * 80, y + (i - 1.5) * 18 * k * 1.6 + v * 18 * k + 5 * sin(k * 9 + i), 0.75 + 0.4 * k, ['#ffe066', '#ff9ac0', '#8fe8ff', '#ffffff'][i], 0.3 * sin(k * 8 + i))); } };
+  A.FX.HIT.z2_cloud = (p, f, t, m, c, D) => { for (let i = 0; i < 26; i++) { const a = i * 2.4, k = cl(f * 1.25 - (i % 4) * 0.05), r = D.w * (0.5 + 1.75 * Math.sqrt(k) * (0.55 + 0.45 * ((i * 7) % 5) / 4)), y = -D.h * 0.72 * (1 - k * k) - 22 * sin(k * 3.14); if (k > 0 && k < 1) fade(p, 1.1 * (1 - k * k), () => p.dot(cos(a) * r, sin(a) * r * 0.5 + y, 5 + 9 * k, i % 3 ? c : '#fff3b0', 2.6)); } if (f < 0.7) fade(p, 1 - f / 0.7, () => p.ell(0, 0, D.w * (0.8 + 2 * f), D.w * (0.4 + f), null, 4, c)); };
+  A.FX.HIT.z2_yarn = (p, f, t, m, c, D, v) => { if (f > 0.75) return; const [x, y] = m.tip, L = 96 * cl(f * 6 + 0.3); fade(p, 1 - f / 0.75, () => { [['#ff7fa5', -0.36], ['#ffd34e', 0], ['#6fd6ff', 0.36]].forEach(([col, a], i) => { let d = `M${x} ${y}`; for (let k = 1; k <= 6; k++) { const u = k / 6, s = (k % 2 ? 1 : -1) * 9 * (1 - f); d += `Q${x + cos(a) * L * (u - 0.08) - sin(a) * s} ${y + (sin(a) * L * 0.6 + v * 12) * (u - 0.08) + s} ${x + cos(a) * L * u} ${y + (sin(a) * L * 0.6 + v * 12) * u}`; } p.path(d, null, 7.6).path(d, null, 3.6, col); p.dot(x + cos(a) * L, y + sin(a) * L * 0.6 + v * 12, 6, col, 3); }); }); };
+
+  // ============================================================ เห็ดเป่าแตร
+  STYLES.z2_toot = { w: { puff: 1, bend: -0.75, flare: -0.25, sy: 0.94, sx: 1.08, lean: -0.05 }, h: { puff: 0, bend: 0.85, flare: 0.35, dx: 7, sy: 1.02, lean: 0.12 }, fw: 'inhale', fa: 'z2_toot', atk: 0.9 };
+  STYLES.z2_note = { w: { puff: 0.8, bend: -0.45, flare: -0.15 }, h: { puff: 0, bend: 0.9, flare: 0.2, dx: 5 }, fw: 'orb', fa: 'spit', atk: 0.5 };
+  def('เห็ดเป่าแตร', { w: 30, h: 80, gait: 'hop', walk: 0.74, idle: 1.8, melee: 'z2_note', meleeColor: '#ffe066', die: 'fall', bits: '#f0913a', rest: { puff: 0, bend: 0, flare: 0 }, moves: { spores: 'z2_toot' }, colors: { spores: '#d9ec7a' },
+    draw(p, P, v) {
+      const O = '#f79a3c', O2 = '#c8601f', CR = '#fff0d2', a = P.step * TAU, s = P.stride, pf = P.puff, B = 0.32 + P.bend + 0.06 * P.flap, fl = 1 + P.flare + (P.style === '' && s < 0.5 ? 0.05 * P.flap : 0);
+      for (const e of [-1, 1]) { const ph = a + (e > 0 ? 0 : 3.14), up = Math.max(0, cos(ph)) * 6 * s; p.at(e * 9 + 1 + sin(ph) * 6 * s, -2 - up, 1, q => q.cel('M-7 2Q-8 -9 0 -9Q12 -8 12 0Q11 4 3 4Q-6 4 -7 2Z', '#8a5a78', { x: -2, y: -2, lw: 3.6 })); }
+      p.at(0, -6, 1, q => {
+        const horn = () => q.at(0, -38, 1, h => {
+          h.cel(`M-10 6C-9 -12 ${-14 * fl} -22 ${-29 * fl} -37L${29 * fl} -37C${14 * fl} -22 9 -12 10 6Z`, O, { x: -5, y: 0, dark: O2 }); if (!h.halo) for (const i of [-2, -1, 0, 1, 2]) h.path(`M${i * 3} 4C${i * 3.4} -14 ${i * 5 * fl} -24 ${i * 10 * fl} -34`, null, 2.6, i < 1 ? '#ffc27a' : O2);
+          h.cel(`M${-30 * fl} -38C${-33 * fl} -46 ${-22 * fl} -45 ${-19 * fl} -48C${-12 * fl} -52 ${-6 * fl} -47 0 -50C${7 * fl} -53 ${13 * fl} -47 ${20 * fl} -48C${24 * fl} -46 ${34 * fl} -46 ${30 * fl} -37C${26 * fl} -31 ${17 * fl} -33 ${11 * fl} -29C${4 * fl} -26 ${-5 * fl} -30 ${-11 * fl} -28C${-18 * fl} -29 ${-27 * fl} -31 ${-30 * fl} -38Z`, '#ffb35c', { x: -2, y: -3, dark: O }); h.ell(0, -39, 20 * fl, 6.4, '#7a2f2a', 3.2); h.ell(1, -37.6, 10 * fl, 3, '#4a1a26', 0);
+          h.mark('mouth', 0, -44).mark('tip', 0, -46);
+        }, B);
+        if (v < 0) horn();
+        q.cel(`M-17 -2C${-22 - pf * 2} -16 -16 -36 -9 -44L10 -44C17 -36 ${23 + pf * 2} -16 18 -2Q0 6 -17 -2Z`, CR, { x: -5, y: -2, dark: '#dcb893' });
+        if (v > 0) horn(); q.cel('M-13 -41Q0 -34 14 -41L12 -48Q0 -43 -11 -48Z', '#e8d06a', { x: -3, y: -1, lw: 3.4, dark: '#b08a34' });
+        if (v > 0) {
+          eyes(q, 5, -26, 7.4, 1.04, P); if (!q.halo) for (const e of [-1, 1]) { const x = 5 + e * 12.4; if (pf > 0.15) q.ball(x + e * pf * 3, -17, 4 + 7 * pf, 3.4 + 6 * pf, '#ff9f8a', 3); else q.ell(x, -18, 3.8, 2.6, '#ffab98', 0); } if (pf > 0.15) q.ell(5.5, -16, 2.6, 2.6, '#6a2438', 2.6); else mouth(q, 5.5, -17, 4.4, P.angry > 0.4 ? 0.7 : P.mouth);
+          // นิ้วกดลูกสูบแตร
+          q.at(-2, -8, 1, r => { for (const i of [0, 1, 2]) { const k = P.angry > 0.4 ? (i % 2) * 3 : 2 * Math.max(0, sin(a + i * 2.1)); r.path(`M${i * 7 - 1} ${-1 + k}L${i * 7 - 1} -7`, null, 6.2).path(`M${i * 7 - 1} ${-1 + k}L${i * 7 - 1} -7`, null, 2.8, '#e8d06a').ell(i * 7 - 1, -8 + k, 3.4, 2, '#fff3b0', 2.2); } });
+          q.limb(-15, -20, -22, -10, -4, -9, 4.6, CR);
+        } else if (!q.halo) q.path('M-8 -26q5 5 0 10M8 -30q-5 5 0 10', null, 3, '#dcb893');
+        q.mark('top', 6, -92);
+      }, P.lean);
+    } });
+
+  // ============================================================ หอยทากบ้านเห็ด
+  STYLES.z2_home = { w: { hide: 1, sy: 0.95, sx: 1.05 }, h: { hide: 1, dx: 18, rot: 0.08, sy: 1.05, z: 5 }, fw: 'guard', fa: 'quake', atk: 0.7 };
+  STYLES.z2_bonk = { w: { ext: -0.7, dx: -5, mouth: 0.3, head: -0.2 }, h: { ext: 1, dx: 9, mouth: 1, head: 0.3 }, fa: 'bite', atk: 0.5 };
+  def('หอยทากบ้านเห็ด', { w: 40, h: 84, gait: 'crawl', walk: 1.3, idle: 2.2, melee: 'z2_bonk', die: 'crumble', bits: '#b57be0', rest: { hide: 0, ext: 0 }, moves: { shield: 'z2_home' },
+    draw(p, P, v) {
+      const SL = '#b4d3f2', SL2 = '#7f9fcf', CR = '#fbe8c8', H = cl(P.hide), k = 1 - H, a = P.step * TAU, w = sin(a) * P.stride, hx = mix(4, 32 + P.ext * 14 + w * 2, k), hy = mix(-14, -34 - P.ext * -6 + P.head * 10, k);
+      const slug = () => { if (k < 0.12) return; p.g.save(); p.cel(`M${mix(-10, -50 - w * 3, k)} 1Q${-34 * k} ${-12 - w * 2} -18 -14L${mix(6, 20, k)} -16Q${hx - 14 * k} ${hy + 14} ${hx - 9 * k} ${hy + 2}L${hx + 12 * k} ${hy + 4}Q${hx + 10 * k} -8 ${mix(12, 42 + w * 3, k)} 0Q10 6 ${mix(-10, -50 - w * 3, k)} 1Z`, SL, { x: -4, y: -4, dark: SL2 }); if (!p.halo && k > 0.6) for (const x of [-30, -16, 24]) p.ell(x + w, -5, 3.4, 2, SL2, 0); p.g.restore(); };
+      const face = () => { if (k < 0.25) return; p.at(hx, hy, k, q => {
+        for (const e of v > 0 ? [-1, 1] : [1, -1]) { const ex = e * 8 + 3 + 2 * sin(a + e), ey = -25 - (P.angry > 0.4 ? 4 : 0) + 1.5 * cos(a + e * 2); q.limb(e * 5, -6, e * 9, -14, ex, ey + 5, 4.6, SL); if (v > 0) q.at(ex, ey, 1, r => { if (P.dead || P.hurt) r.dot(0, 0, 7.6, '#fff', 3).path('M-3.5 -3.5l7 7M3.5 -3.5l-7 7', null, 3); else { r.dot(0, 0, 7.8, '#ffffff', 3.2); if (P.eye < 0.5) r.cel('M-7.6 0a7.6 7.6 0 0 1 15.2 0Q0 3 -7.6 0Z', SL, { lw: 3 }); else r.dot(2.2, 1, 3, LINE, 0); if (P.angry > 0.4) r.path(`M${-8} ${e < 0 ? -9 : -5}L8 ${e < 0 ? -5 : -9}`, null, 4); else if (P.eye > 0.5 && !r.halo) r.path('M-7.4 -2.4A7.8 7.8 0 0 1 7.4 -2.4Z', SL, 2.8); } }); else q.ball(ex, ey, 7.6, 7.6, SL, 3.2); }
+        q.ball(1, 0, 14, 12, SL); if (v > 0) { if (!q.halo) q.ell(-5, 3, 3.4, 2.3, '#f5a3c4', 0).ell(13, 3, 2.6, 2.1, '#f5a3c4', 0); mouth(q, 6, 3, 4.6, P.mouth, { teeth: P.angry > 0.4 }); } q.mark('mouth', 16, 3); }, P.head * 0.6); };
+      p.mark('mouth', 30, -30); if (v < 0) face(); slug();
+      p.at(-9, mix(-10, 0, H) - Math.abs(w) * 1.5, 1, q => {
+        // ปล่องไฟกับควัน
+        q.at(-19, -58, 1, r => { r.cel('M-6 6L-6 -17L7 -17L7 6Z', '#c98a6a', { x: -3, y: 0, dark: '#8f5648' }).path('M-9 -17L10 -17', null, 8.6).path('M-9 -17L10 -17', null, 4, '#e0a888'); if (!P.dead && !r.halo) for (const i of [0, 1]) { const t = (P.step + i / 2 + P.angry * 0.6) % 1; fade(r, 0.95 - t, () => r.dot(1 - t * 9, -24 - t * 17, 3.4 + 4.6 * t, '#fff8ec', 2.4)); } }, -0.12);
+        q.cel('M-25 1C-27 -18 -23 -34 -19 -45L21 -45C24 -34 28 -18 26 1Q0 8 -25 1Z', CR, { x: -6, y: 0, dark: '#d3ad8a' });
+        // ประตู หน้าต่าง และเจ้าของบ้านแอบมองตอนตั้งโล่
+        const lit = '#ffd257'; if (v > 0) {
+          q.path('M5 3L5 -17Q5 -27 14 -27Q23 -26 22.6 -16L22 2Z', H > 0.5 ? '#a5673a' : '#4a2a3c', 3.6); if (H > 0.5) q.path('M10.5 -24L10.5 2M16.6 -26L16.6 2', null, 2.2, '#7a4628').dot(19, -11, 1.9, lit, 2); else q.at(22, 0, [0.5, 1], r => r.cel('M0 2L0 -26L16 -22L16 5Z', '#a5673a', { x: -3, y: 0, lw: 3.4 }));
+          q.dot(-9, -24, 9.6, H > 0.5 ? '#3a2036' : lit, 3.8); if (H > 0.5) { if (!q.halo) for (const x of [-12.4, -5.4]) q.dot(x, -24, 3.2, '#fff', 0).dot(x + 1, -23.4, 1.6, LINE, 0); q.path('M-15 -30L-10 -27M-2.6 -30L-7.6 -27', null, 2.8, '#fff'); } else q.path('M-9 -33L-9 -15M-18 -24L0 -24', null, 2.6); q.path('M-20 -12Q-9 -8 2 -12', null, 7).path('M-20 -12Q-9 -8 2 -12', null, 3, '#a5673a'); for (const x of [-15, -8, -2]) q.dot(x, -14.5, 3, ['#ff8fb0', '#ffd257', '#ff8fb0'][Math.round((x + 15) / 6.5)], 2.2);
+        } else { q.dot(0, -24, 9.6, H > 0.5 ? '#3a2036' : lit, 3.8).path('M0 -33L0 -15M-9 -24L9 -24', null, 2.6); q.path('M-18 -7l8 0M8 -5l8 0M-16 -36l6 0', null, 2.6, '#d3ad8a'); }
+        q.at(0, -42, 1, r => cap(r, 41, 37, '#b173e0', { dark: '#7a45aa', gill: '#f7d9e6', rib: '#d3a3c4', b: 8, spots: [[-0.52, -0.36, 0.15, 0.12], [-0.06, -0.62, 0.17, 0.13], [0.46, -0.42, 0.14, 0.12], [0.1, -0.16, 0.1, 0.07], [0.84, -0.12, 0.09, 0.09]] }), 0.04 * w + (H > 0.5 ? 0.02 * P.flap : 0));
+        q.mark('top', 0, -88).mark('tip', 38, -30);
+      }, P.lean * 0.2);
+      if (v > 0) face(); if (k > 0.5) p.mark('tip', hx + 14, hy);
+    } });
+
+  // ============================================================ แมงมุมถักไหมพรม
+  const SOCK = ['#ff6f61', '#ffd34e', '#5fc9b5', '#6fb7ff', '#ff9ac8', '#b6e05a', '#ff9a3c', '#f4f0ff'];
+  const furry = (n, r, k) => { let d = ''; for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, m = (a + b) / 2 + 0.12; d += (i ? 'L' : 'M') + `${(cos(a) * r).toFixed(1)} ${(sin(a) * r * 0.94).toFixed(1)}Q${(cos(m - 0.1) * r * 1.04).toFixed(1)} ${(sin(m - 0.1) * r).toFixed(1)} ${(cos(m) * r * k).toFixed(1)} ${(sin(m) * r * k * 0.94).toFixed(1)}`; } return d + 'Z'; }, FUZ = furry(17, 21, 1.2);
+  STYLES.z2_yarn = { w: { hF: [4, -42], hB: [-20, -40], wr: -0.3, lean: -0.14, sy: 1.05, mouth: 0.6 }, h: { hF: [30, -4], hB: [22, 4], wr: 1.35, lean: 0.16, dx: 6, mouth: 1 }, fw: 'strings', fa: 'z2_yarn', atk: 0.75 };
+  STYLES.z2_poke = { w: { hF: [-6, -24], hB: [-10, -18], wr: 1.0, lean: -0.12, dx: -8 }, h: { hF: [30, -2], hB: [24, 6], wr: 1.6, lean: 0.14, dx: 13, mouth: 1 }, fa: 'stab', atk: 0.45 };
+  def('แมงมุมถักไหมพรม', { w: 46, h: 80, gait: 'spider', walk: 0.7, idle: 1.5, melee: 'z2_poke', die: 'splat', bits: '#ff7fa5', rest: { hF: [6, 6], hB: [-1, 7], wr: 0.95 }, moves: { thread: 'z2_yarn' }, colors: { thread: '#ff9ac8' },
+    draw(p, P, v) {
+      const C = '#9670cc', C2 = '#5f4296', a = P.step * TAU, s = P.stride, bob = s > 0.5 ? Math.abs(sin(a * 2)) * 2 : 0;
+      const sock = (x, y, r, c, i) => p.at(x, y, 1, q => { q.cel('M-5 -12L5 -12L5.4 -4Q14 -4 14 2Q13 5 6 5L-3 5Q-6 3 -5 -12Z', c, { x: -2, y: -1, lw: 3.4 }); hi(q, i % 2 ? 'M-4 -4L5 -4' : 'M-3 -6.5L4.4 -6.5M-3 -2L6 -2', 2.4, i === 7 ? '#ff6f61' : '#fff6ea'); q.path('M-5.6 -12.4L5.6 -12.4', null, 7).path('M-5.6 -12.4L5.6 -12.4', null, 3, lite(c, 0.5)); if (i === 4) q.ell(12, 1.4, 3.4, 2.8, C, 2.4); }, r);
+      const leg = (i, side) => { const j = i % 3, ph = a + j * 2.1 + (side > 0 ? 0 : 3.14), x0 = -8 + j * 9, dir = [-1.05, -0.2, 1][j], fx = x0 + dir * 32 + sin(ph) * 9 * s + side * 3, fy = (side > 0 ? 1 : -9) - Math.max(0, cos(ph)) * 9 * s, kx = x0 + dir * 30, ky = (side > 0 ? -40 : -56) - Math.abs(j - 1) * 6 - bob; p.limb(x0, -30 - bob, kx, ky, fx, fy - 11, 5.4, side > 0 ? C : C2); sock(fx, fy - 2, 0, SOCK[i + (side > 0 ? 0 : 3)], i + (side > 0 ? 0 : 3)); };
+      for (const i of [0, 1, 2]) leg(i, -1);
+      const ball = () => p.at(-19, -48 - bob, 1, q => { q.ball(0, 0, 22, 21, '#ff7fa5'); if (!q.halo) { q.path('M-19 -8Q-2 -22 17 -11M-21 1Q-2 -14 21 -2M-19 9Q0 -4 20 7', null, 2.8, '#c94a78'); q.path('M-8 19Q-16 4 -4 -19M3 20Q-5 4 8 -19', null, 2.8, '#c94a78'); } hi(q, 'M-14 -9Q-9 -15 -3 -17', 3.4, '#ffd3e0'); rope(q, `M-16 14Q-30 20 -27 ${32 + 2 * P.flap}Q-20 44 -34 46`, 3, '#ff7fa5'); }, 0.07 * P.flap);
+      if (v > 0) ball();
+      if (v > 0) for (const i of [0, 1, 2]) leg(i, 1);
+      p.at(9, -43 - bob, 1.22, q => {
+        const hand = (e) => { const h = e > 0 ? P.hF : P.hB, x0 = e > 0 ? 14 : -10, y0 = 11, x1 = x0 + (e > 0 ? 7 : 4) + h[0] * 0.86 + e * cl(-h[1] / 26) * 15, y1 = y0 + h[1] * 0.86, c = SOCK[e > 0 ? 6 : 7], r = e > 0 ? P.wr : P.angry > 0.4 ? P.wr * (P.wr > 0.7 ? 1 : -1) : -0.95; q.limb(x0, y0, x0 + 8 * e + 4, y1 - 12, x1, y1, 5, e > 0 ? C : C2); q.at(x1, y1, 1, n => { n.at(0, 0, 1, u => { u.path('M0 11L0 -28', null, 7.4).path('M0 11L0 -28', null, 3.4, '#f3d9a4').dot(0, 12, 4, '#ff6f61', 2.6); if (e > 0) u.mark('tip', 0, -30); }, r); n.ball(0, 0, 6.4, 6, c, 3.4); hi(n, 'M-4 -1.6L4 -1.6', 2.2, e > 0 ? '#fff6ea' : '#ff6f61'); }); if (e < 0) q.mark('handB', x1, y1 - 20); else q.mark('hand', x1, y1); return [x1, y1]; };
+        const over = P.hF[1] < -8; if (v < 0 || over) { hand(1); hand(-1); }
+        q.path(FUZ, C, 4.2); if (!q.halo) { q.g.save(); q.g.beginPath(); q.g.arc(0, 0, 21, 0, 7); q.g.clip(); q.ell(6, 7, 24, 23, C2, 0); q.ell(-4, -4, 23, 22, C, 0); q.g.restore(); } hi(q, 'M-13 -8Q-9 -16 -1 -17', 3.6, '#ad8ae0');
+        if (v > 0) {
+          eyes(q, 6, -3, 8.8, 1.3, P); if (!q.halo) for (const x of [-4, 16]) { q.dot(x, -14.6, 3.2, '#fff', 2.4); q.dot(x + 0.8, -14.2, 1.4, LINE, 0); } mouth(q, 6.5, 9.5, 4.6, P.mouth); q.path('M2 9.5l2.2 5l2 -4.6zM8.6 9.8l2 4.8l2.2 -5z', '#fff', 2);
+          // ผ้าพันคอที่ถักไม่เสร็จสักที
+          const L = P.angry > 0.4 ? 10 : 24 + 4 * sin(a), mx = 6 + (P.hF[0] + P.hB[0]) / 2, my = 10 + (P.hF[1] + P.hB[1]) / 2; if (!over) hand(-1); if (P.angry < 0.6) q.at(mx, my, 1, r => { r.cel(`M-10 0L10 0L${11 + P.flap} ${L}L${-9 + P.flap} ${L}Z`, '#5fc9b5', { x: -3, y: 0, lw: 3.4 }); if (!r.halo) r.path(`M-9.4 6L10 6M-9.4 16L10.4 16`, null, 4, '#ffd34e'); r.path(`M-7 ${L}l0 5M0 ${L}l0 5M7 ${L}l0 5`, null, 3); }); if (!over) hand(1);
+        }
+        q.mark('mouth', 16, 10).mark('top', 2, -34);
+      }, P.lean);
+      if (v < 0) { ball(); for (const i of [0, 1, 2]) leg(i, 1); }
+    } });
+
+  // ============================================================ กบพรางหมวกเห็ด
+  STYLES.z2_tongue = { w: { dx: -8, sx: 1.06, sy: 0.92, mouth: 0.5, chk: 0.7 }, h: { dx: 6, mouth: 1, tng: 1, sx: 1.04, sy: 0.98 }, fa: 'stab', atk: 0.5 };
+  STYLES.z2_puff = { w: { cap: -1, chk: 1, sy: 0.9, sx: 1.08 }, h: { cap: 1, chk: 0, sy: 1.07, sx: 0.97, mouth: 1 }, fw: 'inhale', fa: 'z2_cloud', atk: 0.9 };
+  def('กบพรางหมวกเห็ด', { w: 56, h: 112, gait: 'hop', walk: 0.8, idle: 2.4, melee: 'z2_tongue', die: 'splat', bits: '#e0584f', rest: { cap: 0, chk: 0, tng: 0 }, moves: { spores: 'z2_puff' }, colors: { spores: '#d9ec7a', jump: '#d8e86a' },
+    draw(p, P, v) {
+      const G = '#c9da4c', G2 = '#8a9c2c', BE = '#fdf0c8', a = P.step * TAU, walk = P.stride > 0.5 && !P.angry, up = walk || P.dead || P.hurt ? 1 : cl(P.angry * 1.6), leap = P.style === 'jump' ? P.angry * cl((P.sy - 0.82) / 0.14) : walk ? Math.max(0, sin(a)) * 0.7 : 0, ph = 14 * P.flap * 0.08;
+      const by = -mix(3, 13, up) - leap * 6;                                                      // ก้นกบ
+      const hind = (e) => { const x = e * 33; if (leap > 0.3) { p.limb(x * 0.8, by - 12, x * 1.25, by + 2, x * 0.8 - 7, by + 13 + leap * 13, 11, e > 0 ? G : dark(G, 0.14)); p.at(x * 0.8 - 8, by + 17 + leap * 14, 1, q => q.cel('M-9 -3Q0 -9 9 -3L15 6L7 4L2 9L-3 4L-11 7Z', G, { x: -2, y: -2, lw: 3.8, dark: G2 }), 0.4); } else { p.cel(`M${x - 17} -4C${x - 22} -26 ${x + 16} -32 ${x + 18} -9Q${x + 17} 0 ${x} 1Z`, e > 0 ? G : dark(G, 0.12), { x: -4, y: -4, dark: G2 }); p.at(x + 5, 0, 1, q => q.cel('M-14 -4Q-2 -9 9 -6L18 -2L13 1L16 5L7 3L3 6L-2 3L-13 4Z', G, { x: -2, y: -2, lw: 3.8, dark: G2 })); } };
+      const fore = (e) => { const x = e * 17 + 5, y = up > 0.4 ? 2 - leap * 14 : 2; p.limb(x - 1, by - 14, x + e * 7, by - 4, x + 3, y - 5, 8, G); p.at(x + 4, y, 1, q => { q.path('M-8 -2Q0 -7 9 -2', null, 10).path('M-8 -2Q0 -7 9 -2', null, 5, G); for (const d of [-8, 1, 10]) q.dot(d, 0, 3.6, G, 2.8); }); };
+      if (up > 0.25) { if (v > 0) { hind(-1); } else { fore(-1); fore(1); hind(1); } }
+      const bh = mix(27, 62, up), top = by - bh, bw = mix(27, 40, up), lick = () => { const L = 18 + 66 * P.tng, y = top + mix(17, 24, up); rope(p, `M12 ${y + 17}Q${16 + L * 0.4} ${y + 28} ${12 + L * 0.72} ${y + 13}Q${14 + L} ${y + 2} ${12 + L} ${y + 14}Q${8 + L} ${y + 22} ${4 + L} ${y + 15}`, 7.4, '#ff8296'); p.mark('tip', 14 + L, y + 12); };
+      if (v < 0 && P.tng > 0.05) lick();
+      p.cel(`M${-bw} ${by - 2}C${-bw - 7} ${by - bh * 0.6} ${-bw * 0.8} ${top} 0 ${top}C${bw * 0.85} ${top} ${bw + 7} ${by - bh * 0.6} ${bw} ${by - 2}Q0 ${by + 9} ${-bw} ${by - 2}Z`, up > 0.25 ? G : BE, { x: -6, y: -4, dark: up > 0.25 ? G2 : '#d6b98a' });
+      if (v > 0) { if (up > 0.25) { p.path(`M${-bw * 0.55} ${by + 1}C${-bw * 0.7} ${by - bh * 0.5} ${bw * 0.95} ${by - bh * 0.5} ${bw * 0.8} ${by + 1}Q0 ${by + 6} ${-bw * 0.55} ${by + 1}Z`, BE, 0); } } else if (!p.halo && up > 0.25) for (const [x, y, r] of [[-20, 0.45, 6], [4, 0.3, 7], [22, 0.5, 5], [-4, 0.62, 4]]) p.ell(x, by - bh * y, r, r * 0.75, G2, 0);
+      if (up > 0.25 && v > 0) hind(1); if (up > 0.25 && v < 0) hind(-1);
+      const fy = top + mix(17, 24, up);
+      if (v > 0) {
+        if (up > 0.25) {
+          const m = P.mouth, ck = P.chk; if (ck > 0.1) for (const e of [-1, 1]) p.ball(6 + e * 31, fy + 11, 5 + 11 * ck, 4 + 10 * ck, lite(G, 0.35), 3.6);
+          if (m > 0.15) { p.path(`M-20 ${fy + 9}Q8 ${fy + 13} 35 ${fy + 8}Q34 ${fy + 14 + 16 * m} 8 ${fy + 15 + 16 * m}Q-17 ${fy + 14 + 15 * m} -20 ${fy + 9}Z`, '#8a2f45', 3.8); } else p.path(`M-21 ${fy + 9}Q8 ${fy + 19} 36 ${fy + 8}`, null, 4.2);
+          // ลิ้นยาวม้วนปลาย
+          if (P.tng > 0.05) lick(); else if (m > 0.4) rope(p, `M10 ${fy + 20 + 6 * m}q12 6 17 -1q3 -7 -3 -7`, 5.6, '#ff8296');
+          if (!p.halo) p.ell(-19, fy + 4, 4.4, 2.8, '#ff9f8a', 0).ell(35, fy + 3, 3.6, 2.6, '#ff9f8a', 0); p.dot(4, fy + 2, 1.7, LINE, 0).dot(12, fy + 2, 1.7, LINE, 0);
+        } else p.path(`M-22 ${top + 24}Q-24 ${top + 6} -20 ${top}L27 ${top}Q30 ${top + 8} 26 ${top + 20}Q4 ${top + 25} -22 ${top + 21}Z`, '#33203a', 0);
+        fore(-1); if (up > 0.25) fore(1);
+      }
+      // หมวกเห็ด กับเต่าทองที่ปูผ้าปิกนิกเพราะนึกว่าเป็นเห็ดจริง
+      const ct = top + mix(9, 13, up), sq = 1 + 0.2 * P.cap, wide = 1 - 0.09 * P.cap;
+      p.at(2, ct, 1, q => {
+        cap(q, 58 * wide, 50 * sq, '#e0584f', { dark: '#a3303f', gill: '#ffe3c0', rib: '#d9a98a', b: 11, spots: [[-0.58, -0.3, 0.15, 0.13], [-0.2, -0.7, 0.16, 0.11], [0.3, -0.5, 0.17, 0.14], [-0.12, -0.24, 0.1, 0.08], [0.72, -0.2, 0.11, 0.12], [0.24, -0.1, 0.07, 0.05]] });
+        A.crack(q, 'M38 -8l-7 -7l3 -7l-8 -6');
+        q.at(-9, -50 * sq - 1 - (up > 0.5 ? 5 : 0) - leap * 5, 1, r => { if (up < 0.5) r.path('M-15 2L-9 -2L16 -1L20 3Z', '#ffffff', 2.8).path('M-6 1l8 0M8 1l7 0', null, 2.4, '#6fb7ff'); r.at(2, -6, 1, b => { b.ball(0, 0, 8, 7, '#ffb52e', 3.2).path('M0 -7L0 6', null, 2.2).dot(-4, -1, 1.7, LINE, 0).dot(4, 1.4, 1.7, LINE, 0); b.ball(8, 0, 4.6, 4.6, '#4a3450', 2.6); b.dot(9.4, -1.2, up > 0.5 ? 2.4 : 1.5, '#fff', 0); if (up > 0.5) b.path('M4 -13L3 -20M9 -12L12 -19', null, 2.8); else b.path('M8 -4l2 -5', null, 2.2); }); });
+      }, 0.03 * P.flap + ph * 0 + (walk ? 0.08 * cos(a) : 0));
+      if (v > 0) { const ey = up > 0.25 ? fy - 8 : top + 14; for (const e of [-1, 1]) if (up > 0.25) p.ball(8 + e * 17, ey, 12.5, 12.5, G, 4); eyes(p, 8, ey, up > 0.25 ? 17 : 11, up > 0.25 ? 1.5 : 1.35, P, { c: '#fff6c8', lid: up > 0.25 ? G : null }); }
+      p.mark('mouth', 26, fy + 16).mark('top', 2, ct - 62); if (!(P.tng > 0.05)) p.mark('tip', 46, fy + 10);
+    } });
+
+  // ============================================================ มอสเซลลา ราชินีเชื้อรา (เจ้าถิ่น วาดสด)
+  const IV = '#fff3e4', PL = '#8b4a94', PL2 = '#572c68', GLOW = '#8ff0ff', KID = ['#ff7f6e', '#ffc04a', '#7fd0a0'];
+  STYLES.z2_veil = { w: { hF: [16, -30], hB: [-16, -30], fold: 1, sy: 0.96, head: 0.12, lean: -0.05 }, h: { hF: [36, -8], hB: [-36, -8], fold: -0.7, sy: 1.05, head: -0.14, mouth: 0.8 }, fw: 'inhale', fa: 'z2_cloud', atk: 1 };
+  STYLES.z2_wand = { w: { hF: [30, -36], hB: [-16, 8], wr: -0.5, lean: -0.08, head: -0.08 }, h: { hF: [40, -6], hB: [-20, 6], wr: 1.2, lean: 0.14, dx: 6, mouth: 0.7 }, fw: 'orb', fa: 'spit', atk: 0.6 };
+  // เห็ดเด็ก: mood 0 ปกติ 1 โกรธ  job: 0 ถือชายกระโปรง 1 หลับยืน 2 เป่าฟองน้ำมูก
+  const kid = (p, x, y, c, ph, P, v, rage, job) => {
+    const T = now(), hop = P.style === 'summon' && P.angry > 0.3 ? Math.abs(sin(T * 9 + ph)) * 20 : P.stride > 0.5 ? Math.abs(sin(P.step * TAU + ph)) * 7 : 0, nap = job === 1 && !rage && P.angry < 0.4 && P.stride < 0.5;
+    p.at(x, y - hop, 1, q => {
+      q.ell(-5, 0, 5, 3, '#7a4a5a', 3).ell(5, 0, 5, 3, '#7a4a5a', 3); q.cel('M-9 0Q-12 -17 0 -18Q12 -17 9 0Q0 4 -9 0Z', IV, { x: -3, y: -2, lw: 3.8, dark: '#dcb9ae' });
+      if (v > 0) { if (P.dead || P.hurt) q.path('M-3 -11l4 4M1 -11l-4 4M6 -11l4 4M10 -11l-4 4', null, 2.4); else if (nap) q.path('M-3 -8q2 2 4 0M5 -8q2 2 4 0', null, 2.4); else { q.dot(-1, -9, 2.1, LINE, 0).dot(7, -9, 2.1, LINE, 0); if (rage || P.angry > 0.4) q.path('M-4 -14L1 -11.6M10 -14L5 -11.6', null, 2.8); } if (rage || P.angry > 0.4) q.ell(3, -3.6, 2.6, 2.4, '#8a2f45', 2); else if (!nap) q.path('M1 -4.4q2 2 4 0', null, 2.2); if (nap) { const r = 3 + 2 * sin(T * 2); fade(q, 0.9, () => q.dot(10 + r, -4, r, '#d9f6ff', 2.2)); } }
+      q.at(0, -15, 1, r => cap(r, 17, 15, c, { b: 3.4, spots: [[-0.4, -0.4, 0.2, 0.15], [0.3, -0.55, 0.2, 0.15]] }), 0.06 * sin(T * 2 + ph));
+      if (rage && !nap) q.at(15, -8, 1, r => { r.path('M0 10L0 -12', null, 5.6).path('M0 10L0 -12', null, 2.2, '#c9a06a').path('M-5 -20L-5 -13Q0 -9 5 -13L5 -20M0 -20L0 -12', null, 3.4); }, 0.2 + 0.12 * sin(T * 7 + ph)); else if (job === 0) q.limb(8, -8, 14, -14, 13, -17, 3.4, IV);
+    }, nap ? 0.14 + 0.05 * sin(T * 1.4) : 0);
+  };
+  def('มอสเซลลา ราชินีเชื้อรา', { w: 58, h: 160, gait: 'glide', walk: 1.2, idle: 2.6, melee: 'z2_wand', meleeColor: GLOW, tele: 0.5, die: 'fade', bits: PL, rest: { fold: 0, hF: [16, 14], hB: [-14, 20], wr: 0.16 }, moves: { spores: 'z2_veil' }, colors: { spores: '#c9f0a0', summon: '#ffe27a' },
+    draw(p, P, v) {
+      const T = now(), rage = (P.phase > 1 || P.hp < 0.5) && !P.dead ? 1 : 0, GL = rage ? '#ff8fd0' : GLOW, pulse = 0.5 + 0.5 * sin(T * (rage ? 7 : 2.4)), a = P.step * TAU, s = P.stride, sw = sin(a) * 4 * s + 1.6 * sin(T * 1.7), F = P.fold;
+      kid(p, -50, -13, KID[1], 1.1, P, v, rage, 0); kid(p, 46, -12, KID[2], 2.7, P, v, rage, 1);
+      p.at(0, -72, 1, q => {
+        q.g.translate(0, 72);
+        const back = () => { // ผมใยเห็ด
+          for (const [x, y, k] of [[-13, -34, -1], [-7, -28, -0.6], [9, -30, 0.7], [15, -36, 1]]) rope(q, `M${x} -122Q${x * 1.7} ${-100 + y * 0.1} ${x * 1.5 + sw * k * 0.7} ${-122 - y * 1.6}`, 6.4, '#cfe6f2'); };
+        const arm = (e) => { const h = e > 0 ? P.hF : P.hB, x0 = e * 13, y0 = -102, x1 = x0 + h[0] * 1.15 + (P.style === 'heal' && e > 0 ? cl(-h[1] / 30) * 24 : 0), y1 = y0 + h[1] * 1.15, ax = x1 - x0, ay = y1 - y0;
+          if (e > 0) q.at(x1, y1, 1, w => { w.path('M0 40L0 -28', null, 9).path('M0 40L0 -28', null, 4.4, '#e9d3b0'); w.path('M-4 30l8 -3M-4 22l8 -3', null, 2.6, '#b98f6a'); w.at(0, -26, 1, u => { u.cel('M-15 -2Q-17 -15 -6 -12Q-3 -24 0 -26Q4 -24 6 -12Q17 -15 15 -2Q0 8 -15 -2Z', PL, { x: -3, y: -3, lw: 4 }); u.dot(0, -13, 6.4 + pulse, GL, 3.2); hi(u, 'M-2.6 -15l1.6 -1.8', 2.6, '#ffffff'); }); w.mark('tip', 0, -44); }, P.wr);
+          q.limb(x0, y0, x0 + ax * 0.5 + e * 7, y0 + ay * 0.5 + 7, x1, y1, 6.6, IV); q.at(x0 + ax * 0.3 + e * 2, y0 + ay * 0.3 + 2, 1, r => r.cel('M-9 -10Q0 -15 9 -10L14 12Q7 9 4 14Q0 9 -4 14Q-7 9 -14 12Z', PL, { x: -3, y: -3, lw: 4, dark: PL2 }), Math.atan2(ay, ax) - TAU / 4); q.ball(x1, y1, 5.6, 5.4, IV, 3.4); if (e > 0) q.mark('hand', x1, y1); else q.mark('handB', x1, y1); };
+        back(); if (v < 0) arm(1); arm(-1);
+        // กระโปรงครีบเห็ดเรืองแสง
+        const w = 52 - F * 5, hem = []; q.cel(`M-13 -78C-18 -52 ${-w * 0.62 + sw * 0.3} -34 ${-w + sw} -9Q${-w * 0.8 + sw} 3 ${-w * 0.62 + sw} -3Q${-w * 0.42 + sw} 8 ${-w * 0.22 + sw} 1Q${sw} 10 ${w * 0.22 + sw} 1Q${w * 0.42 + sw} 8 ${w * 0.62 + sw} -3Q${w * 0.8 + sw} 3 ${w + sw} -9C${w * 0.62 + sw * 0.3} -34 18 -52 13 -78Z`, PL2, { x: -5, y: -2, dark: '#3c1d4c' });
+        if (!q.halo) for (let i = -5; i <= 5; i++) { const x = i / 5.4 * w * 0.94 + sw, l = Math.abs(i) * 1.5; fade(q, 0.72 + 0.28 * sin(T * 3 + i), () => q.path(`M${i * 1.9} -66Q${i * 4.4} -40 ${x} ${-2 - l}`, null, 4.8, i % 2 ? GL : mixHex(GL, PL, 0.22))); }
+        q.cel(`M-14 -78C-19 -60 ${-w * 0.5} -48 ${-w * 0.74 + sw * 0.6} -33Q${-w * 0.56} -25 ${-w * 0.44 + sw * 0.6} -33Q${-w * 0.28} -21 ${-w * 0.14 + sw * 0.5} -31Q${sw * 0.5} -18 ${w * 0.14 + sw * 0.5} -31Q${w * 0.28} -21 ${w * 0.44 + sw * 0.6} -33Q${w * 0.56} -25 ${w * 0.74 + sw * 0.6} -33C${w * 0.5} -48 19 -60 14 -78Z`, PL, { x: -5, y: -4, dark: PL2 }); hi(q, `M-14 -66Q-20 -52 ${-w * 0.52} -40`, 3.6, '#c98ad0'); if (!q.halo) for (const [x, y] of [[-24, -40], [-6, -42], [13, -41], [28, -40], [4, -56], [-11, -58]]) q.dot(x, y, 3, '#f6c4e4', 0);
+        q.cel('M-13 -76L-15 -104Q0 -112 15 -104L13 -76Q0 -70 -13 -76Z', PL, { x: -4, y: -2, dark: PL2 }); if (v > 0) { q.path('M-9 -106Q1 -92 11 -106Q1 -111 -9 -106Z', IV, 3); q.path('M1 -94L1 -78M-4 -90l10 -3M-4 -84l10 -3', null, 2.4, '#f6c4e4'); q.dot(1, -98, 3.6 + pulse * 0.6, GL, 2.6); } q.path('M-14 -77Q0 -70 14 -77', null, 8.6).path('M-14 -77Q0 -70 14 -77', null, 4.2, '#f0c86a');
+        // หัวและมงกุฎเห็ดสามชั้น
+        q.at(2, -109, 1.17, h => {
+          h.path('M0 2L0 -8', null, 11).path('M0 2L0 -8', null, 6, '#f1d6c4'); h.cel('M-17 -26C-19 -10 -8 2 2 3C12 2 21 -10 19 -26Q1 -40 -17 -26Z', IV, { x: -4, y: -3, dark: '#e0bfb0' });
+          if (v > 0) {
+            if (P.dead || P.hurt) eyes(h, 4, -17, 7.6, 1, P); else if (rage || P.angry > 0.4) { for (const e of [-1, 1]) { const x = 4 + e * 7.8; h.path(`M${x - 5.6} ${-17 - (e < 0 ? 3 : -1)}Q${x} ${-24 + (e < 0 ? 0 : 0)} ${x + 5.6} ${-17 - (e < 0 ? -1 : 3)}Q${x} -10.6 ${x - 5.6} ${-17 - (e < 0 ? 3 : -1)}Z`, rage ? GL : '#ffffff', 2.8).dot(x + 0.8, -16.4, 2.4, rage ? '#ffffff' : '#7a2f86', 0); h.path(`M${x - 6.5} ${-25 + (e < 0 ? 0 : 5)}L${x + 6.5} ${-20 - (e < 0 ? 0 : 5)}`, null, 4); } }
+            else { for (const e of [-1, 1]) { const x = 4 + e * 7.6, o = P.eye > 0.5 ? 1 : 0; if (o) h.path(`M${x - 5} -17Q${x} -13 ${x + 5} -17Q${x} -9.6 ${x - 5} -17Z`, '#ffffff', 0).dot(x + 0.6, -14.6, 2.2, '#7a2f86', 0); h.path(`M${x - 5.6} -17.4Q${x} -13.6 ${x + 5.6} -17.4`, null, 4).path(`M${x + e * 5} -17l${e * 3.6} -2.4M${x + e * 4} -15l${e * 3.4} 0`, null, 2.4); } }
+            if (!h.halo) h.ell(-7, -8.5, 3.6, 2.2, '#ffb0b8', 0).ell(15, -8.5, 3, 2, '#ffb0b8', 0).dot(12, -5, 1.2, LINE, 0); if (P.mouth > 0.2) h.ell(4.6, -4.4, 3.8, 1.6 + 4 * P.mouth, '#8a2f45', 2.6); else h.path('M1.4 -5.4Q4.6 -8 8 -5.4Q4.6 -1.6 1.4 -5.4Z', '#c9486a', 2);
+          } else for (const x of [-10, -3, 4, 11]) rope(h, `M${x} -26Q${x * 1.3} -8 ${x * 1.4 + sw * 0.3} 14`, 6, '#cfe6f2');
+          if (!h.halo) ;
+          const tier = (y, w2, h2, c, n) => h.at(1 - F * 0, y, [1 - 0.12 * F * (n === 0 ? 1 : 0.6), 1 + 0.12 * F], r => { fade(r, 0.35 + 0.25 * pulse, () => { if (!r.halo) r.ell(0, 2, w2 * 1.12, 9, GL, 0); }); cap(r, w2, h2, c, { gill: GL, rib: '#ffffff', b: 6.4 - n, dark: dark(c, 0.36), spots: n === 2 ? [[-0.3, -0.5, 0.2, 0.16]] : [[-0.62, -0.32, 0.11, 0.12], [-0.22, -0.55, 0.12, 0.11], [0.26, -0.45, 0.13, 0.12], [0.68, -0.28, 0.1, 0.11]] }); }, (0.02 + 0.02 * n) * sin(T * 1.6 + n) + (rage ? 0.012 * sin(T * 30) : 0));
+          tier(-31, 39, 21, '#d64f6c', 0); tier(-49 + F * 5, 27, 19, '#e8735f', 1); tier(-66 + F * 9, 16, 17, '#f5a052', 2);
+          h.at(1, -84 + F * 12, 1 + 0.12 * pulse, r => { r.path('M0 -15L4 -5L13 -3L5 3L6 12L0 6L-6 12L-5 3L-13 -3L-4 -5Z', '#ffe89a', 3.4); r.dot(0, -1, 3, '#ffffff', 0); });
+          A.crack(h, 'M34 -34l-7 -3l1 -7l-8 -3'); h.mark('mouth', 12, -5).mark('top', 0, -100);
+        }, P.head);
+        if (v > 0) arm(1);
+      }, P.lean);
+      if (rage && !p.halo) for (let i = 0; i < 5; i++) { const k = (T * 0.6 + i / 5) % 1; fade(p, 1 - k, () => p.dot(sin(i * 2.3) * 48, -10 - k * 130, 3.4 - 1.6 * k, GL, 0)); }
+      kid(p, -30, 5, KID[0], 0, P, v, rage, 2);
+    } });
+  // กรอบภาพ สร้างโดย set1/tools/build_boxes.py ห้ามแก้มือ
+  Object.assign(A.BOXES = A.BOXES || {}, {
+    "เห็ดเป่าแตร": {"idle|":[-29,-104,54,10],"walk|":[-32,-104,56,10],"hurt|":[-43,-104,51,10],"die|":[-29,-104,51,10],"wind|z2_note":[-39,-104,51,10],"strike|z2_note":[-39,-105,62,10],"recover|z2_note":[-29,-106,64,10],"wind|z2_toot":[-50,-104,51,10],"strike|z2_toot":[-50,-104,67,10],"recover|z2_toot":[-29,-107,68,10]},
+    "หอยทากบ้านเห็ด": {"idle|":[-58,-116,61,12],"walk|":[-61,-118,62,12],"hurt|":[-60,-109,60,12],"die|":[-58,-97,69,12],"wind|z2_bonk":[-58,-116,61,12],"strike|z2_bonk":[-58,-111,82,12],"recover|z2_bonk":[-58,-113,82,12],"wind|z2_home":[-58,-110,61,13],"strike|z2_home":[-58,-101,40,13],"recover|z2_home":[-58,-110,61,13]},
+    "แมงมุมถักไหมพรม": {"idle|":[-66,-82,80,25],"walk|":[-69,-84,80,27],"hurt|":[-63,-82,80,22],"die|":[-63,-82,80,22],"wind|z2_poke":[-63,-92,81,22],"strike|z2_poke":[-63,-92,111,12],"recover|z2_poke":[-63,-82,111,22],"wind|z2_yarn":[-63,-123,80,22],"strike|z2_yarn":[-63,-123,112,12],"recover|z2_yarn":[-63,-82,112,22]},
+    "กบพรางหมวกเห็ด": {"idle|":[-65,-95,69,13],"walk|":[-69,-160,73,29],"hurt|":[-64,-152,68,14],"die|":[-64,-152,68,14],"wind|z2_tongue":[-64,-152,68,14],"strike|z2_tongue":[-64,-152,108,14],"recover|z2_tongue":[-64,-152,108,14],"wind|jump":[-64,-163,68,32],"strike|jump":[-64,-163,68,32],"recover|jump":[-64,-152,68,14],"wind|z2_puff":[-70,-144,74,14],"strike|z2_puff":[-70,-162,74,14],"recover|z2_puff":[-64,-162,68,14]}
+  });
+})(typeof self !== 'undefined' ? self : globalThis);
+</script>
+<script>
+// art_z03.js — มอนโซน 3 ชายฝั่งเปลือกหอย   ท่าเฉพาะตัวอยู่ใน STYLES ขึ้นต้น z3_   v = 1 เห็นหน้า, -1 เห็นหลัง  หันขวา เท้าอยู่ 0,0
+(function (root) {
+  const A = root.AldriaMobs, { def, eyes, mouth, dark, lite, LINE, STYLES } = A, TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos;
+  const cl = (x, a, b) => Math.max(a === undefined ? 0 : a, Math.min(b === undefined ? 1 : b, x)), mix = (a, b, k) => a + (b - a) * k;
+  const rope = (p, d, w, c) => p.path(d, null, w + 4.6).path(d, null, w, c);
+  const hi = (p, d, w, c) => p.halo ? p : p.path(d, null, w, c);
+  const fade = (p, a, fn) => { const g = p.g, o = g.globalAlpha; g.globalAlpha = o * Math.max(0, a); fn(p); g.globalAlpha = o; };
+  const now = () => A.CLOCK !== undefined ? A.CLOCK : (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+  const GOLD = '#ffc93c', SHELL = '#fff4e4';
+  // ปืนใหญ่ของกัปตันเต่า: ยิงพร้อมกันสามกระบอก และยิงโด่งหนึ่งนัด
+  const puff = (p, x, y, r, c) => p.dot(x, y, r, c, 3);
+  A.FX.HIT.z3_fire = (p, f, t, m, c) => { for (const [h, dx, dy] of [[m.tip, 1, 0.05], [m.hand, 0.5, 0.8], [m.tipB, -1, 0.1]]) if (h && f < 0.85) { const k = f / 0.85, [x, y] = h; fade(p, 1 - k, () => { for (let i = 0; i < 5; i++) puff(p, x + dx * (10 + 46 * k * (0.4 + i * 0.16)) + sin(i * 2.4) * 11 * k, y + dy * (10 + 40 * k) + cos(i * 2.4) * 13 * k, 7 + 9 * k + (i % 2) * 3, i % 2 ? '#ffffff' : '#e6dce8'); }); if (k < 0.35) { const s = 1 - k / 0.35, q = []; for (let i = 0; i < 12; i++) { const a = i * TAU / 12, r = (i % 2 ? 11 : 27) * (0.5 + s * 0.5); q.push([x + dx * 14 + cos(a) * r, y + dy * 14 + sin(a) * r]); } p.poly(q, c, 3.4).dot(x + dx * 14, y + dy * 14, 8 * s, '#ffffff', 0); } } };
+  A.FX.HIT.z3_lob = (p, f, t, m, c) => { const [x, y] = m.tip || m.top, k = f; if (k < 0.8) p.at(x + 74 * k, y - 80 * Math.sin(k * 2.6), 1 - 0.25 * k, q => { q.ball(0, 0, 11, 11, '#4b4660', 3.6); hi(q, 'M-5 -4Q-3 -7 1 -7', 3, '#9d96b8'); rope(q, 'M4 -10Q8 -18 14 -15', 2.6, '#e8d3a0'); q.dot(15, -15, 4 + sin(t * 40), '#ffe27a', 2.2); }, k * 7); if (f < 0.6) fade(p, 1 - f / 0.6, () => { for (let i = 0; i < 5; i++) puff(p, x + sin(i * 2.4) * 22 * f + 4, y - 4 + cos(i * 2.4) * 18 * f, 7 + 14 * f, i % 2 ? '#ffffff' : '#e6dce8'); }); };
+
+  // ============================================================ ปูหีบสมบัติ
+  const CR = '#f0683f', CR2 = '#b03c30', WOOD = '#a8683a', WOOD2 = '#6f3f28', IRON = '#e9b43c';
+  STYLES.z3_shut = { w: { lid: -0.88, tuck: 1, sy: 0.94, sx: 1.05 }, h: { lid: -0.4, tuck: 0.3, dx: 18, rot: 0.1, sy: 1.04, hF: [24, -6] }, fw: 'guard', fa: 'quake', atk: 0.65 };
+  STYLES.z3_snip = { w: { hF: [-2, -34], grip: 1, dx: -8, lean: -0.1, lid: 0.12 }, h: { hF: [27, 0], grip: -0.2, dx: 13, lean: 0.14, sx: 1.04 }, fa: 'arc', atk: 0.45 };
+  def('ปูหีบสมบัติ', { w: 46, h: 84, gait: 'crab', walk: 0.62, idle: 1.9, melee: 'z3_snip', die: 'crumble', bits: GOLD, rest: { lid: 0, tuck: 0, grip: 0.35, hF: [8, 4], hB: [-4, 8] }, moves: { shield: 'z3_shut' },
+    draw(p, P, v) {
+      const a = P.step * TAU, s = P.stride, L = cl(1 + P.lid + (P.stride < 0.5 ? 0.03 * P.flap : 0), 0, 1.2), T = P.tuck, bob = s > 0.5 ? Math.abs(sin(a)) * 3 : 0, sway = s > 0.5 ? 0.05 * sin(a) : 0;
+      const legs = side => { for (const e of [-1, 1]) for (let i = 0; i < 2; i++) { const ph = a + i * 2.6 + (e > 0 ? 0 : 3.1) + side, x0 = e * (17 + i * 5), fx = e * mix(30 + i * 13, 22 + i * 8, T) + sin(ph) * 7 * s, fy = (side ? -6 : 1) - Math.max(0, cos(ph)) * 7 * s; p.limb(x0, -15, e * mix(34 + i * 13, 26 + i * 6, T), mix(-25 + i * 6, -16, T), fx, fy, 5, side ? CR2 : CR); } };
+      const claw = (e) => { const h = e > 0 ? P.hF : P.hB, big = e > 0 ? 1.28 : 0.72, x0 = e * 26, y0 = -25, x1 = x0 + e * mix(17, 6, T) + h[0], y1 = y0 + mix(h[1], 12, T) + (e > 0 ? -2 : 4), g = 0.12 + 0.55 * cl(P.grip) + (P.stride < 0.5 && !P.angry ? 0.12 * Math.max(0, P.flap) : 0); p.limb(x0, y0, (x0 + x1) / 2 + e * 7, Math.max(y0, y1) + 4, x1, y1, 7, e > 0 ? CR : CR2); p.at(x1, y1, [e > 0 ? big : -big, big], q => { q.at(3, 0, 1, u => u.cel('M-2 3C-2 14 14 19 27 9C22 10 15 7 12 2Z', CR, { x: -2, y: -2, dark: CR2 }), g * 0.7); q.at(3, 0, 1, u => { u.cel('M-5 5C-13 -7 -4 -22 12 -20C25 -18 31 -8 31 1C25 -3 19 -4 13 2C8 8 0 9 -5 5Z', CR, { x: -3, y: -3, dark: CR2 }); hi(u, 'M-2 -8Q3 -16 12 -15', 3.6, '#ffb48f'); u.path('M17 -2l2 4l3 -5M23 -3l2 3l2 -3', '#fff4e4', 2.2); }, -g); q.mark(e > 0 ? 'tip' : 'tipB', 26, -2); }, e > 0 ? -0.35 - h[1] * -0.012 : -0.1); };
+      legs(1); if (v < 0) { claw(1); claw(-1); }
+      p.at(0, -11 - bob, 1, q => {
+        const lidUp = () => { if (L < 0.4) return; const k = cl(L, 0, 1.15), H = 40 * k; q.cel(`M-33 -30L-33 ${-30 - H * 0.55}Q-32 ${-30 - H} 0 ${-31 - H}Q32 ${-30 - H} 33 ${-30 - H * 0.55}L33 -30Z`, WOOD, { x: -5, y: -3, dark: WOOD2 }); if (v > 0) q.path(`M-26 -28L-26 ${-30 - H * 0.52}Q-25 ${-30 - H * 0.84} 0 ${-30 - H * 0.85}Q25 ${-30 - H * 0.84} 26 ${-30 - H * 0.52}L26 -28Z`, '#8d2f4a', 3).path(`M-15 -28L-15 ${-28 - H * 0.76}M15 -28L15 ${-28 - H * 0.76}`, null, 2.4, '#b5506a'); else { for (const x of [-18, 18]) q.path(`M${x - 4} -30L${x - 4} ${-28 - H * 0.93}L${x + 4} ${-28 - H * 0.93}L${x + 4} -30Z`, IRON, 3); q.path(`M-32 ${-32 - H * 0.36}Q0 ${-26 - H * 0.36} 32 ${-32 - H * 0.36}`, null, 2.6, WOOD2); } };
+        const stalks = () => { const pk = L < 0.4; if (v < 0 && pk) return; const y = pk ? -37 : (v < 0 ? -47 : -30) - 25 * cl(L) - (P.angry > 0.4 ? 5 : 0); for (const e of [-1, 1]) { const x = e * 9 + (pk ? -4 : 5) + (pk ? 0 : 1.6 * sin(a + e)); if (!pk) q.limb(e * 6 + 3, -28, e * 7 + 4, -40, x, y + 4, 5, CR); } if (v > 0) eyes(q, pk ? -4 : 5, y, 9, pk ? 1.02 : 1.34, P, { c: '#fff8e0' }); else for (const e of [-1, 1]) q.ball(e * 9 + 5, y, 8, 8.4, CR, 3.2); };
+        if (v < 0 && L >= 0.4) stalks(); else lidUp(); if (v > 0 && L >= 0.4) { q.ell(0, -29, 33, 9, '#3c2030', 4); if (!q.halo) { for (const [x, y] of [[-20, -31], [-10, -34], [18, -33], [24, -29], [-24, -27], [0, -30], [10, -29], [-13, -27]]) q.ell(x, y, 7, 4.4, GOLD, 2.6).ell(x - 1, y - 0.8, 3.4, 1.8, '#fff0a8', 0); } q.at(-17, -37, 1, r => { r.dot(0, -2, 5.6, '#7fe0ff', 2.8); hi(r, 'M-2 -4l2 -1.4', 2.2, '#ffffff'); }); }
+        if (v > 0 && L >= 0.4) stalks();
+        q.cel('M-34 -29L34 -29L31 8Q0 15 -31 8Z', WOOD, { x: -6, y: -1, dark: WOOD2 }); if (!q.halo) q.path('M-32.6 -16Q0 -10 32.6 -16M-31.6 -3Q0 4 31.6 -3', null, 2.6, WOOD2); hi(q, 'M-28 -23Q-16 -21 -8 -20.6M-27 -10l9 1.4', 3, '#cf8d55');
+        for (const x of [-22, 22]) q.path(`M${x - 4.5} -28.6L${x - 4.5} ${11}L${x + 4.5} ${11}L${x + 4.5} -28.6Z`, IRON, 3.2).dot(x, -21, 1.6, WOOD2, 0).dot(x, 4, 1.6, WOOD2, 0); q.path('M-34 -29Q0 -22 34 -29', null, 8.6).path('M-34 -29Q0 -22 34 -29', null, 4, IRON);
+        if (v > 0) { q.cel('M-8 -27L8 -27L8 -14Q0 -7 -8 -14Z', IRON, { x: -2, y: -2, lw: 3.4, dark: '#b5782a' }); q.dot(0, -19.6, 2.6, LINE, 0).path('M0 -19L0 -13.6', null, 3.4); }
+        q.at(-26, 6, 1, r => { r.cel('M-7 0Q-7 -10 0 -10Q7 -10 7 0Z', SHELL, { x: -2, y: -2, lw: 3, dark: '#e8b8a8' }); r.path('M-3 -1L-1.6 -8M3 -1L1.6 -8', null, 2, '#e8a090'); });
+        if (v < 0) lidUp();
+        if (L < 0.4) { q.path('M-32 -30Q0 -23 32 -30L32 -46Q0 -42 -32 -46Z', '#2c1626', 3); stalks(); const y = -43 - L * 12; q.at(0, y, 1, r => { r.cel('M-34 0Q-34 -22 0 -23Q34 -22 34 0Q0 7 -34 0Z', WOOD, { x: -5, y: -4, dark: WOOD2 }); hi(r, 'M-27 -7Q-22 -16 -8 -17.6', 3.4, '#cf8d55'); for (const x of [-22, 22]) r.path(`M${x - 4.5} 1.6L${x - 4.5} ${-18.6 + (x > 0 ? 1.4 : -0)}Q${x} -21 ${x + 4.5} ${-18.4}L${x + 4.5} 1.6Z`, IRON, 3.2); r.path('M-34 0Q0 7 34 0', null, 7.6).path('M-34 0Q0 7 34 0', null, 3.2, IRON); }, P.angry > 0.6 ? 0.02 * P.flap : 0); }
+        if (P.angry > 0.3 && L > 0.9 && !q.halo) for (const [x, y] of [[-16, -52], [27, -46]]) q.ell(x, y, 5.6, 5, GOLD, 2.6).ell(x, y, 2.4, 2.4, '#fff0a8', 0);
+        q.mark('mouth', 12, -36).mark('top', 0, -76);
+      }, sway + P.lean * 0.5);
+      if (v > 0) claw(-1); legs(0); if (v > 0) claw(1);
+    } });
+
+  // ============================================================ นางนวลโจรสลัด
+  STYLES.z3_dive = { w: { rot: -0.42, z: 30, flap: 1, mouth: 0.4, dx: -14, loot: 0 }, h: { rot: 0.52, z: -18, dx: 26, flap: -0.6, mouth: 1, sx: 1.06, loot: 1 }, fw: 'dive', fa: 'arc', atk: 0.75 };
+  STYLES.z3_stab = { w: { rot: -0.25, dx: -10, flap: 0.8, head: -0.3 }, h: { rot: 0.18, dx: 18, flap: -0.5, head: 0.35 }, fa: 'stab', atk: 0.42 };
+  def('นางนวลโจรสลัด', { w: 38, h: 68, fly: 32, gait: 'float', idle: 0.9, walk: 0.62, melee: 'z3_stab', die: 'drop', bits: '#ffffff', rest: { loot: 0 }, moves: { swoop: 'z3_dive' },
+    draw(p, P, v) {
+      const f = P.flap, W = '#ffffff', W2 = '#c3cbe0', G = '#8fa0bd', a = P.step * TAU, bob = 1.5 * sin(a + 1);
+      const wing = far => p.at(far ? 1 : -9, -38 + bob, 1, q => { q.cel('M8 4C-2 -10 -22 -22 -46 -20C-54 -18 -57 -12 -52 -9C-56 -5 -52 0 -46 0C-46 6 -38 9 -32 7C-22 16 0 16 8 4Z', far ? dark(G, 0.2) : G, { x: -2, y: -5, dark: '#5f6f90' }); if (!q.halo) q.path('M-46 -20C-54 -18 -57 -12 -52 -9C-56 -5 -52 0 -46 0C-42 -5 -41 -14 -46 -20Z', '#3f4560', 3); hi(q, 'M-34 -12Q-18 -12 -4 -1', 3, '#cdd8ee'); }, far ? 1.35 + f * 0.62 : 0.28 - f * 0.72);
+      const foot = (x) => { rope(p, `M${x} -13l${-2 - f} 9`, 3.4, '#ff9a3c'); p.at(x - 2 - f, -3, 1, q => q.path('M-2 -2L-8 6L-2 4L2 7L4 3L9 3Z', '#ff9a3c', 3), P.loot > 0.3 ? 0.5 : 0.25); };
+      wing(true);
+      if (v > 0) p.cel('M-20 -30L-46 -36L-40 -28L-47 -22L-22 -20Z', W2, { x: -2, y: -3 });
+      if (P.loot > 0.3) p.at(4, 5, 1, q => { q.cel('M-15 -5Q-15 -13 0 -13Q15 -13 15 -5Z', '#e8a34e', { x: -3, y: -2, lw: 3.4 }); q.path('M-16 -4Q-10 0 -5 -3Q0 1 6 -3Q11 0 16 -4', null, 5.4, '#7fc24a'); q.path('M-14 -1L14 -1L13 3L-13 3Z', '#ff7a5c', 2.6); q.cel('M-15 3L15 3Q14 10 0 10Q-14 10 -15 3Z', '#e8a34e', { x: -3, y: -2, lw: 3.4 }); if (!q.halo) for (const x of [-6, 1, 7]) q.dot(x, -9, 1.2, '#fff4d0', 0); }, 0.12 * f); foot(-6); foot(7);
+      p.cel(`M-26 ${-28 + bob}C-26 -50 -8 -52 6 -50C22 -48 28 -36 26 ${-26 + bob}C24 -12 6 -8 -6 -10C-18 -11 -26 -18 -26 ${-28 + bob}Z`, W, { x: -5, y: -5, dark: W2 });
+      if (v < 0) p.cel('M-14 -22L-40 -22L-33 -15L-39 -7L-10 -12Z', W2, { x: -2, y: -3 });
+      p.at(15, -48 + bob, 1, q => {
+        const beak = () => { const m = P.mouth * (P.style === 'z3_dive' ? 1 : 0.3);
+          // มีดส้อมไขว้แทนดาบ
+          if (P.loot < 0.6) { q.at(27, 4, 1, r => { r.at(0, 0, 1, u => { u.path('M0 14L0 -10', null, 6.4).path('M0 14L0 -10', null, 2.8, '#dfe5f2'); u.path('M-5 -23L-5 -13Q0 -7 5 -13L5 -23M0 -23L0 -11', null, 5.6).path('M-5 -23L-5 -13Q0 -7 5 -13L5 -23M0 -23L0 -11', null, 2.2, '#dfe5f2'); }, 0.85); r.at(0, 0, 1, u => { u.path('M0 14L0 -10', null, 6.4).path('M0 14L0 -10', null, 2.8, '#dfe5f2'); u.ell(0, -17, 5.6, 8, '#dfe5f2', 3); hi(u, 'M-2 -20l0 5', 2, '#ffffff'); u.mark('tip', 6, -22); }, 2.0); }); } else q.mark('tip', 30, 6);
+          q.path(`M9 2L30 ${5 + 9 * m}L8 11Z`, '#e07a22', 3.4).cel(`M8 -7Q24 -8 33 ${2 - 4 * m}Q35 9 31 ${10 - 5 * m}Q28 5 9 5Z`, '#ffb52e', { x: -2, y: -2, lw: 3.6, dark: '#e07a22' }); q.path('M17 -2l4 0', null, 2.4, '#a5561a'); };
+        if (v < 0) beak(); q.ball(0, 0, 17, 16.5, W);
+        if (v > 0) {
+          beak(); q.path('M-14 -10L2 -1', null, 3.4); q.path('M-8 -6Q1 -10 5 -3Q4 6 -3 5Q-10 3 -8 -6Z', '#3a2f45', 3); hi(q, 'M-5 -3Q-2 -5 1 -4', 2, '#7a6c8c');
+          const ex = 10, ey = -4; if (P.dead || P.hurt) q.path(`M${ex - 4} ${ey - 4}l8 8M${ex + 4} ${ey - 4}l-8 8`, null, 3); else if (P.eye < 0.5) q.path(`M${ex - 5} ${ey}q5 4 10 0`, null, 3); else { q.ell(ex, ey, 6, 7, '#ffffff', 2.8).dot(ex + 2, ey + 0.6, 2.8, LINE, 0); if (P.angry > 0.4) q.path(`M${ex - 8} ${ey - 5}L${ex + 7} ${ey - 10}`, null, 4.4); else if (!q.halo) q.path(`M${ex - 6.4} ${ey - 2.6}L${ex + 6.4} ${ey - 4.4}`, null, 3.4); }
+        }
+        // ผ้าโพกหัว
+        q.at(-13, -9, 1, r => { r.cel(`M2 0Q-10 -4 ${-20 - 3 * f} ${-1 + 4 * f}L${-16 - 3 * f} ${5 + 4 * f}Q-8 3 2 3Z`, '#e2483f', { x: -1, y: -2, lw: 3.4 }); r.cel(`M2 1Q-6 6 ${-14 - 2 * f} ${14 + 3 * f}L${-7 - 2 * f} ${16 + 2 * f}Q-1 9 4 4Z`, '#e2483f', { x: -1, y: -2, lw: 3.4 }); r.dot(1, 1, 4, '#b52f35', 3); });
+        q.cel('M-17 -6C-17 -22 -5 -25 3 -23C13 -22 18 -15 17 -10Q0 -15 -17 -6Z', '#e2483f', { x: -3, y: -3, dark: '#a82c38' }); if (!q.halo) for (const [x, y] of [[-8, -14], [1, -18], [9, -16]]) q.dot(x, y, 2.1, '#fff1e0', 0);
+        q.mark('mouth', 30, 4).mark('top', 0, -36);
+      }, P.head * 0.7);
+      wing(false);
+    } });
+
+  // ============================================================ เม่นทะเลกลิ้งชายหาด
+  const spine = (n, r0, r1, wd, from, off) => { let d = ''; for (let i = 0; i < n; i++) { const a = (i + (off || 0)) / n * TAU, L = r1 * (i % 2 ? 0.9 : 1), k = (L - from) / (L - r0), b = wd * k, c = cos(a), s = sin(a), F = x => x.toFixed(1); d += `M${F(c * from - s * b)} ${F(s * from + c * b)}L${F(c * L)} ${F(s * L)}L${F(c * from + s * b)} ${F(s * from - c * b)}Z`; } return d; };
+  const SP = spine(16, 12, 30, 4.6, 12), SPT = spine(16, 12, 30, 4.6, 22), SX = spine(16, 12, 37, 4.8, 12), SXT = spine(16, 12, 37, 4.8, 28), SF = spine(9, 5, 20, 3.4, 6, 0.4);
+  STYLES.z3_roll = { w: { roll: -2, dx: -13, bris: 1, sy: 0.95, sx: 1.05, mouth: 0.5 }, h: { roll: -1, dx: 15, bris: 0.6, blur: 1, sx: 1.08, mouth: 1 }, fw: 'dust', fa: 'dash', atk: 0.7, run: 1 };
+  STYLES.z3_prick = { w: { roll: -0.16, dx: -7, sx: 0.88, sy: 0.88 }, h: { roll: 0.14, dx: 14, z: 6, bris: 1.2, sx: 1.08, sy: 1.08, mouth: 1 }, fa: 'arc' };
+  def('เม่นทะเลกลิ้งชายหาด', { w: 25, h: 54, gait: 'roll', walk: 0.86, idle: 1.4, melee: 'z3_prick', die: 'burst', bits: '#7a52b8', rest: { roll: 0, bris: 0, blur: 0 }, moves: { charge: 'z3_roll' },
+    draw(p, P, v) {
+      const C = '#5a3aa0', C2 = '#382266', C3 = '#8a66d6', mv = P.stride > 0.5 && !P.angry, r = (mv ? P.step : 0) * TAU + P.roll * TAU + (!mv && !P.angry ? 0.12 * P.flap : 0), bob = mv ? Math.abs(sin(P.step * TAU)) * 3 : 0, big = P.bris > 0.35;
+      p.at(0, -27 - bob, 1, q => {
+        q.at(0, 0, 1, w => {
+          w.path(big ? SX : SP, C, 4); if (!w.halo) w.path(big ? SXT : SPT, SHELL, 0);
+          // ลูกชิ้นที่ไหนไม่รู้เสียบติดหนามมาด้วย
+          w.at(0, 0, 1, u => { const k = big ? 26 : 20; u.ball(k, 0, 5.6, 5.2, '#ffd9a0', 3).ball(k + 9, 0, 4.8, 4.6, '#ffd9a0', 3); hi(u, `M${k - 2} -2l3 0`, 2, '#ffffff'); }, -TAU / 16 * 3);
+          w.ball(0, 0, 17, 16.5, C); if (!w.halo) w.path(SF, C2, 0);
+        }, r);
+        hi(q, 'M-11 -6Q-8 -12 -1 -13', 3.4, C3); if (P.blur > 0.3 && !q.halo) fade(q, 0.8 * P.blur, () => { for (const k of [0, 1, 2]) { q.g.beginPath(); q.g.arc(0, 0, 21 + k * 5, 2.2 + k * 0.9, 3.7 + k * 0.9); q.ink(null, null, 3.6, '#ffffff'); } });
+        if (v > 0) q.at(0, 0, 1, w => {
+          w.ell(2, 0, 14.6, 14, '#8b63d6', 0); eyes(w, 3.4, -4, 6.4, 1, P, { c: '#fff6d8', lid: '#8b63d6' }); const m = P.mouth; w.path(`M-7 4Q3 8 13 3.6Q${12} ${11 + 5 * m} 3 ${12 + 5 * m}Q-5 ${11 + 5 * m} -7 4Z`, '#7a2140', 3); w.path('M1.4 6.4l5.4 -.4l-.6 5.6l-4 .2z', '#ffffff', 2); if (!w.halo) w.ell(-8.6, 2, 2.8, 2, '#ff8fb0', 0);
+        }, mv || P.roll < -0.4 ? r : r * 0.5);
+        q.mark('mouth', 14, 6).mark('tip', 27, 0).mark('top', 0, -38);
+      });
+    } });
+
+  // ============================================================ หมึกต้นหนเรือผี
+  const SQ = '#d9669c', SQ2 = '#96396f', NAVY = '#36498a';
+  STYLES.z3_ink = { w: { map: 1, puff: 1, lean: -0.1, sy: 1.04, spin: -0.4 }, h: { map: 1.05, puff: 0, lean: 0.14, dx: 6, mouth: 1, spin: 0.2, blot: 1 }, fw: 'orb', fa: 'spit', atk: 0.8 };
+  STYLES.z3_reel = { w: { rch: -0.7, hF: [-8, -34], hB: [-20, -30], lean: -0.14, sy: 1.05, spin: -1 }, h: { rch: 1, lean: 0.18, dx: 8, mouth: 1, spin: 0.5 }, fw: 'strings', fa: 'threads', atk: 0.75 };
+  STYLES.z3_squirt = { w: { puff: 1, lean: -0.12, dx: -6, spin: -0.4 }, h: { puff: 0, lean: 0.16, dx: 8, mouth: 1, spin: 0.3 }, fw: 'orb', fa: 'spit', atk: 0.5 };
+  def('หมึกต้นหนเรือผี', { w: 56, h: 134, gait: 'tentacle', walk: 0.95, idle: 2.2, melee: 'z3_squirt', meleeColor: '#5b4bb0', die: 'splat', bits: SQ, rest: { map: 0, puff: 0, rch: 0, spin: 0, blot: 0 }, moves: { ink: 'z3_ink', thread: 'z3_reel' }, colors: { ink: '#5b4bb0', thread: '#ffb3d4' },
+    draw(p, P, v) {
+      const a = P.step * TAU, s = P.stride, R = P.rch, wa = (s > 0.5 ? a / 4 : 0.14 * P.flap) + P.spin * 3, wx = mix(37, 40, cl(R)), wy = -42 + P.lean * 8;
+      // หนวดเดิน
+      const tent = (i, side) => { const x0 = -20 + i * 13, ph = a + i * 1.9 + side * 3.1, sp = (i - 1.5) * 16 + side * 5, fx = x0 + sp * 0.8 + sin(ph) * 10 * s, up = Math.max(0, cos(ph)) * 8 * s, y = (side ? -7 : 1) - up, d = i < 2 ? -1 : 1; p.path(`M${x0} -40Q${x0 + sp * 0.2} ${-14 - up} ${fx} ${y}q${d * 8} ${4} ${d * 13} ${-4 + sin(ph) * 2}q${d * 2} -7 ${-d * 4} -6`, null, 14.4).path(`M${x0} -40Q${x0 + sp * 0.2} ${-14 - up} ${fx} ${y}q${d * 8} ${4} ${d * 13} ${-4 + sin(ph) * 2}q${d * 2} -7 ${-d * 4} -6`, null, 9, side ? SQ2 : SQ); if (!side && !p.halo) for (const k of [0.45, 0.68]) p.dot(x0 + sp * 0.4 * k + (fx - x0) * k * k * 0.7, -40 + (y + 40) * k, 2.1, '#ffd0e2', 0); };
+      const wheel = () => p.at(wx, wy, 1, q => { if (v < 0) q.g.scale(0.86, 1); q.at(0, 0, 1, w => { for (let i = 0; i < 8; i++) w.at(0, 0, 1, u => { u.path('M0 0L0 -29', null, 8).path('M0 0L0 -29', null, 3.6, '#c78a4e').ell(0, -30, 3.6, 5.2, '#c78a4e', 3); }, i * TAU / 8); w.dot(0, 0, 20, null, 11.6).dot(0, 0, 20, null, 6, '#a5673a'); if (!w.halo) { w.g.beginPath(); w.g.arc(0, 0, 20.5, 3.4 - wa, 5.2 - wa); w.ink(null, null, 2.6, '#e0a868'); } w.dot(0, 0, 7, GOLD, 3.6).dot(-1.6, -1.6, 2.6, '#fff0b0', 0); }, wa); });
+      // หนวดคู่หน้า จับพวงมาลัย หรือยืดออกไปดึงคน
+      const grab = e => { const x0 = e > 0 ? 18 : 4, y0 = -56, t = wa * 1.0 + (e > 0 ? -0.35 : 2.4), gx = wx + cos(t) * 20, gy = wy + sin(t) * 20; let x1 = gx, y1 = gy; if (R > 0) { x1 = mix(gx, 76 + e * 5, R); y1 = mix(gy, -50 + e * -9, R); } else if (R < 0) { x1 = mix(gx, e > 0 ? 92 : -62, -R); y1 = mix(gy, -112, -R); } const cx = (x0 + x1) / 2 + e * (R < 0 ? 26 : 6), cy = Math.min(y0, y1) - 8 + (R > 0 ? 18 * R : 14 * (1 + R)); p.path(`M${x0} ${y0}Q${cx} ${cy + 16} ${x1} ${y1}`, null, 13.4).path(`M${x0} ${y0}Q${cx} ${cy + 16} ${x1} ${y1}`, null, 8, e > 0 ? SQ : SQ2); p.ell(x1, y1, 7.4, 6.2, e > 0 ? lite(SQ, 0.2) : SQ, 3.4, undefined, 0.4); if (!p.halo) p.dot(x1 - 1, y1 + 1, 2.2, '#ffd0e2', 0); if (e > 0) p.mark('hand', x1, y1); if (Math.abs(R) > 0.3) p.mark(e > 0 ? 'tip' : 'handB', x1, y1); };
+      const chart = () => { const k = cl(P.map), x = mix(-46, 52, k), y = mix(-66 + 2 * P.flap, -78, k); p.path(`M-18 -52Q${mix(-40, 14, k)} ${mix(-38, -34, k)} ${x - 6} ${y + 14}`, null, 13).path(`M-18 -52Q${mix(-40, 14, k)} ${mix(-38, -34, k)} ${x - 6} ${y + 14}`, null, 7.8, SQ2); p.at(x, y, 1, q => { q.cel('M-20 -15Q-10 -20 0 -15Q10 -11 20 -16L18 14Q9 19 0 14Q-10 10 -18 15Z', '#f7e6b8', { x: -4, y: -3, dark: '#d3b480' }); if (!q.halo) { q.path('M-13 -7Q-6 -12 -1 -5Q3 2 -5 3Q-12 3 -9 9', null, 2.4, '#c9713a'); q.path('M7 1l7 7M14 1l-7 7', null, 3.6, '#e2483f'); q.path('M6 -9l7 2', null, 2.2, '#8fa0bd'); const bl = Math.max(P.blot, 0.35); q.ell(-7, 7, 8 * bl, 6 * bl, '#40337a', 0).dot(5, -4, 5.4 * P.blot, '#40337a', 0).dot(11, 6, 3.6 * P.blot, '#40337a', 0); } if (k < 0.5) { const d = (P.step * 2) % 1; q.path(`M-14 ${16 + d * 14}q3 4.6 0 6.6q-3 -2 0 -6.6z`, '#8fdcf5', 2); } q.ell(-6, 13, 6, 5, SQ, 3.2); }, mix(0.12 * P.flap - 0.12, 0.1, k)); };
+      for (const i of [3, 2, 1, 0]) tent(i, 1); if (v > 0) { if (P.map < 0.5) chart(); grab(-1); } else { wheel(); grab(1); grab(-1); if (P.map > 0.5) chart(); }
+      p.at(0, -46, 1, q => {
+        const pf = 1 + 0.12 * P.puff, m = P.mouth;
+        for (const e of [-1, 1]) q.at(e * 25, -48, [e, 1], r => r.cel('M-6 14C10 14 24 2 21 -13C10 -16 -4 -10 -8 0Z', SQ, { x: -2, y: -4, dark: SQ2 }), e * 0.14 * P.flap);
+        q.at(0, 0, [pf, 1], r => { r.cel('M-29 -8C-36 -34 -30 -66 0 -72C30 -66 36 -34 31 -8C24 6 -20 7 -29 -8Z', SQ, { x: -7, y: -5, dark: SQ2 }); hi(r, 'M-24 -32Q-24 -50 -13 -59', 4.6, '#ffb3d0'); if (!r.halo) for (const [x, y, w] of v > 0 ? [[-20, -44, 4.6], [-12, -52, 3], [24, -44, 3.6]] : [[-14, -40, 5.6], [2, -50, 4.4], [14, -34, 5], [-4, -24, 3.6]]) r.ell(x, y, w, w * 0.8, SQ2, 0); });
+        if (v > 0) {
+          eyes(q, 7, -26, 13, 1.62, P, { c: '#fff7dc', lid: SQ }); if (P.puff > 0.2) { q.ball(-13, -9, 10 * P.puff, 8 * P.puff, lite(SQ, 0.25), 3.2); q.ball(27, -9, 9 * P.puff, 8 * P.puff, lite(SQ, 0.25), 3.2); } else if (!q.halo) q.ell(-14, -11, 5, 3.2, '#ff9fc0', 0).ell(28, -11, 4, 3, '#ff9fc0', 0);
+          q.ell(8, -6, 6 + 1.4 * P.puff, 4.6 + 3.4 * m, lite(SQ, 0.3), 3.4).ell(8.6, -6, 3 + m, 2 + 2.4 * m, '#40264e', 0); if (P.map > 0.8 && P.blot > 0.3 && !q.halo) rope(q, 'M14 -6Q26 -12 34 -20', 5, '#40337a');
+          // แว่นขยายข้างเดียว
+          q.dot(20, -26, 12.4, null, 7.4).dot(20, -26, 12.4, null, 3.4, GOLD); q.path('M31 -21Q37 -10 31 2', null, 2.6, GOLD);
+        }
+        // หมวกต้นหน
+        q.at(-1, -58, 1, h => { h.cel('M-31 1C-37 -18 -25 -30 0 -31C27 -31 39 -18 33 1Q0 -7 -31 1Z', '#fdf6ea', { x: -5, y: -4, dark: '#cfc3d6' }); h.cel('M-30 2Q0 -8 32 2L32 12Q0 2 -30 12Z', NAVY, { x: -4, y: -2, dark: '#232f63' }); h.path('M-30 9.4Q0 -0.6 32 9.4', null, 2.8, GOLD); if (v > 0) { h.cel('M-20 10Q8 0 37 11Q40 18 32 20Q8 8 -18 17Q-24 15 -20 10Z', '#2b2440', { x: -3, y: -2, lw: 3.8 }); hi(h, 'M-10 10.4Q6 6.6 20 9.6', 2.8, '#7c72a4'); h.at(3, -11, 1, r => { r.path('M0 -11L3 -3L11 0L3 3L0 11L-3 3L-11 0L-3 -3Z', GOLD, 3).dot(0, 0, 2.2, '#fff0b0', 0); }); } h.path('M-22 -14l5 6l-4 5', null, 2.6); h.at(24, -20, 1, r => r.cel('M-5 3Q-6 -6 0 -7Q6 -6 5 3Z', SHELL, { lw: 2.8, x: -1, y: -1 })); }, -0.08 + 0.02 * P.flap);
+        if (v > 0) A.crack(q, 'M-24 -20l6 4l-2 6l7 4'); q.mark('mouth', 16, -6).mark('top', 0, -98); if (Math.abs(R) <= 0.3) q.mark('tip', P.map > 0.5 ? 50 : 18, P.map > 0.5 ? -34 : -6);
+      }, P.lean + 0.03 * sin(a) * s);
+      if (v > 0) { for (const i of [0, 3, 1, 2]) tent(i, 0); wheel(); grab(1); if (P.map >= 0.5) chart(); } else { for (const i of [0, 3, 1, 2]) tent(i, 0); if (P.map < 0.5) chart(); }
+    } });
+
+  // ============================================================ กัปตันเต่าเกาะปืนใหญ่ (เจ้าถิ่น วาดสด)
+  const TU = '#7fb58a', TU2 = '#44785f', ROCK = '#8f7f9a', ROCK2 = '#5b4a6b', SAND = '#ffe7b0', GRASS = '#7cc24e', GUN = '#5a566e', GUN2 = '#35304a';
+  STYLES.z3_broadside = { w: { aim: -0.12, fuse: 1, sy: 0.93, sx: 1.05, head: -0.2, mouth: 0.8 }, h: { aim: 0.06, kick: 1, fuse: 0, sy: 1.05, sx: 0.97, head: 0.1, mouth: 1, dx: -6 }, fw: 'aim', fa: 'z3_fire', atk: 0.8 };
+  STYLES.z3_mortar = { w: { aim: -1, fuse: 1, sy: 0.92, sx: 1.05, head: -0.35, mouth: 0.4 }, h: { aim: -1, kick: 1, sy: 0.86, sx: 1.08, head: -0.2, mouth: 1 }, fw: 'fuse', fa: 'z3_lob', atk: 0.9 };
+  STYLES.z3_hide = { w: { hide: 1, sy: 0.96, sx: 1.03 }, h: { hide: 0.75, dx: 20, sx: 1.06, rot: 0.05 }, fw: 'guard', fa: 'quake', atk: 0.8 };
+  STYLES.z3_snap = { w: { ext: -0.7, dx: -9, rot: -0.05, mouth: 0.8, head: -0.25 }, h: { ext: 1, dx: 16, rot: 0.05, mouth: 1, head: 0.2 }, fa: 'bite', atk: 0.55 };
+  def('กัปตันเต่าเกาะปืนใหญ่', { w: 84, h: 124, gait: 'heavy', walk: 1.5, idle: 2.8, melee: 'z3_snap', tele: 0.6, die: 'crumble', bits: ROCK, shade: 1, rest: { hide: 0, ext: 0, aim: 0, kick: 0, fuse: 0 }, moves: { bomb: 'z3_mortar', fan: 'z3_broadside', shield: 'z3_hide' }, colors: { bomb: '#ff6a3c', fan: '#ffc93c', shield: '#9fe8ff' },
+    draw(p, P, v) {
+      const T = now(), rage = (P.phase > 1 || P.hp < 0.5) && !P.dead ? 1 : 0, mad = (P.angry > 0.4 || rage) && !P.dead, a = P.step * TAU, s = P.stride, H = cl(P.hide), O = 1 - H, wind = sin(T * 1.6), hot = rage ? 0.5 + 0.5 * sin(T * 5) : 0, sit = 6 * H;
+      const flip = (e, front) => { if (O < 0.15) return; const x = (front ? 40 : -46) + e * 4, ph = a + (front ? 0 : 3.14) + (e > 0 ? 0 : 1.6), sw = sin(ph) * 0.42 * s + (s < 0.5 ? 0.04 * wind : 0), y = -18 - Math.max(0, cos(ph)) * 6 * s; p.at(x * mix(0.7, 1, O), y, [O, O], q => { q.cel(front ? 'M-10 -8C8 -16 26 -6 38 14C40 21 33 22 25 19C10 18 -8 14 -14 4Z' : 'M12 -6C-2 -12 -18 -4 -26 12C-27 18 -20 20 -14 17C-2 18 10 12 14 4Z', e > 0 ? TU : dark(TU, 0.2), { x: -4, y: -4, dark: TU2 }); if (!q.halo) for (const [u, w] of front ? [[6, 0], [17, 5], [26, 12], [10, 9]] : [[-4, 1], [-13, 7], [2, 8]]) q.ell(u, w, 4.4, 3, TU2, 0); }, (front ? 0.25 : -0.12) + sw * (front ? 1 : -1) + (e > 0 ? 0.1 : -0.12)); };
+      const gun = (x, y, r, k, name) => p.at(x, y, k, q => { const kick = 9 * P.kick; q.at(0, 0, 1, g => { g.g.translate(-kick, 0); g.cel('M-15 -11L22 -9L22 9L-15 11Q-23 0 -15 -11Z', GUN, { x: -2, y: -5, dark: GUN2 }); g.path('M-6 -11.4L-6 11.4M10 -10L10 10', null, 7).path('M-6 -11.4L-6 11.4M10 -10L10 10', null, 3, GOLD); g.cel('M20 -12L30 -12L30 12L20 12Z', GUN, { x: -2, y: -4, dark: GUN2 }); g.ell(30, 0, 4.6, 11.6, '#1d1626', 3.6); if (hot && !g.halo) fade(g, 0.4 + 0.5 * hot, () => g.ell(30, 0, 3.4, 9, '#ff7a2e', 0)); hi(g, 'M-12 -5L6 -5.4', 3, '#a7a2c0'); rope(g, `M-14 -9Q-18 -18 ${-24} -16`, 2.4, '#e8d3a0'); if ((P.fuse > 0.2 || rage) && !g.halo) { const z = 3 + 3 * P.fuse + 1.4 * sin(T * 34); g.dot(-24, -16, z + 2, '#ff8a2e', 2).dot(-24, -16, z * 0.6, '#ffe27a', 0); } g.mark(name, 34, 0); }, r); q.cel('M-14 4L14 4L18 17L-18 17Z', '#a8683a', { x: -3, y: -2, dark: '#6f3f28' }); q.dot(-10, 18, 5, '#6f3f28', 3.2).dot(10, 18, 5, '#6f3f28', 3.2); });
+      const headX = 80 + P.ext * 20 - H * 52, headY = -41 - P.ext * 3 + H * 18 + 2 * wind * O * 0.5;
+      const head = () => { if (O < 0.3) { if (v > 0 && !p.halo) p.at(58, -28, 1, q => { q.ell(0, 0, 15, 13, '#2c1c38', 4); eyes(q, 1, 0, 6, 0.8, P); }); return; }
+        p.path(`M40 -26Q58 -22 ${headX - 8} ${headY + 10}`, null, 33 * O).path(`M40 -26Q58 -22 ${headX - 8} ${headY + 10}`, null, 27 * O, TU); hi(p, `M46 -36Q58 -34 ${headX - 14} ${headY + 4}`, 4, '#b8dcae');
+        p.at(headX, headY, O, q => {
+          if (v > 0) {
+            const m = P.mouth;
+            // หนวดสาหร่าย
+            const bd = (d, c, w) => rope(q, d, w, c), sy = m * 9; q.at(4, 12 + sy, 1, b => { for (const [x, L, c] of [[-16, 19, '#4f9e78'], [15, 18, '#4f9e78'], [-8, 25, '#66b98a'], [8, 24, '#66b98a'], [0, 28, '#4f9e78']]) bd(`M${x} -4Q${x * 1.2 + 5 * sin(T * 2 + x)} ${L * 0.5} ${x * 0.8 + 6 * sin(T * 2 + x + 1)} ${L}`, c, 8); });
+            q.cel('M-24 6C-30 -14 -16 -30 4 -29C22 -28 34 -14 34 -2C34 8 24 12 10 11C-4 14 -20 14 -24 6Z', TU, { x: -5, y: -5, dark: TU2 }); hi(q, 'M-18 -10Q-14 -21 -3 -23', 4, '#b8dcae');
+            if (!q.halo) { q.path('M-21 -1q4 3 7 1M-20 5q4 2 7 0M29 -2q3 2 4 0', null, 2.6, TU2); q.path('M26 -7l2 1', null, 3.4); }
+            q.path('M-10 8Q8 16 32 3', null, 3.6); q.cel('M-9 8Q-2 0 8 5Q18 -1 27 4Q22 15 8 11Q-4 17 -9 8Z', '#9adbb0', { x: -2, y: -2, lw: 3.6 }); if (m > 0.2) { q.path(`M-6 9Q8 14 25 6Q27 ${12 + 10 * m} 12 ${13 + 13 * m}Q-4 ${13 + 11 * m} -6 9Z`, '#7a2540', 3.8); q.ell(11, 11 + 9 * m, 7, 3 * m + 1, '#f08a94', 0); }
+            eyes(q, 9, -11, 11.4, 1.42, P, { c: rage ? '#ffd8c0' : '#fff7dc', pupil: rage ? '#c5262e' : LINE, lid: TU }); for (const e of [-1, 1]) q.at(9 + e * 12, mad ? -21 : -23, 1, b => b.cel('M-9 2Q-8 -6 1 -5Q9 -6 10 2Q4 5 0 2Q-5 6 -9 2Z', '#eafbe8', { x: -2, y: -2, lw: 3.2, dark: '#a9d0ba' }), mad ? e * -0.4 : e * 0.22);
+          } else { q.cel('M-24 6C-30 -14 -16 -30 4 -29C22 -28 34 -14 34 -2C30 10 -4 16 -24 6Z', TU, { x: -5, y: -5, dark: TU2 }); q.path('M-10 -4q8 5 16 0', null, 3, TU2); }
+          // หมวกกัปตันสามมุม
+          q.at(1, -27, 1, h => { h.cel('M-31 4Q-37 -10 -26 -15Q-14 -10 -10 -20Q2 -34 16 -19Q20 -10 32 -13Q41 -6 33 5Q2 -6 -31 4Z', '#3a4b8f', { x: -5, y: -4, dark: '#252f63' }); h.path('M-31 3Q2 -7 33 4', null, 3.6, GOLD); if (v > 0) h.at(3, -12, 1, r => { r.cel('M-8 5Q-10 -7 0 -8Q10 -7 8 5Q0 9 -8 5Z', SHELL, { x: -2, y: -2, lw: 3, dark: '#e8b8a8' }); r.path('M-3.4 5L-2 -5M3.4 5L2 -5', null, 2.2, '#e8a090'); }); }, -0.05 + P.head * 0.2);
+          q.mark('mouth', 32, 8).mark('tip', 34, 6);
+        }, P.head); };
+      p.at(0, sit * 0.7 - (s > 0.5 ? Math.abs(sin(a)) * 2 : 0), 1, () => {
+        flip(-1, false); flip(-1, true); if (v < 0) head();
+        // กระดองหินเป็นเกาะ
+        p.cel('M-66 -14Q0 6 62 -14L58 -26L-62 -26Z', '#f2d9a0', { x: -4, y: -4, dark: '#c79a6a' });
+        const island = () => {
+          p.cel('M-78 -24C-84 -40 -70 -48 -64 -60C-56 -76 -36 -82 -20 -84C2 -88 30 -86 44 -74C58 -66 62 -52 72 -42C80 -32 74 -20 62 -16Q0 -2 -66 -14Q-76 -16 -78 -24Z', ROCK, { x: -10, y: -7, dark: ROCK2, in: q => { if (q.halo) return; q.path('M-60 -20L-46 -48L-14 -54L-2 -30L-20 -6M-14 -54L-8 -78M-46 -48L-64 -58M-2 -30L34 -34L46 -58L70 -44M34 -34L42 -8M46 -58L40 -76', null, 5.4, ROCK2); q.path('M-59 -22L-46 -50M-14 -56L-2 -32M34 -36L46 -60', null, 2.6, '#b9a9c4'); if (rage) q.path('M-44 -46L-16 -52L-4 -31M36 -32L46 -55', null, 3.4 + hot * 1.6, '#ff8a3c'); } });
+          // หาดทรายกับหญ้าบนยอด
+          p.cel('M-66 -58C-60 -78 -34 -88 -8 -88C22 -90 44 -82 54 -64Q46 -56 38 -62Q30 -54 20 -61Q8 -52 -4 -61Q-16 -54 -26 -62Q-38 -53 -48 -60Q-58 -52 -66 -58Z', SAND, { x: -5, y: -5, dark: '#dfb878' }); p.cel('M-52 -72C-42 -84 -22 -90 -4 -90C16 -91 32 -86 42 -76Q34 -71 26 -75Q16 -69 6 -75Q-6 -69 -16 -75Q-28 -69 -36 -74Q-44 -68 -52 -72Z', GRASS, { x: -3, y: -4, dark: '#4c8f3f' });
+          if (!p.halo) { for (const [x, y] of [[-70, -30], [60, -28], [-30, -18]]) p.at(x, y, 1, q => q.cel('M-6 3Q-7 -6 0 -7Q7 -6 6 3Z', SHELL, { x: -1, y: -1, lw: 2.8, dark: '#d8b0b0' }).ell(0, -4.6, 2.6, 1.6, LINE, 0)); p.at(28, -14, 0.9, q => { const k = []; for (let i = 0; i < 10; i++) { const b = i * TAU / 10 - TAU / 4, r = i % 2 ? 4.6 : 10; k.push([cos(b) * r, sin(b) * r]); } q.poly(k, '#ff8a6a', 3); }, 0.3); }
+        };
+        const mast = () => p.at(10, -82, 1.08, q => { rope(q, 'M0 4L-2 -44', 7.4, '#a8683a'); q.path('M-6 -43L-5 -53L-1.6 -46L1.4 -55L3.4 -43Z', '#d9a26a', 3); q.path('M-14 -30L13 -33', null, 7).path('M-14 -30L13 -33', null, 3.2, '#a8683a'); const f = 3 * sin(T * 3); q.cel(rage ? `M2 -40Q16 ${-46 + f} 24 ${-39 + f}L19 ${-33 + f}L27 ${-29 + f}Q14 ${-26 - f} 9 -21L7 -26L1 -20Z` : `M2 -41Q16 ${-47 + f} 34 ${-40 + f}L28 ${-32 + f}L36 ${-23 + f}Q18 ${-26 - f} 1 -17Z`, '#e2483f', { x: -2, y: -3, lw: 3.8 }); if (!q.halo) q.dot(13, -31 + f * 0.5, 4.2, SHELL, 0); rope(q, 'M-3 -28Q-22 -14 -28 4', 2, '#e8d3a0'); }, 0.09 + 0.015 * wind);
+        const palm = () => p.at(-42, -78, 1, q => { const sh = P.style === 'z3_broadside' || P.style === 'z3_mortar' ? 0.12 * P.kick : 0, sway = 0.05 * wind + sh; q.at(0, 0, 1, t => { t.path('M4 4Q8 -26 -6 -52', null, 15).path('M4 4Q8 -26 -6 -52', null, 9.4, '#c08a52'); if (!t.halo) t.path('M0 -4l9 1M1 -14l9 0M0 -24l9 -1M-3 -34l8 -3M-6 -43l8 -4', null, 2.6, '#8a5a34'); t.at(-7, -54, 1, k => { for (const [r, l, c] of [[-2.7, 1, '#3f8a45'], [-0.5, 1, '#3f8a45'], [-2.05, 0.95, '#58aa4c'], [-1.05, 0.95, '#58aa4c'], [2.95, 0.92, '#6cc255'], [0.2, 0.92, '#6cc255']]) k.at(0, 0, l, u => { u.cel('M0 -3C14 -12 32 -8 42 8C36 6 34 8 31 5C27 9 23 6 20 4C16 7 12 4 9 4Q3 5 0 3Z', c, { x: -1, y: -3, lw: 3.6 }); hi(u, 'M4 -2Q20 -6 34 3', 2, '#b9e58a'); }, r + 0.06 * sin(T * 2 + r * 3) + (r < -1.6 || r > 2 ? 0 : 0)); for (const [x, y] of [[-5, 5], [5, 6], [0, 1]]) k.ball(x, y + (rage ? Math.abs(sin(T * 9 + x)) * 2 : 0), 5, 5, '#8a5a34', 3); if (rage && !k.halo) for (const [x, y, z] of [[-20, -8, 0.8], [14, -12, 0.95]]) k.at(x, y, [z, z * (1 + 0.16 * sin(T * 17 + x))], u => u.path('M-9 2Q-13 -10 -4 -18Q-3 -11 1 -12Q2 -22 0 -28Q13 -18 10 -4Q9 4 0 5Q-7 5 -9 2Z', '#ff7a2e', 3).path('M-4 2Q-6 -6 0 -12Q6 -5 4 2Q0 5 -4 2Z', '#ffe27a', 0)); }); }, sway); });
+        // คนติดเกาะ: ปูเสฉวนจิ๋วนอนอาบแดด พอเต่าโกรธก็ลุกชูก้าม
+        const camper = () => p.at(-14, -77, 1.3, q => { if (mad || P.dead) { const j = P.dead ? 0 : Math.abs(sin(T * 11)) * 5; q.at(0, -j, 1, c => { c.limb(-5, -6, -12, -12, -11 + sin(T * 16) * 2, -19, 3.4, CR).limb(5, -6, 12, -12, 11 - sin(T * 16) * 2, -19, 3.4, CR); c.ball(0, -4, 9, 7.4, CR, 3.4); c.dot(-3, -7, 3, '#fff', 2.2).dot(4, -7, 3, '#fff', 2.2).dot(-3, -7, 1.2, LINE, 0).dot(4, -7, 1.2, LINE, 0).ell(1, -1, 2.4, 2, '#5a1f33', 1.6); }); } else { q.path('M-14 4L10 4M-12 4L-9 -3L10 1', null, 3.6); q.cel('M-15 -10L-8 -12L-3 -2L14 -1L14 4L-6 3Z', '#6fc3ea', { x: -2, y: -1, lw: 3.2 }); q.ball(-4, -6, 7, 5.6, CR, 3.2); q.path('M-9 -9.6L2 -7.4', null, 5.4).dot(-5.6, -8.6, 2.6, '#2b2440', 0).dot(0, -7.6, 2.6, '#2b2440', 0); q.limb(2, -4, 8, -8, 9, -5 + wind, 3, CR); q.path('M9 -8l5 0l-1 6l-3 0z', '#ffe066', 2.2).path('M12 -8l3 -6', null, 2, '#e2483f'); } });
+        if (v > 0) { palm(); mast(); gun(-52, -72, Math.PI + 0.12 - (P.aim < -0.5 ? 0 : P.aim), 0.86, 'tipB'); island(); camper(); gun(34, -88, P.aim < 0 ? P.aim * 1.15 : P.aim, 1.06, 'tip');
+          // ปืนกลางหันหาคนดู
+          p.at(0, -42, 1, q => { const k = 4 * P.kick; q.cel('M-17 6L17 6L20 20L-20 20Z', '#a8683a', { x: -3, y: -2, dark: '#6f3f28' }); q.ball(0, -2 - k, 19, 18, GUN).dot(1, 0 - k * 0.4, 15, GOLD, 3.6).dot(1.6, 0.6 - k * 0.4, 11.4, '#1d1626', 3); if (hot && !q.halo) fade(q, 0.35 + 0.5 * hot, () => q.dot(1.6, 0.6, 8.6, '#ff7a2e', 0)); hi(q, 'M-14 -8Q-10 -15 -3 -17', 3.4, '#a7a2c0'); q.mark('hand', 1, 2); }); const g = p.marks.tip; flip(1, false); flip(1, true); head(); if (P.style === 'z3_broadside' || P.style === 'z3_mortar') p.marks.tip = g;
+        } else { gun(34, -88, P.aim < 0 ? P.aim * 1.15 : P.aim, 1.06, 'tip'); const g = p.marks.tip; island(); camper(); palm(); mast(); gun(-52, -72, Math.PI + 0.12, 0.86, 'tipB'); p.at(4, -44, 0.9, q => { q.ball(0, 0, 18, 17, GUN); q.dot(0, 0, 6, GOLD, 3.4); q.path('M-17 12L17 12L20 22L-20 22Z', '#a8683a', 3.6); q.mark('hand', 0, 0); }); p.path('M-72 -20Q-84 -14 -90 -6Q-78 -4 -66 -12Z', TU, 4); flip(1, false); flip(1, true); if (P.style === 'z3_broadside' || P.style === 'z3_mortar') p.marks.tip = g; }
+        if (!p.marks.tip) p.mark('tip', 76, -34); if (!p.marks.mouth) p.mark('mouth', 72, -34); p.mark('top', -4, -134);
+      });
+    } });
+  // กรอบภาพ สร้างโดย set1/tools/build_boxes.py ห้ามแก้มือ
+  Object.assign(A.BOXES = A.BOXES || {}, {
+    "ปูหีบสมบัติ": {"idle|":[-78,-99,100,13],"walk|":[-78,-103,100,13],"hurt|":[-88,-101,100,13],"die|":[-84,-100,109,30],"wind|z3_snip":[-78,-113,100,13],"strike|z3_snip":[-78,-113,120,13],"recover|z3_snip":[-78,-105,120,13],"wind|z3_shut":[-78,-99,100,13],"strike|z3_shut":[-75,-94,113,13],"recover|z3_shut":[-78,-99,113,13]},
+    "นางนวลโจรสลัด": {"idle|":[-73,-104,74,12],"walk|":[-69,-103,77,13],"hurt|":[-68,-101,75,12],"die|":[-55,-99,73,12],"wind|z3_stab":[-73,-101,75,12],"strike|z3_stab":[-73,-100,75,12],"recover|z3_stab":[-68,-101,73,12],"wind|z3_dive":[-73,-101,73,12],"strike|z3_dive":[-73,-100,73,23],"recover|z3_dive":[-68,-101,73,23]},
+    "เม่นทะเลกลิ้งชายหาด": {"idle|":[-38,-68,38,11],"walk|":[-40,-69,40,13],"hurt|":[-38,-67,38,11],"die|":[-38,-67,38,11],"wind|z3_prick":[-38,-69,38,11],"strike|z3_prick":[-45,-74,46,18],"recover|z3_prick":[-45,-72,46,18],"wind|z3_roll":[-45,-72,48,20],"strike|z3_roll":[-45,-72,45,21],"recover|z3_roll":[-45,-72,46,18]},
+    "หมึกต้นหนเรือผี": {"idle|":[-77,-144,80,16],"walk|":[-77,-144,80,16],"hurt|":[-76,-144,80,16],"die|":[-76,-144,80,16],"wind|z3_squirt":[-76,-144,80,16],"strike|z3_squirt":[-76,-144,80,16],"recover|z3_squirt":[-76,-144,80,16],"wind|z3_ink":[-76,-144,82,16],"strike|z3_ink":[-66,-144,82,16],"recover|z3_ink":[-76,-144,82,16],"wind|z3_reel":[-76,-144,85,16],"strike|z3_reel":[-76,-144,96,16],"recover|z3_reel":[-76,-144,96,16]}
+  });
+})(typeof self !== 'undefined' ? self : globalThis);
+</script>
+<script>
+// mobs.js — AldriaMobs.load(ดัน) แล้ว set.make(ชื่อ)   ดูวิธีใช้ใน README.md
+// มอนทั่วไปอบเป็นแผ่นภาพตอนโหลด อีลิทอบต่อเบื้องหลังทีละแผ่น  มินิบอสและบอสมีทีละตัวและตัวใหญ่ จึงวาดสดทุกเฟรม
+(function (root) {
+  const A = root.AldriaMobs, { ATOMS, STYLES, DEFS } = A;
+  const LINE_PX = 3.6, SIZE = { normal: 1.2, elite: 1.2, miniboss: 1.5, boss: 2.5 }, ELITE = '#ffcf4a', BAKED = { normal: 1, elite: 1 }, LOOP = { idle: 1.6, walk: 0.62 }, HURT = 0.22;
+  // มอนโลกเปิดลงทะเบียนเพิ่มทีหลังได้ (game/world/src/mobs.js) จึงดูจาก A.DATA สดเมื่อยังไม่รู้จักชื่อ
+  const seen = new Map(A.DATA.map(d => [d.name, d])), byName = { get(n) { let d = seen.get(n); if (!d && (d = A.DATA.find(q => q.name === n))) seen.set(n, d); return d; } };
+  // กรอบภาพของแต่ละช่วงท่า วัดไว้ล่วงหน้าโดย tools/build_boxes.py (ไม่มี = ใช้กรอบกว้างเผื่อไว้)
+  const box = (D, atom, style) => (A.BOXES && A.BOXES[D.name] && A.BOXES[D.name][atom + '|' + style]) || [-D.w - 100, -D.h - 100, D.w + 100, 60];
+
+  // ------------------------------------------------------------ แผ่นภาพของมอนทั่วไป
+  const OFF = typeof OffscreenCanvas !== 'undefined', FXN = 10;
+  const canvas = (w, h) => OFF ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
+  // ภาพที่ไม่เปลี่ยนแล้ว เบราว์เซอร์วาดซ้ำได้เร็วกว่าแคนวาส
+  const freeze = cv => OFF ? cv.transferToImageBitmap() : cv;
+  class Sheets {
+    constructor(D, scale) { this.D = D; this.scale = scale; this.c = new Map(); }
+    // แบบ (variant): '' ปกติ, 'elite' มีขอบเรือง  ต่อท้าย '+white' โดนตี หรือ '+ชื่อสถานะ' ย้อมสี
+    get(atom, style, view, variant) {
+      const id = atom + '|' + style + '|' + view + '|' + variant; let s = this.c.get(id); if (s) return s;
+      const { scale, D } = this, b = box(D, atom, style), fw = Math.ceil((b[2] - b[0]) * scale), fh = Math.ceil((b[3] - b[1]) * scale), n = ATOMS[atom], cv = canvas(fw * n, fh); const g = cv.getContext('2d'), marks = [];
+      const [base, tn] = variant.split('+'), tint = tn === 'white' ? ['#ffffff', 0.72] : A.FX.TINT[tn];
+      if (tint) { const o = this.get(atom, style, view, base); g.drawImage(o.cv, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = tint[1]; g.fillStyle = tint[0]; g.fillRect(0, 0, cv.width, fh); marks.push(...o.marks); }
+      else {
+        const p = new A.Pen(g); p.lw = 4.2; p.k = LINE_PX / 4.2 / SIZE[byName.get(D.name).kind];
+        for (let i = 0; i < n; i++) {
+          g.setTransform(scale, 0, 0, scale, i * fw - b[0] * scale, -b[1] * scale); p.begin(); const P = A.pose(D, atom, (atom === 'idle' || atom === 'walk' || atom === 'hold') ? i / n : i / (n - 1), style); if (atom === 'walk') g.rotate(P.rot);
+          if (variant === 'elite') { p.halo = ELITE; D.draw(p, P, view); p.halo = null; } D.draw(p, P, view); marks.push(Object.assign({}, p.marks));
+        }
+      }
+      this.c.set(id, s = { cv: freeze(cv), n, marks, b, fw, fh }); return s;
+    }
+    // ของติดตัวตามสถานะ และวงอีลิท: วน 10 เฟรมใน 1 วินาที
+    fx(kind) {
+      const id = 'fx|' + kind; let s = this.c.get(id); if (s) return s; const { D, scale } = this, b = [-D.w * 1.5 - 14, -D.h - 44, D.w * 1.5 + 14, D.w * 0.75 + 14], fw = Math.ceil((b[2] - b[0]) * scale), fh = Math.ceil((b[3] - b[1]) * scale), cv = canvas(fw * FXN, fh), g = cv.getContext('2d'), p = new A.Pen(g);
+      for (let i = 0; i < FXN; i++) { g.setTransform(scale, 0, 0, scale, i * fw - b[0] * scale, -b[1] * scale); g.save(); g.beginPath(); g.rect(b[0], b[1], b[2] - b[0], b[3] - b[1]); g.clip(); if (kind === 'ring') A.FX.eliteRing(p, i / FXN, D, ELITE); else A.FX.STATUS[kind](p, i / FXN, D); g.restore(); }
+      this.c.set(id, s = { cv: freeze(cv), b, fw, fh }); return s;
+    }
+    drawFx(g, kind, t) { const s = this.fx(kind), i = Math.floor((t % 1) * FXN); g.drawImage(s.cv, i * s.fw, 0, s.fw, s.fh, s.b[0], s.b[1], s.fw / this.scale, s.fh / this.scale); }
+    atoms(data) { const styles = new Set([A.move(this.D, data).style]), out = [['idle', ''], ['walk', ''], ['hurt', ''], ['die', '']]; for (const k of data.skills) styles.add(A.move(this.D, data, k.key).style); for (const s of styles) { out.push(['wind', s], ['strike', s], ['recover', s]); if (STYLES[s].loop) out.push(['hold', s]); } return out; }
+  }
+
+  // ------------------------------------------------------------ มอน 1 ตัว
+  class Mob {
+    constructor(set, data, o) {
+      const D = DEFS[data.name]; this.set = set; this.data = data; this.D = D; this.name = data.name; this.kind = data.kind; this.elite = o.elite === undefined ? data.kind === 'elite' : !!o.elite;
+      this.size = (o.size || 1) * SIZE[data.kind] * (this.elite && data.kind === 'normal' ? 1.25 : 1); this.r = D.w * 0.62 * this.size; this.h = D.h * this.size; this.glow = D.glow || null;
+      this.base = 'idle'; this.view = 1; this.flip = 1; this.time = Math.random() * 10; this.st = null; this.fl = 0; this.ls = {}; this.fx = []; this.ph = this.hpv = 1; this.dead = false; this._loop(); this.st.t = Math.random() * this.st.dur;
+    }
+    _loop() { const w = this.base === 'walk'; this.st = { clip: this.base, t: 0, dur: (w ? this.D.walk : this.D.idle) || LOOP[this.base], time: 0 }; }
+    get clip() { return this.st.clip; }
+    get busy() { return this.st.clip !== 'idle' && this.st.clip !== 'walk'; }
+    on(ev, fn) { (this.ls[ev] = this.ls[ev] || []).push(fn); return this; }
+    _emit(ev, x) { for (const f of this.ls[ev] || []) f(x || {}, this); }
+
+    // clip: idle walk windup attack hurt die หรือชื่อสกิล (= ง้างสกิลนั้น)
+    // o: { dur วินาที, skill 'slam' หรือชื่อไทย, chain: false = ง้างค้างไว้ ไม่ตีต่อเอง }
+    play(clip, o) {
+      o = o || {}; if (this.dead && !o.force) return this;
+      if (clip === 'idle' || clip === 'walk') { if (o.dur) this.D = Object.assign({}, this.D, { [clip]: o.dur }); if (this.base !== clip || o.dur) { this.base = clip; if (!this.busy) this._loop(); } if (o.force) { this.dead = false; this._loop(); } return this; }
+      if (clip === 'hurt') { this.fl = 0.12; if (!this.busy || this.clip === 'hurt') this.st = { clip: 'hurt', t: 0, dur: o.dur || HURT }; return this; }
+      if (clip === 'die') { this.dead = true; this.st = { clip: 'die', t: 0, dur: o.dur || (this.kind === 'boss' ? 1.8 : this.kind === 'miniboss' ? 1.4 : 0.75) }; return this; }
+      let skill = o.skill, atk = clip === 'attack'; if (clip !== 'windup' && !atk) skill = clip;
+      const mv = A.move(this.D, this.data, skill); if (!mv) throw new Error(this.name + ' ไม่มีท่า ' + skill);
+      if (atk) this._attack(mv, o.dur, true); else { const dur = o.dur || mv.tele || 0; if (dur <= 0) this._attack(mv, o.atkDur, true); else { this.st = { clip: 'windup', t: 0, dur, mv, chain: o.chain !== false, atkDur: o.atkDur }; this._emit('windup', { skill: mv.key, dur }); } }
+      return this;
+    }
+    _attack(mv, dur, solo) { this.st = { clip: 'attack', t: 0, dur: Math.max(dur || mv.atk, solo ? A.STRIKE + 0.1 : 0.1), mv, solo, n: 0 }; if (!solo) this._hits(); }
+    _hits() { const s = this.st, [n, gap] = s.mv.hits, t0 = s.solo ? A.STRIKE : 0; while (s.n < n && s.t >= t0 + s.n * gap) { const i = s.n++; this._emit('hit', { skill: s.mv.key, name: s.mv.name || 'ตีปกติ', i, n }); if (this.st !== s) return; } }
+    // หยุดท่าที่กำลังทำ เช่น โดนมึน
+    stop() { if (!this.dead && this.busy) this._loop(); return this; }
+    // เฟสบอส 1 2 3 และ HP 0..1 ให้ภาพเปลี่ยนตาม (P.phase, P.hp ใน draw)  มีผลกับมินิบอสและบอสที่วาดสด
+    phase(n) { this.ph = n; return this; }
+    hp(x) { this.hpv = Math.max(0, Math.min(1, x)); return this; }
+    // มุมบนพื้นโลก เรเดียน 0 = ขวา, +90° = ลงล่างจอ  มี 4 ทิศ กันสั่นตอนมุมคาบเส้น
+    face(a) { const c = Math.cos(a), s = Math.sin(a); if (Math.abs(c) > 0.09) this.flip = c < 0 ? -1 : 1; if (s > 0.05) this.view = 1; else if (s < -0.12) this.view = -1; return this; }
+    status(list) { this.fx = [...new Set((list || []).map(x => A.FX.ALIAS[x] || (A.FX.STATUS[x] ? x : null)).filter(Boolean))]; return this; }
+
+    update(dt) {
+      this.time += dt; if (this.fl > 0) this.fl -= dt; const s = this.st;
+      if (s.clip === 'idle' || s.clip === 'walk') { if (!this.fx.includes('freeze') && !(s.clip === 'idle' && this.fx.includes('stun'))) s.t = (s.t + dt * (this.fx.includes('slow') ? 0.6 : 1)) % s.dur; return this; }
+      s.t += dt; if (s.clip === 'attack') { this._hits(); if (this.st !== s) return this; }
+      if (s.t < s.dur) return this; const left = s.t - s.dur;
+      if (s.clip === 'windup') { s.t = s.dur; if (s.chain) { this._attack(s.mv, s.atkDur, false); if (this.st.mv === s.mv && this.st.clip === 'attack') { this.st.t = Math.min(left, this.st.dur * 0.5); } } }
+      else if (s.clip === 'die') { s.t = s.dur; if (!s.done) { s.done = true; this._emit('dead'); } }
+      else if (s.clip === 'attack' && s.mv.style === 'bomb') { this.dead = true; this.st = { clip: 'die', t: 1, dur: 1, done: true }; this._emit('end', { skill: s.mv.key }); this._emit('dead'); }   // ระเบิดแล้วตายไปด้วย
+      else { this._loop(); if (s.clip === 'attack') this._emit('end', { skill: s.mv.key }); }
+      return this;
+    }
+
+    // (sx, sy) = จุดบนจอของพื้นใต้เท้า  scale = พิกเซลจอต่อหน่วยโลก
+    draw(ctx, sx, sy, scale) {
+      const D = this.D, s = this.st, q = A.sample(D, s), P = q.P, k = this.size * scale; if (P.alpha <= 0.01 && s.clip === 'die') return;
+      let view = this.view, flip = this.flip; if (P.spin) { flip = Math.cos(P.spin) < 0 ? -1 : 1; view = Math.sin(P.spin) < 0 ? -1 : 1; }
+      const g = ctx, a0 = g.globalAlpha, F = A.FX, act = s.clip === 'windup' || s.clip === 'attack', z = Math.max(0, (D.fly || 0) + P.z), tintKey = ['freeze', 'burn', 'poison', 'curse', 'slow'].find(x => this.fx.includes(x));
+      g.save(); g.translate(sx, sy); g.scale(k, k); const pen = this.set.pen(g);
+      // เงา
+      if (P.sink < 0.9) { g.globalAlpha = a0 * (1 - P.sink) * Math.min(1, P.alpha + 0.2); const w = D.w * (D.shade || 0.85) / (1 + z / 160) * (s.clip === 'die' ? 1.1 : 1); g.drawImage(this.set.shadow, P.dx * 0.6 * flip - w, -w * 0.45, w * 2, w * 0.9); }
+      g.globalAlpha = a0; if (this.elite && !this.dead && P.alpha > 0.5) { if (BAKED[this.kind]) this.set.sheets(D).drawFx(g, 'ring', this.time); else F.eliteRing(pen, this.time, D, ELITE); }
+      g.scale(flip, 1); const f = s.dur ? Math.min(1, s.t / s.dur) : 0, mv = s.mv, st = mv && STYLES[mv.style], wind = s.clip === 'windup';
+      const under = act && (st.fw === 'dig' && wind || st.fa === 'erupt' && !wind); if (under) (wind ? F.WIND.dig : F.HIT.erupt)(pen, f, this.time, {}, mv.color, D, view, mv);
+      g.save(); if (P.shake) g.translate(Math.sin(this.time * 71) * P.shake, Math.cos(this.time * 57) * P.shake * 0.5);
+      g.translate(P.dx, P.dx * 0.32 * view - z);
+      if (P.sink) { g.beginPath(); g.rect(-400, -600, 800, 604); g.clip(); g.translate(0, P.sink * (D.h + 20)); }
+      // ท่าเดินเอียงไว้ในแผ่นภาพแล้ว หมุนภาพสดช้ามากบนเครื่องที่ไม่มีการ์ดจอ
+      if (P.rot && !(q.atom === 'walk' && BAKED[this.kind])) g.rotate(P.rot); g.scale(P.sx, P.sy); g.globalAlpha = a0 * P.alpha * (D.alpha || 1);
+      let marks; const danger = wind && mv.style === 'bomb' && Math.sin(this.time * (8 + 26 * f)) > 0, variant = this.fl > 0 || danger ? 'white' : tintKey || '';
+      if (BAKED[this.kind]) {
+        const sh = this.set.sheets(D), n = ATOMS[q.atom], i = Math.min(n - 1, (q.atom === 'idle' || q.atom === 'walk' || q.atom === 'hold') ? Math.floor(q.v * n) : Math.round(q.v * (n - 1))), t = sh.get(q.atom, q.atom === 'idle' || q.atom === 'walk' || q.atom === 'hurt' || q.atom === 'die' ? '' : q.style, view, (this.elite ? 'elite' : '') + (variant ? '+' + variant : ''));
+        g.drawImage(t.cv, i * t.fw, 0, t.fw, t.fh, t.b[0], t.b[1], t.fw / sh.scale, t.fh / sh.scale); marks = t.marks[i];
+      } else {
+        pen.lw = 4.2; pen.k = LINE_PX / 4.2 / this.size; pen.begin(); pen.tint = variant === 'white' ? ['#ffffff', danger ? 0.45 : 0.6] : F.TINT[variant] || null; P.phase = this.ph; P.hp = this.hpv; D.draw(pen, P, view); pen.tint = null; marks = Object.assign({}, pen.marks); pen.k = 1;
+      }
+      g.globalAlpha = a0;
+      const hidden = P.sink > 0.5;
+      if (act && !hidden && q.atom !== 'x') {
+        const T = this.time, last = wind ? (s.dur - s.t) : 9;
+        if (wind) { if (mv.lethal) { g.save(); F.lethal(pen, f, T, D); g.restore(); } if (st.fw && F.WIND[st.fw] && st.fw !== 'dig') { if (['ground', 'fuse', 'vanish', 'dust', 'coil'].includes(st.fw)) { g.restore(); g.save(); } F.WIND[st.fw](pen, f, T, marks, mv.color, D, view, mv); } if (last < 0.24 && st.fw !== 'vanish') F.glint(pen, 1 - last / 0.24, marks, D, this.kind === 'normal' ? 0.6 : 1); }
+        else if (!s.solo || s.t > A.STRIKE) { const t0 = s.solo ? A.STRIKE : 0, ff = (s.t - t0) / (s.dur - t0); if (F.HIT[st.fa] && st.fa !== 'erupt') { if (!['spit', 'bite', 'stab', 'hex', 'muzzle', 'breath', 'threads', 'toss', 'song'].includes(st.fa)) { g.restore(); g.save(); } F.HIT[st.fa](pen, ff, st.fa === 'muzzle' ? s.t - t0 : T, marks, mv.color, D, view, mv); } }
+      }
+      g.restore();
+      if (s.clip === 'die' && (D.die === 'burst' || D.die === 'splat' || D.die === 'crumble')) this._bits(pen, f, D);
+      if (this.fx.length && !this.dead && !hidden) { g.scale(flip, 1); g.translate(0, -(D.fly || 0)); for (const x of this.fx) if (BAKED[this.kind]) this.set.sheets(D).drawFx(g, x, this.time); else F.STATUS[x](pen, this.time, D); }
+      g.restore(); g.globalAlpha = a0;
+    }
+    _bits(p, f, D) { const n = 9, g = p.g, a = g.globalAlpha; g.globalAlpha = a * (1 - f * f); for (let i = 0; i < n; i++) { const b = i * 2.4, r = D.w * (0.3 + 1.1 * f) * (0.7 + (i % 3) * 0.2), y = -D.h * 0.35 * (1 - f) - Math.sin(Math.min(1, f * 1.3) * Math.PI) * 34 * (1 + (i % 2) * 0.5) + Math.sin(b) * r * 0.4; p.dot(Math.cos(b) * r, y, 3.5 + (i % 3) * 2, D.bits || '#cccccc', 2.6); } g.globalAlpha = a; }
+  }
+
+  // ------------------------------------------------------------ ชุดมอนของดัน
+  class MobSet {
+    constructor(no, scale) { this.dungeon = no; this.scale = scale; this.names = A.DATA.filter(d => d.dungeon === no).map(d => d.name); this.sh = new Map(); this.pens = new WeakMap(); }
+    pen(g) { let p = this.pens.get(g); if (!p) this.pens.set(g, p = new A.Pen(g)); g.lineJoin = g.lineCap = 'round'; p.halo = p.tint = null; p.base = null; p.marks = {}; return p; }
+    get shadow() { if (!this._sh) { const cv = canvas(128, 58), g = cv.getContext('2d'); g.fillStyle = 'rgba(25,12,30,.32)'; g.beginPath(); g.ellipse(64, 29, 63, 28, 0, 0, 7); g.fill(); this._sh = freeze(cv); } return this._sh; }
+    sheets(D) { D = DEFS[D.name] || D; let s = this.sh.get(D); if (!s) this.sh.set(D, s = new Sheets(D, this.scale * SIZE[byName.get(D.name).kind] / SIZE.normal)); return s; }
+    make(name, o) { const d = byName.get(name); if (!d) throw new Error('ไม่รู้จักมอน ' + name); if (!DEFS[name]) throw new Error('ยังไม่มีภาพ ' + name); return new Mob(this, d, o || {}); }
+    // จำนวนพิกเซลของแผ่นภาพที่อบไว้ (4 ไบต์ต่อพิกเซล)
+    get pixels() { let n = 0; for (const s of this.sh.values()) for (const x of s.c.values()) n += x.cv.width * x.cv.height; return n; }
+  }
+  // o.scale = พิกเซลจริงต่อหน่วยภาพ ค่าเริ่ม 1.5 (คมพอที่ซูม 1 จอ 2 เท่า)  o.progress(0..1)
+  async function load(no, o) {
+    o = o || {}; const set = new MobSet(no, o.scale || 1.5); if (!set.names.length) throw new Error('ไม่มีดัน ' + no);
+    if (typeof document === 'undefined') return set;
+    const jobs = [], later = []; for (const n of set.names) { const d = byName.get(n), D = DEFS[n]; if (!D || !BAKED[d.kind]) continue; const sh = set.sheets(D), e = d.kind === 'elite'; for (const [a, s] of sh.atoms(d)) for (const v of [1, -1]) (e || a === 'die' || a === 'recover' ? later : jobs).push(() => sh.get(a, s, v, e ? 'elite' : '')); }
+    let t = performance.now(); for (let i = 0; i < jobs.length; i++) { jobs[i](); if (performance.now() - t > 24) { if (o.progress) o.progress((i + 1) / jobs.length); await new Promise(r => setTimeout(r)); t = performance.now(); } }
+    // ท่าตาย ท่าเก็บมือ และอีลิท (เริ่มเจอที่ชั้น 2) ไม่ต้องรอ อบต่อทีละแผ่นระหว่างเล่น ถ้าต้องใช้ก่อน แผ่นนั้นถูกอบตอนใช้
+    const next = () => { const f = later.shift(); if (f) { f(); setTimeout(next, 60); } }; setTimeout(next, 200);
+    return set;
+  }
+  for (const n in DEFS) DEFS[n].name = n;
+  Object.assign(A, { SIZE, LINE_PX, Mob, MobSet, load });
+  if (typeof module !== 'undefined' && module.exports) module.exports = A;
+})(typeof self !== 'undefined' ? self : globalThis);
+</script>
+<script>
+// demo.js — หน้าทดลองมอนโลกเปิด โซน 1–3 (ดัดจาก game/mobs/demo/demo.js)
+{
+  const A = AldriaMobs, $ = id => document.getElementById(id), cv = $('stage'), g = cv.getContext('2d');
+  const ZONE = { 1: 'ทุ่งกังหันลม', 2: 'ป่าเห็ดยักษ์', 3: 'ชายฝั่งเปลือกหอย' };
+  // พื้น [หลัก, แต้ม, เส้นหญ้าหรือคลื่น, ของประดับ] จากสีในใบของแต่ละโซน
+  const FLOOR = { 1: ['#93c55f', '#e3c793', '#7aad4b', ['#f6b6cc', '#ffffff', '#ffd94a']], 2: ['#6fa058', '#4f8557', '#8fbf6d', ['#8fe8ff', '#e2954a', '#f2e3c8']], 3: ['#f3e2b0', '#e6cd92', '#fff1cc', ['#e8735a', '#ffffff', '#cfeef5']] };
+  const KIND = { normal: 'มอนทั่วไป', elite: 'ตัวซุ่ม', miniboss: 'เจ้าถิ่น' }, DIRS = [['ขวาล่าง', 0.7], ['ซ้ายล่าง', 2.4], ['ซ้ายบน', -2.4], ['ขวาบน', -0.7]], STAT = ['ไหม้', 'แข็ง', 'พิษ', 'มึน', 'ช้า'];
+  const has = [1, 2, 3].filter(z => A.DATA.some(m => m.dungeon === 'zone' + z && A.DEFS[m.name]));
+  const ui = { no: has[0], tab: 'one', name: null, dir: 0, spin: false, elite: false, stats: new Set(), slow: 1, fight: true, cstat: false, big: true, low: false };
+  let set = null, cset = null, cap = 2, slowN = 0, mob = null, crowd = [], W = 0, H = 0, dpr = 1, last = 0, bake = 0, msg = '', hitFx = [], loop = null, tok = 0; const perf = { n: 0, t: 0, cost: 0, fps: 0, ms: 0 };
+  const btn = (box, list) => { $(box).innerHTML = ''; for (const [t, on, fn] of list) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (on !== null) b.setAttribute('aria-pressed', on); b.onclick = fn; $(box).append(b); } };
+
+  // แผ่นภาพควรละเอียดเท่าที่วาดจริง: ขนาดมอนทั่วไป x ซูม x ความละเอียดจอ
+  const cz = () => Math.max(0.5, Math.min(1, W / 1000)), cscale = () => A.SIZE.normal * cz() * dpr;
+  async function open(no) {
+    const my = ++tok; ui.no = no; set = null; mob = null; crowd = []; const t = performance.now(), s = await A.load('zone' + no, { scale: cscale() }); if (my !== tok) return; bake = performance.now() - t; cset = s; set = new A.MobSet('zone' + no, 2.4);
+    const names = set.names.filter(n => A.DEFS[n]); if (!names.includes(ui.name)) ui.name = names[names.length - 1]; pick(ui.name); spawn();
+  }
+  function pick(n) {
+    ui.name = n; mob = set.make(n, { elite: ui.elite ? true : undefined }); loop = null; mob.on('hit', e => { hitFx.push(0); msg = e.n > 1 ? `โดน (${e.i + 1}/${e.n})` : 'โดน'; }).on('dead', () => { msg = 'ตายแล้ว จะเกิดใหม่'; const m = mob; setTimeout(() => { if (mob === m) pick(n); }, 700); }); mob.status([...ui.stats]); mob.phase(ui.low ? 2 : 1).hp(ui.low ? 0.35 : 1); aim(); msg = ''; draw_ui();
+  }
+  const aim = () => mob.face(DIRS[ui.dir][1]);
+  function act(c, label) { msg = label || ''; if (c === 'idle' || c === 'walk') mob.stop().play(c); else if (c === 'hurt' || c === 'die') mob.play(c); else mob.play('windup', { skill: c }); draw_ui(); }
+  function draw_ui() {
+    $('t-one').setAttribute('aria-selected', ui.tab === 'one'); $('t-crowd').setAttribute('aria-selected', ui.tab === 'crowd'); $('one').hidden = ui.tab !== 'one'; $('crowd').hidden = ui.tab !== 'crowd'; if (!set || !mob) return;
+    btn('mobs', set.names.filter(n => A.DEFS[n]).map(n => [n, n === ui.name, () => pick(n)]));
+    const d = mob.data, sk = d.skills.map(s => { const m = A.move(mob.D, d, s.key); return [m.tele ? `${s.name} (เตือน ${s.tele} วิ)` : s.name, null, () => act(s.key, m.tele ? `${s.name}: ง้าง ${s.tele} วิ` : s.name)]; });
+    btn('moves', [['พัก', mob.base === 'idle', () => act('idle')], ['เดิน', mob.base === 'walk', () => act('walk')], ['ตีปกติ', null, () => act('melee', 'ตีปกติ')], ...sk, ['เจ็บ', null, () => act('hurt')], ['ตาย', null, () => act('die')]]);
+    btn('dirs', [...DIRS.map(([t], i) => [t, !ui.spin && ui.dir === i, () => { ui.spin = false; ui.dir = i; aim(); draw_ui(); }]), ['วนทุกทิศ', ui.spin, () => { ui.spin = !ui.spin; draw_ui(); }]]);
+    btn('stats', [...STAT.map(s => [s, ui.stats.has(s), () => { ui.stats.has(s) ? ui.stats.delete(s) : ui.stats.add(s); mob.status([...ui.stats]); draw_ui(); }]), ...(d.kind === 'miniboss' ? [['เลือดต่ำกว่าครึ่ง', ui.low, () => { ui.low = !ui.low; mob.phase(ui.low ? 2 : 1).hp(ui.low ? 0.35 : 1); draw_ui(); }]] : []), ...(d.kind === 'normal' ? [['แบบอีลิท', ui.elite, () => { ui.elite = !ui.elite; pick(ui.name); }]] : [])]);
+  }
+  function spawn() {
+    crowd = []; if (!cset) return; const by = k => set.names.filter(n => A.DEFS[n] && A.DATA.find(x => x.name === n).kind === k), N = by('normal'), add = n => { const a = Math.random() * 7, m = cset.make(n); m.x = Math.random() * 900 - 450; m.y = Math.random() * 1000 - 500; m.a = a; m.cd = Math.random() * 5; m.play('walk').face(a); if (ui.cstat && Math.random() < 0.5) m.status([STAT[Math.floor(Math.random() * 5)]]); m.on('dead', () => { crowd[crowd.indexOf(m)] = Object.assign(add(n), {}); crowd.pop(); }); crowd.push(m); return m; };
+    if (ui.big) { for (let i = 0; i < 4; i++) for (const n of by('elite')) add(n); by('miniboss').forEach(add); } while (crowd.length < 40 && N.length) add(N[crowd.length % N.length]);
+  }
+  const tile = {}; function floor(z, ox, oy) {     // พื้นวาดครั้งเดียวต่อขนาดจอ
+    const id = [ui.no, W, H, z.toFixed(3), Math.round(ox), Math.round(oy), dpr].join(); let c = tile.cv; if (tile.id !== id) {
+      tile.id = id; c = tile.cv = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr; const q = c.getContext('2d'), [a, b, l, D] = FLOOR[ui.no]; q.scale(dpr, dpr); q.fillStyle = a; q.fillRect(0, 0, W, H); const R = i => { const v = Math.sin(i * 127.1 + ui.no * 31) * 43758.5; return v - Math.floor(v); };
+      q.fillStyle = b; for (let i = 0; i < 9; i++) { q.beginPath(); q.ellipse(R(i) * W, R(i + 50) * H, (70 + 90 * R(i + 9)) * z, (26 + 30 * R(i + 7)) * z, 0, 0, 7); q.fill(); }
+      q.strokeStyle = l; q.lineWidth = Math.max(2, 3.4 * z); q.lineCap = 'round'; for (let i = 0; i < 90; i++) { const x = R(i + 100) * W, y = R(i + 200) * H, k = 9 * z; q.beginPath(); if (ui.no === 3) { q.moveTo(x - k, y); q.quadraticCurveTo(x, y - k * 0.6, x + k, y); } else { q.moveTo(x - k * 0.5, y - k * 0.7); q.lineTo(x, y); q.lineTo(x + k * 0.5, y - k * 0.8); } q.stroke(); }
+      for (let i = 0; i < 26; i++) { const x = R(i + 300) * W, y = R(i + 400) * H, k = (3 + 2 * R(i)) * z; q.fillStyle = D[i % 3]; for (let j = 0; j < 4; j++) { q.beginPath(); q.arc(x + Math.cos(j * 1.57) * k, y + Math.sin(j * 1.57) * k * 0.7, k * 0.8, 0, 7); q.fill(); } }
+    } g.drawImage(c, 0, 0, W, H);
+  }
+  function frame(now) {
+    requestAnimationFrame(frame); const raw = last ? (now - last) / 1000 : 0, dt = Math.min(0.05, raw); last = now; if (!W || !cset) return; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const t0 = performance.now();
+    if (ui.tab === 'one' && mob) {
+      const box = mob.h * (mob.kind === 'miniboss' ? 2 : 1.95) + 70, z = Math.min(2.6, Math.min(H / box, W / (mob.D.w * mob.size * 4.2))), y = H * 0.5 + mob.h * (mob.kind === 'miniboss' ? 0.62 : 0.5) * z; floor(z, W / 2, y);
+      if (ui.spin) mob.face(now / 900 % 6.283); mob.update(dt * ui.slow); hitFx = hitFx.map(v => v + dt).filter(v => v < 0.35); for (const v of hitFx) { g.strokeStyle = `rgba(255,255,255,${1 - v / 0.35})`; g.lineWidth = 5; g.beginPath(); const r = (mob.r + 160 * v) * z; g.ellipse(W / 2, y, r, r / 2, 0, 0, 7); g.stroke(); }
+      mob.draw(g, W / 2, y, z);
+    } else {
+      const z = cz(), ox = W / 2, oy = H / 2 + 20, lx = W / 2 / z, ly = H / z; floor(z, ox, oy);
+      for (const m of crowd) { if (!m.busy) { m.x += Math.cos(m.a) * 60 * dt; m.y += Math.sin(m.a) * 60 * dt; if (Math.abs(m.x) > lx || Math.abs(m.y) > ly) { m.a = Math.atan2(-m.y + Math.random() * 300 - 150, -m.x + Math.random() * 300 - 150); m.x = Math.max(-lx, Math.min(lx, m.x)); m.y = Math.max(-ly, Math.min(ly, m.y)); m.face(m.a); } m.cd -= dt; if (ui.fight && m.cd < 0) { m.cd = 2 + Math.random() * 5; const k = m.data.skills.filter(s => s.tele), r = Math.random(); if (r < 0.1) m.play('hurt'); else if (r < 0.16 && m.kind === 'normal') m.play('die'); else m.play('windup', { skill: r < 0.6 || !k.length ? 'melee' : k[Math.floor(Math.random() * k.length)].key }); } } m.update(dt); }
+      crowd.sort((a, b) => a.y - b.y); for (const m of crowd) m.draw(g, ox + m.x * z, oy + m.y * 0.5 * z, z);
+    }
+    perf.cost += performance.now() - t0; perf.t += raw; perf.n++; if (perf.t > 0.5) { perf.fps = perf.n / perf.t; perf.ms = perf.cost / perf.n; perf.n = perf.t = perf.cost = 0; info(); slowN = ui.tab === 'crowd' && perf.fps < 27 ? slowN + 1 : 0; if (slowN > 3 && dpr > 1) { cap = Math.max(1, dpr - 0.5); slowN = -2; size(); open(ui.no); } } else if (ui.tab === 'one') info();
+  }
+  function info() {
+    const d = mob && mob.data, text = ui.tab === 'one' ? (d ? `${d.name} · ${KIND[d.kind]} · ${d.role} · ${d.element === 'ไม่มีธาตุ' ? '' : 'ธาตุ'}${d.element}${msg ? ' · ' + msg : ''}` : '') : `${crowd.length} ตัว · ${Math.round(perf.fps)} fps${cap < 2 ? ' (ลดความละเอียดให้เครื่องนี้แล้ว)' : ''} · คิดและวาดเฟรมละ ${perf.ms.toFixed(1)} ms · อบภาพตอนเข้าโซน ${(bake / 1000).toFixed(2)} วิ`; if ($('info').textContent !== text) $('info').textContent = text;
+  }
+  const size = () => { dpr = Math.min(cap, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; };
+  const ro = new ResizeObserver(size); ro.observe(cv); size();
+  $('dungeon').innerHTML = has.map(z => `<option value="${z}">โซน ${z} ${ZONE[z]}</option>`).join(''); $('dungeon').onchange = e => open(Number(e.target.value));
+  $('t-one').onclick = () => { ui.tab = 'one'; draw_ui(); }; $('t-crowd').onclick = () => { ui.tab = 'crowd'; draw_ui(); info(); };
+  $('slow').oninput = e => { ui.slow = Number(e.target.value); $('slowv').textContent = ui.slow === 1 ? 'ปกติ' : `ช้า ${ui.slow} เท่า`; };
+  for (const [id, k] of [['c-fight', 'fight'], ['c-stat', 'cstat'], ['c-big', 'big']]) $(id).onclick = () => { ui[k] = !ui[k]; $(id).setAttribute('aria-pressed', ui[k]); if (k !== 'fight') spawn(); };
+  cv.onclick = () => { if (ui.tab === 'one' && mob) act('melee', 'ตีปกติ'); };
+  window.__demo = { get mob() { return mob; }, get crowd() { return crowd; }, get set() { return cset; }, get dpr() { return dpr; }, perf, get bake() { return bake; } };
+  open(ui.no); requestAnimationFrame(frame); draw_ui();
+}
+</script>
+</body>
+</html>
