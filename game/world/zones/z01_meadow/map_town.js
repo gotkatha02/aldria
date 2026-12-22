@@ -1,6 +1,6 @@
 (function (root) {
   const W = root.AldriaWorld || require('../../src/build.js');
-  const M = W.map('z01_town', { seed: 21 });
+  W.plan('z01_town', { seed: 21 }, M => {
   M.border('forest', 7, { trees: ['oak', 'birch', 'blossom'], gates: [['s', 56, 12], ['w', 60, 10]] })
     // เนินกังหัน: หน้าผาโค้งด้านบน ขึ้นบันไดกลาง
     .cliff([[14, 30], [28, 34], [42, 35], [56, 35.5], [70, 35], [84, 34], [100, 29]], { h: 1.15 }).stairs(56, 35.4, 9, { h: 1.15 })
@@ -17,5 +17,5 @@
     .put('comet', 42, 53, 4).put('board', 50, 45.5, 2)
     .npc('shop', 66.4, 62.4, { art: 'p1', name: 'มะปราง แม่ค้าผลไม้', hello: 'แอปเปิลวันนี้หวานเป็นพิเศษ' }).npc('smithy', 79, 50.6, { art: 'p4', name: 'กรรณ์ ช่างตีเหล็ก', hello: 'ใบกังหันก็ผมตีเองนะ' }).npc('gems', 44.6, 64, { art: 'p5', name: 'ลิเลีย ผู้เจียระไน', hello: 'เม็ดนี้เก็บลมไว้ข้างใน' }).npc('stash', 88, 52.6, { art: 'p2', name: 'ปู่ข้าว คนเฝ้าคลัง', hello: 'ฝากได้ทุกอย่าง ยกเว้นความลับ' }).npc('inn', 29.4, 53.8, { art: 'p1', name: 'ป้าไหมพรม เจ้าของโรงแรมกังหัน', hello: 'ห้องชั้นบนได้ยินเสียงใบกังหัน หลับสบายที่สุดในโลก' }).npc('board', 52, 48.4, { art: 'p8', name: 'นายกองกระดาน', hello: 'มีตุ่นแบกกังหันหนีไป เอ่อ ใช่ แบกกังหันไปด้วย' }).npc('talk', 60, 25.4, { art: 'p2', name: 'ตาวิน คนดูแลกังหันใหญ่', hello: 'ใบนี้หมุนมาตั้งแต่ก่อนดาวตก ไม่เคยหยุดสักวัน' }).npc('talk', 98, 60.4, { art: 'p7', name: 'ช่างทาสี', hello: 'บ้านสีฟ้าหรือสีแดงดี ตัดสินใจไม่ได้มาสามปีแล้ว' }).npc('comet', 45.4, 55.6, { art: 'p7', name: 'พนักงานสถานีดาวหาง', hello: 'ไปเมืองไหนดีครับ' }).npc('talk', 58.8, 51.4, { art: 'p3', name: 'คุณหนูร่มชมพู', hello: 'วันนี้ลมดีนะคะ' })
     .npc('talk', 0, 0, { art: 'p6', walk: [[50, 62], [40, 57.6], [30, 58.6], [40, 58]], speed: 80 }).npc('talk', 0, 0, { art: 'cat', walk: [[60, 50], [66, 53], [62, 60]], rest: 4 }).npc('talk', 0, 0, { art: 'chicken', walk: [[22, 62.5], [27, 63], [25, 65]], rest: 1.6, speed: 60 }).npc('talk', 0, 0, { art: 'chicken', walk: [[28, 64], [24, 62.6]], rest: 2.6, speed: 60 }).npc('talk', 0, 0, { art: 'duck', walk: [[84, 75], [92, 77.6], [100, 77]], rest: 1, speed: 40 }).npc('talk', 0, 0, { art: 'sheep', walk: [[30, 24], [38, 22], [34, 27]], rest: 5, speed: 40 }).npc('talk', 0, 0, { art: 'sheep', walk: [[82, 24], [76, 21]], rest: 4, speed: 40 }).prop('well', 100, 56, { solid: 1.1 }).prop('bench', 96.5, 54.5).warp('s', 56, 106).warp('w', 5, 60).start(56, 62);
-  M.done(); if (typeof module !== 'undefined' && module.exports) module.exports = W.maps.z01_town;
+  });
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -37,13 +37,14 @@ node game/world/test/run.js z05                             # ตรวจปร
 ```js
 (function (root) {
   const W = root.AldriaWorld || require('../../src/build.js');
-  const M = W.map('z05_f1', { seed: 5 });      // ชื่อ เลเวล ขนาด ประตู มาจาก atlas.js   ขนาดอื่นใส่ size: [กว้าง, สูง]
-  M.border('forest', 8, { trees: ['maple', 'pine'], gates: [['s', 84, 12], ['n', 90, 12], ['e', 60, 12]] })
-    .cliff([[12, 42], [52, 41], [112, 43], [158, 41]], { h: 1.1 }).stairs(84, 41.5, 7, { h: 1.1 })
-    .road([[84, 140], [84, 80], [90, 0]], 4.4) ... .warp('s', 84, 134).start(84, 126);
-  M.done(); if (typeof module !== 'undefined' && module.exports) module.exports = W.maps.z05_f1;
+  W.plan('z05_f1', { seed: 5 }, M => {      // ชื่อ เลเวล ขนาด ประตู มาจาก atlas.js   ขนาดอื่นใส่ size: [กว้าง, สูง]
+    M.border('forest', 8, { trees: ['maple', 'pine'], gates: [['s', 84, 12], ['n', 90, 12], ['e', 60, 12]] })
+      .cliff([[12, 42], [52, 41], [112, 43], [158, 41]], { h: 1.1 }).stairs(84, 41.5, 7, { h: 1.1 })
+      .road([[84, 140], [84, 80], [90, 0]], 4.4) ... .warp('s', 84, 134).start(84, 126);
+  });
 })(typeof self !== 'undefined' ? self : globalThis);
 ```
+ฟังก์ชันใน `W.plan` ถูกเรียกตอนผู้เล่นเดินเข้าแมพนั้น (`W.load(id)`) ไม่ใช่ตอนเปิดเกม จึงห้ามมีผลข้างเคียงอื่น และต้องได้แมพเดิมทุกครั้ง (ใช้ `M.rng()` แทน `Math.random()`)
 
 รูปทรงที่ใช้ได้ทุกที่: `[[x, y], ...]` โค้งมนผ่านทุกจุด · `{ poly: [[x, y], ...] }` มุมคม · `{ c: [x, y], r: 8 }` หรือ `r: [กว้าง, สูง]` วงรีขอบไม่เรียบ · `{ box: [x0, y0, x1, y1] }`
 

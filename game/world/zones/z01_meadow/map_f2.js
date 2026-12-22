@@ -1,7 +1,7 @@
 (function (root) {
   const W = root.AldriaWorld || require('../../src/build.js');
   // เนินทิวลิปพันสี: สองขั้นเนิน แปลงดอกเป็นแถบสี กังหันลูกสามตัว สระเป็ด มุมขวาล่างคือไร่ฟักทองร้าง (ปากทางดัน 1)
-  const M = W.map('z01_f2', { seed: 11 });
+  W.plan('z01_f2', { seed: 11 }, M => {
   M.border('forest', 8, { trees: ['oak', 'birch', 'blossom', 'pine'], gates: [['n', 84, 12], ['e', 52, 12], ['s', 92, 12], ['w', 84, 12]] })
     .cliff([[12, 42], [30, 38], [52, 41], [84, 40], [112, 43], [138, 38], [158, 41]], { h: 1.05 }).stairs(84, 40, 7, { h: 1.05 }).stairs(34, 38, 5, { h: 1.05 })
     .cliff([[62, 86], [80, 82], [104, 83], [126, 88]], { h: 0.8 }).stairs(92, 82.6, 6, { h: 0.8 })
@@ -35,5 +35,5 @@
     .npc('talk', 0, 0, { art: 'duck', walk: [[34, 76], [42, 80], [46, 76]], rest: 1, speed: 40 }).npc('talk', 0, 0, { art: 'sheep', walk: [[66, 30], [74, 34], [70, 28]], rest: 4, speed: 40 }).npc('talk', 126, 66, { art: 'p2', name: 'ตาเจ้าของแปลงทิวลิป', hello: 'แถวไร่ร้างน่ะ อย่าเข้าไปตอนง่วงนะ' })
     .spawn({ box: [12, 48, 158, 130] }, ['ลูกหญ้าเจ้าชู้กลิ้ง', 'ลูกหญ้าเจ้าชู้กลิ้ง', 'ผึ้งแบกถังน้ำผึ้ง'], { count: 74 }).spawn({ box: [12, 12, 158, 36] }, ['ผึ้งแบกถังน้ำผึ้ง'], { count: 20 }).spawn({ box: [60, 100, 120, 128] }, ['แกะพายุ'], { count: 3 }).boss('โมลินโต ตุ่นแบกกังหัน', 30, 112)
     .warp('n', 84, 6).warp('e', 165, 52).warp('s', 92, 134).warp('w', 5, 84).start(84, 14);
-  M.done(); if (typeof module !== 'undefined' && module.exports) module.exports = W.maps.z01_f2;
+  });
 })(typeof self !== 'undefined' ? self : globalThis);
