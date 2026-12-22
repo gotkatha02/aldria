@@ -92,12 +92,12 @@
   G.onBossDead = (W, e) => { const no = W.map && W.map.dungeon; if (W !== G.W || W.pit || !e.view || !no || no <= (G.pl.cleared || 0) || e.decoy) return; setTimeout(() => { if (G.W === W && !W.over) G.playScene('dead:' + e.look, Object.assign(actors(W, e), { count: no })).then(() => { e.deadT = 99; W.lean = null; }); }, 380); };
 
   G.newGame = async (sin, style) => {
-    G.pl = G.blankHero(sin, style); G.starterGear(G.pl, G.weaponOf(G.pl)); G.autoBuild(G.pl); G.save(); G.W = null; G.scene = null; UI.show('play'); UI.blank(); G.song('town');
+    G.pl = G.blankHero(sin, style); G.starterGear(G.pl, G.weaponOf(G.pl)); G.autoBuild(G.pl); G.tell('open', { fresh: true }); G.save(); G.W = null; G.scene = null; UI.show('play'); UI.blank(); G.song('town');
     await G.playScene('story:open', { hero: { sin, weapon: G.weaponOf(G.pl), gear: {} } }); G.enterTown(true);
   };
-  G.continueGame = () => { G.pl = G.load(); if (!G.pl) { UI.create(); return; } G.enterTown(); };
+  G.continueGame = () => { G.pl = G.load(); if (!G.pl) { UI.create(); return; } G.tell('open', {}); G.enterTown(); };
   G.enterTown = first => travel('เมืองรอยดาว', '', async () => {
-    const run = Object.assign(newRun(1, 0), { town: true }); G.run = run; run.anim.play('idle'); G.save(); place(G.makeTown(run)); G.song('town');
+    G.tell('town', {}); const run = Object.assign(newRun(1, 0), { town: true }); G.run = run; run.anim.play('idle'); G.save(); place(G.makeTown(run)); G.song('town');
     if (first) banner('เมืองรอยดาว', 'เดินไปที่ประตูดันแรก แล้วกดเข้า'); else if (G.pl.from === 1) { G.pl.from = 2; G.save(); banner('ยินดีต้อนรับกลับมา', 'เกมย้ายมาเป็นมุมเฉียงแล้ว ของเดิมอยู่ในกระเป๋าครบ'); }
   });
   G.startRun = (no, difIndex) => {
@@ -132,6 +132,7 @@
     t.stat = G.addStat(t.stat, W.stat); t.log = W.log.slice(-200);
     t.dmgBy = t.dmgBy || {}; for (const k in (W.dmgBy || {})) t.dmgBy[k] = (t.dmgBy[k] || 0) + W.dmgBy[k];
     t.kills += W.kills; t.xp += W.xpGained; t.gold += W.goldGained; t.items.push(...W.itemsFound); t.levels += W.levelUps || 0; t.t += W.t; if (W.sealGained) t.seal = W.sealGained;
+    if (W.parts) { t.parts = t.parts || {}; for (const k in W.parts) t.parts[k] = (t.parts[k] || 0) + W.parts[k]; }
     pl.stats.kills += W.kills; pl.stats.time = (pl.stats.time || 0) + W.t;
     run.hpCarry = W.player ? W.player.hp / W.player.maxHp : 1;
     const town = home;
@@ -180,7 +181,7 @@
   function summaryRows(t) {
     const tot = Object.values(t.dmgBy || {}).reduce((a, b) => a + b, 0);
     const by = Object.entries(t.dmgBy || {}).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => ['· ' + k, G.fmt(v) + ' (' + Math.round(v / Math.max(1, tot) * 100) + '%)']);
-    return [['เวลา', Math.floor(t.t / 60) + ' นาที ' + Math.round(t.t % 60) + ' วิ'], ['ฆ่ามอน', t.kills], ['XP', G.fmt(t.xp) + (t.levels ? ' (เลเวลอัป ' + t.levels + ')' : '')], ['ทอง', G.fmt(t.gold)], ['ไอเท็ม', t.items.length], ...ninjaRows(t, tot), ...(by.length ? [['ดาเมจรวม', G.fmt(tot)]].concat(by) : [])];
+    return [['เวลา', Math.floor(t.t / 60) + ' นาที ' + Math.round(t.t % 60) + ' วิ'], ['ฆ่ามอน', t.kills], ['XP', G.fmt(t.xp) + (t.levels ? ' (เลเวลอัป ' + t.levels + ')' : '')], ['ทอง', G.fmt(t.gold)], ['ไอเท็ม', t.items.length], ...(t.parts ? [['ชิ้นส่วนมอน', Object.entries(t.parts).sort((a, b) => b[1] - a[1]).map(([k, v]) => G.partName(k) + ' ×' + v).join(' · ')]] : []), ...ninjaRows(t, tot), ...(by.length ? [['ดาเมจรวม', G.fmt(tot)]].concat(by) : [])];
   }
   // straight into a floor (4 = the boss) with the hero as he is: tests and pictures
   G.jumpTo = (no, f, difIndex) => travel(G.dunInfo(no).name, '', async prog => { await G.loadMobs(no, G.stageR ? G.stageR.s : 1.2, prog); G.run = newRun(no, difIndex); G.song('d' + no); enterFloor(f); });
@@ -264,7 +265,7 @@
     G.updateAllies(W, dt);
     G.updateMonsters(W, dt);
     G.updateShared(W, dt);
-    G.updateFloor(W, dt);
+    G.updateFloor(W, dt); if (W.over) G.floorOver(W);
   };
   function frame(now) {
     requestAnimationFrame(frame);

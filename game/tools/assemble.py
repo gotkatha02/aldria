@@ -9,7 +9,10 @@ read = lambda rel: open(os.path.normpath(os.path.join(GAME, rel)), encoding='utf
 css = '\n'.join(read(h) for h in re.findall(r'<link rel="stylesheet" href="([^"]+)">', src))
 src = re.sub(r'<!--STYLE-->.*?<!--/STYLE-->', lambda m: '<style>\n' + css + '\n</style>', src, flags=re.S)
 block = re.search(r'<!--SCRIPTS-->(.*?)<!--/SCRIPTS-->', src, re.S)
-js = '\n'.join('<script>/* ' + f + ' */\n' + read(f).replace('</script', '<\\/script') + '\n</script>' for f in re.findall(r'<script src="([^"]+)"></script>', block.group(1)))
+# data-later: a file another order brings; left out until it is there
+has = lambda f: os.path.exists(os.path.normpath(os.path.join(GAME, f)))
+files = [f for f, later in re.findall(r'<script src="([^"]+)"( data-later="\d+")?></script>', block.group(1)) if has(f) or not later]
+js = '\n'.join('<script>/* ' + f + ' */\n' + read(f).replace('</script', '<\\/script') + '\n</script>' for f in files)
 out = src[:block.start()] + js + src[block.end():]
 os.makedirs(os.path.join(GAME, 'dist'), exist_ok=True)
 path = os.path.join(GAME, 'dist', 'aldria_game.html')

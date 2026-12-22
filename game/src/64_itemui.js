@@ -6,7 +6,7 @@
   const slotName = s => TH[s] || s;
   const cmp = G.compareItem;
   const done = (pl, r, ok) => { if (!r.ok) { UI.toast(r.msg); G.sfx('ui_error'); return false; } if (ok) { UI.toast(ok); } G.save(); return true; };
-  const wearIt = (pl, it) => { const r = sys.equip(pl.inv, it.id); if (done(pl, r)) { G.sfx('equip'); if (it.slot === SL.w && pl.autoBuild !== false) G.autoBuild(pl); G.refreshHero(); const st = G.statsOf(pl); if (it.slot === SL.w && st.stand) UI.toast('สกิลหลักใช้กับ' + G.weaponOf(pl) + 'ไม่ได้ ตอนนี้ตีธรรมดาแทน ดูที่หน้าสกิล'); } };
+  const wearIt = (pl, it) => { const r = sys.equip(pl.inv, it.id); if (done(pl, r)) { G.tell('equip', { item: it }); G.sfx('equip'); if (it.slot === SL.w && pl.autoBuild !== false) G.autoBuild(pl); G.refreshHero(); const st = G.statsOf(pl); if (it.slot === SL.w && st.stand) UI.toast('สกิลหลักใช้กับ' + G.weaponOf(pl) + 'ไม่ได้ ตอนนี้ตีธรรมดาแทน ดูที่หน้าสกิล'); } };
 
   // the same stat twice on one line (the armour's own and its kind's) reads better as one number
   const summed = L => { const out = []; for (const t of L) { const m = /^(.*) \+([\d.]+)(%?)$/.exec(t), o = m && out.find(q => q.k === m[1] && q.u === m[3]); if (o) o.v += +m[2]; else out.push(m ? { k: m[1], v: +m[2], u: m[3] } : { t }); } return out.map(q => q.t || q.k + ' +' + +q.v.toFixed(1) + q.u); };
@@ -57,7 +57,7 @@
     body.append(purse(S)); const list = el('div', { class: 'bag small' }, ...all.map(x => cell(x, x === it, () => { UI.smithSel = x.id; redo(); }))), right = el('div', { class: 'detail' });
     if (it) {
       right.append(UI.itemCard(it)); const up = sys.costs.upgrade(it), worn = S.equip[it.slot] === it;
-      const go = i => { const r = sys.upgrade(S, it.id, i); if (done(pl, r, 'ตีบวกเป็น +' + (it.plus + (r.ok ? 0 : 1)))) { G.sfx('forge'); G.refreshHero(); redo(); } };
+      const go = i => { const r = sys.upgrade(S, it.id, i); if (done(pl, r, 'ตีบวกเป็น +' + (it.plus + (r.ok ? 0 : 1)))) { G.tell('upgrade', { item: it }); G.sfx('forge'); G.refreshHero(); redo(); } };
       const box = (t, note, ...k) => el('div', { class: 'reroll' }, el('h3', {}, t), note ? el('p', { class: 'dim small' }, note) : null, ...k);
       if (up) { const boost = sys.C.PLUS_AFFIX_AT.includes(it.plus + 1) && it.aff.length; right.append(box('ตีบวก +' + (it.plus + 1), 'ค่าพื้นฐาน +5% ทุกขั้น ไม่มีวันล้มเหลว · ใช้ ' + costText(S, up) + (boost ? ' · ขั้นนี้เลือกค่าสุ่มหนึ่งบรรทัดให้แรงขึ้น 25%' : ''), ...(boost ? it.aff.map((a, i) => el('button', { disabled: poor(S, up) ? 'disabled' : null, onclick: () => go(i) }, sys.affixText(it, a) + ' (+25%)')) : [el('button', { class: 'primary', disabled: poor(S, up) ? 'disabled' : null, onclick: () => go() }, poor(S, up) ? 'ขาด ' + sys.missing(S, up).join(', ') : 'ตีบวก')]))); } else right.append(box('ตีบวกเต็มแล้ว'));
       if (it.aff.length) {

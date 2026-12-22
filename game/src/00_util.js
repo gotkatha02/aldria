@@ -74,6 +74,10 @@ G.el = (tag, attrs, ...kids) => {
 };
 G.esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+// what happens in the game, told once to whoever listens (57_events.js): G.listen((what, data) => …)
+G.ears = []; G.listen = f => { G.ears.push(f); return f; };
+G.tell = (what, d) => { for (const f of G.ears) { try { f(what, d || {}); } catch (e) { console.error(e); } } };
+
 // colour helpers
 G.hex2rgb = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join(''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
 G.rgba = (h, a) => { const [r, g, b] = G.hex2rgb(h); return `rgba(${r},${g},${b},${a})`; };

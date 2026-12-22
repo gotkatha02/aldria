@@ -63,7 +63,7 @@
     W.kills += e.minion ? 0 : 1; G.sfxAt(W, e.kind === 'normal' ? 'kill' : e.boss ? 'boss_die' : 'kill_big', e); if (!e.minion) G.pitKill(W, e);
     if (e.kind !== 'normal') W.hitstop = Math.max(W.hitstop, e.boss ? 0.25 : 0.1);
     G.burst(W, e.x, e.z, e.h * 0.5, '#fff4d8', e.kind === 'normal' ? 6 : 14, 220);
-    G.onKill(W, e);
+    G.onKill(W, e); if (!e.minion && !e.decoy) { const d = W.map && W.map.dungeon >= 1 && W.map.dungeon <= 7 ? G.dunInfo(W.map.dungeon) : null; G.tell('kill', { name: e.name, kind: e.kind, sin: d && d.sin, dungeon: d ? d.no : 0, level: e.L, mods: e.mods, event: !!e.event }); }
     if (e.xp) G.gainXp(W, e.xp);
     if (!e.minion) G.rollLoot(W, e);
     if (e.mods.includes('molten')) G.addWarn(W, { shape: 'circle', x: e.x, z: e.z, r: 150, tele: 1.5, dmg: e.hit * 4, magic: true, el: 'ไฟ', col: '#ff7a2a' });

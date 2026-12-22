@@ -35,7 +35,7 @@
     let lv = G.monLevelFor(no, pl.level, boss); if (run.difIndex) lv = run.difIndex >= 2 ? 99 : Math.min(99, lv + 3);
     const map = A.generate({ dungeon: no, floor: boss ? 'boss' : floor, difficulty: run.difIndex || 0, level: lv, seed: run.seed + ':' + no, mods: run.mods, look: run.look });
     const W = onMap(run, map, { floor, kind: boss ? 'boss' : 'floor', salt: floor * 101 }); W.monLevel = lv; enter(W, run);
-    if (boss) bossRoom(W, map);
+    if (boss) bossRoom(W, map); G.tell('floor', { dungeon: no, floor, boss, difficulty: run.difIndex || 0 });
     return W;
   };
   function bossRoom(W, map) {
@@ -99,7 +99,7 @@
   }
   // the spot the hero stands on and can use now, or null
   G.spotHere = W => { const p = W.player; if (!W.map || !p) return null; const s = A.spotAt(W.map, p.x, p.z); return s && !s.state ? s : null; };
-  G.useSpot = W => { const s = G.spotHere(W); if (!s) return null; if (W.safe) return s; G.sfx(s.type === 'shrine' ? 'shrine' : s.type === 'event' ? 'event' : 'ui_tap'); G.applySpots(W, W.spots.start(s, { x: W.player.x, y: W.player.z })); return s; };
+  G.useSpot = W => { const s = G.spotHere(W); if (!s) return null; if (W.safe) return s; G.sfx(s.type === 'shrine' ? 'shrine' : s.type === 'event' ? 'event' : 'ui_tap'); G.tell('spot', { type: s.type, kind: s.kind || s.id, name: s.name }); G.applySpots(W, W.spots.start(s, { x: W.player.x, y: W.player.z })); return s; };
 
   // ------------------------------------------------------------------ meteor pit (GDD 2: levels 1-150, 15 minutes, fill
   // the bar by killing, then the guardian; monsters are level 99, HP x1.0096^(P-1), damage x1.005^(P-1))
@@ -109,7 +109,7 @@
   G.makePitWorld = (run) => {
     const pit = run.pitGame = run.pitGame || new A.MeteorPit({ seed: run.seed, tier: run.pit }), boss = pit.full, map = boss ? pit.bossRoom() : pit.next();
     const W = onMap(run, map, { floor: boss ? 4 : pit.floorNo, kind: 'pit', salt: pit.floorNo * 977 }); W.monLevel = 99; W.pit = pit; W.pitBoss = boss; enter(W, run);
-    if (boss) { bossRoom(W, map); W.asleep = []; }
+    if (boss) { bossRoom(W, map); W.asleep = []; } G.tell('floor', { dungeon: map.dungeon, floor: W.floor, boss, pit: run.pit });
     return W;
   };
   G.pitKill = (W, e) => { if (W.pit && !W.pitBoss && W.pit.kill({ kind: e.kind })) { W.pitDone = W.t; if (G.banner) G.banner('แถบเต็มแล้ว', 'กำลังเปิดห้องผู้เฝ้าหลุม', 'boss'); G.sfx('quest'); } };
@@ -172,7 +172,7 @@
         if (d < 34) { l.taken = true; W.goldGained += l.gold; W.pl.inv.gold += l.gold; G.sfx('gold'); }
       } else if (l.t > 0.5 && d < 170 && d >= 56) { const k = Math.min(1, dt * 5); l.x += (p.x - l.x) * k; l.z += (p.z - l.z) * k; }
       else if (d < 56 && l.t > 0.4) {
-        l.taken = true; const r = G.sys.collect(W.pl.inv, { items: [l.item], gold: 0, tokens: {} }); W.itemsFound.push(l.item);
+        l.taken = true; const r = G.sys.collect(W.pl.inv, { items: [l.item], gold: 0, tokens: {} }); W.itemsFound.push(l.item); G.tell('loot', r);
         G.sfx('pickup'); G.floatText(W, p.x, p.z, p.h + 20, l.item.name + (r.salvaged.length ? ' (ย่อยแล้ว)' : ''), G.RARITY[l.item.rar].col, 18); if (G.onLoot) G.onLoot(l.item);
       }
     }
@@ -186,7 +186,7 @@
     const gap = pl.level - (W.monLevel || pl.level), k = gap > 5 ? Math.max(0.1, 1 - (gap - 5) * 0.1) : 1;
     pl.xp += Math.round(xp * k); W.xpGained += Math.round(xp * k);
     while (pl.level < G.MAX_LEVEL && pl.xp >= G.xpNeed(pl.level)) {
-      pl.xp -= G.xpNeed(pl.level); pl.level++;
+      pl.xp -= G.xpNeed(pl.level); pl.level++; G.tell('level', { level: pl.level });
       G.onLevelUp(W, pl);
     }
   };
