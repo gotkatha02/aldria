@@ -22,7 +22,8 @@ open(os.path.join(GAME, 'world/play/files.js'), 'w', encoding='utf-8').write('wi
 numbers, out = '../design/world/world_data.json', os.path.join(GAME, 'world/play/numbers.js')
 if os.path.exists(os.path.join(GAME, numbers)):
     D = {k: v for k, v in json.loads(read(numbers)).items() if k not in ('about', 'field_scale', 'quests')}
-    open(out, 'w', encoding='utf-8').write('window.ALDRIA_WORLD_DATA = ' + json.dumps(D, ensure_ascii=False, separators=(',', ':')) + ';\nAldriaWorldData.addPowers(ALDRIA_WORLD_DATA, ALDRIA_DATA, AldriaItemsData);\n')
+    text = json.dumps(D, ensure_ascii=False, separators=(',', ':')).replace('\\', '\\\\').replace("'", "\\'")      # read as text it is ready twice as fast as written out in code
+    open(out, 'w', encoding='utf-8').write("window.ALDRIA_WORLD_DATA = JSON.parse('" + text + "');\nAldriaWorldData.addPowers(ALDRIA_WORLD_DATA, ALDRIA_DATA, AldriaItemsData);\n")
 elif os.path.exists(out): os.remove(out)
 inline = lambda f: '/* ' + f + ' */\n' + read(f).replace('</script', '<\\/script') + '\n'
 block = re.search(r'<!--SCRIPTS-->(.*?)<!--/SCRIPTS-->', src, re.S)
