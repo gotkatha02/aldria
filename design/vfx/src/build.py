@@ -1,4 +1,4 @@
-"""Build design/vfx/aldria_skill_vfx_230.html from the parts in this folder, the six first effects (../skill_vfx_6.html)
+"""Build design/vfx/aldria_skill_vfx.html from the parts in this folder, the six first effects (../skill_vfx_6.html)
 and the gem list (design/skills/skills.json).  usage: python3 design/vfx/src/build.py"""
 import json,os
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -9,9 +9,9 @@ s15=cut(S+'1.',S+'6.'); s6=cut(S+'6.',S+'7.'); s7=cut(S+'7.',S+'8.'); s9=cut('fu
 def r(t,a,c,n=1):
     assert t.count(a)==n,(t.count(a),a[:80]); return t.replace(a,c)
 # elements 6-9
-s15=r(s15,"ic:'M16 9A7 7 0 1 0 16.1 9Z","ic:'M16 9A7 7 0 1 0 16.1 9Z"); s15=r(s15,"C25 27 21 31 16 31Z'}];","C25 27 21 31 16 31Z'},\n {n:'เหล็ก',m:'#CBD6F0',e:'#3A4A86'},{n:'ลม',m:'#5FF0BE',e:'#0E6F78'},{n:'ดิน',m:'#E3A04E',e:'#5E3118'},{n:'เลือด',m:'#FF3A52',e:'#6A0826'}];")
-s15=r(s15,"LIGHT=4,DARK=5;","LIGHT=4,DARK=5,PHYS=6,WIND=7,EARTH=8,BLOOD=9;")
-s15=r(s15,"(a,i)=>.96+.15*(i%6)/5]","(a,i)=>.96+.15*(i%6)/5,a=>1,a=>1+.05*sin(a*3+T0*8)+.03*sin(a*7),(a,i)=>1+(i%4<2?.06:-.05)*(1+H1(i>>2)),a=>.94+.11*abs(sin(a*4+.6))]")
+s15=r(s15,"ic:'M16 9A7 7 0 1 0 16.1 9Z","ic:'M16 9A7 7 0 1 0 16.1 9Z"); s15=r(s15,"C25 27 21 31 16 31Z'}];","C25 27 21 31 16 31Z'},\n {n:'เหล็ก',m:'#CBD6F0',e:'#3A4A86'},{n:'ลม',m:'#5FF0BE',e:'#0E6F78'},{n:'ดิน',m:'#E3A04E',e:'#5E3118'},{n:'เลือด',m:'#FF3A52',e:'#6A0826'},{n:'น้ำ',m:'#3C98FF',e:'#143A9E'}];")
+s15=r(s15,"LIGHT=4,DARK=5;","LIGHT=4,DARK=5,PHYS=6,WIND=7,EARTH=8,BLOOD=9,WATER=10;")
+s15=r(s15,"(a,i)=>.96+.15*(i%6)/5]","(a,i)=>.96+.15*(i%6)/5,a=>1,a=>1+.05*sin(a*3+T0*8)+.03*sin(a*7),(a,i)=>1+(i%4<2?.06:-.05)*(1+H1(i>>2)),a=>.94+.11*abs(sin(a*4+.6)),a=>.95+.08*sin(a*3+T0*6)+.04*sin(a*5+1)]")
 # mirror and half-clip hooks
 s15=r(s15,"const vt=(x,y,d)=>{if(vn>=MAXV)return;","let MX=null,CL=null,GH=null;\nconst vt=(x,y,d)=>{if(vn>=MAXV)return;if(MX)x=2*MX.x-x;")
 s15=r(s15,"if(a){vt(a[0],a[1],1);","if(a&&!(CL&&((a[3]+b[3])*.5-CL.y-1e-4)*CL.s<0)){vt(a[0],a[1],1);")
@@ -59,7 +59,9 @@ s9=r(s9,"const f=EL[cur].L;","const f=EL[K.el].L;")
 for a,c in(("K=new Float32Array(16)","KK=new Float32Array(16)"),("K.set([...l[4],l[3]],i*4)","KK.set([...l[4],l[3]],i*4)"),("gl.uniform4fv(u.uK,K)","gl.uniform4fv(u.uK,KK)")): s9=r(s9,a,c)
 d=json.load(open('../../skills/skills.json',encoding='utf-8'))['gems']
 data=[dict(id=x['id'][1:],name=x['name'],desc=x['description'],role=x['role'],th=x['role_th'],cls=x['from_class']) for x in d]
+rx=json.load(open('../../ninja/ninja.json',encoding='utf-8'))['reactions']
+data+=[dict(id='r%02d'%(i+1),name=x['name'],desc='ปฏิกิริยา '+' + '.join(x['pair'])+' '+x['text'],role='reaction',th='ปฏิกิริยาธาตุ',cls='นินจา') for i,x in enumerate(rx)]
 js="'use strict';\n{\n"+s15+"let DATA="+json.dumps(data,ensure_ascii=False,separators=(',',':'))+";\n"+s6+s7+''.join(open(f,encoding='utf-8').read() for f in('1_kit.js','2_props.js','3_forms.js','4_forms.js','5_gems.js','6_run.js'))+s9+open('7_ui.js',encoding='utf-8').read()
 js=r(js,"const POSE={","const PS0=0,POSE={")
 h=open('page.html',encoding='utf-8').read().replace('/*JS*/',js)
-open('../aldria_skill_vfx_230.html','w',encoding='utf-8').write(h); print(len(h))
+open('../aldria_skill_vfx.html','w',encoding='utf-8').write(h); print(len(h))

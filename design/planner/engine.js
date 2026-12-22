@@ -424,6 +424,7 @@
         if (asc) for (const n of asc.notables) if ((cfg.notables || []).includes(n.name)) for (const m of n.mods) applyMod(M, m, build);
         for (const gname of build.gems) for (const [rn, ti] of (cfg.runes || {})[gname] || []) applyRune(M, gname, RUNE.get(rn), ti);
         applyItems(M, build, cfg.items);
+        for (const n of cfg.mute || []) M.eff.set(n, 0);     // the game: this buff or curse has no effect (what is it worth?)
       }
       return finish(M, build);
     }
@@ -516,6 +517,7 @@
         const M = this.M, f = this.fx(), x = this.pack ? 1 : 0;
         const pk = this.pack ? g.pack : 1;
         if (g.s.sp.includes('bonus_status') && this.appliesStatus(g)) amount *= 1.5;
+        for (const k in C.CLONE_BONUS) if (g.s.sp.includes(k) && this.g.some(o => o.s.clones)) amount *= 1 + C.CLONE_BONUS[k];
         amount *= g.savg[x];
         const v = this.mult(g, f, false, false);
         const amt = amount * v * pk * M.gmOf(g.name)[x] * M.selfm[x];
@@ -648,7 +650,7 @@
       build.main = base.main ? base.main.name : null;
       const M = makeMods(build, cfg);
       const run = (pack, unlimited) => { const s = new FullSim(build.gems, pack, unlimited, M); const r = s.run(); return [r, s]; };
-      const [[[st_u]], [[pk_u]], [[st_b, s1], simSt], [[pk_b, s2], simPk]] = [run(false, true), run(true, true), run(false, false), run(true, false)];
+      const [[[st_u], simU], [[pk_u]], [[st_b, s1], simSt], [[pk_b, s2], simPk]] = [run(false, true), run(true, true), run(false, false), run(true, false)];
       const share = sim => {
         const out = {};
         for (const [k, v] of sim.rec) {
@@ -658,7 +660,7 @@
         return out;
       };
       return { main: build.main, st_u, pk_u, st_b, pk_b, starve: Math.max(s1, s2), M,
-               share_st: share(simSt), share_pk: share(simPk), notes: M.notes };
+               share_st: share(simSt), share_pk: share(simPk), share_u: share(simU), notes: M.notes };
     }
 
     // ------------------------------------------------------------ defence (build_monsters.defence with explicit items)
