@@ -58,10 +58,12 @@
   G.onBossDead = (W, e) => { const no = W.map && W.map.dungeon; if (W !== G.W || W.pit || !e.view || !no || no <= (G.pl.cleared || 0) || e.decoy) return; setTimeout(() => { if (G.W === W && !W.over) G.playScene('dead:' + e.look, Object.assign(actors(W, e), { count: no })).then(() => { e.deadT = 99; W.lean = null; }); }, 380); };
 
   G.newGame = async (sin, style) => {
-    G.pl = G.blankHero(sin, style); G.starterGear(G.pl, G.weaponOf(G.pl)); G.autoBuild(G.pl); G.tell('open', { fresh: true }); G.save(); G.W = null; G.scene = null; UI.show('play'); UI.blank(); G.song('town');
-    await G.playScene('story:open', { hero: { sin, weapon: G.weaponOf(G.pl), gear: {} } }); G.enterTown(true);
+    G.pl = G.blankHero(sin, style); G.starterGear(G.pl, G.weaponOf(G.pl)); G.autoBuild(G.pl); G.tell('open', { fresh: true }); G.save(); await opening();
   };
-  G.continueGame = () => { G.pl = G.load(); if (!G.pl) { UI.create(); return; } G.tell('open', {}); G.enterTown(); };
+  const opening = async () => { G.W = null; G.scene = null; UI.show('play'); UI.blank(); G.song('town'); await G.playScene('story:open', { hero: { sin: G.pl.sin, weapon: G.weaponOf(G.pl), gear: {} } }); G.enterTown(true); };
+  // the game was closed during the opening: a knight who has not set foot in the world yet starts with it again
+  const unborn = pl => pl.level === 1 && !pl.xp && !pl.stats.kills && !pl.stats.runs && !(pl.world && pl.world.map);
+  G.continueGame = () => { G.pl = G.load(); if (!G.pl) { UI.create(); return; } G.tell('open', {}); if (unborn(G.pl)) void opening(); else G.enterTown(); };
   G.enterTown = first => travel('เมืองรอยดาว', '', async () => {
     G.tell('town', {}); const run = Object.assign(newRun(1, 0), { town: true }); G.run = run; run.anim.play('idle'); G.save(); place(G.makeTown(run)); G.song('town');
     if (first) banner('เมืองรอยดาว', 'เดินไปที่ประตูดันแรก แล้วกดเข้า'); else if (G.pl.from === 1) { G.pl.from = 2; G.save(); banner('ยินดีต้อนรับกลับมา', 'เกมย้ายมาเป็นมุมเฉียงแล้ว ของเดิมอยู่ในกระเป๋าครบ'); }
