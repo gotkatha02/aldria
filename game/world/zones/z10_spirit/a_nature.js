@@ -39,7 +39,7 @@
   // เห็ดร่มงานวัด
   S.shroom = Object.assign(W.bigshroom({ cap: ['#c0568a', '#6a72d0', '#58a8c0'], stem: '#e8dcf0', spot: '#fff0d8', h: 0.62, w: 0.72 }), { box: [-150, -260, 150, 50], light: '#ff9ae0', glowY: 80, glowR: 190 });
   // แสงดาวตกค้างบนลำธาร: ใช้เป็นลายน้ำ
-  Z.starWater = (p, x, y, r, q) => { if (r < 0.5) { const z = 2 + q * 5, c = ['#ffffff', '#ffe9a8', '#a8ecff', '#ffc0ee'][Math.floor(q * 3.99)]; p.glowdot(x, y, z * 3.4, c); p.path(`M${x} ${y - z}L${x + z * 0.3} ${y - z * 0.2}L${x + z * 1.6} ${y}L${x + z * 0.3} ${y + z * 0.2}L${x} ${y + z}L${x - z * 0.3} ${y + z * 0.2}L${x - z * 1.6} ${y}L${x - z * 0.3} ${y - z * 0.2}Z`, c, 0); } };
+  Z.starWater = (p, x, y, r, q) => { for (let i = 0; i < 4; i++) p.dot(x + p.rr(-36, 36), y + p.rr(-20, 20), p.rr(1, 2.3), ['#ffffff', '#bfe4ff', '#ffd8f4'][i % 3], 0); if (q > 0.55) p.ell(x, y, 60, 15, 'rgba(170,200,255,.13)', 0, null, -0.2); if (r < 0.5) { const z = 2 + q * 5, c = ['#ffffff', '#ffe9a8', '#a8ecff', '#ffc0ee'][Math.floor(q * 3.99)]; p.glowdot(x, y, z * 3.4, c); p.path(`M${x} ${y - z}L${x + z * 0.3} ${y - z * 0.2}L${x + z * 1.6} ${y}L${x + z * 0.3} ${y + z * 0.2}L${x} ${y + z}L${x - z * 0.3} ${y + z * 0.2}L${x - z * 1.6} ${y}L${x - z * 0.3} ${y - z * 0.2}Z`, c, 0); } };
   // เงาโคมบนน้ำนิ่ง: แถบสั้นๆ เรียงลงมา
   Z.glowWater = (p, x, y, r, q) => { if (r > 0.6) return; const c = ['#ffb84a', '#ffd98a', '#ff9ab8', '#8fdcff'][Math.floor(q * 3.99)]; p.g.globalAlpha = 0.55; p.glowdot(x, y, 30, c); for (let i = 0; i < 4; i++) { p.g.globalAlpha = 0.8 - i * 0.17; p.ell(x + p.rr(-3, 3), y - 6 + i * 8, 10 - i * 1.6, 2.4, i ? c : '#fff6d8', 0); } p.g.globalAlpha = 1; };
   void mix;

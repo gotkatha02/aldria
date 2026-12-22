@@ -14,6 +14,8 @@
       along(k, P, every, off, o) { o = o || {}; let d = o.from === undefined ? every / 2 : o.from, side = o.side || 1, i = 0; for (let s = 0; s + 1 < P.length; s++) { const a = P[s], b = P[s + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); while (d < L) { const t = d / L, nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L, x = a[0] + (b[0] - a[0]) * t + nx * off * side, y = a[1] + (b[1] - a[1]) * t + ny * off * side; if ((!o.skip || !o.skip.some(q => Math.hypot(q[0] - x, q[1] - y) < q[2])) && x > 3 && y > 3 && x < M.w - 3 && y < M.h - 3 && M.clear(x, y, 0.3, true)) M.prop(Array.isArray(k) ? k[i % k.length] : k, x, y, Object.assign({ solid: true, n: o.n === undefined ? i : o.n, flip: side < 0 }, o.prop)); i++; if (!o.one) side = -side; d += every; } d -= L; } return T; },
       // วงแหวน (รายการจุดบนวงรี) ใช้กับ road
       ring(cx, cy, rx, ry, a0, a1, n) { const L = []; n = n || 24; for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; L.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); } return L; },
+      // เว้นที่โล่งหน้าของเด่น: ของที่สุ่มวางจะไม่ขึ้นตรงนี้
+      clearing(L) { for (const [x, y, rx, ry] of L) M.each({ c: [x, y], r: [rx, ry] }, c => { M.open[c] = 1; }); return T; },
       polar(cx, cy, rx, ry, a) { a *= Math.PI / 180; return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]; },
     }; return T;
   };
