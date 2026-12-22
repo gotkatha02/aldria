@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><title>สกิล 230 เจม 8 ทิศ</title>
+<meta name="claude:search" content="หน้าทดลองเอฟเฟกต์สกิล 230 เจมของเกม Aldria บนพื้นมุมเฉียง มีหุ่นซ้อม 8 ตัวล้อมผู้เล่น เลือกเจม ทิศ ความยาวอาวุธ และฉากดันเจี้ยนได้ ภาพการ์ตูนเส้นหนา Isometric skill effect tester, 230 cartoon spell effects in eight directions.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#21161f;--paper:#fff1d2;--sun:#ffc23d;--night:#2b1d33}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0;overflow:hidden;background:#1a1020;color:var(--paper);font:400 16px/1.45 Mitr,"Noto Sans Thai",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button,input,select{font:inherit;color:var(--ink);min-height:44px;border:3px solid var(--ink);border-radius:14px;background:var(--paper);padding:4px 12px}button{cursor:pointer;font-weight:500;box-shadow:0 3px 0 var(--ink)}button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+button[aria-pressed=true],#list button[aria-current=true]{background:var(--sun)}:focus-visible{outline:4px solid #6fd0e8;outline-offset:2px}
+#head{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));display:flex;gap:10px;align-items:center;max-width:calc(100% - 24px);z-index:2}#head div{text-shadow:0 0 6px var(--ink),0 2px 0 var(--ink)}#head b{display:block;font-size:clamp(18px,2.4vw,26px);font-weight:600;line-height:1.2}#head span{font-size:14px}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:8px 10px calc(10px + env(safe-area-inset-bottom));display:flex;gap:7px;flex-wrap:wrap;justify-content:center;z-index:2;pointer-events:none}#bar>*{pointer-events:auto}
+#dirs{display:grid;grid-template-columns:repeat(3,44px);gap:4px}#dirs button{width:44px;padding:0;display:grid;place-items:center}#pad{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(74px + env(safe-area-inset-bottom));z-index:2}
+#panel{position:fixed;z-index:4;left:calc(12px + env(safe-area-inset-left));top:calc(76px + env(safe-area-inset-top));bottom:calc(76px + env(safe-area-inset-bottom));width:340px;max-width:calc(100% - 24px);display:none;flex-direction:column;gap:8px;padding:12px;background:var(--night);border:3px solid var(--ink);border-radius:20px}#panel.on{display:flex}
+#q,#map{width:100%;font-size:16px}#list{overflow-y:auto;display:grid;gap:5px;align-content:start;flex:1}#list button{text-align:left;padding:3px 10px;box-shadow:none;border-width:2px}#list small{float:right;font-size:13px;opacity:.75;line-height:32px}
+label{font-size:14px;display:block}input[type=range]{width:100%;padding:0;min-height:32px}#fps{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));font-size:14px;text-align:right;text-shadow:0 0 5px var(--ink),0 1px 2px var(--ink);z-index:1;font-variant-numeric:tabular-nums}
+</style></head><body><canvas id="cv" aria-label="ลานทดลองสกิล แตะพื้นเพื่อเล็งไปทางนั้น"></canvas>
+<div id="head"><button id="menu" aria-expanded="false" aria-controls="panel">เจม</button><div><b id="nm"></b><span id="mt"></span></div></div><div id="fps"></div>
+<div id="panel"><input id="q" type="search" placeholder="ค้นชื่อเจมหรือเลข" aria-label="ค้นเจม"><div id="list"></div><label>ความยาวอาวุธ<input id="len" type="range" min="25" max="130" value="70"></label><label>ฉาก<select id="map"></select></label></div>
+<div id="pad"><div id="dirs"></div></div>
+<div id="bar"><button id="prev" aria-label="เจมก่อนหน้า">ก่อนหน้า</button><button id="next">ถัดไป</button><button id="spin" aria-pressed="true">วน 8 ทิศ</button><button id="slow" aria-pressed="false">ช้า ×0.25</button><button id="nine" aria-pressed="false">9 สกิลพร้อมกัน</button></div>
+<!--SCRIPTS--></body></html>
