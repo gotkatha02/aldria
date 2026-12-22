@@ -52,7 +52,9 @@ body:not(.playing) :is(.aq .trk, #rideBtn), #stage:has(.ah .scr) #rideBtn, body.
 #app:has(#wsign) .ah .say { top: calc(13vh + 106px) !important; } @media (orientation: portrait) { #app:has(#wsign) .ah .say { top: calc(24vh + 98px) !important; } }
 @media (max-height: 480px) { #app:has(#wsign) .ah .say { top: 146px !important; } #app:has(#wsign) .aq:not(.open) .note { top: 146px; } #app:has(#wsign):has(.aq .note .nt) .ah .say { top: 212px !important; } }
 /* ป้ายข่าวอยู่ข้างบน ข้อความใหญ่เลื่อนลงให้พ้น   สู้เจ้าถิ่นอยู่ ป้ายข่าวลงมาใต้หลอดเลือดของมัน   จอตั้ง ป้ายข่าวใช้ที่ของป้ายติดตามชั่วคราว */
-#stage:has(.aq .nt) .say { margin-top: 28px; } #stage:has(.aq .nt + .nt) .say { visibility: hidden; } #stage.wlord .aq .note { top: 72px; } @media (max-height: 430px) { #stage .aq .note { width: min(320px, calc(100% - 24px)); } #stage .aq .tk:nth-child(n+3) { display: none; } }      /* จอเตี้ย: สองแถวพอ แถวที่สามอยู่บนคันโยก */
+#stage:has(.aq .nt) .say { margin-top: 28px; } #stage:has(.aq .nt + .nt) .say { visibility: hidden; } #stage.wlord .aq .note { top: 72px; } @media (max-height: 430px) { #stage .aq .note { width: min(320px, calc(100% - 24px)); } }
+/* จอเตี้ย: สามแถวต้องจบก่อนถึงคันโยก แถวจึงเตี้ยลง */
+@media (max-height: 430px) { #stage .aq .trk:has(.tk:nth-child(3)) { gap: 4px; } #stage .aq .trk:has(.tk:nth-child(3)) .tk { padding: 1px 10px 2px; font-size: 12.5px; line-height: 1.28; } #stage .aq .trk:has(.tk:nth-child(3)) .tk b { font-size: 13px; } #stage .aq .trk:has(.tk:nth-child(3)) .tk span u { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 @media (orientation: portrait) { #stage .aq .note { top: calc(162px + env(safe-area-inset-top)); } #stage:has(.aq .nt) .aq .tk { visibility: hidden; } #stage.wlord .aq .note { top: calc(300px + env(safe-area-inset-top)); } }
 @media (pointer: fine) { #stage:has(#rideBtn:not([hidden])) .ah .loot { margin-bottom: 62px; } }      /* คอม: ปุ่มขี่อยู่มุมล่างซ้ายที่เดียวกับรายการของที่เก็บ */
 
