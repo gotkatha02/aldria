@@ -11,7 +11,7 @@
   const ic = (tag, name, color, or) => { const e = el(tag); e.innerHTML = icon(name, color, { or }); return e; };
   // ภาพที่เกมส่งมา: canvas, <img>, ที่อยู่ภาพ, ข้อความ <svg>, หรือชื่อไอคอนในไฟล์ icons.js
   const copy = c => { const n = doc.createElement('canvas'); n.width = c.width; n.height = c.height; if (c.width && c.height) n.getContext('2d').drawImage(c, 0, 0); return n; };
-  function pic(v, or, color) { if (typeof v === 'function') v = v(); if (v && v.nodeType) return v.tagName === 'CANVAS' ? copy(v) : v.cloneNode(true); if (typeof v === 'string' && /^\s*<svg/.test(v)) { const t = doc.createElement('template'); t.innerHTML = v.trim(); return t.content.firstChild; } if (typeof v === 'string' && !K.ICONS[v]) { const i = new Image(); i.alt = ''; i.src = v; return i; } const t = doc.createElement('template'); t.innerHTML = icon(K.ICONS[v] ? v : K.ICONS[or] ? or : 'up', color); return t.content.firstChild; }
+  function pic(v, or, color) { if (typeof v === 'function') { v = v(); if (v && v.nodeType) return v; } if (v && v.nodeType) return v.tagName === 'CANVAS' ? copy(v) : v.cloneNode(true); if (typeof v === 'string' && /^\s*<svg/.test(v)) { const t = doc.createElement('template'); t.innerHTML = v.trim(); return t.content.firstChild; } if (typeof v === 'string' && !K.ICONS[v]) { const i = new Image(); i.alt = ''; i.src = v; return i; } const t = doc.createElement('template'); t.innerHTML = icon(K.ICONS[v] ? v : K.ICONS[or] ? or : 'up', color); return t.content.firstChild; }
   const txt = (e, t) => { if (e._t !== t) { e._t = t; e.textContent = t; } }, hide = (e, h) => { if (e._h !== h) { e._h = h; e.hidden = h; } }, cls = (e, c, on) => { const k = '_c' + c; if (e[k] !== !!on) { e[k] = !!on; e.classList.toggle(c, !!on); } };
   const sx = (e, f) => { f = Math.round(f * 500) / 500; if (e._f !== f) { e._f = f; e.style.transform = `scaleX(${f})`; } }, pos = (e, x, y) => { x = Math.round(x * 2) / 2; y = Math.round(y * 2) / 2; if (e._x !== x || e._y !== y) { e._x = x; e._y = y; e.style.transform = `translate(${x}px,${y}px)`; } };
 
@@ -101,7 +101,8 @@
     // กะพริบแถบพลังงานเมื่อกดสกิลแล้วไม่พอ  which = 'sp' | 'chakra' | 'hp'
     dry(which) { const b = this.e[{ sp: 'sp', chakra: 'ck', hp: 'hp' }[which] || 'sp'].box; b.classList.remove('dry'); void b.offsetWidth; b.classList.add('dry'); }
     skills(st, slow) {
-      const L = st.skills || [], e = this.e, keys = this.o.keys || ['1', '2', '3', '4', '5', '6'];
+      const L = st.skills || [], e = this.e, off = !st.skills, keys = this.o.keys || ['1', '2', '3', '4', '5', '6'];
+      for (const q of e.sk) hide(q.b, off); hide(e.dodge.b, off); if (off) return;      // ในเมืองไม่มีปุ่มสกิล
       for (let i = 0; i < 6; i++) {
         const q = e.sk[i], s = L[i], id = s ? (s.id || s.name) + '|' + (s.iconKey || '') : s === null ? 'empty' : 'lock';
         if (q.id0 !== id || q.icon0 !== (s && s.icon)) { q.id0 = id; q.icon0 = s && s.icon; q.cd0 = null; const p = s ? pic(s.icon, s.element, s.color) : pic(id === 'lock' ? 'lock' : 'up', '', '#8d7f96'); q.in.replaceChildren(p); q.in.classList.toggle('own', !!(s && s.icon && !K.ICONS[s.icon])); cls(q.b, 'none', !s); q.b.setAttribute('aria-label', s ? s.name : id === 'lock' ? 'ช่องสกิลยังไม่ปลด' : 'ช่องสกิลว่าง'); txt(q.tip, s ? s.name : ''); q.b.style.setProperty('--ec', s ? s.color || EL[s.element] || '#b9a6c8' : ''); cls(q.b, 'auto', s && s.auto); hide(q.key, !s || this.touch || s.auto); txt(q.key, (s && s.key) || keys[i]); if (!s) { txt(q.sec, ''); hide(q.cost, true); hide(q.n, true); hide(q.hot, true); q.cd.style.setProperty('--f', '0%'); } }

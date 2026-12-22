@@ -361,7 +361,7 @@
    "levelling_guide": [],
    "dps_single_target_x_main": 182.9,
    "dps_pack_x_main": 515.0,
-   "clear_score": 0.911
+   "clear_score": 0.912
   },
   {
    "title": "นักบวชเวทแสง",
@@ -657,14 +657,30 @@
     ],
     [
      57,
-     64,
+     61,
      [
       "เยียวยาแสงดาว",
       "ลานแสงดวงดาว"
      ]
     ],
     [
-     65,
+     62,
+     62,
+     [
+      "ลานแสงดวงดาว",
+      "ขับไล่ด้วยแสงดาว"
+     ]
+    ],
+    [
+     63,
+     63,
+     [
+      "เยียวยาแสงดาว",
+      "ลานแสงดวงดาว"
+     ]
+    ],
+    [
+     64,
      65,
      [
       "ลานแสงดวงดาว",
@@ -763,7 +779,7 @@
    "levelling_guide": [],
    "dps_single_target_x_main": 158.6,
    "dps_pack_x_main": 769.2,
-   "clear_score": 1.021
+   "clear_score": 1.022
   },
   {
    "title": "สองมือ จันทร์เลือด",
@@ -1101,7 +1117,7 @@
    "levelling_guide": [],
    "dps_single_target_x_main": 184.1,
    "dps_pack_x_main": 490.0,
-   "clear_score": 0.889
+   "clear_score": 0.89
   },
   {
    "title": "หอกมังกร",
@@ -1439,7 +1455,7 @@
    "levelling_guide": [],
    "dps_single_target_x_main": 154.9,
    "dps_pack_x_main": 773.3,
-   "clear_score": 1.009
+   "clear_score": 1.01
   },
   {
    "title": "ถือคู่ พิษ",
@@ -1620,9 +1636,9 @@
     98,
     87,
     86,
-    0,
-    84,
-    85,
+    99,
+    6,
+    104,
     217,
     647,
     646,
@@ -1660,6 +1676,7 @@
     "ชำนาญคาตานะ",
     "ผิวเหล็ก",
     "เลือดเดือด",
+    "หางมังกร",
     "ขนหนาหน้าหนาว"
    ],
    "items": {
@@ -1779,9 +1796,9 @@
     ]
    ],
    "levelling_guide": [],
-   "dps_single_target_x_main": 214.0,
-   "dps_pack_x_main": 633.4,
-   "clear_score": 1.095
+   "dps_single_target_x_main": 211.6,
+   "dps_pack_x_main": 627.5,
+   "clear_score": 1.084
   },
   {
    "title": "ปืนพกคู่",
@@ -2118,7 +2135,7 @@
    "levelling_guide": [],
    "dps_single_target_x_main": 194.1,
    "dps_pack_x_main": 587.2,
-   "clear_score": 1.004
+   "clear_score": 1.005
   },
   {
    "title": "ธนูพราน",
@@ -2455,7 +2472,7 @@
    "levelling_guide": [],
    "dps_single_target_x_main": 243.6,
    "dps_pack_x_main": 518.3,
-   "clear_score": 1.033
+   "clear_score": 1.034
   },
   {
    "title": "เวทน้ำแข็ง",
@@ -2792,7 +2809,7 @@
    "levelling_guide": [],
    "dps_single_target_x_main": 157.6,
    "dps_pack_x_main": 650.2,
-   "clear_score": 0.947
+   "clear_score": 0.948
   },
   {
    "title": "ซามูไรเลือด",
@@ -3469,7 +3486,7 @@
    "levelling_guide": [],
    "dps_single_target_x_main": 230.0,
    "dps_pack_x_main": 598.9,
-   "clear_score": 1.097
+   "clear_score": 1.098
   },
   {
    "title": "เวทไฟ",
@@ -3806,7 +3823,7 @@
    "levelling_guide": [],
    "dps_single_target_x_main": 131.7,
    "dps_pack_x_main": 880.7,
-   "clear_score": 0.954
+   "clear_score": 0.955
   },
   {
    "title": "ยมทูตเคียว",
@@ -4144,7 +4161,7 @@
    "levelling_guide": [],
    "dps_single_target_x_main": 160.4,
    "dps_pack_x_main": 551.4,
-   "clear_score": 0.885
+   "clear_score": 0.886
   },
   {
    "title": "ซัมมอนเวท",
@@ -4464,7 +4481,7 @@
    "levelling_guide": [],
    "dps_single_target_x_main": 235.9,
    "dps_pack_x_main": 439.7,
-   "clear_score": 0.921
+   "clear_score": 0.922
   },
   {
    "title": "นักเชิดหุ่น",
@@ -4802,7 +4819,7 @@
    "levelling_guide": [],
    "dps_single_target_x_main": 171.8,
    "dps_pack_x_main": 630.9,
-   "clear_score": 0.979
+   "clear_score": 0.98
   }
  ]
 }
