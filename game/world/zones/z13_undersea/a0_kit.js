@@ -3,7 +3,7 @@
   const W = root.AldriaWorld, { tone, ink, ramp, fade, mix } = W, Z = W.z13 = { S: {} };
   Z.C = { deep: '#1f5f86', teal: '#3fb0b8', sand: '#c8d8b8', pink: '#ff8a9a', orange: '#ffb06a', violet: '#9a7ae0', pearl: '#f4f0ff', glow: '#7affe0' };
   // เงานุ่มใต้น้ำ (โซนนี้ไม่มีเงาแข็ง)
-  Z.cast = (r, a, dy) => (p, x, y) => { W.dab(p.g, '#143a66', x + r * 0.1, y + (dy === undefined ? r * 0.08 : dy), r * 1.36, r * 0.68, a || 0.42); };
+  Z.cast = (r, a, dy) => (p, x, y) => { const g = p.g, X = x + r * 0.1, Y = y + (dy === undefined ? r * 0.08 : dy), k = (a || 0.42) * 0.4; g.fillStyle = `rgba(20,58,102,${k})`; for (const q of r < 30 ? [1.04, 0.66] : [1.18, 0.92, 0.64]) { g.beginPath(); g.ellipse(X, Y, r * q, r * q * 0.48, 0, 0, 7); g.fill(); } };
   Z.soft = (s, r, a, dy) => Object.assign(s, { cast: Z.cast(r, a, dy) });
   // วาดในกรอบเส้นทาง: เติมสี ตัด วาดลาย แล้วเก็บเส้นขอบ
   Z.shape = (p, d, c, lw, line, fn) => { p.path(d, c, lw * 1.7, line); const g = p.g; g.save(); g.clip(new Path2D(d)); if (fn) fn(p); g.restore(); return p.path(d, null, lw, line); };
@@ -36,7 +36,9 @@
   // หน้าต่างกลมไฟอุ่น
   Z.win = (p, x, y, r, o) => { o = Object.assign({ rim: '#f6e9dc', lit: '#ffdf8e' }, o); const l = ink(o.rim, 0.6); return p.ell(x, y, r, r * 1.06, o.lit, r * 0.68, l).ell(x, y, r, r * 1.06, null, r * 0.4, o.rim).path(`M${x - r * 0.72} ${y - r * 0.1}Q${x - r * 0.6} ${y - r * 0.76} ${x + r * 0.2} ${y - r * 0.8}L${x - r * 0.4} ${y + r * 0.3}Z`, 'rgba(255,255,255,.55)', 0).seg([[x, y - r], [x, y + r]], r * 0.14, l).seg([[x - r, y], [x + r, y]], r * 0.14, l); };
   // แถบสาหร่ายพลิ้ว ใช้ได้ทั้งภาพนิ่ง (t = ค่าคงที่) และภาพสด
-  Z.ribbon = (p, x, y, h, w, ph, t, c, amp) => { const n = 7, L = [], R = [], M = []; for (let i = 0; i <= n; i++) { const f = i / n, a = Math.sin(t * 1.5 - f * 3.4 + ph) * (amp || 20) * f + Math.sin(ph * 3) * 26 * f * f, k = w * (1 - f * f * 0.82) * (0.8 + 0.28 * Math.sin(i * 1.9 + ph)), px = x + a, py = y - h * f; L.push([px - k, py]); R.push([px + k, py + 3]); M.push([px - k * 0.3, py]); } p.path(W.smooth(L.concat([[M[n][0], M[n][1] - w * 1.4]], R.reverse()), 0) + 'Z', c, 4, ink(c, 0.5)); return p.path(W.smooth(M), null, w * 0.42, tone(c, 0.32)); };
+  const INK = {}, hue = (c, k) => { const id = c + k; return INK[id] || (INK[id] = k === 'i' ? ink(c, 0.5) : tone(c, k)); };
+  const thru = (g, P, on) => { on ? g.lineTo(P[0][0], P[0][1]) : g.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length - 1; i++) g.quadraticCurveTo(P[i][0], P[i][1], (P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2); const e = P[P.length - 1]; g.lineTo(e[0], e[1]); };
+  Z.ribbon = (p, x, y, h, w, ph, t, c, amp) => { const g = p.g, n = 7, L = [], R = [], M = []; for (let i = 0; i <= n; i++) { const f = i / n, a = Math.sin(t * 1.5 - f * 3.4 + ph) * (amp || 20) * f + Math.sin(ph * 3) * 26 * f * f, k = w * (1 - f * f * 0.82) * (0.8 + 0.28 * Math.sin(i * 1.9 + ph)), px = x + a, py = y - h * f; L.push([px - k, py]); R.push([px + k, py + 3]); M.push([px - k * 0.3, py]); } L.push([M[n][0], M[n][1] - w * 1.4]); g.beginPath(); thru(g, L); thru(g, R.reverse(), 1); g.closePath(); g.fillStyle = c; g.fill(); g.lineWidth = 4; g.strokeStyle = hue(c, 'i'); g.stroke(); g.beginPath(); thru(g, M); g.lineWidth = w * 0.42; g.strokeStyle = hue(c, 0.32); g.stroke(); return p; };
   // ปลาตัวเล็ก หันขวา  s = ขนาด
   Z.fish = (p, x, y, s, c, face, wag) => { const f = face < 0 ? -1 : 1, l = ink(c, 0.55), q = wag || 0; p.poly([[x - f * 11 * s, y], [x - f * 23 * s, y - 9 * s + q], [x - f * 19 * s, y + q * 0.5], [x - f * 23 * s, y + 9 * s + q]], tone(c, -0.14), 2.6, l); p.ell(x, y, 14 * s, 8 * s, c, 3, l).ell(x + f * 1.5 * s, y - 3 * s, 9 * s, 3 * s, tone(c, 0.5), 0); return p.dot(x + f * 8 * s, y - 1.4 * s, 1.9 * s, '#1c1630', 0); };
   // ภาพสดของแมงกะพรุน   (x, y) = กลางระฆัง
