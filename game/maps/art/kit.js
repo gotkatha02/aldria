@@ -6,8 +6,8 @@
   class Pen {
     constructor(g, rnd) { this.g = g; this.r = rnd || Math.random; this.line = LINE; this.lw = 4; g.lineJoin = g.lineCap = 'round'; }
     // solid = ข้ามสีโปร่ง (เงาบนพื้น) ตัววาดใช้ตอนวาดของนิ่งซ้ำทับตัวละคร เงาจะได้ไม่เข้มสองเท่า
-    _end(fill, lw, line) { const g = this.g; if (this.solid && fill && fill.startsWith('rgba')) fill = null; if (fill) { g.fillStyle = fill; g.fill(); } const w = lw === undefined ? this.lw : lw; if (w) { g.lineWidth = w; g.strokeStyle = line || this.line; g.stroke(); } return this; }
-    path(d, fill, lw, line) { const g = this.g, p = new Path2D(d); if (this.solid && fill && fill.startsWith('rgba')) fill = null; if (fill) { g.fillStyle = fill; g.fill(p); } const w = lw === undefined ? this.lw : lw; if (w) { g.lineWidth = w; g.strokeStyle = line || this.line; g.stroke(p); } return this; }
+    _end(fill, lw, line) { const g = this.g; if (this.solid && fill && fill.startsWith && fill.startsWith('rgba')) fill = null; if (fill) { g.fillStyle = fill; g.fill(); } const w = lw === undefined ? this.lw : lw; if (w) { g.lineWidth = w; g.strokeStyle = line || this.line; g.stroke(); } return this; }
+    path(d, fill, lw, line) { const g = this.g, p = new Path2D(d); if (this.solid && fill && fill.startsWith && fill.startsWith('rgba')) fill = null; if (fill) { g.fillStyle = fill; g.fill(p); } const w = lw === undefined ? this.lw : lw; if (w) { g.lineWidth = w; g.strokeStyle = line || this.line; g.stroke(p); } return this; }
     poly(pts, fill, lw, line) { const g = this.g; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); return this._end(fill, lw, line); }
     seg(pts, lw, line) { const g = this.g; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); return this._end(null, lw, line); }
     ell(x, y, rx, ry, fill, lw, line, rot) { const g = this.g; g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, 7); return this._end(fill, lw, line); }
@@ -70,7 +70,7 @@
     get(key, n, m, solid) {
       const im = IMAGES[this.d]; let real = im && (im[key + ':' + m] || im[key]), def = null; if (real) { n = Array.isArray(real) ? n % real.length : 0; if (Array.isArray(real)) real = real[n]; } else { def = this.set.sprites[key] || COMMON[key]; if (!def) return null; n = def.n ? n % def.n : 0; }
       return this.take(key + '|' + n + '|' + (m || 0) + (solid ? '|s' : ''), () => real ? bake(this.scale, [-real.ax, -real.ay, real.w - real.ax, real.h - real.ay], g => g.drawImage(real.img, -real.ax, -real.ay, real.w, real.h), { light: real.light })
-        : bake(this.scale, def.box, g => { const p = new Pen(g, A.mulberry32(A.hash(key, n, this.d))); p.solid = solid; def.draw(p, m || 0, n); }, { light: def.light, sway: def.sway, live: def.live }));
+        : bake(this.scale, def.box, g => { const p = new Pen(g, A.mulberry32(A.hash(key, n, this.d))); p.solid = solid; def.draw(p, m || 0, n); }, { light: def.light, sway: def.sway, live: def.live, cast: def.cast, glowY: def.glowY, glowR: def.glowR }));
     }
   }
   const COMMON = {};

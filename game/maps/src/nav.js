@@ -63,7 +63,7 @@
 
   // หมอก: 0 ยังไม่เห็น 1 เห็นแล้ว  แสงไหลตามพื้น (ผ่านรั้วกับน้ำได้) ไม่ทะลุกำแพง
   class Fog {
-    constructor(map) { this.map = map; this.seen = new Uint8Array(map.w * map.h); this.last = -1; this.version = 0; this.mark = new Int32Array(map.w * map.h); this.tok = 0; this.shut = new Uint8Array(map.w * map.h); for (const r of map.secrets) if (!r.open) for (const c of r.door) this.shut[c] = 1; if (map.safe) this.all(); }
+    constructor(map) { this.map = map; this.seen = new Uint8Array(map.w * map.h); this.last = -1; this.version = 0; this.mark = new Int32Array(map.w * map.h); this.tok = 0; this.shut = new Uint8Array(map.w * map.h); for (const r of map.secrets) if (!r.open) for (const c of r.door) this.shut[c] = 1; if (map.safe || map.open) this.all(); }
     open(r) { for (const c of r.door) this.shut[c] = 0; this.last = -1; }
     all() { this.seen.fill(1); this.version++; }
     update(x, y, radius) {      // คืน true ถ้ามีช่องใหม่

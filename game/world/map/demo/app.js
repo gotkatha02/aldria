@@ -1,0 +1,12 @@
+// demo/app.js — หน้าทดลอง: เซฟจำลอง เปิดแผนที่ เปิดสถานี เดินสำรวจทีละโซน
+(function () {
+  const M = AldriaWorldMap, W = AldriaWorld, R = M.R, $ = id => document.getElementById(id), ids = ['z01_f1', 'z01_town', 'z01_f2'].filter(W.has); let S = { level: 14, gold: 1500, at: ids[1] || 'z01_town', x: null, y: null, seen: new Set(['z00_city', 'z01_f1', 'z01_town', 'z01_f2', 'z02_f1', 'z02_town', 'z03_f1', 'z04_f1', 'z04_town', 'z05_f1', 'z05_town']), fresh: undefined }, map = null, fog = null; const born = Date.now(), all = ZN => R.ZONES.flatMap(z => z.maps);
+  const enter = id => { S.at = id; S.seen.add(id); map = W.has(id) ? W.load(id) : null; if (map) { S.x = map.spawn.x; S.y = map.spawn.y; fog = null; M.warm(map, S); } else S.x = undefined; show(); };
+  const data = () => ({ at: map ? { map: S.at, x: S.x, y: S.y, a: 1.2 } : { map: S.at }, map, seen: S.seen, level: S.level, gold: S.gold, reveal: S.fresh, found: map ? map.spots.map(s => s.id) : [], bosses: { 1: { at: born + 250e3 }, 2: { up: true }, 4: { at: born + 700e3 }, 5: { at: born + 45e3 } },
+    quests: [{ zone: 1, name: 'แมวหายบนกังหัน', goal: 'ตามหาแมว', n: 1, need: 3 }, { zone: 1, name: 'ขนมปังไหม้', done: true }, { zone: 2, name: 'ซุปขาดรสสุดท้าย', goal: 'เก็บสปอร์แตร', n: 2, need: 6 }, { zone: 5, name: 'ร่มสีผิด', goal: 'คุยกับช่างทำร่ม' }].filter(q => R.zoneSeen(S.seen, q.zone)),
+    onTravel: (id, q) => { S.gold -= q.price; enter(id); }, onWalk: q => { S.x = q.x; S.y = q.y; }, onClose: () => { S.fresh = undefined; show(); } });
+  const show = () => { const z = R.zoneOf(S.at), n = R.ZONES.filter(q => R.zoneSeen(S.seen, q.n)).length; $('st').textContent = `อยู่ที่ ${W.MAPS[S.at].name} · Lv ${S.level} · ${S.gold.toLocaleString('en-US')} ทอง · รู้จัก ${n} จาก 16 โซน`; $('new').disabled = n === 16; void z; };
+  $('open').onclick = () => M.open(data()); $('station').onclick = () => M.station(data()); $('here').onclick = () => { if (!map) enter('z01_town'); M.open(Object.assign(data(), { tab: 'map' })); };
+  $('new').onclick = () => { const L = R.ZONES.filter(z => !R.zoneSeen(S.seen, z.n) && [...R.near[z.n]].some(k => R.zoneSeen(S.seen, k))).sort((a, b) => a.lv[0] - b.lv[0])[0]; if (!L) return; S.seen.add(L.maps[0]); S.seen.add(L.maps[1]); S.fresh = L.n; S.level = Math.max(S.level, L.lv[0]); S.gold += 400; M.open(data()); };
+  $('all').onclick = () => { all().forEach(m => S.seen.add(m)); S.level = 60; S.gold = 9999; M.open(data()); }; window.DEMO = { S, data, enter }; enter(S.at); if (!/quiet/.test(location.hash)) $('open').click();
+})();

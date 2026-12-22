@@ -1,0 +1,22 @@
+/* คอกสัตว์ และปุ่มขึ้นลง */
+.mntbox{height:min(68vh,620px);min-height:250px}
+.mnt{--ink:#21161f;--paper:#fff1d2;--sun:#ffc23d;--soft:#d9c3ac;--key:#46324f;--line:#6b5075;height:100%;color:var(--paper);font:400 15px/1.5 Mitr,"Noto Sans Thai",system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,340px);gap:14px}
+.mnt *{box-sizing:border-box;min-width:0}.mnt p,.mnt h3{margin:0;font-weight:500}.mnt .dim{color:var(--soft);font-size:14px}
+.mnt button{font:inherit;font-weight:500;color:var(--paper);background:var(--key);border:2px solid var(--line);border-radius:12px;min-height:44px;padding:6px 13px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.mnt button:disabled{opacity:.45;cursor:default}.mnt button.go{background:var(--sun);border-color:var(--ink);color:var(--ink)}.mnt :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.mnt-list{overflow-y:auto;overscroll-behavior:contain;padding:2px 6px 8px 2px}.mnt-sum{color:var(--sun);padding-bottom:6px}
+.mnt-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.mnt button.mnt-cell{position:relative;padding:0;aspect-ratio:1;overflow:hidden;background:var(--f);border:3px solid var(--ink);border-radius:14px}.mnt-cell canvas{width:100%;height:100%;display:block;pointer-events:none}.mnt button.mnt-cell.no{background:color-mix(in srgb,var(--f) 45%,#2b1d33)}.mnt button.mnt-cell.sel{border-color:var(--sun)}
+.mnt-cell .tag,.mnt-cell .lv{position:absolute;padding:0 6px;border-radius:7px;font-size:12px;line-height:1.5}.mnt-cell .tag{left:4px;top:4px;background:var(--sun);color:var(--ink);font-weight:600}.mnt-cell .lv{right:4px;bottom:4px;background:#21161fcc}
+.mnt-side{overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:2px}.mnt-info{display:flex;flex-direction:column;gap:7px}.mnt-info h3{font-size:19px;color:var(--sun)}
+.mnt-stage{flex:none;height:210px;border:3px solid var(--ink);border-radius:16px;touch-action:none;cursor:grab;background:radial-gradient(ellipse at 50% 84%,color-mix(in srgb,var(--f) 74%,#fff) 0 32%,var(--f) 58%)}.mnt-stage canvas{width:100%;height:100%;display:block}
+.mnt-name{display:flex;align-items:center;gap:10px}.mnt-name input{flex:1;font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:10px;min-height:44px;padding:6px 12px}
+.mnt-tack{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;max-width:360px}.mnt .mnt-tack button{padding:0;border-color:transparent;background:none;display:grid;place-items:center;border-radius:12px}.mnt-tack i{width:28px;height:28px;border-radius:50%;border:2px solid var(--ink)}.mnt .mnt-tack [aria-checked=true]{border-color:var(--sun)}
+.mnt-acts{display:flex;flex-direction:column;gap:6px}.mnt-try{display:flex;gap:6px;flex-wrap:wrap}.mnt-try button{flex:1;padding:6px 8px}.mnt-try [aria-pressed=true]{background:#7b5a8c;border-color:var(--sun)}
+@media (max-width:620px){.mntbox{height:auto}.mnt{grid-template-columns:minmax(0,1fr);height:auto}.mnt-side{order:-1;overflow:visible}.mnt-list{overflow:visible}.mnt-stage{height:190px}}
+@media (max-height:480px) and (min-width:621px){.mntbox{height:calc(100dvh - 128px);min-height:210px}.mnt-stage{height:150px}}
+#rideBtn{position:absolute;z-index:6;width:60px;height:60px;padding:0;border-radius:50%;border:3px solid #21161f;background:#f3d9a2;box-shadow:0 3px 0 #21161f;touch-action:manipulation;-webkit-tap-highlight-color:transparent;overflow:hidden;cursor:pointer}#rideBtn[hidden]{display:none}#rideBtn canvas{width:100%;height:100%;display:block;pointer-events:none}#rideBtn.on{background:#ffc23d}#rideBtn:disabled{filter:grayscale(.8);opacity:.6}
+#rideBtn{left:max(16px,env(safe-area-inset-left));bottom:16px}
+@media (pointer:coarse){#rideBtn{left:auto;right:calc(clamp(54px,15vh,70px)*3 + 58px + env(safe-area-inset-right));bottom:18px}}
+@media (pointer:coarse) and (orientation:portrait){#rideBtn{right:14px;bottom:calc(clamp(54px,15vh,70px)*2 + 78px)}}
+@media (pointer:coarse){#rideBtn.town{right:max(14px,env(safe-area-inset-right));bottom:88px}}
+@media (pointer:coarse) and (orientation:portrait){#rideBtn.town{bottom:154px}}
