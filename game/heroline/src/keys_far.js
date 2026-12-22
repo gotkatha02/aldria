@@ -14,6 +14,18 @@
     const c = i.h.lk.star, f = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], r * 1.1); f.addColorStop(0, c + 'cc'); f.addColorStop(0.4, c + '55'); f.addColorStop(1, c + '00'); g.fillStyle = f; g.beginPath(); g.arc(q[0], q[1], r * 1.1, 0, 7); g.fill();
     g.fillStyle = '#fffdf2'; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, d = k % 2 ? r * 0.17 : k % 4 ? r * 0.72 : r; g[k ? 'lineTo' : 'moveTo'](q[0] + Math.sin(a) * d, q[1] - Math.cos(a) * d); } g.closePath(); g.fill();
   };
+  // แสงปลายปืน เฉพาะเฟรมที่เพิ่งลั่น   n = มือที่เท่าไร  pick(ชนิดของ fx) = มือนั้นยิงไหม
+  const flash = (g, i, l, e, r, pick) => {
+    const P = i.P, h = i.h; if (!/combo|cast/.test(P.clip || '')) return; const T = h.natural(P.clip); for (const q of h.hitTimes(P.clip)) { const d = P.u * T - q.t; if (d < -0.004 || d > 0.075 || !pick(q.kind)) continue; const k = 1 - Math.max(0, d) / 0.1, p = i.on(l, e), t = i.on(l + 9, e), a = Math.atan2(t[1] - p[1], t[0] - p[0]), R = r * k; g.save(); g.translate(p[0], p[1]); g.rotate(a); g.lineJoin = 'round';
+      const f = g.createRadialGradient(R * 0.5, 0, 0, R * 0.5, 0, R * 1.5); f.addColorStop(0, '#ffd98acc'); f.addColorStop(1, '#ffb03a00'); g.fillStyle = f; g.beginPath(); g.arc(R * 0.5, 0, R * 1.5, 0, 7); g.fill(); g.beginPath(); [[-0.1, 0], [0.18, -0.3], [0.12, -0.86], [0.56, -0.36], [1.02, -0.6], [0.9, -0.2], [1.6, 0], [0.9, 0.2], [1.02, 0.6], [0.56, 0.36], [0.12, 0.86], [0.18, 0.3]].forEach((q, j) => g[j ? 'lineTo' : 'moveTo'](q[0] * R, q[1] * R)); g.closePath(); g.lineWidth = 2.6; g.strokeStyle = '#e0812c'; g.stroke(); g.fillStyle = '#fff6cf'; g.fill(); g.restore(); }
+  };
+  // หมุนอาวุธรอบแกน n ไป a องศา
+  const roll = (V, q, n, a) => V.qmul(V.qexp(V.mul(n, a * Math.PI / 180)), q);
+  // รอยควง: ปลายอาวุธวาดโค้งตามแกน n ย้อนหลัง a องศา  เรียวลงที่หาง
+  const swirl = (g, i, n, a, l, e, alpha) => {
+    if (a < 12) return; const V = i.V, v = V.add(V.mul(V.col(i.w.ax, 2), l), V.mul(V.col(i.w.ax, 1), e)), N = 14, P = []; for (let k = 0; k <= N; k++) P.push(i.at(V.mv(V.mq(V.qexp(V.mul(n, -a * k / N * Math.PI / 180))), v)));
+    const side = s => P.map((p, k) => { const q = P[Math.min(N, k + 1)], o = P[Math.max(0, k - 1)], x = q[0] - o[0], y = q[1] - o[1], d = Math.hypot(x, y) || 1, w = 1.7 * (1 - k / N) * s; return [p[0] - y / d * w, p[1] + x / d * w]; }); g.beginPath(); [...side(1), ...side(-1).reverse()].forEach((q, k) => g[k ? 'lineTo' : 'moveTo'](q[0], q[1])); g.closePath(); g.lineJoin = 'round'; g.globalAlpha = alpha; g.lineWidth = 2.2; g.strokeStyle = i.h.pup.lc || '#5a2030'; g.stroke(); g.fillStyle = '#fff7dc'; g.fill(); g.globalAlpha = 1;
+  };
 
   // ธนู: นักแม่นธนูใจเย็น  แขนซ้ายเหยียดสุด ศอกขวาไปหลังสุด อกเปิด = ตัว T   ปล่อยแล้วมือดีดเปิดออก คันพลิกคว่ำ
   K.bow = { size: 1.24,
@@ -91,5 +103,44 @@
       { t: 0.6, R: [98, 20, 19.2], D: [132, 48], L: [-52, -24, 17], e: 82, feet: 'wide', lean: 1, z: -7.2, yaw: -8, tw: 10, cape: 48, st: { aim: 1.1 } } ],
     hold: { p: [9.6, 9, -13], D: [-58, 12, -46], g: 12, b: 3 },
     draw(g, i) { rim(g, i, '#fff3d6', 0.8); const u = i.w.st.aim || 0; if (u > 0.05 && i.w.at === 'hand') glint(g, i, i.on(21.5, -2.4), 10 * u); } };
+
+  // ปืนพกคู่: มือปืนลีลาจัด  ยิงสลับมือ มือที่ลั่นเด้งขึ้น อีกมือเล็งรอ  การ์ดควงปืนขวาหนึ่งรอบต่อลมหายใจ
+  const HOOP = [0.77, 0.64, 0], TWIRL = u => (u - 0.4) / 0.56;       // แกนนิ้วที่ควงปืน และช่วงของรอบที่ควง
+  K.pistol = { size: 1.35,
+    ready: [
+      { t: 0.2, R: [112, -48, 17], D: [-34, 4], L: [-26, -8, 18.8], LD: [-30, 4], lean: 4, z: -7, yaw: -22, tw: -6 },
+      { t: 0.2, R: [112, -47, 17], D: [-34, 6], L: [-26, -6.6, 18.8], LD: [-30, 6], lean: 3, z: -6.2, yaw: -22, tw: -7 },
+      { t: 0.2, R: [112, -49, 17], D: [-34, 2], L: [-26, -9.4, 18.8], LD: [-30, 2], lean: 5, z: -7.8, yaw: -22, tw: -5 } ],
+    moves: [
+      [ // ยิงมือขวา: เหยียดสุดแขน ลั่น แล้วเด้งขึ้น  มือซ้ายเลื่อนขึ้นมาเล็งรอ
+        { t: 0.07, R: [2, -8, 20.6], D: [-8, -2], L: [-56, -30, 13], LD: [-40, 44], lean: 10, z: -8, y: 2, yaw: -4, tw: 22 },
+        { t: 0.045, R: [3, -4, 20.6], D: [-8, 9], L: [-54, -30, 13.4], LD: [-38, 42], lean: 7, z: -8, y: 2, yaw: -4, tw: 20, fx: 'bullet' },
+        { t: 0.07, R: [6, 14, 18.6], D: [-12, 62], L: [-24, -12, 17.4], LD: [-16, 8], lean: -3, z: -7, yaw: -8, tw: 2 },
+        { t: 0.07, R: [40, -20, 15.6], D: [-10, 24], L: [-10, -8, 20], LD: [-8, 0], lean: 5, z: -7, yaw: -14, tw: -10 } ],
+      [ // ยิงมือซ้าย: ก้าวไขว้ มือขวาไขว้ลอดใต้แขนซ้าย
+        { t: 0.07, R: [-6, -34, 14], D: [-50, 6], L: [-6, -6, 20.6], LD: [-4, -2], feet: 'pass_', lean: 12, z: -9, y: 2, yaw: -20, tw: -24 },
+        { t: 0.045, R: [-6, -34, 14], D: [-50, 6], L: [-6, -3, 20.6], LD: [-6, 9], feet: 'pass_', lean: 8, z: -9, y: 2, yaw: -20, tw: -22, fx: 'bulletL' },
+        { t: 0.07, R: [2, -28, 16], D: [-32, 6], L: [-14, 16, 18.6], LD: [-16, 62], feet: 'pass_', lean: -2, z: -8, yaw: -18, tw: -6 },
+        { t: 0.07, R: [34, -22, 17], D: [-10, 6], L: [-34, -14, 16.6], LD: [-24, 26], feet: 'pass_', lean: 5, z: -8, yaw: -14, tw: 4 } ],
+      [ // หมุนตัวกราดสองกระบอก จบด้วยลั่นพร้อมกัน แขนสะบัดแยก
+        { t: 0.08, R: [-20, -24, 15], D: [-70, 10], L: [20, -30, 15], LD: [70, 10], feet: 'wide', lean: 12, z: -12, yaw: 0, tw: 0 },
+        { t: 0.055, R: [84, 10, 20.6], D: [88, 14], L: [-84, -12, 20.6], LD: [-88, -14], feet: 'close', lean: 0, z: -9, turn: 90, yaw: 0, tw: 0, fx: 'bullet', cape: 44 },
+        { t: 0.055, R: [84, 4, 20.6], D: [88, 6], L: [-84, -4, 20.6], LD: [-88, -6], feet: 'wide', lean: 0, z: -9, turn: 180, yaw: 0, tw: 0, cape: 46 },
+        { t: 0.055, R: [84, -10, 20.6], D: [88, -12], L: [-84, 12, 20.6], LD: [-88, 14], feet: 'close', lean: 0, z: -9, turn: 270, yaw: 0, tw: 0, fx: 'bullet', cape: 46 },
+        { t: 0.06, R: [8, -10, 20.4], D: [-4, -2], L: [-12, -10, 20.4], LD: [-8, -2], feet: 'wide', lean: 15, z: -11, y: 2, turn: 360, yaw: 0, tw: 0, cape: 40 },
+        { t: 0.05, R: [10, -7, 20.6], D: [-2, 8], L: [-13, -7, 20.6], LD: [-10, 8], feet: 'wide', lean: 9, z: -11, y: 2, turn: 360, yaw: 0, tw: 0, fx: 'bullet2', cape: 44 },
+        { t: 0.16, R: [104, 20, 19.4], D: [116, 56], L: [-48, 16, 19.6], LD: [-54, 54], feet: 'wide', lean: -8, z: -7, y: -1, turn: 360, yaw: 0, tw: 0, cape: 46 } ] ],
+    cast: [
+      { t: 0.14, R: [-18, -40, 14], D: [-74, 6], L: [18, -46, 14], LD: [74, 6], lean: 18, z: -13, yaw: 0, tw: 0 },
+      { t: 0.1, R: [104, 20, 20], D: [122, 40], L: [-44, -18, 20.4], LD: [-50, -8], feet: 'wide', lean: 2, z: -6, yaw: -6, tw: 8, cape: 34 },
+      { t: 0.11, R: [106, 28, 20], D: [130, 56], L: [-44, -13, 20.4], LD: [-51, 8], feet: 'wide', lean: -9, z: -3.4, yaw: -6, tw: 14, fx: 'cast', cape: 48 },
+      { t: 0.23, R: [98, 16, 18.4], D: [112, 60], L: [-44, -14, 18.6], LD: [-48, 26], feet: 'wide', lean: -1, z: -6, yaw: -6, tw: 8, cape: 40 } ],
+    channel: [
+      { t: 0.6, R: [98, -8, 19], D: [0, 0], L: [-60, -8, 19], LD: [0, 0], feet: 'wide', lean: 4, z: -8.8, yaw: -6, tw: 0, cape: 32 },
+      { t: 0.6, R: [98, -4, 19], D: [0, 0], L: [-60, -4, 19], LD: [0, 0], feet: 'wide', lean: 2, z: -7.2, yaw: -6, tw: 0, cape: 48 } ],
+    hold: { dual: 1, a: [-14, 26], f: [58, 12], D: [-8, -8, 0], s: 0.6, b: 6, w: { a: [-4, 18], f: [40, 10], D: [-6, -30, 0] } },
+    pose(p, i) { const V = i.V; if (i.name === 'ready') p.q = roll(V, p.q, HOOP, 360 * i.H.smooth(TWIRL(i.u))); else if (i.name === 'channel') { p.q = roll(V, p.q, HOOP, 720 * i.u); p.q2 = roll(V, p.q2, HOOP, 720 * i.u + 180); } return p; },
+    under(g, i) { const c = i.P.clip; if (i.w.at !== 'hand') return; if (c === 'channel') swirl(g, i, HOOP, 120, 15, -3, 0.9); else if (c === 'ready' && !i.w.i) { const s = u => 360 * i.H.smooth(TWIRL(u)); swirl(g, i, HOOP, Math.min(150, (s(i.P.u) - s(i.P.u - 0.1)) * 1.3), 15, -3, 0.9); } },
+    draw(g, i) { rim(g, i, '#fff3d6', 0.7, 44); flash(g, i, 16.5, -3, 13, k => i.w.i ? k !== 'bullet' : k !== 'bulletL'); } };
 
 })(typeof self !== 'undefined' ? self : globalThis);
