@@ -25,6 +25,7 @@
     HP: { normal: 1.4, elite: 0.8, miniboss: 5.5 }, ROLE_HP: { normal: 0.5, elite: 0.4, miniboss: 0.4 },      // how much of the role's own share of health counts
     HIT: { normal: [[1, 0.3], [14, 0.36], [28, 0.5], [42, 0.7], [56, 0.85], [70, 1.1], [84, 1.35], [99, 1.6]], elite: [[1, 0.8], [14, 0.9], [28, 1.1], [56, 1.4], [84, 1.7], [99, 2]], miniboss: [[1, 1.9], [14, 2.3], [42, 3.2], [70, 3.8], [99, 4.2]] },
     LORD: { cd: 0.62, rage: 0.5, haste: 1.3, hit: 1.2 },      // a field boss: how soon its skills come again, and what happens below half its health
+    LORD_HIT: { 3: 0.78, 5: 0.85, 6: 0.85 },      // by zone: these three beat close fighters far more often than their neighbours do (game/qa/78/bugs.md, D1)
     XP: { normal: 1, elite: 1, miniboss: 2.4 },
   };
   // order 60 (design/world) measured health, blows, EXP, drops and prices of the whole world in real fights; numbers.js brings them
@@ -223,7 +224,7 @@
     for (let i = g.first; i < g.first + g.count; i++) { const m = L[i]; if (m.dead) continue; const e = G.spawnMon(W, m.name, m.level, { x: m.x, z: m.y, kind: m.kind, mods: m.mods, m }); G.turn(e, G.angTo(e, p)); q.ents.push(e); if (m.kind === 'elite') G.floatText(W, e.x, e.z, e.h + 40, m.nick || m.name, '#7dc4ff', 23); if (g.field) crown(W, e); }
   }
   // a field boss has the bar at the top of the screen, uses its skills more often, and loses its temper at half its health
-  function crown(W, e) { e.lord = e.field = true; e.cdMult = C.LORD.cd; W.boss = e; const was = e.onHurt; e.onHurt = (w, me, d) => { if (was) was(w, me, d); if (!me.enraged && me.hp > 0 && me.hp < me.maxHp * C.LORD.rage) { me.enraged = true; me.haste = C.LORD.haste; me.hit *= C.LORD.hit; me.speed *= 1.15; G.floatText(w, me.x, me.z, me.h + 30, 'โกรธแล้ว!', '#ff8a5a', 26); G.shake(w, 8); G.sfxAt(w, 'warn', me); } }; }
+  function crown(W, e) { e.lord = e.field = true; e.cdMult = C.LORD.cd; e.hit *= C.LORD_HIT[W.world.zone] || 1; W.boss = e; const was = e.onHurt; e.onHurt = (w, me, d) => { if (was) was(w, me, d); if (!me.enraged && me.hp > 0 && me.hp < me.maxHp * C.LORD.rage) { me.enraged = true; me.haste = C.LORD.haste; me.hit *= C.LORD.hit; me.speed *= 1.15; G.floatText(w, me.x, me.z, me.h + 30, 'โกรธแล้ว!', '#ff8a5a', 26); G.shake(w, 8); G.sfxAt(w, 'warn', me); } }; }
   function packs(W) {
     const p = W.player, near = 1500, soft = tonic(W.pl, 'quiet'), hush = soft ? 1 - soft.pct / 100 : 1; let up = 0; for (const e of W.ents) if (e.team === 'm' && !e.dead) up++;
     for (const q of W.asleep) {
