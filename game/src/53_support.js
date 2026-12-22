@@ -148,7 +148,7 @@
   G.healPlayer = (W, amount, quiet) => {
     const p = W.player; if (!p || p.dead || amount <= 0) return;
     const v = Math.min(amount, p.maxHp - p.hp); p.hp += v; if (W.stat) W.stat.heal += v;
-    if (!quiet) W.nums.push({ x: p.x, z: p.z, y: p.h * 0.95, t: 0, life: 0.9, text: '+' + G.fmt(Math.max(v, 0)), col: '#8aff9a', size: 20, vy: 60 });
+    if (!quiet) W.nums.push({ x: p.x, z: p.z, y: p.h * 0.95, t: 0, life: 0.9, v: Math.max(v, 0), kind: 'heal', key: p, col: '#8aff9a', vy: 60 });
   };
   G.shieldPlayer = (W, name, amount, secs, o) => {
     const p = W.player; p.shields = p.shields.filter(s => s.name !== name);

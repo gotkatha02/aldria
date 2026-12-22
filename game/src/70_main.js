@@ -39,7 +39,7 @@
     return { pl: G.pl, dungeon: no, dif: { hp: d.hp || 1, dmg: d.dmg || 1, elite_mods: d.elite_mods || 1 }, difIndex: difIndex || 0, seed: (Date.now() & 0xffffff) >>> 0, stats: G.statsOf(G.pl), anim: G.heroFigure(), floor: 1, hpCarry: 1, totals: blankTotals() };
   };
   const blankTotals = () => ({ kills: 0, xp: 0, gold: 0, items: [], levels: 0, t: 0 });
-  function place(W) { G.W = W; if (G.stageR && W.map) { G.stageR.cam.set = false; } if (G.knight) G.knight.h.light = window.AldriaHeroes ? window.AldriaHeroes.scene(W.map ? W.map.dungeon : 0) : null; UI.show('play'); UI.hud(); G.paused = false; acc = 0; }
+  function place(W) { G.W = W; if (G.stageR && W.map) { G.stageR.cam.set = false; } if (G.knight) G.knight.h.light = window.AldriaHeroes ? window.AldriaHeroes.scene(W.map ? W.map.dungeon : 0) : null; UI.blank(); UI.show('play'); UI.hud(); G.paused = false; acc = 0; }
 
   // ------------------------------------------------------------------ scenes (game/scenes): while one plays it draws the
   // whole picture and the fight stands still. Without the module everything goes on without them
@@ -47,7 +47,7 @@
   G.playScene = (id, o) => new Promise(done => {
     const S = window.AldriaScenes, cv = document.getElementById('cv'); if (!S || !G.stageR) { done({ skipped: true }); return; }
     let over = false; const end = e => { if (over) return; over = true; G.cine = null; document.body.classList.remove('cine'); done(e || {}); };
-    try { const s = S.play(id, Object.assign({ ctx: cv.getContext('2d'), dpr: G.stageR.dpr, reduced: G.calm ? true : undefined, onSound: n => G.sfx(n), onEnd: end }, o)); if (!over) { G.cine = s; document.body.classList.add('cine'); const b = document.getElementById('banner'); if (b) b.classList.remove('go'); } } catch (e) { console.error(e); end({ skipped: true }); }
+    try { const s = S.play(id, Object.assign({ ctx: cv.getContext('2d'), dpr: G.stageR.dpr, reduced: G.calm ? true : undefined, onSound: n => G.sfx(n), onEnd: end }, o)); if (!over) { G.cine = s; document.body.classList.add('cine'); } } catch (e) { console.error(e); end({ skipped: true }); }
   });
   const seen = (k, set) => { const pl = G.pl; if (!pl) return true; pl.seen = pl.seen || {}; const was = !!pl.seen[k]; if (set) pl.seen[k] = 1; return was; };
   const actors = (W, e) => ({ map: W.map, renderer: G.stageR, hero: G.knight && G.knight.h, mob: e.view, heroAt: { x: W.player.x, y: W.player.z }, mobAt: { x: e.x, y: e.z } });
@@ -84,9 +84,8 @@
     const first = run.pl.stats.runs <= 1 && f === 1;
     if (f !== 4) banner(d.name + ' · ชั้น ' + f, first ? (TOUCH ? 'ลากนิ้วฝั่งซ้ายเพื่อเดิน ตัวละครตีเอง แตะปุ่มขวาใช้สกิล' : 'คลิกพื้นหรือ WASD เดิน ตัวละครตีเอง · 1–5 สกิล · Space หลบ') : f === 2 ? 'มีอีลิทสามตัวเฝ้าทางแยก' : f === 3 ? 'มินิบอสเฝ้าทางไปห้องบอส' : 'มอน Lv ' + W.monLevel);
   }
-  function banner(a, b, kind) {
-    const el = document.getElementById('banner'); if (!el) return; el.innerHTML = '<b>' + G.esc(a) + '</b><span>' + G.esc(b || '') + '</span>';
-    el.classList.toggle('ult', kind === 'ult'); el.classList.toggle('boss', kind === 'boss'); el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  function banner(a, b) {
+    if (UI.say) UI.say(a, b);
   }
   G.banner = banner; G.say = t => UI.say && UI.say(t);
 
@@ -103,9 +102,8 @@
     const town = home;
     if (!o.win) {
       pl.stats.deaths++; G.save(); G.song(null);
-      const btns = [G.el('button', { class: 'primary', onclick: town }, 'กลับเมือง')];
-      if (W.kind === 'boss') btns.unshift(G.el('button', { onclick: () => { run.hpCarry = 1; run.stats = G.statsOf(pl); run.totals = blankTotals(); travel('ห้องบอส', '', async () => enterFloor(4)); } }, 'สู้บอสอีกครั้ง'));
-      UI.results({ title: o.reason === 'หมดเวลา' ? 'หมดเวลา' : 'พ่ายแพ้…', sub: 'ไม่เสียของ ทุกอย่างที่เก็บได้อยู่ในกระเป๋าแล้ว' + (W.kind === 'boss' ? ' · บอสสูงกว่าคุณ 2 เลเวล ลงดันซ้ำเก็บของและตีบวกก่อนก็ได้' : ''), rows: summaryRows(t), items: t.items, buttons: btns });
+      UI.fallen({ by: W.lastBlow, reason: o.reason === 'หมดเวลา' ? o.reason : null, tip: (t.items.length ? 'ของที่เก็บได้ ' + t.items.length + ' ชิ้นอยู่ในกระเป๋าครบ' : 'ไม่เสียของ ทุกอย่างยังอยู่ครบ') + (W.kind === 'boss' ? ' · ลงดันซ้ำเก็บของกับตีบวกก่อน แล้วค่อยกลับมาก็ได้' : ''), onTown: town, onLog: () => UI.showLog(t.log), retryLabel: 'สู้บอสอีกครั้ง',
+        onRetry: W.kind === 'boss' ? () => { run.hpCarry = 1; run.stats = G.statsOf(pl); run.totals = blankTotals(); travel('ห้องบอส', '', async () => enterFloor(4)); } : null });
       return;
     }
     if (o.next) {      // between floors: heal a little, carry on
@@ -116,14 +114,14 @@
     if (o.pit) {
       const P = run.pit, before = pl.pitBest || 0; pl.pitBest = Math.max(before, P); pl.stats.bosses++; G.save();
       const unl = [20, 35, 50, 65].map((v, i) => (P >= v && before < v ? G.MON.difficulty[i + 2].name : null)).filter(Boolean);
-      UI.results({ title: 'ผ่านหลุมดาวตกระดับ ' + P + '!', sub: unl.length ? 'ปลดความยาก: ' + unl.join(' · ') : 'ระดับสูงสุดที่ผ่าน: ' + pl.pitBest, rows: summaryRows(t), items: t.items, buttons: [G.el('button', { onclick: () => G.startPit(Math.min(150, P + 1)) }, 'ระดับ ' + Math.min(150, P + 1)), G.el('button', { class: 'primary', onclick: town }, 'กลับเมือง')] });
+      UI.results(Object.assign(sum(t), { kind: 'pit', title: 'ผ่านหลุมดาวตกระดับ ' + P + '!', sub: 'ระดับสูงสุดที่ผ่าน: ' + pl.pitBest, unlocks: unl.map(n => 'ความยาก ' + n), onAgain: () => G.startPit(Math.min(150, P + 1)), againLabel: 'ระดับ ' + Math.min(150, P + 1), onTown: town }));
       return;
     }
     if (o.boss) {
       const first = run.dungeon > (pl.cleared || 0), gift = G.firstClear(pl, run.dungeon); if (gift) t.items.push(gift); pl.stats.bosses++; if (pl.autoBuild !== false) G.autoBuild(pl); G.save();
-      const rows = summaryRows(t); if (t.seal) rows.push(['ตราบอส', 'ตรา' + t.seal[0] + ' +' + t.seal[1] + ' (มี ' + pl.inv.tokens[t.seal[0]] + ')']); const unl = [];
+      const q = sum(t), rows = q.rows; if (t.seal) rows.push(['ตราบอส', 'ตรา' + t.seal[0] + ' +' + t.seal[1] + ' (มี ' + pl.inv.tokens[t.seal[0]] + ')']); const unl = [];
       if (first) { if (gift) unl.push('รางวัลปราบครั้งแรก: ' + gift.name); if (run.dungeon < 7) unl.push('ปลดดัน ' + (run.dungeon + 1) + ': ' + G.dunInfo(run.dungeon + 1).name); else unl.push('ปลดหลุมดาวตก'); if ([1, 4].includes(run.dungeon)) unl.push('ช่องรูนเพิ่ม 1 ช่อง'); if ([3, 5].includes(run.dungeon)) unl.push('ช่องสกิลเพิ่ม 1 ช่อง'); if ([2, 4, 6, 7].includes(run.dungeon)) unl.push('แต้มแขนงบาป +2'); if (run.dungeon === 1) unl.push('ความยาก "ยาก"'); }
-      UI.results({ title: 'ปราบ' + (W.bossDef ? W.bossDef.name : 'บอส') + 'แล้ว!', sub: unl.join(' · '), rows, items: t.items, buttons: [G.el('button', { onclick: () => G.startRun(run.dungeon, run.difIndex) }, 'ลงซ้ำ'), G.el('button', { class: 'primary', onclick: town }, 'กลับเมือง')] });
+      UI.results(Object.assign(q, { kind: 'dungeon', title: 'ปราบ' + (W.bossDef ? W.bossDef.name : 'บอส') + 'แล้ว!', sub: G.dunInfo(run.dungeon).name + ' · ' + G.MON.difficulty[run.difIndex || 0].name, unlocks: unl, onAgain: () => G.startRun(run.dungeon, run.difIndex), againLabel: 'ลงซ้ำ', onTown: town }));
     }
   }
   // reactions, clones, shields and interrupts of all floors together
@@ -143,10 +141,9 @@
     if (s.cut) rows.push(['ตัดท่าศัตรู', s.cut + ' ครั้ง']);
     return rows;
   }
-  function summaryRows(t) {
+  function sum(t) {
     const tot = Object.values(t.dmgBy || {}).reduce((a, b) => a + b, 0);
-    const by = Object.entries(t.dmgBy || {}).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => ['· ' + k, G.fmt(v) + ' (' + Math.round(v / Math.max(1, tot) * 100) + '%)']);
-    return [['เวลา', Math.floor(t.t / 60) + ' นาที ' + Math.round(t.t % 60) + ' วิ'], ['ฆ่ามอน', t.kills], ['XP', G.fmt(t.xp) + (t.levels ? ' (เลเวลอัป ' + t.levels + ')' : '')], ['ทอง', G.fmt(t.gold)], ['ไอเท็ม', t.items.length], ...(t.parts ? [['ชิ้นส่วนมอน', Object.entries(t.parts).sort((a, b) => b[1] - a[1]).map(([k, v]) => G.partName(k) + ' ×' + v).join(' · ')]] : []), ...ninjaRows(t, tot), ...(by.length ? [['ดาเมจรวม', G.fmt(tot)]].concat(by) : [])];
+    return { items: t.items, damage: Object.entries(t.dmgBy || {}), onLog: () => UI.showLog(t.log), rows: [['เวลา', Math.floor(t.t / 60) + ' นาที ' + Math.round(t.t % 60) + ' วิ'], ['ฆ่ามอน', t.kills], ['XP', G.fmt(t.xp) + (t.levels ? ' (เลเวลอัป ' + t.levels + ')' : '')], ['ทอง', G.fmt(t.gold)], ...(t.parts ? [['ชิ้นส่วนมอน', Object.entries(t.parts).sort((a, b) => b[1] - a[1]).map(([k, v]) => G.partName(k) + ' ×' + v).join(' · ')]] : []), ...ninjaRows(t, tot), ['ดาเมจรวม', G.fmt(tot)]] };
   }
   // straight into a floor (4 = the boss) with the hero as he is: tests and pictures
   G.jumpTo = (no, f, difIndex) => travel(G.dunInfo(no).name, '', async prog => { await G.loadMobs(no, G.stageR ? G.stageR.s : 1.2, prog); G.run = newRun(no, difIndex); G.song('d' + no); enterFloor(f); });
@@ -159,7 +156,7 @@
   G.upright = on => { document.body.classList.toggle('upright', !!on); G.store.set('aldria_upright', on ? 1 : 0); };
   const turnFirst = W => tall.matches && W.kind !== 'town' && !document.body.classList.contains('upright');
 
-  G.pause = on => { if (G.cine) return; const box = document.getElementById('pause'); if (!G.W) return; G.paused = on; if (box) { box.hidden = !on; if (on && UI.pauseMenu) UI.pauseMenu(box); } };
+  G.pause = on => { if (G.cine) return; if (!G.W || UI.cur !== 'play') return; G.paused = on; UI.pause(on); };
 
   // ------------------------------------------------------------------ input
   const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -169,15 +166,16 @@
     if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
     if (G.cine) { G.cine.key(e.code); e.preventDefault(); return; }
     if (UI.cur !== 'play') { if (e.code === 'Escape' && UI.cur === 'town' && G.W) UI.closePage(); return; }
+    if (UI.screen.screen) { if (e.code === 'KeyP' && !e.repeat) G.pause(false); return; }      // a full screen has the keys
     if (KEYMAP[e.code]) { input.keys.add(KEYMAP[e.code]); e.preventDefault(); }
-    if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'KeyK') { input.dodge = true; e.preventDefault(); }
-    const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4 }[e.code]; if (n != null) input.skill = n;
+    if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'KeyK') { input.dodge = true; UI.screen.press('dodge'); e.preventDefault(); }
+    const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4 }[e.code]; if (n != null) { input.skill = n; UI.screen.press(n); }
     if (e.repeat) return;
     if (e.code === 'Escape' || e.code === 'KeyP') G.pause(!G.paused);
     if (e.code === 'KeyE' || e.code === 'KeyF') UI.use();
     if (e.code === 'Tab' || e.code === 'KeyM') { UI.bigMap(); e.preventDefault(); }
     if (e.code === 'KeyI') UI.town('items'); if (e.code === 'KeyC') UI.town('hero'); if (e.code === 'KeyT') UI.town('tree'); if (e.code === 'KeyG') UI.town('skills');
-    if (e.code === 'KeyQ' && G.W && G.W.player) { G.W.player.auto = !G.W.player.auto; UI.hud(); }
+    if (e.code === 'KeyQ') UI.toggle('auto');
   });
   window.addEventListener('keyup', e => { if (KEYMAP[e.code]) input.keys.delete(KEYMAP[e.code]); });
   window.addEventListener('blur', () => input.keys.clear());
@@ -198,19 +196,19 @@
   }
   // touch: a stick where the thumb lands on the left half; mouse: click or hold to walk
   function setupPointer() {
-    const area = document.getElementById('stickArea'), knob = document.getElementById('stick'), cv = document.getElementById('cv'); let id = null, ox = 0, oy = 0, held = false, lastGo = 0;
+    const area = document.getElementById('stickArea'), cv = document.getElementById('cv'); let id = null, ox = 0, oy = 0, held = false, lastGo = 0;
     const down = e => {
       if (G.cine) { G.cine.tap(e.clientX, e.clientY); return; }
       if (e.pointerType === 'mouse') { if (e.button) return; held = true; area.setPointerCapture(e.pointerId); go(e, true); return; }
-      if (e.clientX > innerWidth * 0.5 || id != null) return; id = e.pointerId; ox = e.clientX; oy = e.clientY; area.setPointerCapture(id); knob.hidden = false; knob.style.left = ox + 'px'; knob.style.top = oy + 'px'; input.stick = { x: 0, y: 0 };
+      if (e.clientX > innerWidth * 0.5 || id != null) return; id = e.pointerId; ox = e.clientX; oy = e.clientY; area.setPointerCapture(id); input.stick = { x: 0, y: 0, ox, oy };
     };
     const go = (e, now) => { const t = performance.now(); if (!G.W || !G.W.map || G.paused || (!now && t - lastGo < 110)) return; lastGo = t; const b = cv.getBoundingClientRect(), q = G.toFloor(e.clientX - b.left, e.clientY - b.top); G.walkTo(G.W, q.x, q.z); };
     const move = e => {
       if (e.pointerType === 'mouse') { const b = cv.getBoundingClientRect(); if (G.stageR && G.stageR.view) input.aim = G.toFloor(e.clientX - b.left, e.clientY - b.top); if (held) go(e); return; }
-      if (e.pointerId !== id) return; let dx = e.clientX - ox, dy = e.clientY - oy; const d = Math.hypot(dx, dy), m = 50; if (d > m) { if (d > m * 1.7) { ox += dx * (1 - m * 1.7 / d); oy += dy * (1 - m * 1.7 / d); knob.style.left = ox + 'px'; knob.style.top = oy + 'px'; } dx = dx / d * m; dy = dy / d * m; }      // the stick follows a thumb that wanders off
-      knob.firstChild.style.transform = `translate(${dx}px,${dy}px)`; input.stick = d < 8 ? { x: 0, y: 0 } : { x: dx / m, y: dy / m };
+      if (e.pointerId !== id) return; let dx = e.clientX - ox, dy = e.clientY - oy; const d = Math.hypot(dx, dy), m = 50; if (d > m) { if (d > m * 1.7) { ox += dx * (1 - m * 1.7 / d); oy += dy * (1 - m * 1.7 / d); } dx = dx / d * m; dy = dy / d * m; }      // the stick follows a thumb that wanders off
+      input.stick = d < 8 ? { x: 0, y: 0, ox, oy } : { x: dx / m, y: dy / m, ox, oy };
     };
-    const up = e => { if (e.pointerType === 'mouse') { held = false; return; } if (e.pointerId !== id) return; id = null; input.stick = null; knob.hidden = true; knob.firstChild.style.transform = ''; };
+    const up = e => { if (e.pointerType === 'mouse') { held = false; return; } if (e.pointerId !== id) return; id = null; input.stick = null; };
     area.addEventListener('pointerdown', down); area.addEventListener('pointermove', move); area.addEventListener('pointerup', up); area.addEventListener('pointercancel', up); area.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !held) input.aim = null; });
   }
 
@@ -250,7 +248,7 @@
       if (acc > STEP * 6) acc = 0; if (W.over) { drawn = Math.min(real, 0.1); if (W.player.anim) W.player.anim.update(drawn, 0, 0); }
     }
     G.drawWorld(W, drawn, real);
-    UI.hudTick();
+    UI.hudTick(real);
     if (W.over && !W.endHandled) { W.endHandled = true; setTimeout(() => { if (G.W === W) endFloor(W); }, W.over.win ? (W.over.next ? 60 : 500) : 1700); }
   }
   const size = () => { G.sizeStage(innerWidth, innerHeight, Math.min(2, window.devicePixelRatio || 1)); };
@@ -258,7 +256,7 @@
   G.boot = async () => {
     const canvas = document.getElementById('cv'); G.stage(canvas); size(); window.addEventListener('resize', size); setupPointer();
     if (G.store.get('aldria_upright', 0)) document.body.classList.add('upright');
-    if (G.store.get('aldria_slow', 0)) G.setThrift(1); G.calm = G.store.get('aldria_calm', false) || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (G.store.get('aldria_slow', 0)) G.setThrift(1);
     try { await Promise.race([Promise.all([document.fonts.load('600 17px Mitr', 'ก'), document.fonts.load('17px Sarabun', 'ก')]), new Promise(r => setTimeout(r, 900))]); } catch (e) { /* system font */ }
     requestAnimationFrame(frame); UI.title(); setTimeout(() => { try { A.generate({ dungeon: 1, floor: 1, seed: 1 }); } catch (e) { /* only to warm up */ } }, 300);
   };

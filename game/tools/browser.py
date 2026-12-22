@@ -10,7 +10,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 CLOCK = """window.__pn=performance.now.bind(performance);window.__cbs=[];window.__now=1000;
 if(!window.__real){window.requestAnimationFrame=f=>{window.__cbs.push(f);return window.__cbs.length};window.cancelAnimationFrame=()=>{};performance.now=()=>window.__now;}
 window.__step=(n,dt)=>{for(let i=0;i<n;i++){window.__now+=(dt||1/60)*1000;const c=window.__cbs;window.__cbs=[];for(const f of c)f(window.__now)}};
-window.__run=(secs,until)=>{const n=Math.round(secs*60),D=G.drawWorld;G.drawWorld=()=>{};let i=0;try{for(;i<n;i++){window.__step(1);if(!G.W||G.W.over||(until&&until(G.W)))break}}finally{G.drawWorld=D}if(G.stageR)G.stageR.cam.set=false;document.getElementById('banner').classList.remove('go');window.__step(2);return i/60};
+window.__run=(secs,until)=>{const n=Math.round(secs*60),D=G.drawWorld;G.drawWorld=()=>{};let i=0;try{for(;i<n;i++){window.__step(1);if(!G.W||G.W.over||(until&&until(G.W)))break}}finally{G.drawWorld=D}if(G.stageR)G.stageR.cam.set=false;G.UI.screen.e.say.classList.remove('go');window.__step(2);return i/60};
 window.__show=(n)=>{window.__step(n||26)};"""
 
 def session(url=None, vw=844, vh=390, dpr=1.5, touch=True, real=False):

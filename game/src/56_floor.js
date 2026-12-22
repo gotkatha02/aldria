@@ -174,7 +174,7 @@
       } else if (l.t > 0.5 && d < 170 && d >= 56) { const k = Math.min(1, dt * 5); l.x += (p.x - l.x) * k; l.z += (p.z - l.z) * k; }
       else if (d < 56 && l.t > 0.4) {
         l.taken = true; const r = G.sys.collect(W.pl.inv, { items: [l.item], gold: 0, tokens: {} }); W.itemsFound.push(l.item); G.tell('loot', r);
-        G.sfx('pickup'); G.floatText(W, p.x, p.z, p.h + 20, l.item.name + (r.salvaged.length ? ' (ย่อยแล้ว)' : ''), G.RARITY[l.item.rar].col, 18); if (G.onLoot) G.onLoot(l.item);
+        G.sfx('pickup'); if (r.salvaged.length) G.floatText(W, p.x, p.z, p.h + 20, l.item.name + ' (ย่อยแล้ว)', G.RARITY[l.item.rar].col, 18);
       }
     }
     W.loot = W.loot.filter(l => !l.taken);

@@ -101,7 +101,8 @@
     // กะพริบแถบพลังงานเมื่อกดสกิลแล้วไม่พอ  which = 'sp' | 'chakra' | 'hp'
     dry(which) { const b = this.e[{ sp: 'sp', chakra: 'ck', hp: 'hp' }[which] || 'sp'].box; b.classList.remove('dry'); void b.offsetWidth; b.classList.add('dry'); }
     skills(st, slow) {
-      const L = st.skills || [], e = this.e, keys = this.o.keys || ['1', '2', '3', '4', '5', '6'];
+      const L = st.skills || [], e = this.e, off = !st.skills, keys = this.o.keys || ['1', '2', '3', '4', '5', '6'];
+      for (const q of e.sk) hide(q.b, off); hide(e.dodge.b, off); if (off) return;      // ในเมืองไม่มีปุ่มสกิล
       for (let i = 0; i < 6; i++) {
         const q = e.sk[i], s = L[i], id = s ? (s.id || s.name) + '|' + (s.iconKey || '') : s === null ? 'empty' : 'lock';
         if (q.id0 !== id || q.icon0 !== (s && s.icon)) { q.id0 = id; q.icon0 = s && s.icon; q.cd0 = null; const p = s ? pic(s.icon, s.element, s.color) : pic(id === 'lock' ? 'lock' : 'up', '', '#8d7f96'); q.in.replaceChildren(p); q.in.classList.toggle('own', !!(s && s.icon && !K.ICONS[s.icon])); cls(q.b, 'none', !s); q.b.setAttribute('aria-label', s ? s.name : id === 'lock' ? 'ช่องสกิลยังไม่ปลด' : 'ช่องสกิลว่าง'); txt(q.tip, s ? s.name : ''); q.b.style.setProperty('--ec', s ? s.color || EL[s.element] || '#b9a6c8' : ''); cls(q.b, 'auto', s && s.auto); hide(q.key, !s || this.touch || s.auto); txt(q.key, (s && s.key) || keys[i]); if (!s) { txt(q.sec, ''); hide(q.cost, true); hide(q.n, true); hide(q.hot, true); q.cd.style.setProperty('--f', '0%'); } }

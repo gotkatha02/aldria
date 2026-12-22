@@ -1,5 +1,5 @@
 // 58_draw.js — one frame of the fight on the map renderer of game/maps: red warnings and fields on the floor, everyone in
-// depth order between the walls, the skill effects of 46_vfx.js in their three layers, then bars, numbers and names.
+// depth order between the walls, the skill effects of 46_vfx.js in their three layers, then bars and names (plates, numbers and arrows are the screen's: 66_hud.js).
 // The renderer keeps the camera; W.cam is told where it stands, so G.toScreen works everywhere.
 'use strict';
 (function () {
@@ -74,7 +74,6 @@
     for (const e of W.ents) if (!e.dead && e.kind === 'normal' && e.mods.length) { const [x, y] = TS(W, e.x, e.z); g.strokeStyle = 'rgba(125,196,255,.8)'; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y, e.r * 1.5, e.r * 0.75, 0, 0, G.TAU); g.stroke(); }
     for (const a of W.allies) if (!a.dead) { const [x, y] = TS(W, a.x, a.z), c = a.spirit ? '#7fe8a0' : '#8a4aff'; g.fillStyle = G.rgba(c, 0.3); g.beginPath(); g.ellipse(x, y, 34, 17, 0, 0, G.TAU); g.fill(); }
     for (const l of W.loot) if (l.item && l.t >= 0) { const [x, y] = TS(W, l.x, l.z), c = G.RARITY[l.item.rar].col, q = 0.5 + 0.5 * Math.sin(l.t * 4); g.fillStyle = G.rgba(c, 0.22 + 0.14 * q); g.beginPath(); g.ellipse(x, y, 26, 13, 0, 0, G.TAU); g.fill(); }
-    arrows(W, g);
     if (G.Vfx && G.Vfx.ok) effects(W, g, 0);
   }
   function bubbles(g, W, zn, a) {
@@ -106,14 +105,6 @@
   }
   function safeSpot(g, W, s) {
     const [x, y] = TS(W, s.x, s.z), q = 0.5 + 0.5 * Math.sin(W.t * 6); g.beginPath(); g.ellipse(x, y, s.r, s.r * TILT, 0, 0, G.TAU); g.fillStyle = 'rgba(120,255,180,' + (0.16 + 0.14 * q) + ')'; g.fill(); g.lineWidth = 5; g.strokeStyle = '#123a26'; g.stroke(); g.lineWidth = 3; g.strokeStyle = '#8affc0'; g.stroke();
-  }
-  // arrows round the hero's feet: the way out (it follows the corridors), and what an event wants next
-  function arrows(W, g) {
-    const p = W.player, one = (a, col, far) => { const [x, y] = TS(W, p.x + Math.cos(a) * 104, p.z + Math.sin(a) * 104), b = Math.sin(W.t * 5) * 5; g.save(); g.translate(x, y); g.scale(1, TILT); g.rotate(a); g.translate(b, 0); g.beginPath(); g.moveTo(30, 0); g.lineTo(-14, -24); g.lineTo(-4, 0); g.lineTo(-14, 24); g.closePath(); g.fillStyle = col; g.strokeStyle = '#33232d'; g.lineWidth = 6; g.lineJoin = 'round'; g.stroke(); g.fill(); g.restore(); void far; };
-    const run = W.map.runs && W.map.runs.find(r => r.type !== 'shrine' && r.aim); if (run && G.dd(p.x, p.z, run.aim.x, run.aim.y) > 150) one(Math.atan2(run.aim.y - p.z, run.aim.x - p.x), '#ff9de0');
-    if (!G.exitShown(W) || G.dd(p.x, p.z, W.exit.x, W.exit.y) < 170) return;
-    const f = W.exitField, w = W.map.w; let c = A.cellAt(W.map, p.x, p.z); for (let i = 0; i < 5 && c >= 0 && f.prev[c] >= 0; i++) c = f.prev[c];
-    if (c >= 0) { const q = A.toWorld((c % w) + 0.5, Math.floor(c / w) + 0.5), a = Math.atan2(q.y - p.z, q.x - p.x), d = W.arrowA == null ? a : W.arrowA + Math.atan2(Math.sin(a - W.arrowA), Math.cos(a - W.arrowA)) * Math.min(1, (W.frameDt || 0.016) * 8); W.arrowA = d; one(d, '#ffd23a'); }
   }
   // the way out is shown once it was seen, or when most of the floor is cleared
   G.exitShown = W => !!W.exit && !W.exit.locked && W.kind !== 'town' && (W.kind === 'boss' || W.fog.sees(W.exit.x, W.exit.y) || (W.asleep.length && (W.cleared || 0) / W.asleep.length > 0.6));
@@ -213,9 +204,9 @@
       if (e.st.silence > 0) talisman(g, W, e, x, y); const y1 = y - e.h - 12;
       if (e.boss) { if (e.singing > 0) word(g, '♪', x + e.r * 0.7, y1 - 10 + Math.sin(W.t * 8) * 8, '#ffb0e0', 34); continue; }
       const named = e.kind !== 'normal' || e.mods.length;
-      if (named) { bar(g, x - 48, y1 - 4, 96, 8, e.hp / e.maxHp, e.kind === 'miniboss' ? '#ff9a3c' : '#ff5a4a'); if (e.eliteNames && e.eliteNames.length) word(g, e.eliteNames.join(' · '), x, y1 - 32, '#bfe0ff', 13 * T, 4); }
+      if (named) { if (!G.plated || !G.plated.has(e)) bar(g, x - 34, y1, 68, 7, e.hp / e.maxHp, e.kind === 'miniboss' ? '#ffb03c' : '#7dc4ff'); }      // the nearest ones have a plate of the screen (66_hud.js)
       else if (e.hp < e.maxHp && !e.dummy) bar(g, x - 21, y1, 42, 5, e.hp / e.maxHp, '#ff5a4a');
-      badges(g, W, e, x, y1 - (named ? 52 : 14), named ? 24 : 19);
+      badges(g, W, e, x, y1 - 14, named ? 24 : 19);
     }
     for (const a of W.allies) if (!a.dead && !a.rush) { const [x, y] = TS(W, a.x, a.z); bar(g, x - 20, y - a.h - 10, 40, 5, a.hp / a.maxHp, a.spirit ? '#7fe8a0' : '#b98aff'); g.fillStyle = '#efe6ff'; g.fillRect(x - 20, y - a.h - 4, 40 * G.clamp(a.life / a.full, 0, 1), 2); }
     const put = []; for (const l of W.loot) if (l.item && l.t > 0.3 && !l.taken) {      // names step up when they would cover each other
@@ -223,8 +214,8 @@
       for (let i = 0; i < 6 && put.some(o => Math.abs(o[0] - x) < o[2] + w && Math.abs(o[1] - yy) < q * 1.25); i++) yy -= q * 1.3; put.push([x, yy, w]); stamp(g, l.item.name, x, yy, G.RARITY[l.item.rar].col, q);
     }
     for (const n of W.nums) {
-      const [x, y] = TS(W, n.x, n.z, n.y); if (x < -60 || x > V.w + 60) continue; const a = 1 - Math.max(0, (n.t - n.life * 0.6) / (n.life * 0.4)), sc = n.t < 0.08 ? 1 + (0.08 - n.t) * 6 : 1; g.globalAlpha = a;
-      if (n.big) { drawReactionName(g, n, x, y); continue; } if (sc > 1) { g.save(); g.translate(x, y); g.scale(sc, sc); stamp(g, n.text, 0, 0, n.col, n.size * T); g.restore(); } else stamp(g, n.text, x, y, n.col, n.size * T);
+      const [x, y] = TS(W, n.x, n.z, n.y); if (x < -60 || x > V.w + 60) continue; const a = 1 - Math.max(0, (n.t - n.life * 0.6) / (n.life * 0.4)); g.globalAlpha = a;
+      if (n.big) drawReactionName(g, n, x, y);
     }
     g.globalAlpha = 1; g.restore();
   }
@@ -367,7 +358,7 @@
   }
 
   // the small map: a corner of the screen, or the whole screen see-through
-  G.drawMini = (W, cv, big) => { if (!W.mini) return; const g = cv.getContext('2d'), p = W.player; g.clearRect(0, 0, cv.width, cv.height); W.mini.draw(g, cv.width, cv.height, p.x, p.z, big ? (innerWidth < 900 ? 27 : 46) : 23, big ? 0.7 : 1, big ? (innerWidth < 900 ? 1 : 0.55) : 1.3); };
+  G.drawMini = (W, g, w, h, big) => { if (!W || !W.mini) return; const p = W.player; W.mini.draw(g, w, h, p.x, p.z, big ? (innerWidth < 900 ? 27 : 46) : 23, big ? 0.7 : 1, big ? (innerWidth < 900 ? 1 : 0.55) : 1.3); };
 
   // item icons as images for the canvas
   const IMG = {};
