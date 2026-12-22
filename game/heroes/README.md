@@ -41,6 +41,33 @@ h.set({ gear: { helmet: null } });         // ถอดหมวก ชิ้น
 
 โล่ขึ้นเฉพาะตอนถืออาวุธประชิดมือเดียว (ดาบ ขวาน กระบอง หอก) ตามกติกาไอเท็ม อาวุธอื่นซ่อนให้เอง และกลับมาเมื่อเปลี่ยนกลับ (`h.shielded`)
 
+### โครงชุดและช่างตัดเสื้อ (สำหรับคนทำชุด)
+
+ชุดทั้งหมดใส่ผ่านระบบกลาง `AldriaGear` ใน `game/gear` ที่เดียว ไฟล์นี้มีแค่ของที่ใช้ตัดชุด
+
+`kind` ที่ใช้ได้: `cowboy` `samurai` `knight` และ
+
+| kind | หน้าตา | วัสดุที่ลงสี |
+|---|---|---|
+| `robe` | ชุดยาวแขนกว้าง ผ้าคลุมไหล่ ชายพลิ้ว (สายผ้าเวท) | CLOTH CAPE GOLD WHITE GEM LEATHER PANTS GLOVE |
+| `ninja` | ชุดพันตัว ผ้าพันแขนขา ผ้าพันคอสองหาง (หนังเบา) | CLOTH CAPE PANTS WHITE STEEL GOLD LEATHER GLOVE |
+| `coat` | โค้ตยาวเปิดหน้า | LEATHER CAPE CLOTH GOLD PANTS GLOVE |
+| `hunter` | ผ้าคลุมไหล่ ฮู้ดพับหลัง สายสะพาย กระเป๋า (พราน) | CAPE CLOTH LEATHER GOLD WHITE PANTS GLOVE |
+| `bare` | ไม่วาดอะไร ให้ `make` ของชิ้นนั้นวาดเอง | |
+
+หมวก: `kind` ชื่ออื่นที่ไม่มีโครงบอกว่าบังผมแค่ไหน `null` เห็นผมหมด · `'x'` ซ่อนปอยที่จะทะลุหมวก · `'hood'` เหลือแค่หน้าม้า · `'full'` ไม่เห็นผม
+
+```js
+SETS['ชื่อชุด'].top = { paint: { CLOTH: '#4d6483', GOLD: '#c9a35a', CAPE: '#33455e' },
+  make(t) { t.shirt(X.CLOTH).wide(X.CLOTH, X.GOLD).cloth('cape', X.CAPE, { trim: X.GOLD, pat: [PAT.STAR, X.GOLD, 7, 0.6] }); },   // t = H.Tailor
+  sew(w) { w.sleeves().panel('cape', { n: 6 }); } };                                                                            // w = H.Sew ผ้าที่พลิ้วจริง
+```
+
+- `t.u(x,y,z)` จุดเทียบอก `t.t` ลำตัว `t.b` สะโพก `t.h` หัว · `t.front(x,z,ลอย)` จุดบนผิวอก
+- เสื้อ `shirt plate kimono vest lapel collar fur mantle sash wide sleeve puff cuff gaunt bandage pauldron sode` กางเกง `pants baggy hakama boots greaves wrap sandal skirt belt obi knot pouch` หมวก `brim hood crown ears veil` ของประดับ `star moon coin flower skull heart gear leaf`
+- ผ้าพลิ้ว `w.panel` ผืนหลัง `w.ring` วงรอบเอวหรือไหล่ `w.flap` ชายห้อย `w.tail` เส้นเดียว `w.sleeves` แขนกว้าง แล้ววาดด้วย `t.cloth(ชื่อ, วัสดุ)` หรือ `t.strand`
+- ลายผ้า `pat: [H.PAT.*, วัสดุที่สอง, ขนาด, น้ำหนัก]` ใส่ได้ทุกรูปทรง ไม่เพิ่มจำนวนรูปทรง มี 20 ลาย
+
 ### ท่า
 
 | ชื่อ | วน | หมายเหตุ |
@@ -79,7 +106,7 @@ h.set({ gear: { helmet: null } });         // ถอดหมวก ชิ้น
 | ที่อยู่ | คืออะไร | แตะ DOM |
 |---|---|---|
 | `src/data.js` | ท่าอาวุธ 30 แบบ (สร้างโดย `tools/export_data.py` ห้ามแก้มือ) | ไม่ |
-| `src/model.js` | กระดูก ตัว หน้า ผม 6 ทรง ชุด 3 ดินแดน และผ้าจำลอง | ไม่ |
+| `src/model.js` | กระดูก ตัว หน้า ผม 6 ทรง โครงชุด 7 แบบ ลายผ้า ผ้าจำลอง และช่างตัดเสื้อ | ไม่ |
 | `src/weapons.js` | รูปทรงอาวุธ ที่เก็บตอนไม่สู้ และที่วางบนพื้น | ไม่ |
 | `src/moves.js` | ท่าทั้งหมดเป็นฟังก์ชันของเวลา | ไม่ |
 | `src/render.js` | ตัววาด WebGL2 และตัวสำรอง (JavaScript ล้วน) สีและความหนาเส้นอยู่ที่นี่ | ใช่ |
