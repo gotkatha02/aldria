@@ -2,8 +2,8 @@
 // กรอบ: x = ทางที่อาวุธชี้  y = ทางคม  z = หันเข้าหน้าใบ   at(x, y, องศา, ขนาด, ฟังก์ชัน) เลื่อน หมุน ย่อ กรอบ แล้วปั้นต่อในกรอบใหม่
 // วัสดุเป็นตัวอักษร: A B C D GLOW = สีของชื่อนั้น  STEEL GOLD BLADE WOOD LEATHER WHITE = วัสดุกลาง  EYE = หมึก
 (function () {
-  const H = globalThis.AldriaHeroes, { add, sub, mul, dot, cross, unit, cols, S, C } = H.V3, X = H.MAT, E = globalThis.AldriaExotics; let M, F, G, st = {}, k = {}, T = 0, FRONT = 0, CAM = [0, -1, 0];
-  const P = p => { const z = p[2] || 0, { o, x, y, s } = F, w = F.z; return [o[0] + s * (x[0] * p[0] + y[0] * p[1] + w[0] * z), o[1] + s * (x[1] * p[0] + y[1] * p[1] + w[1] * z), o[2] + s * (x[2] * p[0] + y[2] * p[1] + w[2] * z)]; };
+  const H = globalThis.AldriaHeroes, { add, sub, mul, dot, cross, unit, cols, S, C } = H.V3, X = H.MAT, E = globalThis.AldriaExotics; let M, F, G, st = {}, k = {}, T = 0, FRONT = 0, BEND = 0, FIT = 1, CAM = [0, -1, 0];
+  const P = p => { const z = p[2] || 0, { o, x, y, s } = F, w = F.z, q = [o[0] + s * (x[0] * p[0] + y[0] * p[1] + w[0] * z), o[1] + s * (x[1] * p[0] + y[1] * p[1] + w[1] * z), o[2] + s * (x[2] * p[0] + y[2] * p[1] + w[2] * z)]; if (!BEND) return q; const l = Math.abs(dot(sub(q, G.o), G.d)), t = Math.max(0, Math.min(1, (l - 10) / 14)); return add(q, mul(G.x, BEND * t * t * (3 - 2 * t))); };
   const turn = a => { const c = C(a), s = S(a), { x, y } = F; return [add(mul(x, c), mul(y, s)), sub(mul(y, c), mul(x, s))]; }, lerp = (a, b, t) => a + (b - a) * t, mixp = (a, b, t) => [0, 1, 2].map(i => lerp(a[i] || 0, b[i] || 0, t));
   // c แท่ง (t = แบนกี่เท่า)  e วงรี  b กล่อง
   const c = (m, a, b, r0, r1, t, q) => M.cone(X[m], P(a), P(b), r0 * F.s, (r1 === undefined ? r0 : r1) * F.s, Object.assign(t ? { flat: [F.z, t] } : {}, q)), ax = a => { if (!a) return cols(F.x, F.y, F.z); const [u, v] = turn(a); return cols(u, v, F.z); };
@@ -97,12 +97,13 @@
   };
 
   // ---- ผู้เรียก: ตั้งกรอบจาก Grip ของมือนั้นแล้วปั้น   ธรรมดากับหายากอยู่นิ่ง อีพิคขึ้นไปขยับ (T = เวลา)
-  function begin(g, s, info) { M = g.M; G = g; st = s || {}; k = info || {}; T = k.rar === undefined || k.rar >= 2 ? (k.time !== undefined ? k.time : st.time || 0) : 0; F = { o: g.o, x: g.d, y: g.e, z: g.x, s: 1 }; const R = M.R, d = [0, -0.866, 0.5]; CAM = [0, 1, 2].map(i => R[i] * d[0] + R[3 + i] * d[1] + R[6 + i] * d[2]); }
+  const ONE = [1, 0];
+  function begin(g, s, info) { M = g.M; G = g; st = s || {}; k = info || {}; T = k.rar === undefined || k.rar >= 2 ? (k.time !== undefined ? k.time : st.time || 0) : 0; const q = E.fit && E.fit[k.kind + '/' + k.name] || ONE; FIT = q[0]; BEND = q[1] || 0; F = { o: add(g.o, mul(g.d, (k.kind === 'ดาวยักษ์' ? 13 * (1 - FIT) : 0) + (q[2] || 0))), x: g.d, y: g.e, z: g.x, s: FIT }; const R = M.R, d = [0, -0.866, 0.5]; CAM = [0, 1, 2].map(i => R[i] * d[0] + R[3 + i] * d[1] + R[6 + i] * d[2]); }
   // กรอบอิสระในแกนโลก หันหน้าใบเข้าหากล้อง (ของห้อย แส้)
-  const free = (o, dir, s, fn) => { const x = unit(dir), z = unit(sub(CAM, mul(x, dot(CAM, x)))); push({ o, x, y: cross(z, x), z, s: s || 1 }, fn); }, hang = (p, s, fn) => { const q = P(p); free(q, [0, 0, -1], s, fn); };
+  const free = (o, dir, s, fn) => { const x = unit(dir), z = unit(sub(CAM, mul(x, dot(CAM, x)))); push({ o, x, y: cross(z, x), z, s: (s || 1) * FIT }, fn); }, hang = (p, s, fn) => { const q = P(p); free(q, [0, 0, -1], s, fn); };
   // ทะเบียน: R(ชนิด, ชื่อ, วาด, สีที่ต่างจากตระกูล)   ~ = ชื่อชนิด
   const W = globalThis.AldriaWeapons, WHO = {}; for (const f in E.paint) if (!W.fam[f]) W.family(f, E.paint[f]);
-  const reg = kind => (name, draw, paint, o) => { name = name.replace('~', kind); const f = E.names[kind][name], id = kind + '/' + name; if (!f && !(o && o.boss)) throw new Error('ไม่มีชื่อนี้ ' + id); if (WHO[id]) throw new Error('ซ้ำ ' + id); const base = Object.assign({}, E.paint[f] || {}, paint), fn = (g, s, info) => { begin(g, s, info); draw(); }; WHO[id] = { kind, name, family: f, paint: base }; W.only(kind, name, base, fn); if (E.paint[f] && !((W.head[kind] || {})[f])) W.shape(kind, f, fn); };
-  E.pen = { K, c, e, b, at, both, flip, faces, roll, fan, spin, wob, path, curve, smooth, arc, ring, crescent, eye, free, hang, lerp, mixp, reg, P, front(v) { FRONT = v; }, get st() { return st; }, get T() { return T; }, get k() { return k; }, get F() { return F; }, get G() { return G; }, get CAM() { return CAM; }, push, V: { add, sub, mul, dot, cross, unit, S, C } };
+  const reg = kind => (name, draw, paint, o) => { name = name.replace('~', kind); const f = E.names[kind][name], id = kind + '/' + name; if (!f && !(o && o.boss)) throw new Error('ไม่มีชื่อนี้ ' + id); if (WHO[id]) throw new Error('ซ้ำ ' + id); const base = Object.assign({}, E.paint[f] || {}, paint), fn = (g, s, info) => { begin(g, s, Object.assign({}, info, { kind, name })); draw(); }; WHO[id] = { kind, name, family: f, paint: base }; W.only(kind, name, base, fn); if (E.paint[f] && !((W.head[kind] || {})[f])) W.shape(kind, f, fn); };
+  E.pen = { K, c, e, b, at, both, flip, faces, roll, fan, spin, wob, path, curve, smooth, arc, ring, crescent, eye, free, hang, lerp, mixp, reg, P, front(v) { FRONT = v; }, get st() { return st; }, get T() { return T; }, get k() { return k; }, get FIT() { return FIT; }, get F() { return F; }, get G() { return G; }, get CAM() { return CAM; }, push, V: { add, sub, mul, dot, cross, unit, S, C } };
   E.who = WHO;
 })();
