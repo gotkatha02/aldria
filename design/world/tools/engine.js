@@ -47,10 +47,10 @@ module.exports = data => {
   function fieldMap(id) {
     if (MAPS[id]) return MAPS[id]; const I = L.W.MAPS[id], z = data.zones.find(q => q.zone === I.zone), f = id.slice(4), [o, fn] = W.plans['z01_' + f], M = new W.WorldMap('z01_' + f, o); const sp = M.spawn.bind(M); M.spawn = () => M; M.boss = () => M; fn(M);
     const here = data.monsters.filter(m => m.zone === I.zone && m.at.includes(id)), N = here.filter(m => m.kind === 'normal').map(m => m.name), E = here.filter(m => m.kind === 'elite').map(m => m.name); sp({ box: [12, 12, 158, 130] }, N, { count: R.spawn.normal }); sp({ box: [12, 12, 158, 130] }, E, { count: R.spawn.elite, pack: 1 });
-    const map = M.done(); map.dungeon = 'zone' + I.zone; void z; const rng = L.W && WD.seeded(id); map.monsters.forEach(m => { const q = wd.mob(m.name).lv, lo = Math.max(q[0], I.lv[0]), hi = Math.max(lo, Math.min(q[1], I.lv[1])); m.level = lo + Math.floor(rng() * (hi - lo + 1)); m.home = [m.x, m.y]; }); return MAPS[id] = map;
+    const map = M.done(); map.dungeon = 'zone' + I.zone; void z; const rng = L.W && WD.seeded(id); map.monsters.forEach(m => { const q = wd.mob(m.name).lv, lo = Math.max(q[0], I.lv[0]), hi = Math.max(lo, Math.min(q[1], I.lv[1])); m.level = lo + Math.floor(rng() * (hi - lo + 1)); m.home = [m.x, m.y]; }); map.made = map.monsters.length; return MAPS[id] = map;
   }
   function openMap(pl, id, seed) {
-    const map = fieldMap(id); for (const m of map.monsters) { m.dead = false; m.left = null; m.e = null; m.view = null; m.x = m.home[0]; m.y = m.home[1]; } for (const g of map.groups) g.dead = false;
+    const map = fieldMap(id); map.monsters.length = map.made; for (const m of map.monsters) { m.dead = false; m.left = null; m.e = null; m.view = null; m.x = m.home[0]; m.y = m.home[1]; } for (const g of map.groups) g.dead = false;
     const w = G.newWorld({ map, dungeon: map.dungeon, seed, floor: 1, kind: 'field' }), run = runOf(pl); w.run = run; w.pl = pl; w.dif = run.dif; w.look = []; w.fog = { update: () => false, sees: () => true, open: nop, last: -1 }; w.exit = null; w.asleep = map.groups.map(g => ({ g, on: false, home: [g.x, g.y] })); w.total = map.monsters.length; w.spots = null; w.cages = []; w.monLevel = pl.level;
     G.pl = pl; G.run = run; G.W = w; G.makePlayer(w, pl, run.stats, ANIM); w.field = A.distField(map, w.player.x, w.player.z, { max: 1700 }); return w;
   }
@@ -68,10 +68,14 @@ module.exports = data => {
 
   // ---------------- สู้ตัวต่อตัวกลางทุ่งโล่ง: นับที นับเวลา นับ HP ที่เสีย
   function duel(pl, name, lv, o) {
-    o = o || {}; const run = runOf(pl), w = G.newWorld({ dungeon: 1, floor: 0, kind: 'sim', length: 2400, seed: o.seed || 5 }); w.run = run; w.pl = pl; w.dif = run.dif; w.monLevel = lv; G.pl = pl; G.run = run; G.W = w; G.makePlayer(w, pl, run.stats, ANIM); const p = w.player; p.x = 900; w.ledger = ledger(); w.ledger.kill = nop; w.duel = { hits: 0, t0: 0 };
+    o = o || {}; let w; const lord = wd.mob(name).kind === 'miniboss';
+    // เจ้าถิ่นสู้บนลานของมันในแมพจริง ผู้เล่นถอยไปพักหรืออ้อมหลบได้ ตัวอื่นสู้กลางที่โล่ง
+    if (lord) { w = openMap(pl, 'z' + String(wd.mob(name).zone).padStart(2, '0') + '_f2', o.seed || 5); w.asleep = []; const q = w.map.at(30, 112); w.player.x = q.x + 330; w.player.z = q.y; w.field = A.distField(w.map, w.player.x, w.player.z, { max: 1700 }); w.lair = q; }
+    else { const run = runOf(pl); w = G.newWorld({ dungeon: 1, floor: 0, kind: 'sim', length: 2400, seed: o.seed || 5 }); w.run = run; w.pl = pl; w.dif = run.dif; w.monLevel = lv; G.pl = pl; G.run = run; G.W = w; G.makePlayer(w, pl, run.stats, ANIM); w.player.x = 900; }
+    const p = w.player; w.ledger = ledger(); w.ledger.kill = nop; w.duel = { hits: 0, t0: 0 };
     G.botOn = true; G.botSkill = o.skill == null ? HUMAN.skill : o.skill; G.botReact = HUMAN.react; const out = [], reps = o.reps || 1; for (let i = 0; i < 240; i++) { G._readInput(); G.tickFight(1 / 60); }
     for (let k = 0; k < reps; k++) {
-      const start = w.t; if (o.full) p.hp = p.maxHp; for (const q of w.ents) if (q.team === 'm') q.dead = true; w.ents = w.ents.filter(q => q.team !== 'm'); tune = { hp: o.hp || 1, dmg: o.dmg || 1 }; const a = w.rng() * 6.283, e = G.spawnMon(w, name, lv, { x: G.clamp(p.x + Math.cos(a) * 330, 60, 2340), z: G.clamp(p.z + Math.sin(a) * 200, 20, 270), kind: wd.mob(name).kind }); e.target = true; w.duel = { hits: 0, t0: 0 }; w.ledger.lost = 0; w.ledger.blow = 0; const cap = o.cap || 60; e.atkT = Math.min(e.atkT, 1);
+      const start = w.t; if (o.full) p.hp = p.maxHp; for (const q of w.ents) if (q.team === 'm') q.dead = true; w.ents = w.ents.filter(q => q.team !== 'm'); tune = { hp: o.hp || 1, dmg: o.dmg || 1 }; const a = w.rng() * 6.283, at = lord ? { x: w.lair.x, z: w.lair.y } : { x: G.clamp(p.x + Math.cos(a) * 330, 60, 2340), z: G.clamp(p.z + Math.sin(a) * 200, 20, 270) }; if (lord && k) { p.x = w.lair.x + 330; p.z = w.lair.y; } const e = G.spawnMon(w, name, lv, Object.assign(at, { kind: wd.mob(name).kind })); if (lord) w.boss = e; e.target = true; w.duel = { hits: 0, t0: 0 }; w.ledger.lost = 0; w.ledger.blow = 0; const cap = o.cap || 60; e.atkT = Math.min(e.atkT, 1);
       for (let i = 0; !e.dead && !p.dead && w.t - start < cap && i < cap * 90; i++) { G._readInput(); G.tickFight(1 / 60); w.nums.length = 0; w.loot.length = 0; }
       tune = null; out.push({ hits: w.duel.hits, secs: w.t - (w.duel.t0 || start), lost: w.ledger.lost, blow: w.ledger.blow, dead: p.dead, left: Math.max(0, e.hp / e.maxHp) }); if (p.dead) { if (!o.full) break; p.dead = false; w.over = null; p.hp = p.maxHp; p.stun = 0; }
     }

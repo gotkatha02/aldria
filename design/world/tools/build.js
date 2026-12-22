@@ -35,5 +35,6 @@ function build(cal) {
 const write = data => { const s = JSON.stringify(data, null, 1).replace(/\[\s+(-?[\d.]+),\s+(-?[\d.]+)\s+\]/g, '[$1,$2]').replace(/\n\s+(-?[\d.]+,?)(?=\n)/g, '$1').replace(/(\[[\d.,]+)\n\s+\]/g, '$1]'); JSON.parse(s); fs.writeFileSync(path.join(HERE, 'world_data.json'), s + '\n'); return s.length; };
 const CAL = path.join(HERE, 'calibration.json'), n = R.anchors.length, one = v => Array(n).fill(v), first = { hp: { normal: one(1), elite: one(1), miniboss: one(3) }, dmg: { normal: one(1), elite: one(1), miniboss: one(1) }, xp: one(1), gold_per_kill_min: one(18) };
 const cal = () => (fs.existsSync(CAL) ? JSON.parse(fs.readFileSync(CAL, 'utf8')) : first);
-module.exports = { build, write, cal, first, CAL };
+const save = c => fs.writeFileSync(CAL, JSON.stringify(c, null, 1).replace(/\n\s+(-?[\d.]+)/g, ' $1').replace(/\n\s+\]/g, ' ]') + '\n');
+module.exports = { save, build, write, cal, first, CAL };
 if (require.main === module) { const d = build(cal()); console.log('world_data.json ' + Math.round(write(d) / 1024) + ' KB · มอน ' + d.monsters.length + ' ของเจ้าถิ่น ' + d.uniques.length + ' โซน ' + d.zones.length); try { require('./docs.js').write(d); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; } }

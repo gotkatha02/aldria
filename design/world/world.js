@@ -75,7 +75,7 @@
     return { D, mon, xp, gapShare, xpLost, drop, roll, chest, unique, rare, shop, price, sell, unlocks, zone, mob: n => MOB.get(n) || null, seeded, perMin };
   }
   // ใส่พลังของเจ้าถิ่น 30 แบบเข้าข้อมูลเครื่องคิดกับข้อมูลไอเท็ม (เรียกครั้งเดียวก่อนสร้างระบบ)
-  const addPowers = (D, ...targets) => { for (const t of targets) for (const u of D.uniques) if (!t.powers.some(p => p.name === u.power.name)) t.powers.push(u.power); };
+  const addPowers = (D, ...targets) => { for (const t of targets) for (const u of D.uniques) if (!t.powers.some(p => p.name === u.power.name)) t.powers.push(typeof ((t.powers[0] || {}).tiers || [])[0] === 'string' ? Object.assign({}, u.power, { tiers: u.power.tiers.map(q => q.text) }) : u.power); };
   const api = { create, addPowers, seeded };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.AldriaWorldData = api;
 })(typeof window !== 'undefined' ? window : globalThis);

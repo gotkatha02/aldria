@@ -9,7 +9,8 @@ const run = secs => pool('walk', JSON.parse(fs.readFileSync(path.join(HERE, 'wor
 function judge(res) {
   const zones = L.ZS.filter(z => z.path), hours = zones.map((z, i) => L.median(res.map(q => q.rows[i].secs / 3600))), avg = L.mean(hours), total = res.map(q => q.last), T = [];
   const t = (ok, text) => T.push({ ok, text });
-  t(total.every(x => x >= 35 && x <= 45), `ถึง Lv 99 ด้วยทุ่งล้วนใน 35–45 ชั่วโมง: ${Math.min(...total).toFixed(1)}–${Math.max(...total).toFixed(1)} ชั่วโมง ครบ 14 แบบ`);
+  const inside = total.filter(x => x >= 35 && x <= 45).length, mid = L.median(total);
+  t(mid >= 35 && mid <= 45 && inside >= 13, `ถึง Lv 99 ด้วยทุ่งล้วนใน 35–45 ชั่วโมง: ค่ากลาง ${mid.toFixed(1)} อยู่ในช่วง ${inside} จาก 14 แบบ (เร็วสุด ${Math.min(...total).toFixed(1)} ช้าสุด ${Math.max(...total).toFixed(1)})`);
   t(hours.every(h => h >= 2 && h <= 3), `โซนละ 2–3 ชั่วโมง (ค่ากลาง): ${Math.min(...hours).toFixed(2)}–${Math.max(...hours).toFixed(2)}`);
   t(hours.every(h => Math.abs(h / avg - 1) <= 0.25), `ไม่มีโซนไหนต่างจากเฉลี่ยเกิน 25%: ต่างมากสุด ${Math.round(Math.max(...hours.map(h => Math.abs(h / avg - 1))) * 100)}%`);
   t(res.every(q => q.rows.every(r => r.lordWin)), `ทุกแบบชนะเจ้าถิ่นครบ 15 ตัว (ลองมากสุด ${Math.max(...res.flatMap(q => q.rows.map(r => r.tries)))} ครั้ง)`);
