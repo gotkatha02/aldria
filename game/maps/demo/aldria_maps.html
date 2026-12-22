@@ -1575,8 +1575,8 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}button[ari
   // คลังภาพที่จำไว้   เปลี่ยนขนาด (old = คลังเดิม): ใช้ภาพเดิมย่อขยายไปก่อน เกมจะได้ไม่ค้างรอวาดใหม่ แล้วเรียก sharpen() วาดให้คมทีละชิ้น
   class Memo {
     constructor(scale, old) { this.scale = scale; this.c = new Map(); this.old = old && old.c; this.k = old ? scale / old.scale : 1; this.soft = []; }
-    take(id, make) { let s = this.c.get(id); if (s) return s; const o = this.old && this.old.get(id); if (o && o.img) { s = stretch(o, this.k); if (this.k > 1) this.soft.push([s, make]); } else s = make(); this.c.set(id, s); return s; }
-    sharpen() { const q = this.soft.pop(); if (q) Object.assign(q[0], q[1]()); return !!q; }
+    take(id, make) { let s = this.c.get(id); if (s) return s; const o = this.old && this.old.get(id); if (o && o.img) { s = stretch(o, this.k); s.soft = this.k > 1 || !!o.soft; if (s.soft) this.soft.push([s, make]); } else s = make(); this.c.set(id, s); return s; }
+    sharpen() { const q = this.soft.pop(); if (q) Object.assign(q[0], q[1](), { soft: false }); return !!q; }
   }
   // จุดยึดลงพิกเซลพอดีเหมือนเดิม
   function stretch(o, k) { const X = Math.ceil(o.X * k), Y = Math.ceil(o.Y * k), cv = document.createElement('canvas'), w = o.img.width, h = o.img.height; cv.width = Math.max(1, X + Math.ceil((w - o.X) * k)); cv.height = Math.max(1, Y + Math.ceil((h - o.Y) * k)); cv.getContext('2d').drawImage(o.img, X - o.X * k, Y - o.Y * k, w * k, h * k); return Object.assign({}, o, { img: cv, X, Y }); }
@@ -2142,7 +2142,7 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}button[ari
   const SPOT_ART = { dungeon: 'gate' };      // จุดในเมืองที่มีภาพของตัวเอง ที่เหลือภาพคือสิ่งก่อสร้างกับคน
 
   class MapRenderer {
-    constructor(canvas) { this.cv = canvas; this.g = canvas.getContext('2d', { alpha: false }); this.pen = new A.Pen(this.g); this.dark = mk(1, 1); this.dg = this.dark.getContext('2d'); this.time = 0; this.cam = { x: 0, y: 0 }; this.glows = {}; this.marks = new Map(); this.dpr = 1; this.zoom = 1; this.quality = 1; this.auto = true; this.win = { t: 0, n: 0 }; this.trial = null; this.good = this.miss = 0; this.deny = {}; this.ok = []; this.last = 0; this.real = 0; }
+    constructor(canvas) { this.cv = canvas; this.g = canvas.getContext('2d', { alpha: false }); this.pen = new A.Pen(this.g); this.dark = mk(1, 1); this.dg = this.dark.getContext('2d'); this.time = 0; this.cam = { x: 0, y: 0 }; this.glows = {}; this.marks = new Map(); this.dpr = 1; this.zoom = 1; this.quality = 1; this.auto = true; this.win = { t: 0, n: 0 }; this.trial = null; this.good = this.miss = 0; this.deny = {}; this.ok = []; this.last = this.real = this.rest = 0; }
 
     // ---------- ขนาดจอและระดับภาพ ----------
     // ระดับ 0 = สดทั้งจอ, 1 = แผ่นอบ (เริ่มที่นี่), 2 ขึ้นไป = แผ่นอบและลดความละเอียด
@@ -2153,11 +2153,11 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}button[ari
       const s = Math.max(1, Math.round(zoom * d * CHUNK)) / CHUNK, same = s === this.s && live === this.live; if (s !== this.s) { this.mobs = new A.Mobs(s, this.mobs); this.marks.clear(); } this.s = s; this.zoom = s / d; this.live = live; if (!same && this.map) this.reset(true);      // ปัดให้แผ่นพื้นลงพิกเซลพอดี ภาพจึงคมและไม่มีรอยต่อ
     }
     // เลือกระดับเอง ดูเวลาเฉลี่ยต่อเฟรมทุก 0.8 วิ (ไม่นับเฟรมที่อบแผ่น)
-    //   ลด: ละเอียดเกินจอ (มากกว่า 1) แล้วช้ากว่า 45 fps ลดเลย   เหลือเท่าจอแล้วช้ากว่า 33 fps ภาพจะเริ่มเบลอ จึงแค่ลอง ถ้าเร็วขึ้นไม่ถึง 12% กลับที่เดิมและจำไว้ใน deny
+    //   ลด: ละเอียดเกินจอ (มากกว่า 1) แล้วช้ากว่า 45 fps ลดเลย   เหลือเท่าจอแล้วช้ากว่า 37 fps ภาพจะเริ่มเบลอ จึงแค่ลอง ถ้าเร็วขึ้นไม่ถึง 12% กลับที่เดิมและจำไว้ใน deny
     //   เพิ่ม: นิ่งมา 6 วิ (ช้าอยู่รอ 11 วิ) กลับไประดับที่เคยไหว (ok) หรือลองเพิ่มหนึ่งระดับ สะดุดชั่วคราวจึงไม่ทำให้เบลอค้าง   ไม่ไหวแล้วรอนานขึ้น 4 เท่า ไหวไม่ถึง 16 วิรอนานขึ้น 2 เท่า (miss) ภาพจึงไม่สลับไปมา
     pace(dt) {
       if (!this.auto || !this.w) return; if (this.baked) { this.baked = 0; return; } const W = this.win; W.t += Math.min(dt, 0.1); W.n++; if (W.t < 0.8 || W.n < 8) return;
-      const ms = W.t / W.n, q = this.quality, L = this.levels(), T = this.trial, { deny, ok } = this, max = L[q][0] > 1 ? 0.022 : 0.030; this.win = { t: 0, n: 0 }; this.trial = null; ok[q] = ms <= max;
+      const ms = W.t / W.n, q = this.quality, L = this.levels(), T = this.trial, { deny, ok } = this, max = L[q][0] > 1 ? 0.022 : 0.027; this.win = { t: 0, n: 0 }; this.trial = null; ok[q] = ms <= max;
       if (T && T.from < q && !T.keep && ms > T.ms * 0.88) { deny[q] = T.ms; return this.setQuality(T.from); }
       if (T && T.from > q && ms > max * 0.86 && ms > T.ms * 1.12) { ok[q] = false; this.miss += 2; this.rose = false; return this.setQuality(T.from); } if (T && T.from > q && ms > max) deny[T.from] = ms;
       this.good += ms < 0.026 ? 2 : 1; let to = q; if (ms > max) { to = Math.min(L.length - 1, q + 1); if (ms > 0.055) while (to + 1 < L.length && L[to + 1][0] >= 1) to++; if (ms < deny[to] * 1.25) to = q; }
@@ -2375,11 +2375,12 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}button[ari
     box(B) { const { s, ox, oy, view: V } = this; if (!B || this.live) return null; B = { x0: Math.max(B.x0, V.x0), y0: Math.max(B.y0, V.y0), x1: Math.min(B.x1, V.x1), y1: Math.min(B.y1, V.y1) }; if (B.x1 <= B.x0 || B.y1 <= B.y0) return null; B.X = Math.floor(B.x0 * s) + ox; B.Y = Math.floor(B.y0 * s) + oy; B.w = Math.ceil(B.x1 * s) + ox - B.X; B.h = Math.ceil(B.y1 * s) + oy - B.Y; return B; }
     // วาดเฉพาะในกรอบ (out = เฉพาะนอกกรอบ)
     within(B, fn, out) { const { g, cv } = this; g.save(); g.beginPath(); g.rect(B.X, B.Y, B.w, B.h); if (out) g.rect(0, 0, cv.width, cv.height); g.clip('evenodd'); fn(); g.restore(); }
-    // งานล่วงหน้า ทุก 4 เฟรมทำอย่างเดียว: ภาพที่ขยายมาวาดใหม่ให้คม หรืออบแผ่นรอบจอ (พื้นก่อน ของนิ่งรอบหน้า) เดินไปถึงแล้วจะได้ไม่กระตุก
+    // งานล่วงหน้า ครั้งละอย่าง: ภาพที่ขยายมาวาดใหม่ให้คม หรืออบแผ่นรอบจอ (พื้นก่อน ของนิ่งรอบหน้า) เดินไปถึงแล้วจะได้ไม่กระตุก
+    //   ทำแล้วพักอย่างน้อย 60 ms   งานที่แค่ทำให้คมพัก 4 เท่าของเวลาที่ใช้ เครื่องช้าจึงไม่กระตุกติดกัน
     ahead(V) {
-      if ((this.tick = (this.tick || 0) + 1) % 4) return; if (this.sprites.sharpen() || this.mobs.sharpen()) { this.baked = 1; return; }
+      const t = performance.now(), rest = k => { this.rest = performance.now() + Math.max(60, (performance.now() - t) * k); }; if (t < this.rest) return; if (this.sprites.sharpen() || this.mobs.sharpen()) { this.baked = 1; return rest(4); }
       const name = this.live ? 'floors' : 'chunks', x0 = Math.floor(V.x0 / CHUNK) - 1, x1 = Math.floor(V.x1 / CHUNK) + 1, y0 = Math.floor(V.y0 / CHUNK) - 1, y1 = Math.floor(V.y1 / CHUNK) + 1; this.cap = Math.max(this.cap, (x1 - x0 + 1) * (y1 - y0 + 1) + 2);
-      const L = []; for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) L.push([cx, cy, cx + ',' + cy]); const M = this[name], q = L.find(q => !M.has(q[2])) || L.find(q => M.get(q[2]).soft); if (!q || (!M.has(q[2]) && this.have(name, q[2]))) return; const f = this.have('floors', q[2]); this.make(!this.live && f && !f.soft ? name : 'floors', q[2], q[0], q[1]);
+      const L = []; for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) L.push([cx, cy, cx + ',' + cy]); const M = this[name], q = L.find(q => !M.has(q[2])) || L.find(q => M.get(q[2]).soft); if (!q || (!M.has(q[2]) && this.have(name, q[2]))) return; const f = this.have('floors', q[2]), sharp = M.has(q[2]); this.make(!this.live && f && !f.soft ? name : 'floors', q[2], q[0], q[1]); rest(sharp ? 4 : 1);
     }
 
     // แผ่นมืด: แสงรอบตัว + หมอก + ส่วนที่ยังไม่สำรวจ วาดที่ความละเอียด 1/4 แล้วขยาย
@@ -2408,16 +2409,18 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}button[ari
 (function (root) {
   const A = root.AldriaMaps;
   class Cast {
-    constructor(R) { this.R = R; this.memo = null; this.me = {}; this.ms = 0; }
+    constructor(R) { this.R = R; this.memo = null; this.me = {}; this.ms = this.rest = 0; }
     // v = ตัวมอนจาก set.make()   เกมเรียก v.update(dt) เอง
     mob(g, m, v, x, y, s, born) {
       const { R } = this; if (this.map !== R.map) { this.map = R.map; this.memo = new A.Memo(s); } else if (this.memo.scale !== s) this.memo = new A.Memo(s, this.memo); if (this.at !== R.time) { this.at = R.time; this.left = Math.min(40, Math.max(4, R.real * 300)); this.steps = R.quality < 3 ? 16 : 8; }      // เก็บภาพใหม่ไม่เกิน 30% ของเวลาต่อเฟรม เกินนี้วาดสดไปก่อน
       const big = v.kind === 'miniboss' || v.kind === 'boss';
       if ((v.clip === 'idle' || v.clip === 'walk') && (!big || R.quality > 2) && !(v.fl > 0) && !v.fx.length && !(born < 1)) {
-        const f = (Math.floor(v.st.t / v.st.dur * this.steps) % this.steps + 0.5) / this.steps, id = v.name + v.size + v.elite + v.clip + f + '|' + v.view + '|' + v.flip + (big ? '|' + v.ph + '|' + Math.ceil(v.hpv * 5) : ''), im = this.memo.c.get(id) || this.left > 0 && this.memo.take(id, () => this.still(v, f, s)); if (im) { g.drawImage(im.img, x - im.X, y - im.Y); m.box = [Math.max(im.l, im.r), im.up, im.dn]; return; }
+        const f = (Math.floor(v.st.t / v.st.dur * this.steps) % this.steps + 0.5) / this.steps, id = v.name + v.size + v.elite + v.clip + f + '|' + v.view + '|' + v.flip + (big ? '|' + v.ph + '|' + Math.ceil(v.hpv * 5) : ''), old = this.memo.c.get(id) || this.left > 0 && this.memo.take(id, () => this.still(v, f, s)), im = old && old.soft ? this.crisp(id, old, () => this.still(v, f, s)) : old; if (im) { g.drawImage(im.img, x - im.X, y - im.Y); m.box = [Math.max(im.l, im.r), im.up, im.dn]; return; }
       }
       m.box = null; if (R.quality > 2 && v.r > 60) return this.rare(v.keep || (v.keep = {}), 2, (g, x, y) => v.draw(g, x, y, s), A.ROOM[v.kind], g, x, y, s); if (born < 1) g.globalAlpha = born; v.draw(g, x, y, s); g.globalAlpha = 1;
     }
+    // ภาพที่ขยายมาตอนเพิ่มระดับภาพ วาดใหม่ให้คมทีละภาพตอนถูกใช้   ทำงาน 1 ส่วนพัก 10 ส่วน เครื่องช้าจึงไม่กระตุก
+    crisp(id, im, make) { const t = performance.now(); if (t < this.rest || this.R.trial) return im; this.memo.c.set(id, im = make()); this.rest = performance.now() + (performance.now() - t) * 10; return im; }
     still(v, f, s) { const now = performance.now(), { st, time } = v, t = st.t, w = v.r * 3 + 40; st.t = f * st.dur; v.time = f; const im = A.bake(s, [-w, -v.h * 1.5 - 60, w, v.r * 0.5 + 36], g => v.draw(g, 0, 0, 1)); st.t = t; v.time = time; this.left -= performance.now() - now; return im; }
     hero(g, h, x, y, s) { const paint = (g, x, y) => { const t = performance.now(); h.draw(g, x, y, s); this.ms += (Math.min(40, performance.now() - t) - this.ms) * 0.1; }; if (this.ms < 4) paint(g, x, y); else this.rare(this.me, this.ms < 12 ? 2 : 3, paint, [190, 250, 85], g, x, y, s); }
     // วาดท่าใหม่ลงผ้าใบของตัวเองทุก n เฟรม แล้ววางผ้าใบนั้นทุกเฟรม   o = ที่เก็บของตัวนั้น, box = [ข้าง, บน, ล่าง] พิกเซลโลก
