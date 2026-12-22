@@ -1,4 +1,4 @@
-"""Build game/src/46_vfx.js: the effects of all 230 gems for the game, from the same parts as the viewer page.
+"""Build game/src/46_vfx.js: the effects of all gems and the elemental reactions for the game, from the same parts as the viewer page.
 usage: python3 design/vfx/src/build_game.py"""
 import os
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
