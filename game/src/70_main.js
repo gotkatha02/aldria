@@ -25,6 +25,7 @@
   G.mendBag = (S, fresh) => {
     const sys = G.sys, out = fresh; if (!S || typeof S !== 'object') return out; const num = v => (Number.isFinite(v) && v >= 0 ? v : 0);
     out.gold = num(S.gold); for (const k in out.mats) out.mats[k] = num((S.mats || {})[k]); for (const k in out.tokens) out.tokens[k] = num((S.tokens || {})[k]); for (const k in S.codex || {}) if (G.PWR.has(k)) out.codex[k] = Math.max(0, Math.min(2, S.codex[k] | 0));
+    if (S.wardrobe && typeof S.wardrobe === 'object') out.wardrobe = S.wardrobe;
     if (S.player) sys.setPlayer(out, { lv: G.clamp(S.player.lv | 0, 1, 99), weapon: sys.TYPES.includes(S.player.weapon) ? S.player.weapon : undefined });
     const good = it => it && !sys.checkItem(it).length; for (const it of S.bag || []) if (good(it)) sys.put(out, it); for (const k of sys.SLOTS) { const it = (S.equip || {})[k]; if (good(it) && it.slot === k) { sys.put(out, it); sys.equip(out, it.id); } } return out;
   };

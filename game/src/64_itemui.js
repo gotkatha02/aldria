@@ -6,7 +6,7 @@
   const slotName = s => TH[s] || s;
   const cmp = G.compareItem;
   const done = (pl, r, ok) => { if (!r.ok) { UI.toast(r.msg); G.sfx('ui_error'); return false; } if (ok) { UI.toast(ok); } G.save(); return true; };
-  const wearIt = (pl, it) => { const r = sys.equip(pl.inv, it.id); if (done(pl, r)) { G.sfx('equip'); if (it.slot === SL.w && pl.autoBuild !== false) G.autoBuild(pl); G.refreshHero(); } };
+  const wearIt = (pl, it) => { const r = sys.equip(pl.inv, it.id); if (done(pl, r)) { G.sfx('equip'); if (it.slot === SL.w && pl.autoBuild !== false) G.autoBuild(pl); G.refreshHero(); const st = G.statsOf(pl); if (it.slot === SL.w && st.stand) UI.toast('สกิลหลักใช้กับ' + G.weaponOf(pl) + 'ไม่ได้ ตอนนี้ตีธรรมดาแทน ดูที่หน้าสกิล'); } };
 
   // the same stat twice on one line (the armour's own and its kind's) reads better as one number
   const summed = L => { const out = []; for (const t of L) { const m = /^(.*) \+([\d.]+)(%?)$/.exec(t), o = m && out.find(q => q.k === m[1] && q.u === m[3]); if (o) o.v += +m[2]; else out.push(m ? { k: m[1], v: +m[2], u: m[3] } : { t }); } return out.map(q => q.t || q.k + ' +' + +q.v.toFixed(1) + q.u); };

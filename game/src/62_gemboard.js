@@ -184,7 +184,7 @@
     if (S.mode !== 'info' && getComputedStyle(side).position === 'fixed') { const b = board.getBoundingClientRect(), [, y] = slotPos(S.slot), at = b.top + town.scrollTop + b.height * (0.5 + y * 0.488); town.scrollTo({ top: Math.max(0, at - Math.min(innerHeight * 0.17, 130)), behavior: calm() ? 'auto' : 'smooth' }); }
   }
 
-  const meta = g => [g.role_th, g.element !== '-' ? 'ธาตุ' + g.element : null, g.shape_th, g.cooldown_s ? 'คูลดาวน์ ' + g.cooldown_s + ' วิ' : null, g.chakra ? 'จักระ ' + g.chakra : g.chakra_reserve ? 'จองจักระ ' + g.chakra_reserve : null].filter(Boolean).join(', ').replace('ธาตุกายภาพ', 'กายภาพ');
+  const meta = g => [g.role_th, g.element !== '-' ? 'ธาตุ' + g.element : null, g.shape_th, g.cooldown_s ? 'คูลดาวน์ ' + g.cooldown_s + ' วิ' : null, G.costText ? G.costText(g, G.pl && G.pl.level) : g.chakra ? 'จักระ ' + g.chakra : g.chakra_reserve ? 'จองจักระ ' + g.chakra_reserve : null].filter(Boolean).join(', ').replace('ธาตุกายภาพ', 'กายภาพ');
   // the elements a skill leaves and the reactions they can set off; a pair the build already has is lit
   const rxRow = (g, names) => { if (!g.rx || !g.rx.length) return null; const have = new Set(G.reactionsOf(names).map(r => r.key)), list = G.NINJA.reactions.filter(r => r.pair.some(x => g.rx.includes(x)));
     return el('div', { class: 'rxs', html: list.map(r => '<span class="' + (have.has(r.key) ? 'on' : '') + '">' + UI.rxPair(r) + '<b>' + r.name + '</b></span>').join('') }); };

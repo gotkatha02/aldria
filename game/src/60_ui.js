@@ -12,7 +12,7 @@
     <p><b>เดิน</b> มือถือ ลากนิ้วฝั่งซ้าย · คอม คลิกพื้น (กดค้างได้) หรือ WASD · Space หลบ อมตะชั่วครู่</p>
     <p><b>สู้</b> สกิลหลักตีเองใส่ตัวที่ใกล้สุดที่มองเห็น สกิลอื่นใช้เองเมื่อคุ้ม ปิดได้ด้วยปุ่ม "ใช้สกิลเอง" แล้วกดเองด้วยปุ่มหรือ 1–5 วงแดงบนพื้นคือท่าที่กำลังจะลง เต็มเมื่อไรโดนเมื่อนั้น ไม่โดนตี 4 วิ HP ฟื้นเอง 5% ต่อวิ ตายแล้วไม่เสียของ</p>
     <p><b>ดัน</b> 3 ชั้นแล้วห้องบอส แมพสุ่มใหม่ทุกครั้ง ชั้น 2 มีอีลิทเฝ้าทางแยก ชั้น 3 มีมินิบอส เคลียร์ไปมากกว่าครึ่งแล้วลูกศรเหลืองจะชี้ทางออก ระหว่างทางมีหีบ ศาล และเหตุการณ์ เดินเข้าไปแล้วกดปุ่มที่ขึ้นมา (E) ปราบบอสครั้งแรกปลดดันถัดไป ช่องสกิล ช่องรูน และแต้มแขนงบาป</p>
-    <p><b>จักระ</b> แถบสีฟ้าใต้ HP ใช้จ่ายค่าสกิล ฟื้นเองและได้เพิ่มเมื่อสกิลหลักตีโดน ออร่าจองไว้ส่วนหนึ่ง (แถบลาย)</p>
+    <p>${G.energyBars ? '<b>SP กับจักระ</b> แถบฟ้า SP จ่ายสกิลปกติ ฟื้นเอง · แถบม่วงจักระจ่ายสกิลนินจา ได้เพิ่มเมื่อสกิลหลักตีโดน โผล่เมื่อใส่สกิลนินจา · ออร่าจองไว้ส่วนหนึ่ง (แถบลาย)' : '<b>จักระ</b> แถบสีฟ้าใต้ HP ใช้จ่ายค่าสกิล ฟื้นเองและได้เพิ่มเมื่อสกิลหลักตีโดน ออร่าจองไว้ส่วนหนึ่ง (แถบลาย)'}</p>
     <p><b>คอมโบธาตุ</b> ธาตุติดศัตรู 4 วิ พอโดนอีกธาตุที่เข้าคู่กันจะเกิดปฏิกิริยา ปุ่มที่เรืองแสงคือกดตอนนี้แล้วติดคอมโบ</p>
     <div class="rxlist">${G.NINJA.reactions.map(r => '<span>' + UI.rxPair(r) + '<b>' + G.esc(r.name) + '</b> ' + G.esc(r.text) + '</span>').join('')}</div>
     <p><b>บิ้ว</b> บาปเปลี่ยนไม่ได้ แต่เปลี่ยนอาวุธ สกิล รูน ต้นไม้ได้ตลอด เปิดจากเมืองหรือตอนหยุดเกม เปิด "จัดให้เอง" ไว้ถ้าอยากให้เกมจัดตามบิ้วตัวอย่าง</p>
@@ -121,15 +121,21 @@
   // ------------------------------------------------------------------ HUD: top left the hero, top right the map and the
   // switches, top middle the place, boss or event, bottom right the skills. A skill that would set off an elemental
   // reaction right now glows and says which one.
+  // the energy under the HP: one chakra bar today. Order 17 (SP for ordinary skills, chakra for ninja ones) answers
+  // G.energyBars, G.costNow, G.canPay and G.costText, and everything here follows
+  const paidWithHp = p => p.actives.length > 0 && p.actives.every(g => p.num.kit[g.name].cost <= 0 && p.num.kit[g.name].hpCost > 0);
+  const energy = p => (G.energyBars ? G.energyBars(p).slice(0, paidWithHp(p) ? 1 : 9) : [{ key: 'one', name: 'จักระ', now: p.ch, max: p.num.max, usable: p.num.usable, flash: p.chFlash == null ? -9 : p.chFlash }]);
+  const price = (p, g) => { if (G.costNow) return G.costNow(p, g); const c = Math.round(G.costOf(p, g)); return c < 1 && p.num.kit[g.name].hpCost > 0 ? { pool: 'hp', cost: 1 } : { pool: 'one', cost: c }; };
+  const canPay = (p, g) => (G.canPay ? G.canPay(p, g) : p.ch >= G.costOf(p, g) - 0.01);
   const sBtn = (label, on, title, fn, cls2) => el('button', { class: 'hb ' + (cls2 || '') + (on ? ' on' : ''), title, 'aria-label': title, onclick: fn }, label);
   UI.hud = () => {
     const h = $('#hud'); h.innerHTML = ''; const W = G.W, p = W && W.player; if (!p) return;
     const N = p.num, town = W.kind === 'town', train = W.kind === 'dummy', R = UI.hudRef = { btns: [], at: 0, bEl: [], town };
-    R.hpI = el('i'); R.sh = el('em'); R.hpT = el('span'); R.chI = el('i'); R.chT = el('span'); R.xp = el('i'); R.lv = el('b', { class: 'lv' }, String(G.pl.level));
-    const blood = p.actives.length > 0 && p.actives.every(g => N.kit[g.name].cost <= 0 && N.kit[g.name].hpCost > 0), held = el('u'); held.style.width = ((1 - N.usable / N.max) * 100).toFixed(1) + '%'; R.blood = blood;
-    R.ch = el('div', { class: 'ch' + (blood ? ' blood' : '') }, R.chI, held, R.chT); R.hp = el('div', { class: 'hp' }, R.hpI, R.sh, R.hpT); R.buffs = el('div', { class: 'buffs' }); R.status = el('div', { class: 'status' });
+    R.hpI = el('i'); R.sh = el('em'); R.hpT = el('span'); R.xp = el('i'); R.lv = el('b', { class: 'lv' }, String(G.pl.level));
+    const blood = paidWithHp(p); R.blood = blood;
+    R.en = town ? [] : energy(p).map(q => { const held = el('u'), I = el('i'), T = el('span'); held.style.width = ((1 - q.usable / q.max) * 100).toFixed(1) + '%'; return { I, T, box: el('div', { class: 'ch ' + q.key + (blood ? ' blood' : '') }, I, held, T) }; }); R.hp = el('div', { class: 'hp' }, R.hpI, R.sh, R.hpT); R.buffs = el('div', { class: 'buffs' }); R.status = el('div', { class: 'status' });
     R.gold = el('span', { class: 'gold' }); R.bag = el('span', { class: 'bagn' });
-    h.append(el('div', { class: 'me' }, R.lv, el('div', { class: 'bars' }, R.hp, town ? null : R.ch, el('div', { class: 'xp' }, R.xp), el('div', { class: 'under2' }, R.gold, R.bag)), town ? null : mainsOf(p, R), R.buffs, R.status));
+    h.append(el('div', { class: 'me' }, R.lv, el('div', { class: 'bars' }, R.hp, ...R.en.map(e => e.box), el('div', { class: 'xp' }, R.xp), el('div', { class: 'under2' }, R.gold, R.bag)), town ? null : mainsOf(p, R), R.buffs, R.status));
     // middle: place and progress, boss, event
     R.place = el('div', { class: 'place' }); R.prog = el('i'); R.boss = el('div', { class: 'bossbar', hidden: 'hidden' }); R.event = el('div', { class: 'event', hidden: 'hidden' }); R.say = el('div', { class: 'say' });
     h.append(el('div', { class: 'mid' }, R.boss, R.event, el('div', { class: 'where' }, R.place, town || train ? null : el('div', { class: 'prog' }, R.prog)), R.say));
@@ -140,8 +146,8 @@
     if (town) { h.append(el('div', { class: 'pages' }, ...[['items', 'ไอเท็ม', 'crate'], ['skills', 'สกิล', 'spark'], ['tree', 'ต้นไม้', 'leaf'], ['gates', 'ประตูดัน', 'area']].map(([k, n]) => el('button', { onclick: () => { G.sfx('ui_open'); UI.town(k); } }, n)))); UI.hudTick(); return; }
     const sk = el('div', { class: 'skills n' + p.actives.length });
     p.actives.forEach((g, i) => {
-      const cost = Math.round(G.costOf(p, g)), hc = N.kit[g.name].hpCost, cd = el('i', { class: 'cd' }), sec = el('b', { class: 'sec' }), go = el('span', { class: 'go' });
-      const b = el('button', { class: 'sk s' + i + (g.ult ? ' ult' : ''), title: g.name + ' (ปุ่ม ' + (i + 1) + ')', 'aria-label': g.name, onpointerdown: e => { e.preventDefault(); G.input.skill = i; } }, el('span', { class: 'face' }, G.gemEl(g, 66), cd, sec), el('span', { class: 'kn' }, i + 1), cost > 0 ? el('span', { class: 'cost' }, cost) : hc > 0 ? el('span', { class: 'cost blood' }, 'HP') : null, el('span', { class: 'nm' }, g.name), go);
+      const pay = price(p, g), cd = el('i', { class: 'cd' }), sec = el('b', { class: 'sec' }), go = el('span', { class: 'go' });
+      const b = el('button', { class: 'sk s' + i + (g.ult ? ' ult' : ''), title: g.name + ' (ปุ่ม ' + (i + 1) + ')', 'aria-label': g.name, onpointerdown: e => { e.preventDefault(); G.input.skill = i; } }, el('span', { class: 'face' }, G.gemEl(g, 66), cd, sec), el('span', { class: 'kn' }, i + 1), pay.pool === 'hp' ? el('span', { class: 'cost blood' }, 'HP') : pay.cost > 0 ? el('span', { class: 'cost ' + pay.pool }, pay.cost) : null, el('span', { class: 'nm' }, g.name), go);
       b.style.setProperty('--ec', G.gemCol(g)); sk.append(b); R.btns.push({ b, cd, sec, go });
     });
     const dcd = el('i', { class: 'cd' }); R.dodge = dcd;
@@ -177,13 +183,12 @@
     middle(W, p, R); if (now - (R.mapAt || 0) > (G.thrift ? 240 : 90)) { R.mapAt = now; G.drawMini(W, R.map); const big = $('#bigmap'); if (!big.hidden) { const w = Math.round(innerWidth * Math.min(2, devicePixelRatio || 1)), h = Math.round(innerHeight * Math.min(2, devicePixelRatio || 1)); if (big.width !== w || big.height !== h) { big.width = w; big.height = h; } G.drawMini(W, big, true); } }
     if (R.town) { R.xp.style.width = (G.pl.xp / G.xpNeed(G.pl.level) * 100).toFixed(1) + '%'; return; }
     if (R.mains && R.using !== p.using) { R.using = p.using; R.mains.forEach((m, i) => cls(m, 'on', R.mainG[i] === p.using)); }
-    if (R.blood) { R.chI.style.width = '100%'; txt(R.chT, 'สกิลจ่ายด้วย HP'); }
-    else { R.chI.style.width = (p.ch / p.num.max * 100).toFixed(1) + '%'; txt(R.chT, 'จักระ ' + Math.floor(p.ch) + ' / ' + Math.round(p.num.usable)); }
-    cls(R.ch, 'flash', W.t - (p.chFlash == null ? -9 : p.chFlash) < 0.45);
+    const E = energy(p); if (E.length !== R.en.length) { UI.hud(); return; }
+    R.en.forEach((r, i) => { const q = E[i]; if (R.blood) { r.I.style.width = '100%'; txt(r.T, 'สกิลจ่ายด้วย HP'); } else { r.I.style.width = (q.now / q.max * 100).toFixed(1) + '%'; txt(r.T, q.name + ' ' + Math.floor(q.now) + ' / ' + Math.round(q.usable)); } cls(r.box, 'flash', W.t - q.flash < 0.45); });
     R.xp.style.width = (G.pl.xp / G.xpNeed(G.pl.level) * 100).toFixed(1) + '%'; txt(R.lv, String(G.pl.level));
     p.actives.forEach((g, i) => {
       const q = R.btns[i]; if (!q) return;
-      const left = p.cds[g.name] || 0, f = Math.round(G.clamp(left / G.periodOf(p, g), 0, 1) * (G.thrift ? 25 : 100)) * (G.thrift ? 4 : 1), dry = p.ch < G.costOf(p, g) - 0.01, open = left <= 0 && !dry && !(p.silence > 0);
+      const left = p.cds[g.name] || 0, f = Math.round(G.clamp(left / G.periodOf(p, g), 0, 1) * (G.thrift ? 25 : 100)) * (G.thrift ? 4 : 1), dry = !canPay(p, g), open = left <= 0 && !dry && !(p.silence > 0);
       if (q.f !== f) { q.f = f; q.cd.style.setProperty('--f', f + '%'); }
       txt(q.sec, left > 0.95 ? String(Math.ceil(left)) : '');
       let hot = ''; const rx = open && G.rxOf(p, g)[0];
