@@ -2,66 +2,29 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ทดสอบไอเท็ม Aldria</title>
-<meta name="claude:search" content="หน้าทดสอบระบบไอเท็มและคราฟต์ของเกม Aldria เลือกดัน ความยาก และบิ้ว แล้วกดฆ่ามอนหรือบอสเพื่อรับของแบบเกม Diablo แตะไอเท็มเพื่อเทียบกับชิ้นที่ใส่ ใส่ ล็อก ย่อย ตีบวก เปลี่ยนค่า หลอมรวม สลักพลัง และแลกตราบอสที่โรงตีเหล็ก หน้าตาเป็นช่องใส่ของ 6 ช่องกับกระเป๋าบนพื้นสีม่วงเข้ม">
+<meta name="claude:search" content="หน้าทดลองไอเท็มของเกม Aldria เดินบนแมพมุมเฉียง 7 ดัน กดล้มมอนหรือบอสให้ของตกพื้น มีป้ายชื่อสีตามความหายาก เสาแสงของตำนานและชิ้นส่วนเซ็ต เดินเก็บเข้ากระเป๋า แล้วเทียบ ใส่ ตีบวก เปลี่ยนค่า สลักพลัง หลอม ย่อย ซื้อจากร้าน และแลกตราบอส ลายเส้นการ์ตูนบนกระดาษสีครีม">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Prompt:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@600&family=Noto+Sans+Thai:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <div class="head"><h1>ทดสอบไอเท็ม Aldria</h1><button id="saveopen" type="button">เซฟ</button></div>
-    <div class="pick">
-      <label>ดัน<select id="dungeon"></select></label>
-      <label>ความยาก<select id="diff"></select></label>
-      <label>บิ้ว<select id="build"></select></label>
-    </div>
-    <div class="kills">
-      <button type="button" class="go" data-act="kill" data-kind="normal" data-n="1500">ฆ่ามอน 1,500 ตัว</button>
-      <button type="button" class="go" data-act="kill" data-kind="boss" data-n="1">ฆ่าบอส</button>
-      <button type="button" data-act="kill" data-kind="elite" data-n="10">อีลิท 10 ตัว</button>
-      <button type="button" data-act="kill" data-kind="miniboss" data-n="1">มินิบอส</button>
-    </div>
-    <p id="last" role="status" aria-live="polite"></p>
-  </div>
-</header>
-<div id="purse"><div class="wrap" id="mats"></div></div>
-<nav class="wrap tabs" role="tablist" aria-label="ส่วนของหน้า">
-  <button type="button" role="tab" id="tab-bag" data-act="tab" data-tab="bag">กระเป๋า</button>
-  <button type="button" role="tab" id="tab-gear" data-act="tab" data-tab="gear">ที่ใส่อยู่</button>
-  <button type="button" role="tab" id="tab-forge" data-act="tab" data-tab="forge">โรงตีเหล็ก</button>
-</nav>
-<main class="wrap">
-  <section id="gear" aria-label="ที่ใส่อยู่"></section>
-  <section id="bag" aria-label="กระเป๋า">
-    <div class="tools">
-      <label>ช่อง<select id="fslot"></select></label>
-      <label>เรียงตาม<select id="fsort"><option value="new">ได้ล่าสุด</option><option value="best">ดีกว่าที่ใส่</option><option value="rar">ความหายาก</option></select></label>
-    </div>
-    <div id="list"></div>
-  </section>
-  <section id="forge" aria-label="โรงตีเหล็ก"></section>
-</main>
-<dialog id="sheet" aria-label="ไอเท็ม"><div id="sheetin"></div></dialog>
-<dialog id="savebox" aria-labelledby="saveh"><div>
-  <div class="head"><h2 id="saveh">เซฟ</h2><button type="button" data-act="close">ปิด</button></div>
-  <p class="dim">เก็บในเบราว์เซอร์นี้ให้อัตโนมัติ คัดลอก JSON ไปเก็บที่อื่นหรือวางเพื่อโหลดได้</p>
-  <label>JSON ของเซฟนี้<textarea id="saveout" readonly></textarea></label>
-  <button type="button" data-act="copy">คัดลอก</button>
-  <label>วาง JSON เพื่อโหลด<textarea id="savein"></textarea></label>
-  <button type="button" data-act="load">โหลดเซฟ</button>
-  <label>seed ของเกมใหม่ (seed เดียวกัน กดเหมือนกัน ได้ของเหมือนกัน)<input id="seed" type="text" value="aldria"></label>
-  <button type="button" class="warn" data-act="reset">เริ่มใหม่ด้วย seed นี้</button>
-  <p id="savemsg" role="status"></p>
-</div></dialog>
-<script src="../../../design/planner/data.js"></script>
-<script src="../../../design/planner/engine.js"></script>
-<script src="../config.js"></script>
-<script src="../data.js"></script>
-<script src="../items.js"></script>
-<script src="app.js"></script>
+<canvas id="game" aria-label="แมพ แตะเพื่อเดิน แตะป้ายเพื่อไปเก็บของ"></canvas>
+<div id="hud"><button type="button" id="menub" aria-expanded="false" aria-controls="menu" aria-label="เมนูทดสอบ"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 5h16M3 11h16M3 17h16" stroke="#2b1d24" stroke-width="3.4" stroke-linecap="round"/></svg></button><div id="where"><b></b><span></span></div></div>
+<p id="toast" role="status"></p>
+<div id="acts">
+  <button type="button" data-kill="normal">มอน 100 ตัว</button><button type="button" data-kill="elite">อีลิท</button><button type="button" data-kill="boss" class="go">บอส</button><button type="button" id="bagb" class="sun">กระเป๋า <b id="n">0</b></button>
+</div>
+<section id="menu" hidden aria-label="เมนูทดสอบ">
+  <div class="mh"><h1>ทดสอบไอเท็ม</h1><button type="button" data-do="menu">ปิด</button></div>
+  <label>ดัน<select id="dungeon"></select></label><label>ความยาก<select id="diff"></select></label><label>บิ้ว<select id="build"></select></label>
+  <div class="two"><button type="button" data-do="run">ล้มมอนทั้งดัน</button><button type="button" data-do="shower">ตำนาน 6 ชิ้น</button><button type="button" data-do="pile">กองของ 40 ชิ้น</button><button type="button" data-do="hundred">เติมกระเป๋า 100 ชิ้น</button><button type="button" data-do="cheat">เติมทองกับวัสดุ</button><button type="button" data-do="reset">เริ่มใหม่</button></div>
+  <label>เซฟ (วางของเกมนี้หรือของเกมต้นแบบก็ได้)<textarea id="save" spellcheck="false"></textarea></label>
+  <div class="two"><button type="button" data-do="copy">คัดลอกเซฟ</button><button type="button" data-do="load">โหลดที่วางไว้</button></div>
+</section>
+<div id="bag" hidden></div>
+<!--SCRIPTS-->
 </body>
 </html>

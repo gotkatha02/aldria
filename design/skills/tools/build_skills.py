@@ -11,6 +11,7 @@ import csv
 import json
 import math
 import os
+import re
 import statistics
 import sys
 
@@ -439,7 +440,15 @@ def build():
             'data': {'level_max': s['เลเวลสูงสุด'], 'cooldown_s': s['คูลดาวน์_วิ'], 'range': s['ช่วงค่า'],
                      'keywords': s['คําสําคัญ'], 'base': s['ฐานพลัง'], 'time': s['เวลา_วิ']},
         }
-        if e['role'] == 'aura':
+        ninja = e.get('school') or SCHOOL_OF.get(g['name']) or SCHOOL_OF.get(e['name'])
+        # a ninja gem is paid with chakra (design/ninja), every other gem with SP: never both
+        if ninja:
+            if e['role'] == 'aura':
+                g['chakra_reserve'] = round(e['reserve'] * 100 * CHAKRA['aura_reserve_share'])
+            else:
+                g['chakra_cost'] = chakra(e)
+            g['data']['keywords'] = re.sub(r'\bSP\b', 'จักระ', g['data']['keywords'] or '')
+        elif e['role'] == 'aura':
             g['sp_reserve_pct'] = round(e['reserve'] * 100)
         else:
             c1, c20 = cost(e, R1), cost(e, R20)
@@ -448,16 +457,11 @@ def build():
                 g['hp_cost_pct'] = 2 if e['role'] == 'spam' else 8
             if e['role'] == 'channel':
                 g['sp_cost_per'] = 'ต่อวิ'
-        # what the game uses instead of SP: one chakra bar (0-100), see design/ninja
-        if e['role'] == 'aura':
-            g['chakra_reserve'] = round(e['reserve'] * 100 * CHAKRA['aura_reserve_share'])
-        else:
-            g['chakra_cost'] = chakra(e)
         rx = [e['rx']] if e.get('rx') else ['สายฟ้า'] if e['name'] in LIGHTNING else [x for x in el.split('/') if x in RX_ELEMENTS]
         if rx:
             g['reaction_element'] = rx
-        if e.get('school') or e['name'] in SCHOOL_OF or g['name'] in SCHOOL_OF:
-            g['ninja_school'] = e.get('school') or SCHOOL_OF.get(g['name']) or SCHOOL_OF[e['name']]
+        if ninja:
+            g['ninja_school'] = ninja
         for k, out in (('en', 'name_en'), ('status', 'status_text'), ('trigger', 'trigger'), ('ai', 'auto_use')):
             if e.get(k):
                 g[out] = e[k]
@@ -522,15 +526,19 @@ def effect_text(g):
 
 
 def sp_text(g):
+    if g.get('chakra_reserve'):
+        return f"จองจักระ {g['chakra_reserve']}"
+    if g.get('ninja_school'):
+        return f"จักระ {g['chakra_cost']}" if g['chakra_cost'] else 'ไม่เสียจักระ'
     if g.get('sp_reserve_pct'):
-        return f"จอง {g['sp_reserve_pct']}%"
+        return f"จอง SP {g['sp_reserve_pct']}%"
     if g.get('hp_cost_pct'):
         return f"HP {g['hp_cost_pct']}%"
     c = g.get('sp_cost')
     if not c:
         return '-'
     per = '/วิ' if g.get('sp_cost_per') else ''
-    return f"{c['L1']}→{c['L20']}{per}"
+    return f"SP {c['L1']}→{c['L20']}{per}"
 
 
 def dmg_text(g):
@@ -554,6 +562,7 @@ def write_outputs(d, gems):
             'gem_level_req': 'base + round((gem level - 1) * (96 - base) / 19)',
             'max_sp': '150 + 2.5 * character level',
             'sp_regen_per_sec': '2.5% of max SP',
+            'energy': 'gems with ninja_school pay chakra_cost / chakra_reserve (design/ninja/ninja.json), all others sp_cost / sp_reserve_pct',
             'reach_multiplier': RMULT_JSON,
             'weapon_tempo': tempo,
         },
@@ -561,7 +570,7 @@ def write_outputs(d, gems):
     }
     json.dump(meta, open(os.path.join(SKILLS_DIR, 'skills.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     cols = ['id', 'name', 'name_data', 'from_class', 'role_th', 'weapon_th', 'reach_th', 'power', 'element',
-            'shape_th', 'hits', 'time_s', 'cooldown_s', 'duration_s', 'tick_s', 'req_L1', 'req_L20', 'sp',
+            'shape_th', 'hits', 'time_s', 'cooldown_s', 'duration_s', 'tick_s', 'req_L1', 'req_L20', 'cost',
             'damage_L1', 'damage_L20', 'damage_kind', 'effects', 'tags', 'description']
     with open(os.path.join(SKILLS_DIR, 'skills.csv'), 'w', encoding='utf-8-sig', newline='') as f:
         w = csv.writer(f)
@@ -604,7 +613,7 @@ def md_tables(gems):
         seen.update(g['id'] for g in sel)
         sel.sort(key=lambda g: (g['gem_level_req']['L1'], g['role'], g['name']))
         lines.append(f'### {title} ({len(sel)})\n')
-        lines.append('| เจม | Lv | ประเภท | อาวุธ | ธาตุ | เวลา | คูลดาวน์ | SP | ดาเมจ L1→L20 | ผล | รายละเอียด | แท็ก |')
+        lines.append('| เจม | Lv | ประเภท | อาวุธ | ธาตุ | เวลา | คูลดาวน์ | พลังที่ใช้ | ดาเมจ L1→L20 | ผล | รายละเอียด | แท็ก |')
         lines.append('|---|---|---|---|---|---|---|---|---|---|---|---|')
         for g in sel:
             cd = f"{g['cooldown_s']:g}" if g['cooldown_s'] else '-'
