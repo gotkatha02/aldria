@@ -1,0 +1,2 @@
+// ใช้ใน node: require('./game/gear/src')  คืน AldriaGear (โหลดอัศวิน ของใน game/wardrobe และ game/hats ให้ด้วยถ้ามี)
+const fs = require('fs'), path = require('path'); require('../../heroes/src'); require('./gear'); require('./sets'); for (const f of ['wardrobe/src/powers', 'wardrobe/src/parts', 'wardrobe/src/dyes', 'hats/src/hats']) { const p = path.join(__dirname, '../..', f + '.js'); if (fs.existsSync(p)) require(p); } module.exports = globalThis.AldriaGear;
