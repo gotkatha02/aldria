@@ -8,7 +8,7 @@
   const fade = (c, a) => c + Math.round(clamp(a, 0, 1) * 255).toString(16).padStart(2, '0'), pale = (c, k) => mix(c, CREAM, k === undefined ? 0.6 : k);
   const disc = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, Math.max(0, r), 0, 7); g.fill(); };
   // แสงเรืองแบบการ์ตูน: วงคมซ้อนกันสามชั้น ข้างในสว่างกว่า
-  const bloom = (g, p, r, c, a) => { const q = pale(c, 0.62); disc(g, p[0], p[1], r, fade(q, a * 0.34)); disc(g, p[0], p[1], r * 0.78, fade(q, a * 0.42)); disc(g, p[0], p[1], r * 0.58, fade(pale(c, 0.86), a * 0.8)); };
+  const bloom = (g, p, r, c, a) => { const q = pale(c, 0.62), s = g.createRadialGradient(p[0], p[1], r * 0.5, p[0], p[1], r * 1.12); s.addColorStop(0, fade(q, a * 0.62)); s.addColorStop(1, fade(q, 0)); disc(g, p[0], p[1], r * 1.12, s); disc(g, p[0], p[1], r * 0.78, fade(q, a * 0.42)); disc(g, p[0], p[1], r * 0.58, fade(pale(c, 0.86), a * 0.8)); };
   // แสงแตกแฉกหลังดวงไฟ
   const burst = (g, p, r0, r1, n, rot, c, w) => { g.fillStyle = c; g.beginPath(); for (let j = 0; j < n; j++) { const a = rot + j * TAU / n, r = lerp(r0, r1, j % 2 ? 0.62 : 1), b = (w || 0.9) * PI / n * 0.5; g.moveTo(p[0] + cos(a - b) * r0, p[1] + sin(a - b) * r0); g.lineTo(p[0] + cos(a) * r, p[1] + sin(a) * r); g.lineTo(p[0] + cos(a + b) * r0, p[1] + sin(a + b) * r0); } g.fill(); };
   const ring = (g, p, rx, ry, w, c, rot, a0, a1) => { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.ellipse(p[0], p[1], Math.max(0.1, rx), Math.max(0.1, ry), rot || 0, a0 || 0, a1 === undefined ? TAU : a1); g.stroke(); };
@@ -21,12 +21,22 @@
   const mote = (g, i, c, k, up) => { const p = palm(i); if (p[2] < mid(i) - 2 && Math.abs(p[0]) < 24) return null; const w = i.P.u * TAU, q = [p[0], p[1] - (up || 9) - sin(w) * 0.9]; bloom(g, q, 7.6 * k, c, 0.8); spark(g, q[0], q[1], (4.2 + 0.5 * sin(w * 2)) * k, CREAM, mix(c, INK, 0.55), 0.3 * sin(w)); return q; };
   // หางแสงตามมือว่างที่วนเป็นวง  r = รัศมีวง  ปลายหางจางและเรียวลง
   const swirl = (g, i, c, r, span) => { const p = palm(i); if (p[2] < mid(i) - 2 && Math.abs(p[0]) < 24) return; const w = i.P.u * TAU, o = [p[0] - cos(w) * 2, p[1] - 9 - r * 0.3 + sin(w) * 2], n = 12; g.lineCap = 'round'; for (const [k, e] of [[1.7, mix(c, INK, 0.5)], [0, pale(c, 0.78)]]) for (let j = 0; j < n; j++) { const a = -w - (span || 4.2) * (1 - j / n), b = a + (span || 4.2) / n, t = (j + 1) / n; g.lineWidth = 0.6 + 2.2 * t + k; g.strokeStyle = fade(e, 0.25 + 0.75 * t); g.beginPath(); g.ellipse(o[0], o[1], r, r * 0.72, -0.35, -a, -b, true); g.stroke(); } spark(g, o[0] + cos(-w) * r, o[1] - sin(-w) * r * 0.72, 3.6, CREAM, mix(c, INK, 0.55), w); };
+  // อักขระสมมุติ 5 ตัว (เพชร จันทร์เสี้ยว ก้นหอย ตะวัน สามเหลี่ยม)   วงเวท: สองวงกับดาวหกแฉกหมุนสวนกัน
+  const curve = (n, f) => { const o = []; for (let j = 0; j <= n; j++) o.push(...f(j / n)); return o; }, RUNES = [
+    [[0, -1, 0.72, 0, 0, 1, -0.72, 0, 0, -1], [0, -0.12, 0, 0.12]], [curve(9, t => { const a = 0.9 + t * 4.5; return [cos(a), sin(a)]; }).concat(curve(7, t => { const a = 5.1 - t * 3.9; return [0.38 + 0.62 * cos(a), 0.62 * sin(a)]; }))],
+    [curve(14, t => { const a = t * 9.6; return [t * cos(a), t * sin(a)]; })], [curve(10, t => [0.46 * cos(t * TAU), 0.46 * sin(t * TAU)]), [0, -1, 0, -0.8], [0, 0.8, 0, 1], [-1, 0, -0.8, 0], [0.8, 0, 1, 0]], [[0, -0.95, 0.9, 0.7, -0.9, 0.7, 0, -0.95], [0, 0.02, 0, 0.26]]];
+  const rune = (g, x, y, s, n, c, line, a) => { g.lineCap = g.lineJoin = 'round'; g.globalAlpha = a; g.beginPath(); for (const q of RUNES[n % 5]) for (let j = 0; j < q.length; j += 2) g[j ? 'lineTo' : 'moveTo'](x + q[j] * s, y + q[j + 1] * s); g.lineWidth = s * 0.3 + 2.4; g.strokeStyle = line; g.stroke(); g.lineWidth = s * 0.3 + 0.5; g.strokeStyle = c; g.stroke(); g.globalAlpha = 1; };
+  const sigil = (g, p, r, rot, c, a) => { const ln = mix(c, INK, 0.5), hi = pale(c, 0.75); g.lineJoin = 'round'; g.globalAlpha = a; disc(g, p[0], p[1], r, fade(pale(c, 0.5), 0.34)); const d = () => { g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.moveTo(p[0] + r * 0.76, p[1]); g.arc(p[0], p[1], r * 0.76, 0, 7); for (const s of [0, PI]) for (let j = 0; j < 4; j++) { const q = -rot + s + j * TAU / 3; g[j ? 'lineTo' : 'moveTo'](p[0] + cos(q) * r * 0.76, p[1] + sin(q) * r * 0.76); } for (let j = 0; j < 8; j++) { const q = rot + j * TAU / 8; g.moveTo(p[0] + cos(q) * r * 0.8, p[1] + sin(q) * r * 0.8); g.lineTo(p[0] + cos(q) * r * 0.96, p[1] + sin(q) * r * 0.96); } }; d(); g.lineWidth = 2.7; g.strokeStyle = ln; g.stroke(); d(); g.lineWidth = 1.15; g.strokeStyle = hi; g.stroke(); g.globalAlpha = 1; };
+  // เส้นทางมือว่างช่วง back ที่ผ่านมา (0-1 ของท่า) เป็นจุดบนจอ เก่าไปใหม่   ribbon = วาดเป็นริบบิ้นแสงเรียวปลาย
+  const trace = (i, back, n) => { const h = i.h, c = h.clip, o = [], f = h.w.main === 'l' ? 1 : 0; for (let j = n; j >= 0; j--) { const u = i.P.u - back * j / n; if (u < 0 && !c.loop) continue; const P = j ? L.poseOf(i.H, h, c, (u + 1) % 1, true) : i.P; o.push(h.pup.pr(P.ra[f][2])); } return o; };
+  const ribbon = (g, q, w, c, dy) => { const m = q.length - 1; if (m < 2) return; const S = [], at = j => q[clamp(j, 0, m)]; for (let j = 0; j < m; j++) { const [A, B, C, D] = [at(j - 1), at(j), at(j + 1), at(j + 2)]; for (let k = 0; k < 3; k++) { const t = k / 3; S.push([0, 1].map(e => 0.5 * (2 * B[e] + (C[e] - A[e]) * t + (2 * A[e] - 5 * B[e] + 4 * C[e] - D[e]) * t * t + (3 * B[e] - A[e] - 3 * C[e] + D[e]) * t * t * t))); } } S.push(q[m]); const n = S.length - 1; g.lineCap = 'round'; for (const [k, e] of [[2.2, mix(c, INK, 0.5)], [0, pale(c, 0.8)]]) for (let j = 0; j < n; j++) { const t = (j + 1) / n; g.lineWidth = 0.4 + w * t + k; g.strokeStyle = fade(e, 0.35 + 0.65 * t); g.beginPath(); g.moveTo(S[j][0], S[j][1] + (dy || 0)); g.lineTo(S[j + 1][0], S[j + 1][1] + (dy || 0)); g.stroke(); } };
   // หมุนอาวุธรอบด้ามให้ด้านสวยหันหาคนดูทุกทิศ (ทิศที่ชี้ไม่เปลี่ยน)   n = แกนที่เป็นหน้า 0 = f 1 = e   a = มุมที่ตัวหันอยู่
-  const V3 = root.AldriaHeroes.V3, toward = (w, a, n) => { const V = V3, d = V.col(w.ax, 2), eye = [sin(a), cos(a), 0.36], q = V.sub(eye, V.mul(d, V.dot(eye, d))); if (V.len(q) < 0.12) return; const u = V.unit(q); w.ax = n ? V.cols(V.cross(u, d), u, d) : V.cols(u, V.cross(d, u), d); };
+  const toward = (w, a, n) => { const V = V3, d = V.col(w.ax, 2), eye = [sin(a), cos(a), 0.36], q = V.sub(eye, V.mul(d, V.dot(eye, d))); if (V.len(q) < 0.12) return; const u = V.unit(q); w.ax = n ? V.cols(V.cross(u, d), u, d) : V.cols(u, V.cross(d, u), d); };
   // แสงแรงแค่ไหน: ปกติ 0  ร่ายหรือฟาด 1
   const lit = i => clamp((i.w.st.lit || 0) / 2, 0, 1.4);
-  // ภาพหนึ่งเฟรมกว้างแค่ 24 หน่วยรอบปลายอาวุธ  ท่าที่แสงใหญ่กว่านั้นขอที่เพิ่มรอบปลาย r หน่วย (ปลายอาวุธยังเป็นจุดเดิม)
-  const room = (p, i, len, r) => { const V = i.V, d = V.mul(V.col(V.mq(p.q), 2), len), k = r / 1.3, b = i.h.w.kit.size * L.BIG, e = V.mul(d, b); p.st = Object.assign({}, p.st, { whip: [[-k, 0], [k, 0], [0, -k], [0, k]].map(([x, z]) => V.add(e, [x, x, z])).concat([d]) }); };
+  // ภาพหนึ่งเฟรมเผื่อที่รอบปลายอาวุธไว้ 24 หน่วย  อาวุธหัวใหญ่หรือแสงใหญ่กว่านั้นขอที่เป็น r หน่วย (ปลายอาวุธยังเป็นจุดเดิม)   d = ทิศอาวุธ len = ปลาย
+  const V3 = root.AldriaHeroes.V3, pad = (st, d, len, size, r) => { const V = V3, t = V.mul(d, len), k = Math.max(0, r - 24) / 1.3, e = V.mul(t, size * L.BIG), o = [[0, 0, k], [0, 0, -k]]; for (let j = 0; j < 8; j++) o.push([k * cos(j * PI / 4), k * sin(j * PI / 4), 0]); return Object.assign({}, st, { whip: o.map(q => V.add(e, q)).concat([t]) }); };
+  const room = (p, i, len, r) => { if (i.armed || /combo|cast|channel|ready/.test(i.name)) p.st = pad(p.st, V3.col(V3.mq(p.q), 2), len, i.h.w.kit.size, r); };
 
   // ==== คทา: จอมเวทสง่า คทาเฉียงข้างตัว ลูกแก้วเหนือไหล่ มืออีกข้างร่ายนำ
   K.scepter = { size: 1.04,
@@ -62,7 +72,8 @@
       { t: 0.6, R: [94, 28, 26], D: [138, 67], L: [-50, 14, 25], feet: 'wide', lean: -2, z: -7, tw: -12, st: { lit: 2.4 }, cape: 50 }],
     hold: { a: [-2, 34], f: [44, 18], D: [150, 54, 0], s: 0.14, b: 4 },
     // มือว่างวนร่ายช้าๆ ตอนตั้งท่าและค้างร่าย
-    pose(p, i) { if (/ready|channel/.test(i.name)) { const w = i.u * TAU, k = i.name === 'channel' ? 3.2 : 1.6; p.v[34] += k * sin(w); p.v[36] += k * cos(w); } if (/cast|channel|combo3/.test(i.name)) room(p, i, 33, 36); if (i.h.own) p.st = Object.assign({}, p.st, { own: 1 }); },
+    pose(p, i) { if (/ready|channel/.test(i.name)) { const w = i.u * TAU, k = i.name === 'channel' ? 3.2 : 1.6; p.v[34] += k * sin(w); p.v[36] += k * cos(w); } room(p, i, 33, /cast|channel|combo3/.test(i.name) ? 48 : 38); if (i.h.own) p.st = Object.assign({}, p.st, { own: 1 }); },
+    rest(w) { w.st = pad(w.st, V3.col(w.ax, 2), 33, 1.04, 38); },
     over(P, w, a) { toward(w, a, w.st.own ? 1 : 0); return 0; },      // หัวคทาหันหน้าหาคนดู: ทรงตามชื่อหน้าอยู่แกน e ทรงพื้นอยู่แกน f
     under(g, i) {
       const n = i.P.clip, k = lit(i), c = tint(i), p = i.on(34), w = i.P.u * TAU; bloom(g, p, 14 + 6 * k + 0.8 * sin(w), c, 0.55 + 0.35 * k);
@@ -106,13 +117,70 @@
     hold: { p: [22, -7, -7], D: [128, 62, 0], b: 3 },
     pose(p, i) {
       const w = i.u * TAU, n = i.name; if (/ready|channel/.test(n)) { const k = n === 'channel' ? 4.4 : 3.2; p.v[34] += k * sin(w); p.v[36] += k * cos(w); }
-      if (/ready|walk|run|channel/.test(n)) p.st = Object.assign({}, p.st, { ph: 20 + i.u * 360, up: (p.st && p.st.up || 1) + (/walk|run/.test(n) ? 1.2 + 1.2 * sin(w * 2) : 0) }); if (/cast|channel|combo3/.test(n)) room(p, i, 9.5 + (p.st.up || 0), 36);
+      if (/ready|walk|run|channel/.test(n)) p.st = Object.assign({}, p.st, { ph: 20 + i.u * 360, up: (p.st && p.st.up || 1) + (/walk|run/.test(n) ? 1.2 + 1.2 * sin(w * 2) : 0) }); room(p, i, 9.5 + (p.st && p.st.up || 0), /cast|channel|combo3/.test(n) ? 50 : 38);
     },
     // ลูกแก้วตั้งตรงและหันหน้าหาคนดูเสมอไม่ว่ามือจะอยู่ท่าไหน   ยืนเล่น: โคจรช้าๆ เยื้องหลังไหล่ ไม่ผ่านหน้า
     over(P, w, a) {
-      if (w.far) return 0; w.far = 1; if (w.st.float) { const t = P.u * TAU; w.o = [w.o[0] - 12 - 3 * sin(t), w.o[1] + 4, w.o[2] - 15 + 4 * cos(t)]; }
+      if (w.far) return 0; w.far = 1; if (w.st.float) { const t = P.u * TAU; w.o = [w.o[0] - 9 - 2 * sin(t), w.o[1] + 5, w.o[2] - 13 + 3 * cos(t)]; }
       const V = V3, l = (9.5 + (w.st.up || 0)) * L.BIG * K.orb.size, d = V.col(w.ax, 2), u = V.unit([d[0] * 0.2 + sin(a + 1.5) * 0.12, d[1] * 0.2 + cos(a + 1.5) * 0.12, 1]), p = L.cv(V.sub(d, u)); if (!w.st.float) w.o = w.o.map((v, k) => v + p[k] * l + (/walk|run/.test(P.clip) ? [-3, -7, -6][k] : 0)); w.ax = V.cols([1, 0, 0], [0, 1, 0], u); toward(w, a + 0.2, 1); return 0;
     },
     under(g, i) { const k = lit(i), c = tint(i), p = i.w.st.float ? i.at([0, 0, 9]) : i.on(9.5 + (i.w.st.up || 0)), w = i.P.u * TAU; bloom(g, p, 17 + 6 * k + 0.8 * sin(w), c, 0.55 + 0.35 * k); if (k > 0.3) burst(g, p, 10, 16 + 18 * k, 10, i.P.u * 1.4, fade(pale(c, 0.82), 0.92), 1.1); },
     draw(g, i) { const c = tint(i), n = i.P.clip; if (/ready|channel/.test(n)) swirl(g, i, c, n === 'ready' ? 7 : 9); else if (n === 'cast') mote(g, i, c, lerp(0.7, 1.5, step(0.4, 0.55, i.P.u))); } };
+
+  // ==== คัมภีร์: ปราชญ์ หนังสือเปิดลอยเหนือมือซ้ายระดับเอว หน้ากระดาษหันหาคนดู มือขวาเขียนอักขระกลางอากาศ
+  K.tome = { size: 1.04,
+    ready: [
+      { t: 0.2, L: [-52, -26, 25], R: [100, 0, 26], D: [-20, 14], feet: 'close', lean: 3, z: -4.6, yaw: -4, tw: -4 },
+      { t: 0.2, L: [-52, -23, 25], R: [100, 4, 26], D: [-20, 14], feet: 'close', lean: 2, z: -3.8, yaw: -4, tw: -4 },
+      { t: 0.2, L: [-52, -29, 25], R: [100, -4, 26], D: [-20, 14], feet: 'close', lean: 4, z: -5.6, yaw: -4, tw: -4 }],
+    moves: [
+      [ // เขียนแล้วผลักฝ่ามือ อักขระพุ่งจากหน้ากระดาษ
+        { t: 0.12, L: [-30, -30, 19], R: [106, 14, 23], D: [-20, 14], feet: 'close', lean: -4, z: -6, y: -2, yaw: -4, tw: -26, st: { glow: 0.6 } },
+        { t: 0.06, L: [-34, -14, 25], R: [8, 6, 21.4], D: [-20, 14], feet: 'lungeR', lean: 16, z: -8.6, y: 3.6, yaw: -4, tw: 14, fx: 'page', st: { glow: 1.6, aim: 0.4 }, cape: 40 },
+        { t: 0.17, L: [-36, -14, 25], R: [6, 8, 21.4], D: [-20, 14], feet: 'lungeR', lean: 14, z: -8.4, y: 3.6, yaw: -4, tw: 16, st: { glow: 1.2, aim: 0.4 }, cape: 30 },
+        { t: 0.09, L: [-48, -20, 25], R: [48, -14, 22], D: [-20, 14], feet: 'close', lean: 6, z: -5, yaw: -4, tw: 4 }],
+      [ // วาดวงรูนใหญ่ข้างตัวด้วยมือขวา ครบวงแล้วดันฝ่ามือเข้ากลางวง
+        { t: 0.1, L: [-56, -22, 25], R: [54, -42, 23], D: [-20, 14], feet: 'close', lean: 9, z: -9, yaw: -4, tw: -10 },
+        { t: 0.07, L: [-58, -18, 25.4], R: [118, -12, 27], D: [-20, 14], feet: 'close', lean: 1, z: -5, yaw: -4, tw: -26, st: { glow: 1 } },
+        { t: 0.07, L: [-54, -14, 25.6], R: [90, 46, 27], D: [-20, 14], feet: 'close', lean: -3, z: -3, yaw: -4, tw: -12, fx: 'runes', st: { glow: 2 }, cape: 34 },
+        { t: 0.07, L: [-58, -14, 25.6], R: [60, 4, 24], D: [-20, 14], feet: 'close', lean: 5, z: -5, yaw: -4, tw: 0, st: { glow: 2 }, cape: 40 },
+        { t: 0.18, L: [-60, -16, 25.4], R: [88, 2, 28], D: [-20, 14], feet: 'close', lean: 6, z: -6.4, yaw: -4, tw: -4, st: { glow: 1.2 }, cape: 28 }],
+      [ // กอดเล่มที่ปิดผนึกไว้ แล้วกางออกสองมือ ลำแสงพุ่งจากหน้ากระดาษ
+        { t: 0.14, L: [-14, -36, 14], R: [26, -32, 15], D: [-10, 60], feet: 'close', lean: 22, z: -14, y: -2, yaw: 0, tw: 0, st: { shut: 1 } },
+        { t: 0.08, L: [-22, -14, 20], R: [30, -8, 20], D: [-10, 40], feet: 'close', lean: 2, z: -6, y: 1, yaw: 0, tw: 0, cape: 36, st: { glow: 2, aim: 1 } },
+        { t: 0.14, L: [-28, -12, 23.4], R: [70, 26, 26], D: [-10, 40], feet: 'wide', lean: 6, z: -8, y: 3, yaw: 0, tw: -6, fx: 'beam', cape: 58, st: { glow: 3, aim: 0.8 } },
+        { t: 0.26, L: [-28, -14, 23.4], R: [76, 36, 27], D: [-10, 40], feet: 'wide', lean: 2, z: -7.4, y: 3, yaw: 0, tw: -8, cape: 44, st: { glow: 2.4, aim: 0.7 } }]],
+    cast: [
+      { t: 0.14, L: [-20, -34, 14], R: [22, -36, 15], D: [-10, 60], feet: 'close', lean: 21, z: -14, y: -1, yaw: 0, tw: 0, st: { shut: 1 } },
+      { t: 0.1, L: [-62, 20, 25], R: [84, 0, 25], D: [-20, 14], feet: 'wide', lean: -2, z: -5, yaw: 0, tw: 8, cape: 36, st: { glow: 2 } },
+      { t: 0.18, L: [-68, 40, 27.4], R: [94, 18, 28], D: [-20, 14], feet: 'wide', lean: -10, z: -3.6, yaw: 0, tw: 8, fx: 'cast', cape: 58, st: { glow: 3 } },
+      { t: 0.16, L: [-68, 33, 27.2], R: [94, 11, 28], D: [-20, 14], feet: 'wide', lean: -7, z: -4.8, yaw: 0, tw: 8, cape: 44, st: { glow: 2.4 } }],
+    channel: [
+      { t: 0.6, L: [-62, 0, 26.4], R: [82, 2, 26], D: [-20, 14], feet: 'wide', lean: 2, z: -8.6, yaw: 0, tw: 4, cape: 34, st: { glow: 1.8 } },
+      { t: 0.6, L: [-62, 8, 26.4], R: [82, 10, 26], D: [-20, 14], feet: 'wide', lean: 0, z: -7, yaw: 0, tw: 4, cape: 50, st: { glow: 2.6 } }],
+    hold: { p: [19, 10, -11], D: [-20, 14, 0], b: 3 },
+    pose(p, i) { if (/ready|channel/.test(i.name)) { const w = i.u * TAU, k = i.name === 'channel' ? 5 : 3.4; p.v[28] += k * sin(w); p.v[30] += k * cos(w); } room(p, i, 6, /cast|channel|combo3/.test(i.name) ? 52 : 46); },
+    // เล่มเปิด: หน้ากระดาษหงายหาคนดูทุกทิศ (aim = 1 หันออกหน้าตัว) ลอยเหนือฝ่ามือ   มองจากหลังเลื่อนออกข้างให้พ้นตัว   เล่มปิด: หันปกหาคนดู
+    over(P, w, a) {
+      if (w.far || w.at !== 'hand') return w.far === 2 ? 1 : 0; w.far = P.clip === 'combo2' && cos(a) > -0.2 ? 2 : 1; if (w.st.shut) { toward(w, a, 0); return 0; } const V = V3, k = w.st.aim || 0, N = V.unit([sin(a) * 0.74 * (1 - k), cos(a) * 0.74 * (1 - k) + k, 0.7 - 0.45 * k]), T = V.unit(V.sub([0, 0, 1], V.mul(N, N[2]))), e = V.mul(N, -1), b = Math.max(0, -cos(a)), s = (8 + 5 * Math.max(0, cos(a))) * (1 - k);
+      w.ax = V.cols(V.cross(e, T), e, T); w.o = [w.o[0] + s * (1 - b) + 12 * b, w.o[1] - 4 - 5 * b, w.o[2] + 5 * (1 - k) * (1 - b)]; return w.far - 1;
+    },
+    // ยืนเล่น: เล่มปิดห้อยหน้าสะโพกซ้าย เห็นปกจากด้านหน้า
+    rest(w, i) { const V = V3, x = V.unit([-0.42, 0.9, 0.1]), d = V.unit(V.sub([-0.1, 0, 1], V.mul(x, 0.142))); w.o = [15.5, w.o[1] + 1, 11]; w.ax = V.cols(x, V.cross(d, x), d); },
+    under(g, i) { if (i.w.st.shut || i.w.at !== 'hand') return; const k = clamp((i.w.st.glow || 0) / 2, 0, 1.4), c = tint(i), p = i.on(1.5, -5, 0); bloom(g, p, 18 + 8 * k, c, 0.5 + 0.4 * k); if (k > 0.3) burst(g, p, 12, 20 + 14 * k, 14, i.P.u * 0.9, fade(pale(c, 0.8), 0.75), 0.9); },
+    draw(g, i) {
+      const n = i.P.clip, u = i.P.u, k = clamp((i.w.st.glow || 0) / 2, 0, 1.4), c = tint(i), ln = mix(c, INK, 0.6); if (i.w.at !== 'hand') return;
+      if (!i.w.st.shut) {
+        // หน้ากระดาษพลิก
+        const paper = tint(i, 9), flips = /channel|run/.test(n) ? 3 : /cast|combo/.test(n) ? 2 : 1; for (let j = 0; j < (k > 0.4 || n === 'run' ? 2 : 1); j++) { const t = (u * flips + j * 0.5) % 1, f = t * PI, q = (l, r, b) => i.on(1.5 + l, -2.6 - sin(f) * r - b, cos(f) * r), A = q(6.4, 0, 0), C = q(-6.2, 9.8, 0), m1 = q(6.4, 5.4, 2.2 * sin(f)), m2 = q(-6.2, 5.4, 2.2 * sin(f)); g.beginPath(); g.moveTo(...A); g.quadraticCurveTo(...m1, ...q(6.4, 9.8, 0)); g.lineTo(...C); g.quadraticCurveTo(...m2, ...q(-6.2, 0, 0)); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 1.7; g.strokeStyle = '#4a2a2c'; g.stroke(); g.fillStyle = mix(paper, CREAM, 0.25 + 0.6 * k); g.fill(); }
+        // ตัวอักษรลอยขึ้นจากหน้ากระดาษ
+        const m = k > 0.4 ? 4 : 2; for (let j = 0; j < m; j++) { const t = (u * (/channel|cast/.test(n) ? 2 : 1) + j / m) % 1, p = i.on(1.5, -5 - (13 + 7 * k) * t, ((j * 2 + 1) / m - 1) * 8 + 1.6 * sin(t * 5 + j * 2)); rune(g, p[0], p[1], 2.8 + 0.9 * k, j, pale(c, 0.5), ln, clamp(sin(t * PI) * 1.6, 0, 1)); }
+      }
+      const h = palm(i); if (h[2] < mid(i) - 2 && Math.abs(h[0]) < 24) return; const o = [h[0], h[1] - 9];
+      // มือขวา: ตั้งท่า = เขียนวงทีละนิด   ร่าย = วงเวทเต็มวง   คอมโบ 2 = ริบบิ้นตามมือแล้วเป็นวง
+      if (n === 'ready') { const t = step(0, 0.7, u), f = 1 - step(0.82, 1, u), w = -PI / 2 + t * TAU; o[1] -= 3; for (const [q, e] of [[3.4, ln], [1.5, pale(c, 0.75)]]) ring(g, o, 6.4, 6.4, q, fade(e, f), 0, -PI / 2, w); if (t > 0.6) rune(g, o[0], o[1], 2.6, 0, pale(c, 0.7), ln, f * step(0.6, 1, t)); if (t < 0.99) spark(g, o[0] + cos(w) * 6.4, o[1] + sin(w) * 6.4, 3.6, CREAM, ln, u * 6); }
+      else if (/channel|cast/.test(n)) { const r = n === 'cast' ? lerp(2, 15, step(0.36, 0.52, u)) : 12.5; if (r > 3) { bloom(g, o, r * 1.3, c, 0.5); sigil(g, o, r, u * TAU / (n === 'cast' ? 3 : 1), c, 1); } }
+      else if (n === 'combo2') { const R = i.P.R; if (u > 0.18 && u < 0.66) ribbon(g, trace(i, 0.34, 16), 3.6, c, -3); if (u > 0.36) { const t = step(0.36, 0.5, u); sigil(g, i.h.pup.pr([-37 + R.hx, -67 + R.drop + R.dip, 3 + R.hz + R.lz]), lerp(6, 16, t), u * 3, c, 1 - step(0.82, 0.98, u)); } }
+      else if (n === 'combo1' && u < 0.86) { const t = step(0.3, 0.42, u); sigil(g, [o[0], o[1] + (t ? 7 : 0)], lerp(5, 11, t), u * 5, c, 1 - step(0.7, 0.85, u)); }
+    } };
 })(typeof self !== 'undefined' ? self : globalThis);
