@@ -1,0 +1,31 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ดูมอน</title>
+<!-- เปิดไฟล์นี้ตรงๆ ได้เลย: view.html?d=2 คือดัน 2 (&s= เปลี่ยนแมพ, &z= ซูม)  ดึง dN/1.js ถึง 6.js เอง ยังไม่มีไฟล์ไหนก็ข้าม -->
+<style>body{margin:0;background:#1e141f;color:#f3e6cf;font:15px/1.5 "Noto Sans Thai",sans-serif}canvas{display:block;width:100%;height:auto}h2{margin:18px 14px 6px;font-size:18px}p{margin:8px 14px}a{color:#ffc53d}</style><body>
+<p id="nav"></p><script>
+const Q = new URLSearchParams(location.search), D = +(Q.get('d') || 1); document.getElementById('nav').innerHTML = [1, 2, 3, 4, 5, 6, 7].map(d => d === D ? `<b>ดัน ${d}</b>` : `<a href="?d=${d}">ดัน ${d}</a>`).join(' · ');
+const files = [...['config', 'grid', 'layouts', 'data', 'gen', 'nav', 'pit'].map(f => '../maps/src/' + f), '../maps/art/kit', '../maps/art/common', '../maps/art/d1_farm', '../maps/art/d2_bamboo', '../maps/art/d3_mine', '../maps/art/d4_floating', '../maps/art/d5_factory', '../maps/art/d6_volcano', '../maps/art/d7_belltower', '../maps/art/mobs', '../maps/view/render', ...['data', 'model', 'weapons', 'moves', 'render', 'hero'].map(f => '../heroes/src/' + f), 'src/kit'];
+const load = f => new Promise(ok => { const s = document.createElement('script'); s.src = f + '.js'; s.onload = s.onerror = ok; document.body.append(s); });
+(async () => {
+  for (const f of files) await load(f); const H = AldriaHeroes, A = AldriaMobs, MAP = AldriaMaps, light = H.scene(D), names = [], byFile = []; for (let i = 0; i < 6; i++) { await load(`d${D}/${i + 1}`); byFile[i] = Object.keys(A.kinds).find(n => !names.includes(n)); if (byFile[i]) names.push(byFile[i]); }
+  const hero = await H.load({ sin: 'โทสะ', weapon: 'ดาบใหญ่' }); hero.light = light; hero.play('ready');
+  const shadow = (g, x, y, r) => { g.fillStyle = 'rgba(25,12,30,.34)'; g.beginPath(); g.ellipse(x, y, r, r * 0.42, 0, 0, 7); g.fill(); }, page = (title, w, h) => { const t = document.createElement('h2'), c = document.createElement('canvas'); t.textContent = title; c.width = w; c.height = h; document.body.append(t, c); return c; };
+  if (!names.length) { document.title = 'เสร็จ'; document.body.append('ยังไม่มีไฟล์มอนของดัน ' + D); return; }
+
+  // ฉากจริง: ยืนบนแมพของดันข้างอัศวิน ใช้ดูว่าเด่นจากพื้นและเข้าชุดกันไหม
+  { const cv = page('บนแมพจริง', 1420, 640), R = new MAP.MapRenderer(cv), map = MAP.generate({ dungeon: D, floor: 1, seed: +(Q.get('s') || 7) }), fog = new MAP.Fog(map), w = map.w, h = map.h, ok = (u, v) => u >= 0 && v >= 0 && u < w && v < h && MAP.isWalk(map.cells[v * w + u]); fog.all(); map.monsters.forEach(m => m.dead = true); R.setMap(map, fog); R.resize(1420, 640, 1); const s = +(Q.get('z') || 1.12); R.s = R.zoom = s; R.dpr = 1; R.sprites = new MAP.Sprites(D, s); R.chunks = new Map();
+    let best = [0, 0, 0]; for (let v = 4; v < h - 4; v++) for (let u = 4; u < w - 4; u++) { let r = 0; for (; r < 14; r++) { let a = true; for (let i = -r; i <= r && a; i++) a = ok(u + i, v - r) && ok(u + i, v + r) && ok(u - r, v + i) && ok(u + r, v + i); if (!a) break; } if (r > best[0]) best = [r, u, v]; }
+    const p = MAP.toWorld(best[1] + 0.5, best[2] + 0.5), spots = [[0, 'idle', 0.3, -470, -190], [0, 'windup', 1, -370, 10], [0, 'walk', 0.5, -510, 190], [1, 'idle', 0.5, -230, -260], [1, 'windup', 1, -240, 270], [2, 'idle', 0.4, -20, -400], [2, 'windup', 1, 40, 330], [3, 'idle', 0.4, 170, -330], [4, 'idle', 0.4, 520, -330], [5, 'idle', 0.42, 370, 50]];
+    const L = spots.filter(q => byFile[q[0]]).map(([i, clip, u, x, y]) => ({ n: byFile[i], s: { clip, u, hp: 0.6 }, a: x < 100 ? 0.75 : 2.35, x, y })).concat({ x: 0, y: 0 }).sort((a, b) => a.y - b.y); hero.face(0.35, true); hero.update(0.1);
+    const paint = (g, sx, sy, z) => { for (const m of L) { const x = sx + m.x * z, y = sy + m.y * 0.5 * z; if (!m.n) { hero.draw(g, x, y, z); continue; } shadow(g, x, y, A.kinds[m.n].r * z); A.draw(g, m.n, m.s, m.a, x, y, z, light); } }; for (let i = 0; i < 30; i++) R.draw({ x: p.x, y: p.y, dt: i < 29 ? 0.1 : 0.001, player: i < 29 ? () => {} : paint }); }
+
+  // แผ่นตรวจ: 8 ทิศ, ทุกท่า (ด้านหน้า 5 จังหวะ ด้านหลัง 3), เงาดำสูง 48 พิกเซล และภาพขาวดำ
+  const GROUND = [0, '#c79a5b', '#8d9a78', '#c9a06a', '#8a7a68', '#7d7590', '#b98a86', '#8f96bf'][D]; hero.face(2.1, true); hero.update(0.1);
+  for (const name of names) {
+    const k = A.kinds[name], w = Math.max(130, k.r * 3.1), h = Math.max(150, (k.h + k.fly) * 1.35) + k.r * 0.7 + 24, z = Math.min(1.6, 1500 / (w * 8 + 110)), clips = ['walk', 'windup', 'attack', 'hurt', 'die'], cv = page(name, (w * 8 + 110) * z, h * (1 + clips.length) * z + 90), g = cv.getContext('2d'), base = h - k.r * 0.5 - 8; g.fillStyle = GROUND; g.fillRect(0, 0, cv.width, cv.height); g.font = '15px sans-serif';
+    const put = (s, a, x, y) => { shadow(g, x, y, k.r * z); A.draw(g, name, s, a, x, y, z, light); }; shadow(g, 55 * z, base * z, 27 * z); hero.draw(g, 55 * z, base * z, z); for (let i = 0; i < 8; i++) put({ clip: 'idle', u: 0.25 }, Math.PI / 2 + i * Math.PI / 4, (110 + w * (i + 0.5)) * z, base * z);
+    clips.forEach((clip, j) => { const y = (h * (j + 1) + base) * z; g.fillStyle = '#33232d'; g.fillText(clip, 8, y - base * z + 20); for (let i = 0; i < 8; i++) put({ clip, u: clip === 'walk' ? i % 5 / 5 : i < 5 ? i / 4 : (i - 5) / 2 }, i < 5 ? 2.1 : -0.6, (110 + w * (i + 0.5)) * z, y); });
+    const small = document.createElement('canvas'), q = small.getContext('2d'); small.width = 240; small.height = 80; [2.1, -0.6].forEach((a, i) => A.draw(q, name, {}, a, 60 + i * 100, 66, 48 / k.h)); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#1e141f'; q.fillRect(0, 0, 400, 80); g.drawImage(small, 0, cv.height - 84); g.filter = 'grayscale(1)'; g.fillStyle = GROUND; g.fillRect(260, cv.height - 84, 220, 80); [2.1, -0.6].forEach((a, i) => A.draw(g, name, {}, a, 320 + i * 100, cv.height - 18, 60 / k.h, light)); g.filter = 'none';
+  }
+  document.title = 'เสร็จ';
+})().catch(e => { document.title = 'เสร็จ ERR ' + e.stack; });
+</script></body></html>
