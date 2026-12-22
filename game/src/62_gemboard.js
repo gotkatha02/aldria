@@ -208,7 +208,7 @@
       side.append(el('div', { class: 'gb-card' }, el('h3', {}, open ? 'ช่อง ' + (i + 1) + ' ยังว่าง' : 'ช่อง ' + (i + 1) + ' ยังปิดอยู่'), el('p', { class: 'dim' }, open ? 'เลือกเจมมาใส่ ช่องที่มีคูลดาวน์จะใช้เองตอนมีศัตรูในระยะ' : G.lockWhy(i)), open ? el('button', { class: 'gold', onclick: () => { S.mode = 'gems'; S.pick = null; render(pl); } }, 'เลือกเจม') : null));
     } else {
       const col = G.gemCol(g), f = st.frac[g.name] || 0, rs = pl.runes[g.name] || [];
-      const share = f > 0.004 ? el('div', { class: 'gb-share' }, el('span', {}, 'ทำดาเมจ ' + Math.round(f * 100) + '% ของบิ้ว'), el('u', {}, el('i', { style: `width:${Math.min(100, f * 100).toFixed(1)}%;background:${col}` }))) : el('p', { class: 'gb-note' }, 'เสริมให้สกิลอื่น ผลรวมอยู่ในตัวเลขดาเมจด้านบนแล้ว');
+      const share = f > 0.004 ? el('div', { class: 'gb-share' }, el('span', {}, 'ทำดาเมจ ' + Math.round(f * 100) + '% ของบิ้ว'), el('u', {}, el('i', { style: `width:${Math.min(100, f * 100).toFixed(1)}%;background:${col}` }))) : el('p', { class: 'gb-note' }, G.fits(pl, g.name) ? 'เสริมให้สกิลอื่น ผลรวมอยู่ในตัวเลขดาเมจด้านบนแล้ว' : 'ใช้กับ' + G.weaponOf(pl) + 'ไม่ได้ ตอนนี้ยังไม่มีผล');
       const list = el('div', { class: 'gb-runes' });
       for (let k = 0; k < 3; k++) {
         const ok = k < un.sockets, ru = ok && rs[k] ? G.RUNE.get(rs[k]) : null, ti = G.tierAt(pl.level);

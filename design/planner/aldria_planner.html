@@ -886,7 +886,10 @@ td.n{text-align:end;white-space:nowrap}
       return { main: build.main, st_u, pk_u, st_b, pk_b, starve: Math.max(s1, s2), M,
                share_st: share(simSt), share_pk: share(simPk), share_u: share(simU),
                // SP or chakra per second each gem asks for when used on cooldown (level 96 numbers, also when HP pays it)
-               spend: Object.assign(perSec(simV), perSec(simU)), notes: M.notes };
+               spend: Object.assign(perSec(simV), perSec(simU)), notes: M.notes,
+               // chakra per second the ninja gems would use on cooldown, and what comes in
+               chakra: build.gems.some(n => GEM.get(n).chakra) && !M.blood
+                 ? { want: build.gems.reduce((a, n) => a + (GEM.get(n).chakra && !M.hpcost.has(n) ? (simU.spent.get(n) || 0) / FIGHT : 0), 0), have: simU.maxch / FIGHT + simU.chregen } : null };
     }
 
     // ------------------------------------------------------------ defence (build_monsters.defence with explicit items)
@@ -1975,6 +1978,7 @@ td.n{text-align:end;white-space:nowrap}
         ${bar('เป้าเดียว', rep.cmp.st, '×' + rep.cmp.st.toFixed(2))}${bar('ฝูง', rep.cmp.pk, '×' + rep.cmp.pk.toFixed(2))}${bar('คะแนนเคลียร์ดัน', rep.cmp.score, '×' + rep.cmp.score.toFixed(2))}</div>
         <p class="note">บิ้วตัวอย่างใส่ไอเท็มแบบผู้เล่นทั่วไปตามเลเวล คะแนนเคลียร์ดันในเกณฑ์สมดุลคือ 0.85–1.15</p>`;
     }
+    if (r.chakra && r.chakra.want > r.chakra.have * 1.02) html += `<p class="mid">จักระไม่พอ สกิลนินจาอยากใช้ ${r.chakra.want.toFixed(1)} ต่อวิ แต่ได้ ${r.chakra.have.toFixed(1)} ต่อวิ จึงใช้ได้ราว ${pct(r.chakra.have / r.chakra.want)} ของที่คูลดาวน์พร้อม</p>`;
     if (r.starve > 0.005) html += `<p class="mid">SP ไม่พอ ${pct(r.starve)} ของเวลา (ต้องตีปกติแทน) ลองใส่ SP สูงสุด ฟื้น SP หรือลด SP ที่ใช้</p>`;
     const total = Object.values(r.share_st).reduce((a, v) => a + v, 0) || 1;
     const rows = Object.entries(r.share_st).sort((a, b) => b[1] - a[1]).filter(([, v]) => v / total > 0.004);
