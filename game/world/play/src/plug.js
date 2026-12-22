@@ -77,6 +77,7 @@
   hud.update = (st, dt) => {
     const W = on(); if (W && st && st.map) {
       const t = performance.now(); if (t - at > 60) { at = t; const s = W.over || going ? null : G.spotHere(W); W.useAt = s; hint = X.hint && X.hint(W, s) || (s ? { label: s.label || s.name, locked: !!s.locked, key: 'E' } : null); }
+      if (W.safe && hud.L.tall && st.stick && !G.input.stick) st.stick.y -= 118 * hud.L.scale;      // จอตั้งในเมือง คันโยกขึ้นไปอยู่เหนือแถวปุ่ม
       st.use = hint; st.map.name = W.safe ? W.map.name.split(' ')[0] : W.map.name; st.map.floor = W.safe ? 'เมือง' : X.lvText(W.map.lv); st.map.cleared = undefined; st.map.exits = X.marksOf(W).filter(q => G.dd(q.x, q.y, W.player.x, W.player.z) > 260).slice(0, 2).map(q => ({ x: q.x, y: q.y, name: q.name || 'ที่หมาย' })); if (st.boss && W.boss && W.boss.lord) { st.boss.phases = [50]; st.boss.phase = W.boss.enraged ? 2 : 1; st.boss.enraged = false; if (st.elites) st.elites = st.elites.filter(q => q.name !== W.boss.name); }
     } up(st, dt);
   };
