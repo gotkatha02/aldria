@@ -136,8 +136,11 @@
     let m = b.m; const st = setOf(W, name); if (!m) { m = b.m = st.make({ size: 1 }); m.D = Object.assign({}, m.D); b.fly = m.D.fly || 0; } else if (m.set !== st) m.set = st;
     if (b.mv > 0) m.play('walk'); else m.play('idle'); if (m.lift !== undefined || m.D.blade) { m.lift = b.fly * (1 - 0.45 * (b.low || 0)); m.aim = b.dash && !b.dash.done || b.low > 0.5 ? atan2(sin(b.dir) * 0.5, cos(b.dir)) : null; } else if (b.low !== undefined) m.D.fly = b.fly * (1 - 0.62 * b.low); m.face(b.dir); m.update(dt); return m;
   }
+  const OVER = 170;
   function actors(g_, W, L, s) {
-    G = g_; if (drawOk === false || !W.player) return; S = s || S; const dt = W.frameDt || 0.016, add = (b, name, h) => { if (b.wait < 0) return; const m = figure(W, b, name, dt), D0 = m.D; L.push({ x: b.x, y: b.z, w: 190, h: 130 + (D0.fly || D0.h || 60) * 1.3, draw: (g, x, y, k) => { m.draw(g, x, y, k); if (h && h.ally) bar(g, x, y, k, h.ally, b); } }); };
+    G = g_; if (drawOk === false || !W.player) return; S = s || S; const dt = W.frameDt || 0.016, add = (b, name, h) => { if (b.wait < 0) return; const m = figure(W, b, name, dt), D0 = m.D; L.push({ x: b.x, y: b.z, w: 190, h: 130 + (D0.fly || D0.h || 60) * 1.3, draw: (g, x, y, k) => { m.draw(g, x, y, k); if (h && h.ally) bar(g, x, y, k, h.ally, b); } });
+      // มอนยืนบังอยู่: ทับเงาจางไว้บนสุด จะได้ไม่หาตัวไม่เจอตอนฝูงรุม
+      if (!m.dead && !M.TRAPS.includes(name) && hypot(b.x - W.player.x, (b.z - W.player.z) * 0.6) > 52 && W.ents.some(e => !e.dead && e.team === 'm' && e.z > b.z && e.z < b.z + 150 && Math.abs(e.x - b.x) < 62 + e.r * 0.5)) L.push({ x: b.x, y: b.z + OVER, w: 190, h: 330, draw: (g, x, y, k) => { g.save(); g.globalAlpha *= 0.5; m.draw(g, x, y - OVER * 0.5 * k, k); g.restore(); } }); };
     for (const h of W.helpers) if (h.bodies) for (const b of h.bodies) add(b, h.name, h); if (W.envy) for (const b of W.envy.bodies) add(b, 'หมาป่าเงา'); for (const t of W.mtraps || []) add(t.b, t.gem);
     for (const b of W.mgone || []) if (b.m) { if (!b.m.dead) b.m.play('die'); add(Object.assign(b, { mv: 0 }), b.name); }
     for (const q of W.mshots || []) { const k = q.t / q.T, x = q.x + (q.tx - q.x) * k, z = q.z + (q.tz - q.z) * k, y = q.y + (q.ty - q.y) * k + sin(k * Math.PI) * 14, a = atan2((q.tz - q.z) * 0.5 - (q.ty - q.y), q.tx - q.x); L.push({ x, y: z, z: y, w: 90, h: 60, draw: (g, sx, sy, u) => orb(g, sx, sy - y * u, u * q.big, a, q.col) }); }
