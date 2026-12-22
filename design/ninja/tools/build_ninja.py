@@ -43,7 +43,8 @@ SBD.AVOID_RUNES = set(SBD.AVOID_RUNES) | {'รูนเลือด'}
 
 
 LEVELS = (14, 28, 45, 62, 84, 96)         # a kit is played, and measured in real fights, at all of them
-TRIES = 18                                # trees per kit and sin for the real fights
+TRIES, GRAFTS = 10, 10                    # trees per kit and sin for the real fights: new plans, and the present tree with a flower put in
+GRAFT_AT = (15, 30, 42, 53)               # damage points spent before the walk to that flower
 
 
 def kit_gems(k, L=SBD.LEVEL):
@@ -116,9 +117,32 @@ def rushes(plan):
     return [()] + list(flowers.values())
 
 
+# a graft keeps the rest of the present build
+KEPT = lambda p: {q: p[q] for q in ('runes', 'asc', 'notables', 'typical')}  # noqa: E731
+
+
+def grafts(present):
+    """The damage nodes of the present tree with one ninja flower put in early, in the middle or late, with and without
+    its keystone. A flower pays only as a whole, so a plan made node by node takes it first or last, seldom in between."""
+    own = [SBD.start_node(present['sin'])] + present['nodes'][:present['off']]
+    for name in dict.fromkeys(n['ninja'] for n in SBD.NODES if n.get('ninja') and n['ninja'] != 'วงจักระ'):
+        ids = [v for v, n in enumerate(SBD.NODES) if n.get('ninja') == name]
+        for at, skip in itertools.product(GRAFT_AT, ('', 'keystone')):
+            goal = sorted((v for v in ids if SBD.NODES[v]['kind'] != skip), key=lambda v: SBD.NODES[v]['kind'] == 'small')
+            order = own[:at + 1]
+            have = set(order)
+            SBD.walk_to(order, have, len(own) - len(order), goal)
+            for v in own:                                               # and then on as before, as far as the points go
+                if len(order) < len(own) and v not in have:
+                    order.append(v)
+                    have.add(v)
+            if any(SBD.NODES[v].get('ninja') == name and SBD.NODES[v]['kind'] != 'small' for v in order[at + 1:]):
+                yield name, order
+
+
 def search(job):
     """New trees for a kit on a sin, best first by the sheet (game/tools/sim_pick.js tries them in real fights)."""
-    k, sin = job
+    k, sin, present = job
     build = {'title': f"{k['name']} · {sin}", 'sin': sin, 'weapon': WEAPON, 'gems': kit_gems(k), 'ninja': True}
     F, runes, asc, combo, _, _, _, _, leg, _ = SBD.optimise(build)
     stages = [Stage(k, build, L, runes, asc, leg) for L in LEVELS]
@@ -132,28 +156,32 @@ def search(job):
     # counts the same, toughness of the finished tree half as much
     def choose(plans, w):
         for plan, how in ((p, r) for p in plans for r in [None] + rushes(p)):
-            order = in_order(stages, plan, how) if how is not None else at_the_end(plan)
-            tree = SBD.walk_defence(order, SBD.LEVEL - 1, only=None, w=w)
-            v = sum(math.log(s.score(order[1:s.points + 1])) for s in stages) / len(stages)
-            v += math.log(100 + sum(SBD.defence_value(n, w) for n in tree)) / 2
-            nodes = order[1:] + SBD.as_they_come(order, tree[len(order):], w)
             flowers = tuple(sorted({SBD.NODES[n]['ninja'] for n in plan if SBD.NODES[n].get('ninja') and SBD.NODES[n]['kind'] != 'small'}))
-            found.setdefault(tuple(nodes), dict(nodes=nodes, off=len(order) - 1, v=round(v, 4), kind=(flowers, how and SBD.NODES[how[0]]['ninja'], how is None)))
+            judge(in_order(stages, plan, how) if how is not None else at_the_end(plan), w, (flowers, how and SBD.NODES[how[0]]['ninja'], how is None))
+        for name, order in grafts(present) if present else ():
+            judge(order, w, name)
+
+    def judge(order, w, kind):
+        tree = SBD.walk_defence(order, SBD.LEVEL - 1, only=None, w=w)
+        v = sum(math.log(s.score(order[1:s.points + 1])) for s in stages) / len(stages)
+        v += math.log(100 + sum(SBD.defence_value(n, w) for n in tree)) / 2
+        nodes = order[1:] + SBD.as_they_come(order, tree[len(order):], w)
+        found.setdefault(tuple(nodes), dict(nodes=nodes, off=len(order) - 1, v=round(v, 4), kind=kind))
     # twice: with what a dry chakra bar costs the big skills, and as if every skill waited the same
     for F.build in (build, dict(build, ninja=None)):
         SBD.pick_tree(F, build, SBD.LEVEL - 1, runes, asc, combo, items=leg, choose=choose)
-    # the best one of every kind (which flowers, which of them first), then the best of the rest
-    best, kinds = [], set()
-    for c in sorted(found.values(), key=lambda c: -c['v']):
+    # the best one of every kind (which flowers, which of them first; which flower was put in), then the best of the rest
+    kinds, ranked = set(), sorted(found.values(), key=lambda c: -c['v'])
+    for c in ranked:
         c['rank'] = c['kind'] in kinds
         kinds.add(c['kind'])
-        best.append(c)
-    best = sorted(best, key=lambda c: (c['rank'], -c['v']))[:TRIES]
+    ranked.sort(key=lambda c: (c['rank'], -c['v']))
+    best = [c for c in ranked if isinstance(c['kind'], tuple)][:TRIES] + [c for c in ranked if isinstance(c['kind'], str)][:GRAFTS]
     res = {'build': build, 'runes': runes, 'asc_obj': asc, 'nodes': best[0]['nodes'], 'off': best[0]['off'], 'leg': leg}
     return dict(kit=k['key'], sin=sin, weapon=WEAPON, gems=build['gems'], runes={g: [r for r, _ in p] for g, p in runes.items()},
                 asc=asc['name'], notables=[asc['notables'][i]['name'] for i in combo], nodes=best[0]['nodes'], off=best[0]['off'], guide=[],
                 typical=dict(aff={s: [a for a, _ in p] for s, p in leg['aff'].items()}, pow=[n for n, _ in leg['pow']],
-                             asc=SBD.notables_by_level(res)), tries=[dict(nodes=c['nodes'], off=c['off'], v=c['v']) for c in best])
+                             asc=SBD.notables_by_level(res)), tries=[dict(nodes=c['nodes'], off=c['off'], v=c['v'], **(KEPT(present) if isinstance(c['kind'], str) else {})) for c in best])
 
 
 def numbers(p):
@@ -178,7 +206,8 @@ def main():
     with mp.Pool() as pool:
         if '--search' in sys.argv:
             only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
-            jobs = [(k, s) for k in RULES['kits'] for s in SBD.SIN if not only or f"{k['key']}:{s}" in only or k['key'] in only or s in only]
+            now = {(p['kit'], p['sin']): p for p in json.load(open(path, encoding='utf-8'))['presets']}
+            jobs = [(k, s, now.get((k['key'], s))) for k in RULES['kits'] for s in SBD.SIN if not only or f"{k['key']}:{s}" in only or k['key'] in only or s in only]
             json.dump(pool.map(search, jobs, chunksize=1), open(sys.argv[sys.argv.index('--search') + 1], 'w', encoding='utf-8'), ensure_ascii=False)
             print(len(jobs), 'builds to try:  node game/tools/sim_pick.js', sys.argv[sys.argv.index('--search') + 1])
             return

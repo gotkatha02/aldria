@@ -138,10 +138,14 @@
 | ดอกจักระ โหนดเล็ก | ฟื้นจักระ +6% | เพิ่ม ดาเมจสกิลนินจา +3% | ชุดที่จักระพอใช้อยู่แล้วไม่ได้อะไรจากดอกนี้เลย |
 | หายใจให้ลึก | จักระ +20 | จักระ +25 ดาเมจสกิลนินจา +12% | เหตุผลเดียวกัน |
 | กินจักระเป็นของว่าง | ฆ่าได้จักระ 2 | ได้ 3 สกิลนินจาคูลดาวน์เร็วขึ้น 8% | เหตุผลเดียวกัน |
-| ถังไม่มีก้น | จุ +60% ไม่ฟื้นเอง | เพิ่ม ตีโดนได้ 2.8 เท่า ฆ่าได้ตัวละ 3 | ของเดิมดาเมจหาย 31–51% ทุกชุด |
+| ถังไม่มีก้น | จุ +60% ไม่ฟื้นเอง | เพิ่ม ตีโดนได้ 2.7 เท่า ฆ่าได้ตัวละ 4 | ของเดิมดาเมจหาย 31–51% ทุกชุด |
 | ถังเดียวพอ | จุ 160% | เพิ่ม สกิลหลักใช้ฟรี สลับสองสายแล้วแรงขึ้น 12% ฟื้นช้าลง 30% | ให้ชุดที่ผสมสองสายได้ประโยชน์จริง ส่วนชุดสายเดียวเสียการฟื้น |
+| ดอกมายา โหนดเล็ก | เวลาควบคุม +5% | เพิ่ม ดาเมจใส่ศัตรูที่โดนควบคุม +6% | จ้าวมายาเป็นชุดที่อ่อนสุด และดาเมจเกือบทั้งหมดมาจากสกิลที่ไม่ใช่สำนักมายา |
+| ฝันซ้อนฝัน | +8% 3 วิ | +15% 3 วิ | เหตุผลเดียวกัน |
 | ยันต์สองแผ่น | ผนึก +1 ตัว | เพิ่ม เวลาควบคุม +10% | ผนึกเพิ่มอย่างเดียววัดได้ราว 0 |
 | ตื่นไม่เป็น | บอสโดน 45% คูลดาวน์ +30% | บอสโดน 45% ศัตรูที่ถูกควบคุมรับดาเมจ +60% ตัวอื่น −10% คูลดาวน์ +20% | ของเดิมไม่มีชุดไหนดีขึ้น บอสโดนควบคุมนานขึ้นไม่ได้ทำให้ตายเร็วขึ้น |
+| ดอกสองวิชา โหนดเล็ก | SP +3% จักระ +2 | เพิ่ม ดาเมจสกิลคูลดาวน์ +4% | ชุดที่พลังงานพอใช้อยู่แล้วไม่ได้อะไรจากโหนดเล็ก |
+| ดาบก่อนคาถา, คาถาก่อนดาบ | +15% | +20% | วัดได้แค่ +2–3% ต่อโหนด |
 | มาแล้วไม่บอก | แรงขึ้น 40% | 35% | ทุกชุดได้ +5–11% จากโหนดเดียว |
 | เหลือแค่เงา | ล่องหน 1.5 วิ HP −15% | เพิ่ม มอนไปรุมเงาที่ทิ้งไว้ สกิลลอบสังหาร +25% ระหว่างนั้น | ของเดิมไม่มีชุดไหนดีขึ้น ล่องหนอย่างเดียวไม่เพิ่มดาเมจ |
 
@@ -155,11 +159,22 @@
 
 ```
 python3 design/skills/tools/build_skills.py && python3 design/skills/tools/build_runes.py && python3 design/items/tools/build_items.py
-python3 design/build/tools/sim_builds.py && python3 design/ninja/tools/build_ninja.py
+python3 design/build/tools/build_tree.py && python3 design/build/tools/sim_builds.py && python3 design/build/tools/write_docs.py
+python3 design/ninja/tools/build_ninja.py
 python3 design/planner/tools/make_parity_cases.py && python3 design/planner/tools/build_planner.py && node design/planner/tools/test_engine.js
 node game/tools/make_loadouts.js && node game/tools/make_ninja.js
 node game/tools/sim_fight.js --sins --n 3000 ; node game/tools/make_ninja.js
-node game/tools/validate.js ; node game/tools/test_ninja.js && python3 game/tools/assemble.py
+node game/tools/validate.js ; node game/tools/test_ninja.js && node game/tools/test_ninja_glass.js && python3 game/tools/assemble.py
 ```
+
+เลือกต้นไม้ของชุดนินจาใหม่ (หลังแก้โหนด รูน หรือแขนงบาป) ของเดิมลงแข่งด้วยเสมอ เปลี่ยนเฉพาะแบบที่อันใหม่สู้ดีกว่า:
+
+```
+python3 design/ninja/tools/build_ninja.py --search /tmp/tries.json                # 4 นาที เพิ่ม --only bolt,army:ราคะ ได้
+node game/tools/sim_pick.js /tmp/tries.json                                      # 30 นาที สู้จริงทุกต้น แล้วเขียน kits.json
+python3 design/ninja/tools/build_ninja.py && node game/tools/make_ninja.js
+```
+
+วัดว่าโหนดแต่ละอันทำอะไรให้แต่ละชุด: `node game/tools/sim_nodes.js --what keystone` (หรือ `notable` `flower`)
 
 ห้ามรัน `sim_builds.py --calibrate` วัดผลของการผสมสองสาย: `sim_mix.js --make b.json` แล้ว `sim_fight.js --builds b.json --json หลัง.json` (รันในสำเนาเกมรุ่นก่อนด้วย ได้ ก่อน.json) แล้ว `sim_mix.js --compare ก่อน.json หลัง.json`

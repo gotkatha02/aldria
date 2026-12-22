@@ -10,6 +10,9 @@ const fs = require('fs'), os = require('os'), path = require('path'), { spawn } 
 const LEVELS = [14, 28, 45, 62, 84, 99], FIRST = 2, MORE = 6, FINAL = 4, CAP = 1.15, KITS = path.resolve(__dirname, '../../design/ninja/kits.json'), argv = process.argv.slice(2);
 const mean = a => a.reduce((x, y) => x + y, 0) / a.length, geo = a => Math.exp(mean(a.map(Math.log)));
 
+// what a tree brings along: itself, and for a graft on the present build that build's runes and ascendancy
+const brings = t => Object.fromEntries(['nodes', 'off', 'runes', 'asc', 'notables', 'typical'].filter(q => t[q] != null).map(q => [q, t[q]]));
+
 if (argv[0] === '--part') {
   const G = require('./sim_core.js'), { kitGems, kitRunes, LEVELS: STEPS } = require('./make_ninja.js'), { jobs, base } = JSON.parse(fs.readFileSync(argv[1], 'utf8')), F = G.simFights;
   const fights = (sin, kit, L, seeds) => { const pl = G.simHero(sin, L, kit, 11), st = G.statsOf(pl), save = JSON.stringify(pl), v = f => seeds.map(i => f(JSON.parse(save), st, i)); const q = v((p, s, i) => F.boss(p, s, 300 + i));
@@ -18,7 +21,7 @@ if (argv[0] === '--part') {
   for (const j of jobs) {
     if (!j.kit) { out.push({ sin: j.sin, L: j.L, r: fights(j.sin, null, j.L, seedsOf(0, FIRST + MORE)) }); continue; }
     const k = G.NINJA.kits.find(q => q.key === j.kit), add = (t, seeds, own) => {
-      const P = Object.assign({}, j, { nodes: t.nodes, off: t.off, title: k.name + ' · ' + j.sin }); delete P.tries;
+      const P = Object.assign({}, j, brings(t), { title: k.name + ' · ' + j.sin }); delete P.tries;
       // runes cost more time than fights: the first look borrows those of the first tree
       if (!t.levels) t.levels = own || t === j.tries[0] ? STEPS.map(L => { const gems = kitGems(k, L); return { L, gems, runes: kitRunes(P, gems, L) }; }) : j.tries[0].levels;
       k.presets[j.sin] = Object.assign(P, { levels: t.levels }); t.got = t.got || {};
@@ -29,7 +32,7 @@ if (argv[0] === '--part') {
     const last = j.tries.slice().sort((a, b) => b.score - a.score).slice(0, FINAL); for (const t of last) { if (t !== j.tries[0]) { t.levels = null; t.got = null; add(t, seedsOf(0, FIRST + MORE), true); } else add(t, seedsOf(FIRST, MORE)); }
     last.sort((a, b) => b.score - a.score); const ok = last.filter(t => t.score <= CAP), best = ok[0] || last[last.length - 1];
     process.stderr.write(`${k.name} · ${j.sin}${j.old ? ' (ของเดิม)' : ''}: ${best.score.toFixed(2)}  (${j.tries.length} ต้นไม้ ${last.map(t => t.score.toFixed(2)).join(' ')} อันแรกบนแผ่น ${j.tries[0].score.toFixed(2)})\n`);
-    out.push({ kit: j.kit, sin: j.sin, nodes: best.nodes, off: best.off, score: best.score, old: j.old });
+    out.push({ kit: j.kit, sin: j.sin, build: brings(best), score: best.score, old: j.old });
   }
   fs.writeFileSync(argv[1] + '.out', JSON.stringify(out)); process.exit(0);
 }
@@ -46,6 +49,6 @@ const spread = (jobs, base) => { const n = Math.max(1, os.cpus().length); let ne
   const K = JSON.parse(fs.readFileSync(KITS, 'utf8')), now = tries.map(t => K.presets.find(q => q.kit === t.kit && q.sin === t.sin)).filter(Boolean).map(q => Object.assign({}, q, { tries: [{ nodes: q.nodes, off: q.off }], old: true }));
   const all = await spread(tries.concat(now), base), key = g => g.kit + g.sin, beats = (a, b) => (a.score <= CAP) !== (b.score <= CAP) ? a.score <= CAP : a.score <= CAP ? a.score > b.score : a.score < b.score;
   const got = all.filter(g => !g.old && !all.some(q => q.old && key(q) === key(g) && !beats(g, q)));
-  for (const g of got) { const t = tries.find(q => q.kit === g.kit && q.sin === g.sin), i = K.presets.findIndex(q => q.kit === g.kit && q.sin === g.sin), old = K.presets[i], P = Object.assign({}, old, t, { nodes: g.nodes, off: g.off }); delete P.tries; K.presets[i] = P; }
+  for (const g of got) { const t = tries.find(q => q.kit === g.kit && q.sin === g.sin), i = K.presets.findIndex(q => q.kit === g.kit && q.sin === g.sin), old = K.presets[i], P = Object.assign({}, old, t, g.build); delete P.tries; K.presets[i] = P; }
   fs.writeFileSync(KITS, JSON.stringify(K)); console.log(`เปลี่ยนต้นไม้ ${got.length} จาก ${tries.length} แบบ ใช้เวลา ${((Date.now() - t0) / 60000).toFixed(1)} นาที เขียน design/ninja/kits.json แล้ว ต่อด้วย: python3 design/ninja/tools/build_ninja.py`);
 })();
