@@ -33,11 +33,19 @@
     const shape = (k, dy, tg) => { const H = h * k, W = w * k, q = (a, b) => at(a * H + dy * h, b * W), r = 0.62 + 0.07 * sin(t * 2 + 1), l = 0.76 + 0.08 * sin(t * 2 + 3.4), s = 0.22 * sin(t), P = new Path2D(), to = (a, b, c) => P.quadraticCurveTo(...a, ...b, ...(c || [])); P.moveTo(...q(-0.17, 0)); P.bezierCurveTo(...q(-0.17, 0.62), ...q(0.02, 1.06), ...q(0.24, 0.98)); if (tg) { to(q(0.42, 0.98), q(r, 0.78 + s * 0.6)); to(q(0.47, 0.72), q(0.46, 0.42)); } P.bezierCurveTo(...q(0.62, tg ? 0.3 : 0.86), ...q(0.78, 0.34 + s), ...q(1 + 0.05 * sin(t * 3), s * 1.5)); P.bezierCurveTo(...q(0.8, -0.16 + s), ...q(0.62, tg ? -0.14 : -0.86), ...q(tg ? 0.48 : 0.3, tg ? -0.42 : -0.98)); if (tg) { to(q(0.56, -0.62), q(l, -0.72 + s * 0.8)); to(q(0.46, -1.02), q(0.24, -1)); } P.bezierCurveTo(...q(0.02, -1.06), ...q(-0.17, -0.62), ...q(-0.17, 0)); P.closePath(); return P; };
     g.lineJoin = 'round'; const A = shape(1, 0, 1); g.lineWidth = 3; g.strokeStyle = C[0]; g.stroke(A); g.fillStyle = C[1]; g.fill(A); g.fillStyle = C[2]; g.fill(shape(0.76, 0.02, 1)); g.fillStyle = C[3]; g.fill(shape(0.5, 0.03, 0)); g.fillStyle = C[4]; g.fill(shape(0.27, 0.05, 0));
   };
+  // คลื่นเสียงบางๆ สองวงแผ่จากปากกระดิ่ง  t = 0-1 ตั้งแต่ดังจนจาง
+  const wave = (g, p, r0, r1, t, c) => { for (const d of [0, 0.24]) { const k = (t - d) / 0.76; if (k <= 0 || k >= 1) continue; const r = lerp(r0, r1, 1 - (1 - k) * (1 - k)), a = Math.min(1, k * 5) * (1 - k * k); ring(g, p, r, r, 1.5 + 1.6 * (1 - k), fade(mix(c, INK, 0.5), a * 0.6)); ring(g, p, r, r, 0.7 + 1.3 * (1 - k), fade(pale(c, 0.85), a)); } };
+  // กี่วินาทีแล้วตั้งแต่จังหวะโดนล่าสุดของท่านี้ (-1 = ยังไม่โดน)
+  const since = i => { const n = i.P.clip, h = i.h; if (!/combo|cast/.test(n)) return -1; const t = i.P.u * h.natural(n); let o = -1; for (const e of h.hitTimes(n)) if (t >= e.t - 0.004) o = t - e.t + 0.004; return o; };
+  // ยันต์กระดาษในมือว่าง
+  const charm = (g, x, y, s, rot, c, n, k) => { g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s); g.lineJoin = 'round'; const P = new Path2D(); P.moveTo(-2.7, -6.4); P.lineTo(2.7, -6.4); P.lineTo(2.7, 5.2); P.lineTo(1.3, 6.6); P.lineTo(0, 5.4); P.lineTo(-1.3, 6.6); P.lineTo(-2.7, 5.2); P.closePath(); g.lineWidth = 2; g.strokeStyle = '#5a2c2c'; g.stroke(P); g.fillStyle = mix('#f7ecd2', '#ffffff', k); g.fill(P); g.fillStyle = mix(c, '#b8302c', 0.35); g.fillRect(-2.7, -5.2, 5.4, 1.3); g.restore(); rune(g, x + sin(rot) * -0.6 * s, y + 0.7 * s, 1.7 * s, n, mix(c, '#8a1c28', 0.45), fade('#f7ecd2', 0), 1); };
   // เส้นทางมือว่างช่วง back ที่ผ่านมา (0-1 ของท่า) เป็นจุดบนจอ เก่าไปใหม่   ribbon = วาดเป็นริบบิ้นแสงเรียวปลาย
   const trace = (i, back, n) => { const h = i.h, c = h.clip, o = [], f = h.w.main === 'l' ? 1 : 0; for (let j = n; j >= 0; j--) { const u = i.P.u - back * j / n; if (u < 0 && !c.loop) continue; const P = j ? L.poseOf(i.H, h, c, (u + 1) % 1, true) : i.P; o.push(h.pup.pr(P.ra[f][2])); } return o; };
   const ribbon = (g, q, w, c, dy) => { const m = q.length - 1; if (m < 2) return; const S = [], at = j => q[clamp(j, 0, m)]; for (let j = 0; j < m; j++) { const [A, B, C, D] = [at(j - 1), at(j), at(j + 1), at(j + 2)]; for (let k = 0; k < 3; k++) { const t = k / 3; S.push([0, 1].map(e => 0.5 * (2 * B[e] + (C[e] - A[e]) * t + (2 * A[e] - 5 * B[e] + 4 * C[e] - D[e]) * t * t + (3 * B[e] - A[e] - 3 * C[e] + D[e]) * t * t * t))); } } S.push(q[m]); const n = S.length - 1; g.lineCap = 'round'; for (const [k, e] of [[2.2, mix(c, INK, 0.5)], [0, pale(c, 0.8)]]) for (let j = 0; j < n; j++) { const t = (j + 1) / n; g.lineWidth = 0.4 + w * t + k; g.strokeStyle = fade(e, 0.35 + 0.65 * t); g.beginPath(); g.moveTo(S[j][0], S[j][1] + (dy || 0)); g.lineTo(S[j + 1][0], S[j + 1][1] + (dy || 0)); g.stroke(); } };
   // หมุนอาวุธรอบด้ามให้ด้านสวยหันหาคนดูทุกทิศ (ทิศที่ชี้ไม่เปลี่ยน)   n = แกนที่เป็นหน้า 0 = f 1 = e   a = มุมที่ตัวหันอยู่
   const toward = (w, a, n) => { const V = V3, d = V.col(w.ax, 2), eye = [sin(a), cos(a), 0.36], q = V.sub(eye, V.mul(d, V.dot(eye, d))); if (V.len(q) < 0.12) return; const u = V.unit(q); w.ax = n ? V.cols(V.cross(u, d), u, d) : V.cols(u, V.cross(d, u), d); };
+  // บิดอาวุธในมือเพิ่ม a องศา รอบแกน n (ในตัว: x ขวา y หน้า z บน)
+  const spinQ = (p, n, a) => { const V = V3; p.q = V.qmul(V.qexp(V.mul(V.unit(n), a * PI / 180)), p.q); };
   // ทิศอาวุธแบบ [az, el] เป็นท่าหมุนของอาวุธ ใช้ตอนแก้ท่ายืนใน pose()
   const aimQ = (az, el) => { const V = V3, a = az * PI / 180, b = el * PI / 180, d = [cos(b) * sin(a), cos(b) * cos(a), sin(b)], s = [cos(a), -sin(a), 0]; return V.qm(V.cols(s, V.mul(V.cross(s, d), -1), d)); };
   // กลางโคมของตะเกียงบนจอ (ห้อยจากปลายก้าน l 15 ตาม hang)
@@ -240,5 +248,53 @@
     draw(g, i) {
       const k = lit(i), c = tint(i), p = lamp(i), w = i.P.u * TAU, n = i.P.clip, C = K.lantern.souls(g, i, p, k, 1);
       const h = palm(i); if (/ready|channel|cast/.test(n) && (h[2] > mid(i) - 2 || Math.abs(h[0]) > 24)) { const s = n === 'cast' ? lerp(0.5, 1.5, step(0.4, 0.55, i.P.u)) : n === 'ready' ? 0.95 : 1.3; bloom(g, [h[0], h[1] - 11 * s], 9 * s, c, 0.6); fire(g, [h[0], h[1] - 6], 12 * s, 3.9 * s, 0, 0.3 * sin(w), w * 2, C); }
+    } };
+
+  // ==== กระดิ่งวิญญาณ: หมอผี ถือกระดิ่งต่ำข้างตัวปากเอียงออก มืออีกข้างคีบยันต์หน้าอก  ดังทีไรมีวงคลื่นสองวง
+  K.bell = { size: 1.2,
+    ready: [
+      { t: 0.2, R: [94, -30, 25], D: [104, -34], L: [-62, 3, 25], feet: 'close', lean: 3, z: -4.8, yaw: -16, tw: -4 },
+      { t: 0.2, R: [94, -28, 25], D: [104, -30], L: [-62, 7, 25], feet: 'close', lean: 2, z: -4, yaw: -16, tw: -3 },
+      { t: 0.2, R: [94, -32, 25], D: [104, -38], L: [-62, -1, 25], feet: 'close', lean: 4, z: -5.8, yaw: -16, tw: -5 }],
+    moves: [
+      [ // สั่นสองที: สะบัดข้อมือไปหน้า ดึงกลับ แล้วสะบัดซ้ำ
+        { t: 0.081, R: [112, 18, 26], D: [150, -2], L: [-26, -8, 20], lean: -4, z: -4, y: -1, tw: -24 },
+        { t: 0.06, R: [32, -4, 23], D: [24, -24], L: [-50, -14, 22], lean: 14, z: -8.4, tw: 12, fx: 'wave', st: { ring: 1 } },
+        { t: 0.07, R: [98, 12, 25], D: [140, 2], L: [-34, -8, 21], lean: 3, z: -5, tw: -10 },
+        { t: 0.07, R: [20, 6, 22.6], D: [12, -10], L: [-84, -16, 24], lean: 17, z: -9, tw: 20, fx: 'wave', st: { ring: 1 } },
+        { t: 0.108, R: [82, -16, 24], D: [98, -20], L: [-34, -4, 21], lean: 6, z: -5.6, tw: 0 }],
+      [ // กวาดเรียก: ลากกระดิ่งต่ำจากหลังไปหน้าแล้วเลยขึ้นซ้าย
+        { t: 0.1, R: [130, -30, 25], D: [150, -30], L: [-16, 4, 21], lean: 3, z: -10, y: -2, tw: -38 },
+        { t: 0.06, R: [14, -14, 22], D: [8, -14], L: [-104, -10, 25], feet: 'lungeR', lean: 19, z: -10, y: 3.4, tw: 20, s: 1, fx: 'souls', st: { ring: 1 }, cape: 38 },
+        { t: 0.16, R: [-26, 16, 20.6], D: [-40, 14], L: [-116, -14, 25], feet: 'lungeR', lean: 10, z: -8, y: 3.4, tw: 34, s: 1, st: { ring: 0.6 }, cape: 44 },
+        { t: 0.09, R: [80, -6, 23], D: [100, -12], L: [-50, -8, 21], lean: 3, tw: 0 }],
+      [ // ระฆังใหญ่: ยกสองมือเหนือหัว กระโดดนิดแล้วทิ้งน้ำหนักลงทั้งตัว
+        { t: 0.18200000000000002, R: [112, 52, 26], D: [168, 46], L: [24, 50, 19], feet: 'close', lean: -11, z: -2, y: -1.4, tw: -26, cape: 30 },
+        { t: 0.07, R: [58, 56, 24], D: [100, 84], L: [0, 52, 21], feet: 'air', lean: 4, z: -3, y: 1, air: 5, tw: -8, s: 1, cape: 46 },
+        { t: 0.156, R: [24, -16, 22], D: [12, -34], L: [-14, -14, 20.4], feet: 'wide', lean: 22, z: -15, y: 3, tw: 6, s: 1, fx: 'toll', st: { ring: 2 }, cape: 58 },
+        { t: 0.312, R: [28, -20, 22], D: [18, -40], L: [-40, -22, 22], feet: 'wide', lean: 17, z: -13, y: 3, tw: 6, st: { ring: 1.4 }, cape: 40 }]],
+    cast: [
+      { t: 0.14, R: [34, -34, 14], D: [40, -50], L: [2, -36, 15], feet: 'close', lean: 20, z: -14, y: -1, yaw: -10, tw: -6 },
+      { t: 0.1, R: [102, 20, 26.6], D: [126, -20], L: [-54, -6, 24], feet: 'wide', lean: -1, z: -5.6, yaw: -14, tw: -10, s: 1, st: { ring: 1 }, cape: 34 },
+      { t: 0.18, R: [110, 38, 28.4], D: [138, -32], L: [-58, 10, 26.6], feet: 'wide', lean: -9, z: -4, yaw: -14, tw: -14, fx: 'cast', st: { ring: 2 }, cape: 56 },
+      { t: 0.16, R: [110, 36, 28.4], D: [138, -34], L: [-60, 4, 26.6], feet: 'wide', lean: -7, z: -5, yaw: -14, tw: -14, st: { ring: 2 }, cape: 42 }],
+    channel: [
+      { t: 0.6, R: [108, 28, 27.6], D: [136, -34], L: [-54, 2, 25.4], feet: 'wide', lean: 0, z: -8.6, yaw: -14, tw: -12, st: { ring: 1.4 }, cape: 34 },
+      { t: 0.6, R: [108, 34, 27.6], D: [136, -30], L: [-54, 12, 25.4], feet: 'wide', lean: -2, z: -7, yaw: -14, tw: -12, st: { ring: 1.8 }, cape: 50 }],
+    hold: { p: [19, 0, -12], D: [108, -34, 0], b: 7 },
+    pose(p, i) {
+      const u = i.u, w = u * TAU, n = i.name; if (n === 'channel') { p.v[34] += 3 * sin(w); p.v[36] += 3 * cos(w); }
+      // ข้อมือสั่น: ค้างร่ายสั่นถี่ ตั้งท่าแกว่งเบาๆ หนึ่งทีต่อรอบ
+      const q = n === 'channel' ? 20 * sin(w * 4) : n === 'cast' ? 26 * sin((u - 0.5) * 38) * step(0.46, 0.54, u) * (1 - 0.6 * step(0.7, 1, u)) : n === 'ready' ? 9 * sin(w * 2) * (1 - step(0.4, 0.7, u)) : /walk|run/.test(n) ? 10 * sin(w * 2) : 0; if (q) { spinQ(p, [0, 1, 0], q); p.v[30] += q * 0.02; }
+      room(p, i, 16, /cast|channel|combo/.test(n) ? 52 : 38);
+    },
+    // ยืนเล่น: ห้อยเข็มขัดหน้าสะโพกขวา ปากคว่ำ
+    rest(w) { const V = V3; w.o = [-15, w.o[1] - 13, 11]; const d = V.unit([0.24, 0.1, -1]), x = V.unit(V.cross([0, 1, 0], d)); w.ax = V.cols(x, V.cross(d, x), d); w.st = pad(Object.assign({}, w.st, { coil: 0 }), d, 16, 1.2, 34); },
+    over(P, w, a) { if (!w.far) { w.far = 1; if (w.st.own && w.at === 'hand') toward(w, a, 1); } return 0; },
+    under(g, i) { const k = clamp((i.w.st.ring || 0) / 2, 0, 1), c = tint(i), p = i.on(12), w = i.P.u * TAU; bloom(g, p, 17 + 9 * k + sin(w), c, 0.55 + 0.4 * k); },
+    draw(g, i) {
+      const n = i.P.clip, u = i.P.u, c = tint(i), p = i.on(15), s = since(i), T = s < 0 ? -1 : s / (n === 'combo3' || n === 'cast' ? 0.34 : 0.2); if (T >= 0 && T < 1) wave(g, p, 13, n === 'combo3' || n === 'cast' ? 38 : 30, T, c);
+      if (n === 'channel') for (const d of [0, 0.5]) wave(g, p, 13, 34, (u * 2 + d) % 1, c); if (n === 'ready' && u < 0.5) { g.globalAlpha = 0.65; wave(g, p, 17, 28, u / 0.5, c); g.globalAlpha = 1; } if (n === 'cast' && u > 0.72) wave(g, p, 13, 34, (u - 0.72) / 0.3, c);
+      const h = palm(i); if (!/ready|channel|cast/.test(n) || h[2] < mid(i) - 2 && Math.abs(h[0]) < 24) return; const k = n === 'ready' ? 0 : n === 'channel' ? 1 : step(0.4, 0.54, u); if (k) bloom(g, [h[0], h[1] - 11], 13 * k, c, 0.75); charm(g, h[0], h[1] - 8 - 4 * k, 1 + 0.35 * k, 0.12 * sin(u * TAU) + 0.1, c, 3, k);
     } };
 })(typeof self !== 'undefined' ? self : globalThis);
