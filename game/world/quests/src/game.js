@@ -15,7 +15,8 @@
       if (!r) return; const s = S(); s.gold = (s.gold || 0) + (r.gold || 0); s.mats = s.mats || {}; for (const k in r.mats || {}) s.mats[k] = (s.mats[k] || 0) + r.mats[k]; if (r.xp && G.gainXp) { if (G.W && G.W.pl) G.gainXp(G.W, r.xp); else { G.pl.xp = (G.pl.xp || 0) + r.xp; while (G.pl.level < G.MAX_LEVEL && G.pl.xp >= G.xpNeed(G.pl.level)) { G.pl.xp -= G.xpNeed(G.pl.level); G.pl.level++; G.tell('level', { level: G.pl.level }); } } } };
     // หมวกรางวัลเข้าตู้เสื้อผ้า (game/wardrobe) ถ้าโหลดชุดหมวกไว้
     const hats = () => { const s = S(), q = Q.own(s), w = s.wardrobe; if (!w || !w.costumes) return; for (const z in q.hats) { const n = Q.D.zones[z].board.hat.name; if ((root.AldriaGear || { SETS: {} }).SETS[n]) w.costumes[n] = 1; } };
-    const enter = m => { mapObj = m; if (!m) return; F.forget(m.id); const miss = Q.bind(m).filter(b => !b.npc);      // คนที่โซนยังไม่ได้วาง: วางให้เองข้างจุดที่ว่าง
+    const enter = m => { mapObj = m; if (!m) return; F.forget(m.id); const all = Q.bind(m), miss = all.filter(b => !b.npc); for (const { npc: n } of all) if (n && n.walk) { const p = n.walk[0]; n.x = p.x; n.y = p.y; delete n.walk; }      // คนมีภารกิจยืนรอที่จุดแรกของทางเดิน ผู้เล่นจะได้หาเจอ
+           // คนที่โซนยังไม่ได้วาง: วางให้เองข้างจุดที่ว่าง
       for (const b of miss) { const [x, y] = F.land(m.id, b.at[0], b.at[1]), p = m.at ? m.at(x, y) : { x, y }, P = Q.PEOPLE[b.id]; m.npcs.push({ id: m.npcs.length, role: 'talk', name: P.name, hello: '', art: null, quester: b.id, x: p.x, y: p.y, spot: -1 }); }
       const want = S() ? Q.wanted(S(), m.id) : []; for (const w of want) { const e = (m.monsters || []).find(v => v.name === w.mob && !v.nick); if (e) e.nick = w.nick; } };
     G.listen((what, d) => {
