@@ -27,6 +27,7 @@ node game/world/tools/shot.js z05_town over /tmp/o.jpg 0.1875   # ภาพท�
 node game/world/tools/shot.js z05_town 56 60 /tmp/v.jpg 1280 720   # ภาพในเกมที่พิกัดนั้น
 node game/world/tools/play.js z05 /tmp/z05.html             # หน้าเดินเล่นไฟล์เดียว มีอัศวินตัวจริง ส่งให้ผู้ใช้เปิดบนมือถือได้
 node game/world/tools/perf.js z05_town 4                    # ความลื่น หน่วง CPU 4 เท่า
+node game/world/tools/worldplan.js /tmp/w.jpg               # ภาพร่างแผนที่โลกทั้งใบ
 node game/world/test/run.js z05                             # ตรวจประตู ทางเดิน บริการ จำนวนของ ชื่อภาพ
 ```
 
