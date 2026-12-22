@@ -31,7 +31,7 @@
     pose(still) { const P = { t: this.t, ph: this.ph, go: this.go, run: this.run, v: this.v, bank: this.bank, surge: this.surge, look: this.look, blink: this.blink < 0, happy: this.happy > 0 ? sin(Math.min(1, this.happy) * Math.PI) : 0, dist: this.dist, rider: !!this.h, m: this }; if (still !== undefined) { P.ph = still; P.dist = still * (this.A.cycle ? this.A.cycle(P.run) : U.cycle(this.A.gait, P.run)); P.bank = P.surge = P.look = 0; P.blink = false; } P.breath = sin(P.t * 2.1); if (this.A.pose) this.A.pose(P); return P; }
     // กรอบของลำตัวในเฟรมนี้ { o, m } และจุดในกรอบนั้น
     frame(P) { const b = this.A.body(P), g = this.grow, o = mul(b.o, g), m = turn(b.r); return { o, m, r: b.r, pt: p => add(o, mv(m, mul(p, g))) }; }
-    model(M, P, s, still) { const k = new Kit(M, P), F = this.frame(P); k.k = this.grow; k.F = { o: this.A.body(P).o, m: F.m }; k.body = fn => k.at(k.F.o, F.m, fn); k.bp = p => add(k.F.o, mv(F.m, p)); k.s = s && s.hands ? s : null; k.still = still; this.A.make(k, P, k.s); }      // k.bp = จุดบนลำตัวในกรอบพื้น
+    model(M, P, s, still) { const k = new Kit(M, P), F = this.frame(P); k.k = this.grow; k.F = { o: this.A.body(P).o, m: F.m }; k.body = fn => k.at(k.F.o, F.m, fn); k.bp = p => add(k.F.o, mv(F.m, p)); k.s = s && s.hands ? s : null; k.still = still; this.A.make(k, P, k.s); this.bit = this.A.bit ? this.A.bit[1] : null; }      // k.bp = จุดบนลำตัวในกรอบพื้น
     dress(h) { h.overlay('mount', { paint: { mount: paintOf(this.id, this.tack) }, adds: [{ slot: 'mount', fn: (M, s) => { const F = M.F; M.F = null; this.model(M, this.P || this.pose(), s); M.F = F; } }] }); }
 
     // ---------------------------------------------------------------- ขึ้นขี่: คุมอัศวินตัวเดิม เฉพาะตัวนี้ตัวเดียว ลงแล้วคืนทุกอย่าง
@@ -43,8 +43,8 @@
       h.solve = (P, still) => { const s = HP.solve.call(h, P, still); s.P.sit = 1; if (h.cloth && !h.cloth.pad) { const own = h.cloth.shapes; h.cloth.pad = own; h.cloth.shapes = (q, M) => { const L = own.call(h.cloth, q, M); if (this.h !== h) return L; const F = this.frame(this.P || this.pose()); for (const [a, b, r0, r1] of this.A.caps || []) { const p = M.pt(F.pt(a)), e = M.pt(F.pt(b)); L.push([p[0], p[1], p[2], e[0], e[1], e[2], r0 * this.grow, r1 * this.grow, undefined]); } return L; }; } return s; };
       h.build = (P, still) => { h.still_ = false; if (still) { const c = h.clip; this.P = this.pose(fract(c.t / c.T)); } else this.P = this.pose(); try { return HP.build.call(h, P, still); } finally { this.P = null; } };
       h.softDraw = (R, k) => { h.still_ = true; try { return HP.softDraw.call(h, R, k); } finally { h.still_ = false; } };
-      h.update = (dt, vx, vy) => { const was = h.dir, c = h.clip; if (vx === undefined) { const v = /^(walk|run)$/.test(c.name) ? c.speed || 380 : 0; vx = cos(h.dir) * v; vy = sin(h.dir) * v; } HP.update.call(h, dt, vx, vy); this.dir = h.dir; if (this.h) this.tick(dt, vx, vy, near(h.dir - was) / (dt || 1)); if (this.grow < 1) this.grow = this.up >= 1 ? 1 : cl(back(Math.min(1, this.up / 0.62)), 0.05, 1.2); };
-      h.draw = (g, sx, sy, s) => { s = s || 1; this.under(g, sx, sy, s); HP.draw.call(h, g, sx, sy, s); this.above(g, sx, sy, s); };
+      h.update = (dt, vx, vy) => { const was = h.dir, c = h.clip; if (vx === undefined) { const v = /^(walk|run)$/.test(c.name) ? c.speed || 380 : 0; vx = cos(h.dir) * v; vy = sin(h.dir) * v; } this.tick(dt, vx, vy, this.turned || 0); if (this.grow !== 1) this.grow = this.up >= 1 ? 1 : cl(back(Math.min(1, this.up / 0.62)), 0.05, 1.2); HP.update.call(h, dt, vx, vy); this.dir = h.dir; this.turned = near(h.dir - was) / (dt || 1); };      // ตัวสัตว์ขยับก่อน คนนั่งจึงตามทันในเฟรมเดียวกัน
+      h.draw = (g, sx, sy, s) => { s = s || 1; this.under(g, sx, sy, s); X.quick && !h.force ? X.quick(() => HP.draw.call(h, g, sx, sy, s)) : HP.draw.call(h, g, sx, sy, s); this.above(g, sx, sy, s); };
       this.dress(h); h.sw = o.now ? null : { k: 0.6 }; if (o.now) { h.off_ = 0; h.off = null; h.P = h.raw(h.clip, h.clip.t); h.V = new Float64Array(H.NV); h.out = h.over(h.P); } else this.burst(14); return this;
     }
     // ท่านั่ง: สะโพกติดอาน เท้าอยู่ในโกลน มือจับสายบังเหียน   base = ท่ายืนที่ให้มือกับอาวุธมา
@@ -64,12 +64,14 @@
     draw(g, sx, sy, s) {
       if (this.h) return this.h.draw(g, sx, sy, s); s = s || 1; this.under(g, sx, sy, s); const m = g.getTransform(), z = Math.hypot(m.a, m.b) || 1, R = H.renderer(this.force); let k = Math.min(UNIT * s * z, 6), r; const amb = HP.amb.call(this);
       if (R.soft || this.thrift) { k = Math.min(k, R.soft ? 2 : 3); const n = this.go > 0.3 ? 8 : 6, i = this.go > 0.3 ? Math.floor(this.ph * n) : Math.floor(this.t * 3) % n, id = [this.go > 0.3 ? (this.run > 0.5 ? 'r' : 'w') : 'i', i, Math.round(this.dir / TAU * 8) & 7, k.toFixed(2), this.grow.toFixed(1), amb[3] ? amb.join() : ''].join(), K = this.cache || (this.cache = new Map()); r = K.get(id); if (!r) { const t = this.t, go = this.go; if (go <= 0.3) this.t = i / n * TAU / 2.1; const q = R.render(this.build(i / n), this.pal.pal, k, amb); this.t = t; r = q; if (!R.soft) { const cv = document.createElement('canvas'); cv.width = q.w; cv.height = q.h; cv.getContext('2d').drawImage(q.cv, q.sx, q.sy, q.w, q.h, 0, 0, q.w, q.h); r = { cv, sx: 0, sy: 0, w: q.w, h: q.h, x: q.x, y: q.y }; } if (K.size > 160) K.delete(K.keys().next().value); K.set(id, r); } }
-      else r = R.render(this.build(), this.pal.pal, k, amb); const q = UNIT * s / k; g.drawImage(r.cv, r.sx, r.sy, r.w, r.h, sx + r.x * q, sy + r.y * q, r.w * q, r.h * q); this.above(g, sx, sy, s);
+      else r = (X.render || ((R, ...a) => R.render(...a)))(R, this.build(), this.pal.pal, k, amb); const q = UNIT * s / k; g.drawImage(r.cv, r.sx, r.sy, r.w, r.h, sx + r.x * q, sy + r.y * q, r.w * q, r.h * q); this.above(g, sx, sy, s);
     }
     // จุดในกรอบของตัวสัตว์ -> พิกเซลโลกเทียบเท้า { x, y บนพื้น, z }
     at(p) { const c = cos(this.dir), s = sin(this.dir), g = this.grow * UNIT; return { x: (c * p[1] - s * p[0]) * g, y: (s * p[1] + c * p[0]) * g, z: p[2] * g * H.PROJ.CP }; }
     // จุดบนลำตัว (รวมการโยกของเฟรมนี้)
     on(p) { const P = this.P || this.pose(), b = this.A.body(P), q = add(b.o, mv(turn(b.r), p)); return this.at(q); }
+    // จุดผูกเชือกจูง
+    halter() { return this.bit ? this.at(this.bit) : this.on([0, 20, 6]); }
     under(g, sx, sy, s) { const w = this.A.shadow, z = (this.A.air || 0) + 0, k = this.grow * UNIT; g.save(); g.translate(sx, sy); g.scale(s, s * 0.5); g.rotate(this.dir); g.fillStyle = `rgba(38,18,46,${0.27 - Math.min(0.1, z * 0.008)})`; g.beginPath(); g.ellipse((w[2] || 0) * k, 0, w[1] * k, w[0] * k, 0, 0, 7); g.fill(); g.restore(); g.save(); g.translate(sx, sy); g.scale(s, s); if (this.A.back) this.A.back(g, this, this.pose()); this.drawPuffs(g, -1); g.restore(); }
     above(g, sx, sy, s) { g.save(); g.translate(sx, sy); g.scale(s, s); if (this.A.front) this.A.front(g, this, this.pose()); this.drawPuffs(g, 1); g.restore(); }
     // ---- ฝุ่น ไอน้ำ ดาว ใบไม้: พิกเซลโลกเทียบเท้า ลอยไปข้างหลังตามที่ตัวเคลื่อน

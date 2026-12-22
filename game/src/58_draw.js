@@ -149,6 +149,7 @@
     if (window.AldriaMinions) window.AldriaMinions.game.actors(G, W, L, R.s);
     if (W.shades && W.shades.length) { W.shades = W.shades.filter(q => W.t - q.t0 < q.life); for (const q of W.shades) L.push({ x: q.x, y: q.z, z: q.y, w: 260, h: 240, draw: (g, x, y, s) => shade(W, g, q, x, y, s) }); }
     if (G.pet) G.pet.draw(W, L);                                         // AldriaPets
+    if (G.mount) G.mount.draw(W, L);                                     // AldriaMounts
     for (const l of W.loot) if (l.t >= 0 && !l.taken) L.push({ x: l.x, y: l.z, w: 60, h: 60, draw: (g, x, y, s) => loot(W, g, l, x, y, s) });
     if (FX) L.push(...FX.actors());
     for (const q of W.proj) if (!q.vfx && !(FX && q.team === 'm')) L.push({ x: q.x, y: q.z, z: q.y, w: 120, h: 60, draw: (g, x, y, s) => shot(g, q, x, y, s) });
