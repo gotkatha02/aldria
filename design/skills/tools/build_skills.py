@@ -19,6 +19,9 @@ SKILLS_DIR = os.path.dirname(HERE)
 REPO = os.path.dirname(os.path.dirname(SKILLS_DIR))
 sys.path.insert(0, HERE)
 from skill_spec import SPEC  # noqa: E402
+from ninja_spec import NINJA, SCHOOL_OF, LIGHTNING, RX_ELEMENTS  # noqa: E402
+
+CHAKRA = json.load(open(os.path.join(REPO, 'design', 'ninja', 'ninja.json'), encoding='utf-8'))['chakra']
 
 # ------------------------------------------------------------------ budget constants
 D0 = 2.0              # single-target skill DPS (x power per second) at effectiveness 1
@@ -75,7 +78,13 @@ SPECIAL = {
     'freeze_build': (0.95, 'สะสมจนแช่แข็ง'),
     'charges2': (1.00, 'เก็บได้ 2 ครั้ง'),
     'spam_dot': (1.00, 'ไหม้ต่อเนื่อง ไม่ซ้อนในเป้าเดียว'),
+    'sunder': (0.80, 'เกราะร้าว 5 วิ เป้ารับดาเมจเพิ่ม 6%'),
+    'clone_boom': (0.70, 'ร่างแยกแต่ละตัวระเบิดเพิ่ม 20%'),
+    'clone_sync': (0.80, 'แรงขึ้น 10% ต่อร่างแยก'),
+    'hold_all': (0.45, 'หยุดศัตรูทั้งวง'),      # a sure two-second stun on a whole pack pays with its damage
 }
+# clones alive on average with แยกเงาร่าง in the build (3 clones, 8 of every 10 s) x what each adds
+CLONE_BONUS = {'clone_boom': 2.4 * 0.20, 'clone_sync': 2.4 * 0.10}
 
 # average effect of a special rule in a fight (single target, pack): the base multiplier above x this = 1
 SPECIAL_AVG = {
@@ -85,6 +94,7 @@ SPECIAL_AVG = {
     'stealth_bonus': (1.15, 1.10),
     'ki_finisher': (1.80, 1.80),     # 4 ki orbs on average
     'pen30': (1.10, 1.10),           # monster DEF takes 25% off damage
+    'sunder': (1.25, 1.10),          # +6% taken on the main target is about a quarter of this skill's own damage
 }
 SPECIAL_CRIT = {'crit20': 0.20, 'crit10': 0.10}
 
@@ -327,6 +337,18 @@ def cost(e, R):
     return max(1, round(f * max_sp(R)))
 
 
+def chakra(e):
+    """Chakra per use: the SP share of the same skill x cost_per_sp_pct. The main skill is free (it fills the bar)."""
+    if e.get('chakra') is not None:
+        return e['chakra']
+    if e['role'] in ('spam', 'aura') or 'hp_cost' in e.get('sp', []):
+        return 0
+    cd = e.get('cd') or 0
+    f = 0.027 if e['role'] == 'channel' else 0.05 + 0.003 * cd if e['role'] == 'summon' else \
+        0.03 + 0.003 * cd if e['role'] in ('buff', 'heal', 'shield') else max(0.03, 0.015 + 0.004 * cd)
+    return min(CHAKRA['max'], round(f * 100 * CHAKRA['cost_per_sp_pct']))
+
+
 PROJ_SHAPES = ('st', 'st2', 'pierce', 'chain', 'spread', 'return')
 GUN_CLASSES = ('มือปืน',)
 
@@ -378,6 +400,9 @@ def pct(x):
 def build():
     d, tiers, rows = load_data()
     pairs = match_rows(rows)
+    # ninja gems have no data row: the same loop reads a blank one
+    pairs += [(e, {'คลาส': 'นินจา', 'สกิล': e['name'], 'ธาตุ': None, 'เลเวลสูงสุด': 20, 'คูลดาวน์_วิ': None, 'ช่วงค่า': None,
+                   'คําสําคัญ': None, 'ฐานพลัง': None, 'เวลา_วิ': None}) for e in NINJA]
     gems = []
     for i, (e, s) in enumerate(pairs, 1):
         tier = tiers[s['คลาส']]
@@ -423,6 +448,21 @@ def build():
                 g['hp_cost_pct'] = 2 if e['role'] == 'spam' else 8
             if e['role'] == 'channel':
                 g['sp_cost_per'] = 'ต่อวิ'
+        # what the game uses instead of SP: one chakra bar (0-100), see design/ninja
+        if e['role'] == 'aura':
+            g['chakra_reserve'] = round(e['reserve'] * 100 * CHAKRA['aura_reserve_share'])
+        else:
+            g['chakra_cost'] = chakra(e)
+        rx = [e['rx']] if e.get('rx') else ['สายฟ้า'] if e['name'] in LIGHTNING else [x for x in el.split('/') if x in RX_ELEMENTS]
+        if rx:
+            g['reaction_element'] = rx
+        if e.get('school') or e['name'] in SCHOOL_OF or g['name'] in SCHOOL_OF:
+            g['ninja_school'] = e.get('school') or SCHOOL_OF.get(g['name']) or SCHOOL_OF[e['name']]
+        for k, out in (('en', 'name_en'), ('status', 'status_text'), ('trigger', 'trigger'), ('ai', 'auto_use')):
+            if e.get(k):
+                g[out] = e[k]
+        if e.get('ult'):
+            g['ultimate'] = True
         if 'per_hit' in b1:
             g['damage'] = {'kind': b1['kind'], 'L1': round(b1['per_hit'] * 100), 'L20': round(b20['per_hit'] * 100)}
         elif 'per_tick' in b1:
@@ -464,8 +504,8 @@ def effect_text(g):
             parts.append(c['status'] + 'ศัตรู')
         elif c['status'] in ('ช้าลง', 'ตาบอด'):
             parts.append(f"{c['status']} {c['value']}%" if c['status'] == 'ช้าลง' else f"ศัตรูตีพลาด +{c['value']}%")
-        elif c['status'] == 'ยั่วยุ':
-            parts.append(f"ยั่วยุ {c['value']} วิ")
+        elif c['status'] in ('ยั่วยุ', 'ใบ้'):
+            parts.append(f"{c['status']} {c['value']:g} วิ")
         else:
             ch = '' if c['chance'] >= 1 else f"โอกาส {c['chance'] * 100:.0f}% "
             parts.append(f"{ch}{c['status']} {c['value']} วิ")
@@ -506,7 +546,7 @@ def write_outputs(d, gems):
     tempo = weapon_tempo(d)
     meta = {
         'version': 1,
-        'about': 'Aldria skill gems built from NightCamp_Detail.json + design/skills/tools/skill_spec.py',
+        'about': 'Aldria skill gems built from NightCamp_Detail.json + design/skills/tools/skill_spec.py and ninja_spec.py',
         'rules': {
             'damage_percent_of': 'ATK for attacks, MATK for spells (power P)',
             'skill_dps_per_power_at_eff1': D0,

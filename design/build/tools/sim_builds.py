@@ -555,6 +555,9 @@ class FullSim:
         pk = pack_of(g) if self.pack else 1
         if 'bonus_status' in spec(g).get('sp', []) and self.applies_status(g):
             amount *= 1.5
+        for sp, extra in B.CLONE_BONUS.items():        # stronger with live shadow clones (แยกเงาร่าง in the build)
+            if sp in spec(g).get('sp', []) and any(spec(o).get('clones') for o in self.g):
+                amount *= 1 + extra
         amount *= SB.special_avg(g, self.pack)
         v, inc, c, cd_, tk = self.mult(g, f)
         amt = amount * v * pk * M.gm[g['name']][x] * M.selfm[x]
