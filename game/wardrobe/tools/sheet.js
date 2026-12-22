@@ -1,6 +1,6 @@
-// วาดแผ่นภาพรวมด้วยตัววาดสำรอง ไม่ต้องมีเบราว์เซอร์ (ต้องมี sharp):  node game/wardrobe/tools/sheet.js powers|parts|dyes|weapons ไฟล์.jpg
+// วาดแผ่นภาพรวมด้วยตัววาดสำรอง ไม่ต้องมีเบราว์เซอร์ (ต้องมี sharp):  node game/wardrobe/tools/sheet.js powers|parts|dyes|weapons|jobs ไฟล์.jpg
 // ใช้ sheet(cells, { cols, w, h, k }) จากไฟล์อื่นได้  cell = { label, items, hero, clip, dir, bg }
-const G = require('../../gear/src'), H = globalThis.AldriaHeroes;
+const G = require('../../gear/src'), H = globalThis.AldriaHeroes; require('../src/classes');
 let sharp; try { sharp = require('sharp'); } catch (e) { sharp = require(require('path').join(process.env.SHARP || '/opt/npm-tools/node_modules/sharp')); }
 function shot(c, k) { const h = H.create(Object.assign({ sin: 'โทสะ', weapon: 'ดาบ' }, c.hero)); h.trail = false; G.wear(h, c.items); h.face(c.dir === undefined ? 1.12 : c.dir, true); h.play(c.clip || 'idle', { blend: 0 }); for (let i = 0; i < 12; i++) h.update(0.05); return H.raster(h.build(h.pose()), h.pal, k, [0, 0, 0, 0]); }
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -19,5 +19,6 @@ if (require.main === module) (async () => {
   if (what === 'weapons') for (const p of P.filter(atk).slice(+a, +b)) for (const w of H.DATA.weapons) cells.push({ label: w.th, items: Object.assign({}, base, { weapon: { set: 'เหล็ก', power: p } }), hero: { weapon: w.id }, clip: 'ready' });
   if (what === 'parts') for (const n of Object.keys(G.SETS).filter(n => G.SETS[n].from)) for (const d of [1.12, 4.4]) cells.push({ label: n, dir: d, items: { helmet: n, top: n, bottom: n }, hero: { sin: 'ราคะ' } });
   if (what === 'dyes') for (const n of Object.keys(G.DYES)) cells.push({ label: n, items: Object.fromEntries(['helmet', 'top', 'bottom'].map(s => [s, { set: 'เหล็ก', plus: 5, dye: n }])) });
-  const n = what === 'powers' ? { cols: 9, w: 190, h: 215, k: 1.9, title: 'พลังตำนาน 51 แบบ งอกบนชุด' } : what === 'weapons' ? { cols: 10 } : {}; console.log(cells.length, await sheet(cells, n, file));
+  if (what === 'jobs') for (const n of Object.keys(G.SETS).filter(n => G.SETS[n].theme === 'job')) for (const d of [1.12, 4.4]) cells.push({ label: d < 2 ? n : 'ด้านหลัง', dir: d, items: { helmet: n, top: n, bottom: n, weapon: n }, hero: { sin: G.SETS[n].by[0], weapon: G.SETS[n].by[1] } });
+  const n = what === 'jobs' ? { cols: 8, w: 210, h: 258, k: 2.2, base: 0.9, title: 'ชุดสายอาชีพ 36 ชุด (หน้าและหลัง)' } : what === 'powers' ? { cols: 9, w: 190, h: 215, k: 1.9, title: 'พลังตำนาน 51 แบบ งอกบนชุด' } : what === 'weapons' ? { cols: 10 } : {}; console.log(cells.length, await sheet(cells, n, file));
 })();
