@@ -5,11 +5,13 @@
 ![พลังตำนาน 51 แบบ](preview_powers.jpg)
 ![ชุดจากมอน](preview_parts.jpg)
 
+![ชุดสายอาชีพ](preview_jobs.jpg)
+
 ลองเล่น: เปิด `demo/aldria_wardrobe.html` (ไฟล์เดียวจบ ใช้บนมือถือได้) กดล่า ทำชุด สลับหน้าตา ย้อมสี
 
 ## ใช้ในเกม
 
-โหลดหลัง `game/heroes`, `game/gear` และ `game/items`: `powers.js parts.js dyes.js wardrobe.js ui.js` จาก `src/`
+โหลดหลัง `game/heroes`, `game/gear` และ `game/items`: `powers.js parts.js dyes.js classes.js wardrobe.js ui.js` จาก `src/` (`classes.js` ต้องมาหลัง `game/heroes/src/outfits.js` และ `game/gear/src/index.js` ยังไม่โหลดให้ใน node)
 
 ```js
 const W = AldriaWardrobe.create(sys);                    // sys จาก AldriaItems.create
@@ -37,6 +39,7 @@ ui.refresh();  ui.destroy();
 |---|---|
 | ทำชุด | `craft(S, ชุด, 'helmet' 'top' หรือ 'bottom', สายเกราะ)` สูตรและของที่ขาด `recipes(S)` |
 | เปลี่ยนหลายอย่างพร้อมกัน | `apply(S, { top: { set, dye, hide } })` ดูราคาก่อน `check(S, แบบเดียวกัน)` |
+| ชุดสีของชุดแต่งตัว | `apply(S, { top: { tint: 1 } })` 0 = สีหลัก |
 | ทีละอย่าง | `setLook(S, ช่อง, ชุด)` `setDye(S, ช่อง, สี หรือ { metal, trim, cloth })` `hideHat(S, true)` `reset(S)` |
 | ดูอย่างเดียว | `looks(S, ช่อง)` `dyes(S)` `progress(S, เลขดัน)` `preview(S, draft)` |
 
@@ -52,9 +55,10 @@ ui.refresh();  ui.destroy();
 | สมุดหน้าตา | เคยเก็บแล้วปลดล็อกถาวร รวมของที่ย่อยอัตโนมัติ |
 | สลับหน้าตา | ช่องละ เลเวล × 5 ทอง ย้อมสีช่องละ เลเวล × 3 กลับแบบเดิมและซ่อนหมวกฟรี |
 | สีย้อม | จบดันครั้งแรก 7 ชนะบอส 7 ชนะมินิบอส 7 ท้ายเกม 3: ดำสนิท (จบดัน 7 ที่ทรมาน I) ขาวดาว (หลุมดาวตกระดับ 50) รุ้ง (มีสีอื่นครบ) |
-| ชุดแต่งตัว | ทุก `SETS` ที่มี `costume: true` ขึ้นในตู้เอง เงื่อนไขอยู่ใน `COSTUME` หรือเขียนในชุดเอง `unlock: ['skill', 'นินจา']` |
+| ชุดสายอาชีพ | 36 ชุดใน `classes.js`: ผู้เริ่มเล่น 2 อาชีพแรก 6 อาชีพหลัก 12 สาย สายละ 2 ขั้น สายพิเศษ 4 ปลดล็อกเป็นขั้นจากการใช้สกิลสายนั้น 200 → 1,000 → 3,000 ครั้ง สายค้าขายได้จากการสะสมหน้าตาและทำชุด |
+| ชุดแต่งตัว | ทุก `SETS` ที่มี `costume: true` ขึ้นในตู้เอง เงื่อนไขอยู่ใน `COSTUME` หรือเขียนในชุดเอง `unlock: ['skill', 'นินจา', 2000]` ชุดที่มี `tints` เลือกสีได้ฟรี |
 
-ข้อมูลใน `S.wardrobe`: `parts` ชิ้นส่วน · `luck` อีกกี่ตัวถึงดรอป · `looks[ช่อง]` `dyes` `costumes` ที่ปลดล็อก · `worn[ช่อง] = { set, dye, hide }` ที่ `AldriaGear.from(S)` อ่าน · `done` ตัวนับ
+ข้อมูลใน `S.wardrobe`: `parts` ชิ้นส่วน · `luck` อีกกี่ตัวถึงดรอป · `looks[ช่อง]` `dyes` `costumes` ที่ปลดล็อก · `worn[ช่อง] = { set, tint, dye, hide }` ที่ `AldriaGear.from(S)` อ่าน · `done` ตัวนับ
 
 ## ปั้นเพิ่ม
 

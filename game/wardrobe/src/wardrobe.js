@@ -26,16 +26,15 @@
     'ระฆังจิ๋วระเบิด': [622, 'ลูกตุ้มระฆังจิ๋ว'], 'อัศวินระฆังกลวง': [541, 'แผ่นระฆังกลวง'], 'ผลึกดาวมีชีวิต': [337, 'ผลึกดาวดุ๊กดิ๊ก'], 'ผู้เฝ้าพื้นแก้ว': [0, 'เศษพื้นแก้ว'],
   };
   // ชุดแต่งตัวของใบ 1: เงื่อนไขปลดล็อก  hero = จบเกมด้วยบาปนั้น  skill = ใช้สกิลสายนั้นครบ  kill / boss / clear = จำนวนครั้ง  look = สมุดหน้าตาครบกี่ชิ้น  craft = ทำชุดเองกี่ชิ้น
-  // ชุดที่ไม่อยู่ในนี้ใช้ unlock ที่เขียนไว้ในชุด: SETS[ชื่อ].unlock = ['skill', 'นินจา']  ไม่มีอีกก็ใช้ตาม theme ใน THEME
+  // ชุดที่ไม่อยู่ในนี้ใช้ unlock ที่เขียนไว้ในชุด: SETS[ชื่อ].unlock = ['skill', 'นินจา', 2000] (ตัวเลขไม่ใส่ก็ได้)  ไม่มีอีกก็ใช้ตาม theme ใน THEME
   const COSTUME = {
-    'ราชสีห์ดาวตก': ['hero', 'หยิ่งผยอง'], 'อสรพิษเชิดหุ่น': ['hero', 'ริษยา'], 'กระทิงลาวา': ['hero', 'โทสะ'], 'หมีหลับใหล': ['hero', 'เกียจคร้าน'], 'คางคกทองคำ': ['hero', 'โลภ'], 'หมูป่าเขมือบ': ['hero', 'ตะกละ'], 'จิ้งจอกเริงหมอก': ['hero', 'ราคะ'],
-    'จอมเวทดาวตก': ['skill', 'จอมเวท'], 'แม่มดหม้อยา': ['skill', 'วอร์ล็อกตะเกียง'], 'จ้าวเหมันต์คริสตัล': ['skill', 'จอมเวทน้ำแข็ง'], 'เวทนกไฟอมตะ': ['skill', 'จอมเวทไฟ'], 'จ้าวสุสานกระดูก': ['skill', 'ยมทูต'], 'ผู้พิทักษ์พงไพร': ['skill', 'เรนเจอร์'], 'ผู้รักษาเวลา': ['skill', 'อาร์คเมจ'],
-    'ขุนพลชาดเพลิง': ['skill', 'ซามูไรเลือด · Crimson Ronin'], 'โรนินทางหมอก': ['skill', 'ซามูไรลม · Tempest Ronin'], 'ซากุระพันกลีบ': ['skill', 'ซามูไร · Moonblade'], 'อสูรเขาคู่': ['kill', 'โอนิพ่นลาวา'], 'คลื่นครามสมุทร': ['boss', 'ราคะ'], 'มังกรทองเหนือเมฆ': ['skill', 'อัศวินมังกร'],
-    'สายฟ้าสังหาร': ['skill', 'นักฆ่า'], 'กองทัพเงา': ['skill', 'ร่างแยก'], 'จ้าวธาตุ': ['skill', 'คาถาธาตุ'], 'จ้าวมายา': ['skill', 'มายา'], 'เทพยุทธ์': ['skill', 'กระบวนท่า'], 'หิมะเงียบ': ['skill', 'ลอบสังหาร'], 'กิ้งก่าพรางตัว': ['skill', 'นินจา'],
-    'นายอำเภอดาวเหนือ': ['boss', 'เกียจคร้าน'], 'จอมโจรทะเลทราย': ['skill', 'โจร'], 'มือปืนเที่ยงคืน': ['skill', 'มือปืน'], 'นักขุดทองเสี่ยงโชค': ['clear', 'โลภ'], 'ดาวเด่นโรดีโอ': ['clear', 'เกียจคร้าน'], 'สัปเหร่อแดนร้าง': ['kill', 'คนงานเหมืองผีทอง'],
-    'กัปตันเรือดาว': ['clear', 'ราคะ'], 'นักบินฟากฟ้า': ['clear', 'หยิ่งผยอง'], 'ผึ้งน้อย': ['look', 20], 'เห็ดพราย': ['clear', 'ตะกละ'], 'กันฝนกบ': ['craft', 5],
+    'ราชาในกรอบทอง': ['hero', 'หยิ่งผยอง'], 'อัศวินร้อยเนตร': ['hero', 'ริษยา'], 'โทสะขาดโซ่': ['hero', 'โทสะ'], 'อัศวินรังนก': ['hero', 'เกียจคร้าน'], 'อัศวินหีบสมบัติ': ['hero', 'โลภ'], 'อัศวินเค้กหลายชั้น': ['hero', 'ตะกละ'], 'อัศวินกลีบกุหลาบ': ['hero', 'ราคะ'],
+    'แม่มดหม้อยา': ['skill', 'วอร์ล็อกตะเกียง'], 'วิหคเพลิงหางยาว': ['skill', 'จอมเวทไฟ'], 'เจ้าสุสานกระดูกยิ้ม': ['skill', 'ยมทูต'], 'ผู้พิทักษ์เฟิร์นพันปี': ['skill', 'เรนเจอร์'], 'เวทหิมะหกแฉก': ['skill', 'จอมเวทน้ำแข็ง'], 'จิตรกรมหาเวท': ['skill', 'จอมเวท'], 'จอมกลไพ่ลอย': ['skill', 'นักเชิดหุ่น'], 'ผู้พลิกนาฬิกาทราย': ['skill', 'อาร์คเมจ'],
+    'ขุนพลธงจันทร์เสี้ยว': ['skill', 'ซามูไร · Moonblade'], 'โรนินม่านหมอก': ['skill', 'ซามูไรลม · Tempest Ronin'], 'ซากุระพันกลีบ': ['clear', 'ตะกละ'], 'คาบูกิแผงผมแดง': ['skill', 'ซามูไรเลือด · Crimson Ronin'], 'คลื่นครามสมุทร': ['boss', 'ราคะ'], 'มังกรทองเหนือเมฆ': ['skill', 'อัศวินมังกร'],
+    'นินจาครีบสายฟ้า': ['skill', 'นักฆ่า'], 'นินจานกฮูกเงา': ['skill', 'ร่างแยก'], 'นินจาสี่ธาตุ': ['skill', 'คาถาธาตุ'], 'นินจาผีเสื้อมายา': ['skill', 'มายา'], 'นินจาหมัดสิงโตเชิด': ['skill', 'กระบวนท่า'], 'นินจาหิมะเงียบ': ['skill', 'ลอบสังหาร'], 'นินจากิ้งก่าเปลี่ยนสี': ['skill', 'นินจา'],
+    'นักล่าค่าหัวใบประกาศ': ['boss', 'เกียจคร้าน'], 'จอมโจรปอนโช': ['skill', 'โจร'], 'มือปืนเที่ยงคืน': ['skill', 'มือปืน'], 'หมอยาเร่ตู้ร้อยขวด': ['skill', 'บิชอป'], 'ดาวเด่นโรดีโอ': ['clear', 'เกียจคร้าน'], 'สัปเหร่อแบกโลง': ['kill', 'คนงานเหมืองผีทอง'],
   };
-  const THEME = { sin: ['hero', null], mage: ['skill', 'จอมเวท'], samurai: ['skill', 'ซามูไร · Moonblade'], ninja: ['skill', 'นินจา'], cowboy: ['skill', 'มือปืน'], quest: ['look', 20] };
+  const THEME = { sin: ['hero', null], mage: ['skill', 'จอมเวท'], samurai: ['skill', 'ซามูไร · Moonblade'], ninja: ['skill', 'นินจา'], cowboy: ['skill', 'มือปืน'], quest: ['look', 20], job: ['look', 20] };
 
   const SLOTS = ['helmet', 'top', 'bottom', 'shield', 'weapon', 'accessory'], NAME = { helmet: 'หมวก', top: 'เสื้อ', bottom: 'กางเกง', shield: 'โล่', weapon: 'อาวุธ', accessory: 'เครื่องประดับ' }, CRAFTED = ['helmet', 'top', 'bottom'], CH = ['metal', 'trim', 'cloth'], CH_TH = { metal: 'โลหะ', trim: 'ขอบ', cloth: 'ผ้า' };
   const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x), has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), err = (code, msg, more) => Object.assign({ ok: false, code, msg }, more), num = n => n.toLocaleString('en-US');
@@ -56,8 +55,8 @@
       const d = isObj(w.done) ? w.done : {}; for (const k in o.done) if (isObj(o.done[k])) count(d[k], o.done[k], any); else if (Number.isFinite(d[k]) && d[k] > 0) o.done[k] = Math.floor(d[k]);
       if (isObj(w.worn)) for (const s of SLOTS) { const p = isObj(w.worn[s]) && tidy(w.worn[s], s); if (p) o.worn[s] = p; } return o;
     }
-    // รูปแบบที่ gear อ่าน: { set, dye: { metal, trim, cloth }, hide }  ไม่มีอะไรเลย = null
-    function tidy(p, slot) { const o = {}; if (known(slot, p.set)) o.set = p.set; const d = typeof p.dye === 'string' ? { metal: p.dye, trim: p.dye, cloth: p.dye } : p.dye, e = {}; if (isObj(d)) for (const c of CH) if (isDye(d[c])) e[c] = d[c]; if (Object.keys(e).length) o.dye = e; if (p.hide === true && slot === 'helmet') o.hide = true; return Object.keys(o).length ? o : null; }
+    // รูปแบบที่ gear อ่าน: { set, tint, dye: { metal, trim, cloth }, hide }  tint = ชุดสีที่มากับชุดแต่งตัว (ฟรี)  ไม่มีอะไรเลย = null
+    function tidy(p, slot) { const o = {}; if (known(slot, p.set)) o.set = p.set; if (o.set && Number.isInteger(p.tint) && p.tint > 0 && p.tint <= (SETS[o.set].tints || []).length) o.tint = p.tint; const d = typeof p.dye === 'string' ? { metal: p.dye, trim: p.dye, cloth: p.dye } : p.dye, e = {}; if (isObj(d)) for (const c of CH) if (isDye(d[c])) e[c] = d[c]; if (Object.keys(e).length) o.dye = e; if (p.hide === true && slot === 'helmet') o.hide = true; return Object.keys(o).length ? o : null; }
 
     // เรียกหลัง sys.load ทุกครั้ง: ทำเซฟให้ครบรูป และจดหน้าตาของที่มีอยู่แล้ว (เซฟเก่าได้หน้าตาของที่ถืออยู่ทันที)
     function open(S) { S.wardrobe = clean(S.wardrobe); return { ok: true, news: collect(S, S.bag.concat(Object.values(S.equip).filter(Boolean))) }; }
@@ -70,12 +69,14 @@
     const owns = (w, slot, set) => SETS[set] && SETS[set].costume ? !!w.costumes[set] : !!(w.looks[slot] && w.looks[slot][set]);
     // เสื้อกับกางเกงของแต่ละดันดรอปแยก 4 สายเกราะ ชื่อ "ดัน/สาย" ช่องอื่นใช้ชื่อดันเฉยๆ  คืนเลขดันของของที่ดรอปได้จริง, 0 = ไม่ใช่ของดรอป, -1 = ไม่มีทางดรอปในช่องนี้
     const lineOf = n => { const i = n.indexOf('/'); return i > 0 ? AREA.indexOf(n.slice(0, i)) + 1 : 0; }, CUT = slot => slot === 'top' || slot === 'bottom';
-    const dropNo = (slot, n) => { const l = lineOf(n), a = AREA.indexOf(n) + 1; if (l) return CUT(slot) ? l : -1; return a && CUT(slot) && Object.keys(SETS).some(m => lineOf(m) === a) ? -1 : a; };
+    // หมวกดรอปมีหน้าตาของตัวเองทุกชื่อ ("หมวก/ชื่อ") แต่ละดันมีคนละใบ  หมวกประจำดันแบบเดิมจึงไม่ดรอปแล้ว
+    const hatNo = n => n.startsWith('หมวก/') ? (sys.HATS || []).findIndex(l => l.includes(n.slice(5))) + 1 : 0, named = Object.keys(SETS).some(n => hatNo(n));
+    const dropNo = (slot, n) => { if (slot === 'helmet' && named && (hatNo(n) || AREA.includes(n))) return hatNo(n) || -1; const l = lineOf(n), a = AREA.indexOf(n) + 1; if (l) return CUT(slot) ? l : -1; return a && CUT(slot) && Object.keys(SETS).some(m => lineOf(m) === a) ? -1 : a; };
     // หน้าตาทั้งหมดของช่องนี้ { set, from: drop boss craft costume other, no: ดัน, have, how }
     function looks(S, slot) {
       const w = view(S), out = []; for (const n of Object.keys(SETS)) { if (!known(slot, n)) continue; const P = SETS[n], a = dropNo(slot, n); if (a < 0) continue; const b = DUN.find(d => bossSet(d.sin) === n), have = owns(w, slot, n); let from = 'other', no = P.d || 0, how = 'เก็บชิ้นนี้ให้ได้สักครั้ง';
         if (P.costume) { from = 'costume'; const g = goal(n); how = g.text + ' (' + num(Math.min(g.need, g.got(w))) + '/' + num(g.need) + ')'; } else if (CRAFT[n]) { from = 'craft'; no = craftNo(n); how = 'ทำจากชิ้นส่วนมอนดัน ' + no; } else if (a) { from = 'drop'; no = a; how = 'ดรอปที่ดัน ' + a; } else if (b) { from = 'boss'; no = b.no; how = 'ดรอปจากบอสดัน ' + b.no + ' หรือแลกตรา'; } else if (n === 'เหล็ก') continue;
-        out.push({ set: n, label: n.replace(/^[^/]+\//, ''), from, no, have, how }); }
+        out.push({ set: n, label: n.replace(/^[^/]+\//, ''), from, no, have, how, theme: P.theme }); }
       const rank = { drop: 0, boss: 1, craft: 2, other: 3, costume: 4 }; return out.sort((x, y) => rank[x.from] - rank[y.from] || x.no - y.no);
     }
     // สะสมครบกี่เปอร์เซ็นต์  no = เลขดัน (ไม่ใส่ = ทั้งเกม ไม่รวมชุดแต่งตัว)
@@ -87,20 +88,20 @@
     function onKill(S, mon) {
       const m = MON.get(mon.name), kind = mon.kind || m && m.kind, sin = mon.sin || m && DUN[m.dungeon - 1].sin, out = {}; if (!sinNo(sin)) return { ok: true, parts: out, news: [] }; const w = own(S);
       if (has(PARTS, mon.name)) { const run = PARTS[mon.name][0]; if (!run) out[mon.name] = RULE.ELITE; else { const next = () => Math.max(1, Math.round(run / RULE.PER_RUN * (1 + RULE.SPREAD * (2 * sys.rngOf(S)() - 1)))), left = (w.luck[mon.name] || next()) - 1; if (left < 1) { out[mon.name] = 1; w.luck[mon.name] = next(); } else w.luck[mon.name] = left; } if (out[mon.name]) bump(w.parts, mon.name, out[mon.name]); bump(w.done.kill, mon.name); }
-      if (kind === 'boss' || kind === 'miniboss') bump(w.done[kind === 'boss' ? 'boss' : 'mini'], sin); return { ok: true, parts: out, news: kind === 'boss' || kind === 'miniboss' || w.done.kill[mon.name] === RULE.KILL ? unlock(S) : [] };
+      if (kind === 'boss' || kind === 'miniboss') bump(w.done[kind === 'boss' ? 'boss' : 'mini'], sin); return { ok: true, parts: out, news: kind === 'boss' || kind === 'miniboss' || w.done.kill[mon.name] % 100 === 0 ? unlock(S) : [] };
     }
     // จบดัน  hero = บาปของอัศวินที่เล่นอยู่  difficulty = ชื่อหรือลำดับ
     function onClear(S, o) { if (!sinNo(o.sin)) return err('sin', 'ไม่รู้จักดันนี้'); const w = own(S), d = typeof o.difficulty === 'number' ? o.difficulty : Math.max(0, C.DIFFICULTY.indexOf(o.difficulty)); bump(w.done.clear, o.sin); if (o.sin === LAST) { if (sinNo(o.hero)) bump(w.done.hero, o.hero); if (d >= RULE.TORMENT) w.done.torment = 1; } return { ok: true, news: unlock(S) }; }
     function onPit(S, level) { if (!(level > 0)) return err('level', 'ระดับไม่ถูกต้อง'); const w = own(S); w.done.pit = Math.max(w.done.pit, Math.floor(level)); return { ok: true, news: unlock(S) }; }
     // gem = เจมจาก design/skills (อ่าน from_class กับ ninja_school) หรือชื่อสาย   เรียกทุกครั้งที่กดสกิล หรือรวมมาเป็นก้อนก็ได้
-    function onSkill(S, gem, n) { n = n === undefined ? 1 : n; const L = typeof gem === 'string' ? [gem] : isObj(gem) ? [gem.from_class, gem.ninja_school].filter(Boolean) : []; if (!L.length || !(n > 0)) return err('skill', 'ไม่รู้จักสายสกิล'); const w = own(S); let hit = false; for (const l of new Set(L)) { const a = w.done.skill[l] || 0; w.done.skill[l] = a + n; if (a < RULE.SKILL && a + n >= RULE.SKILL) hit = true; } return { ok: true, news: hit ? unlock(S) : [] }; }
+    function onSkill(S, gem, n) { n = n === undefined ? 1 : n; const L = typeof gem === 'string' ? [gem] : isObj(gem) ? [gem.from_class, gem.ninja_school].filter(Boolean) : []; if (!L.length || !(n > 0)) return err('skill', 'ไม่รู้จักสายสกิล'); const w = own(S); let hit = false; for (const l of new Set(L)) { const a = w.done.skill[l] || 0; w.done.skill[l] = a + n; if (Math.floor(a / 100) !== Math.floor((a + n) / 100)) hit = true; } return { ok: true, news: hit ? unlock(S) : [] }; }
 
     // ---------------- ปลดล็อกสีกับชุดแต่งตัว
     const place = sin => { const d = DUN[sinNo(sin) - 1]; return d ? 'ดัน ' + d.no + ' ' + d.name : ''; }, foe = (sin, kind) => (D.monsters.find(m => m.dungeon === sinNo(sin) && m.kind === kind) || {}).name;
     function goal(n) {
-      const P = SETS[n], [k, v] = P.unlock || COSTUME[n] || (P.theme === 'sin' && P.sin ? ['hero', P.sin] : THEME[P.theme] || THEME.quest);
-      if (k === 'hero') return { need: 1, got: w => v ? w.done.hero[v] || 0 : Object.keys(w.done.hero).length, text: v ? 'จบดัน 7 ด้วยอัศวินบาป' + v : 'จบดัน 7 ด้วยอัศวินคนไหนก็ได้' }; if (k === 'skill') return { need: RULE.SKILL, got: w => w.done.skill[v] || 0, text: 'ใช้สกิลสาย' + v.split(' · ')[0] };
-      if (k === 'kill') return { need: RULE.KILL, got: w => w.done.kill[v] || 0, text: 'ล้ม' + v }; if (k === 'boss') return { need: RULE.BOSS, got: w => w.done.boss[v] || 0, text: 'ชนะ' + foe(v, 'boss') }; if (k === 'clear') return { need: RULE.CLEAR, got: w => w.done.clear[v] || 0, text: 'จบ' + place(v) }; if (k === 'craft') return { need: v, got: w => w.done.craft, text: 'ทำชุดจากชิ้นส่วนมอน' };
+      const P = SETS[n], [k, v, c] = P.unlock || COSTUME[n] || (P.theme === 'sin' && P.sin ? ['hero', P.sin] : THEME[P.theme] || THEME.quest);
+      if (k === 'hero') return { need: 1, got: w => v ? w.done.hero[v] || 0 : Object.keys(w.done.hero).length, text: v ? 'จบดัน 7 ด้วยอัศวินบาป' + v : 'จบดัน 7 ด้วยอัศวินคนไหนก็ได้' }; if (k === 'skill') return { need: c || RULE.SKILL, got: w => w.done.skill[v] || 0, text: 'ใช้สกิลสาย' + v.split(' · ')[0] };
+      if (k === 'kill') return { need: c || RULE.KILL, got: w => w.done.kill[v] || 0, text: 'ล้ม' + v }; if (k === 'boss') return { need: c || RULE.BOSS, got: w => w.done.boss[v] || 0, text: 'ชนะ' + foe(v, 'boss') }; if (k === 'clear') return { need: c || RULE.CLEAR, got: w => w.done.clear[v] || 0, text: 'จบ' + place(v) }; if (k === 'craft') return { need: v, got: w => w.done.craft, text: 'ทำชุดจากชิ้นส่วนมอน' };
       return { need: v, got: w => SLOTS.reduce((s, q) => s + Object.keys(w.looks[q] || {}).length, 0), text: 'เก็บหน้าตาลงสมุด' };
     }
     const endDyes = Object.keys(DYES).filter(d => DYES[d].got[0] === 'end'), dyeOk = (w, d) => { const [k, v] = DYES[d].got; return k !== 'end' ? !!w.done[k][v] : v === 'ทรมาน' ? !!w.done.torment : v === 'หลุมดาวตก' ? w.done.pit >= RULE.PIT : Object.keys(DYES).every(q => q === d || w.dyes[q]); };
@@ -120,14 +121,14 @@
     }
 
     // ---------------- สลับหน้าตาและย้อมสี
-    const same = (a, b) => JSON.stringify(a || null) === JSON.stringify(b || null), merge = (now, ch, slot) => { const p = Object.assign({}, now); for (const k of ['set', 'hide']) if (k in ch) p[k] = ch[k]; if ('dye' in ch) { const d = ch.dye; p.dye = !d ? null : typeof d === 'string' ? d : Object.assign({}, now && now.dye, d); } return tidy(p, slot); };
+    const same = (a, b) => JSON.stringify(a || null) === JSON.stringify(b || null), merge = (now, ch, slot) => { const p = Object.assign({}, now); if ('set' in ch && ch.set !== p.set) delete p.tint; for (const k of ['set', 'tint', 'hide']) if (k in ch) p[k] = ch[k]; if ('dye' in ch) { const d = ch.dye; p.dye = !d ? null : typeof d === 'string' ? d : Object.assign({}, now && now.dye, d); } return tidy(p, slot); };
     // draft = { ช่อง: { set, dye: { metal, trim, cloth } หรือชื่อสีเดียว, hide } }  ใส่เฉพาะที่เปลี่ยน  null = กลับแบบเดิม (ฟรี)   ทองคิดเฉพาะช่องที่ได้หน้าตาหรือสีใหม่
     function check(S, draft) {
       if (!isObj(draft)) return err('draft', 'ยังไม่ได้เลือกอะไร'); const w = view(S), next = Object.assign({}, w.worn); let gold = 0;
       for (const s of Object.keys(draft)) {
         if (!SLOTS.includes(s)) return err('slot', 'ไม่มีช่องนี้'); const ch = draft[s] === null ? { set: null, dye: null, hide: false } : draft[s]; if (!isObj(ch)) return err('draft', 'รูปแบบไม่ถูกต้อง');
         if (ch.set) { if (!known(s, ch.set)) return err('look', NAME[s] + 'ไม่มีหน้าตานี้'); if (!owns(w, s, ch.set)) return err('locked', 'ยังไม่ปลดล็อก ' + ch.set.replace(/^[^/]+\//, '')); } else if (ch.set !== undefined && ch.set !== null) return err('look', 'รูปแบบไม่ถูกต้อง');
-        if (ch.dye) { const D1 = typeof ch.dye === 'string' ? { metal: ch.dye } : ch.dye; if (!isObj(D1)) return err('dye', 'รูปแบบไม่ถูกต้อง'); for (const c in D1) { if (!CH.includes(c)) return err('dye', 'ย้อมได้แค่โลหะ ขอบ และผ้า'); if (D1[c] === null) continue; if (!isDye(D1[c])) return err('dye', 'ไม่รู้จักสีนี้'); if (!w.dyes[D1[c]]) return err('locked', 'ยังไม่ปลดล็อกสี' + D1[c]); } } if (ch.hide && s !== 'helmet') return err('hide', 'ซ่อนได้เฉพาะหมวก'); if (ch.hide !== undefined && typeof ch.hide !== 'boolean') return err('hide', 'รูปแบบไม่ถูกต้อง');
+        if (ch.dye) { const D1 = typeof ch.dye === 'string' ? { metal: ch.dye } : ch.dye; if (!isObj(D1)) return err('dye', 'รูปแบบไม่ถูกต้อง'); for (const c in D1) { if (!CH.includes(c)) return err('dye', 'ย้อมได้แค่โลหะ ขอบ และผ้า'); if (D1[c] === null) continue; if (!isDye(D1[c])) return err('dye', 'ไม่รู้จักสีนี้'); if (!w.dyes[D1[c]]) return err('locked', 'ยังไม่ปลดล็อกสี' + D1[c]); } } const base = 'set' in ch ? ch.set : (w.worn[s] || {}).set; if (ch.tint && !(Number.isInteger(ch.tint) && ch.tint > 0 && base && ch.tint <= (SETS[base].tints || []).length)) return err('tint', 'ชุดนี้ไม่มีสีนี้'); if (ch.hide && s !== 'helmet') return err('hide', 'ซ่อนได้เฉพาะหมวก'); if (ch.hide !== undefined && typeof ch.hide !== 'boolean') return err('hide', 'รูปแบบไม่ถูกต้อง');
         const a = w.worn[s] || {}, b = merge(a, ch, s) || {}; if (b.set && b.set !== a.set) gold += S.player.lv * RULE.LOOK_GOLD; if (b.dye && !same(b.dye, a.dye) && CH.some(c => b.dye[c] && b.dye[c] !== (a.dye || {})[c])) gold += S.player.lv * RULE.DYE_GOLD; if (Object.keys(b).length) next[s] = b; else delete next[s];
       }
       return { ok: true, gold, worn: next, changed: !SLOTS.every(s => same(next[s], w.worn[s])) };
