@@ -5,6 +5,9 @@ import numpy as np
 V = lambda *a: np.array(a, float)
 SKIN, HAIR, CLOTH, STEEL, GOLD, PANTS, LEATHER, CAPE, WHITE, BLADE, GEM, GLOVE = 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
 PITCH = 0.47
+
+HEAD = .66; SLIM = .9                                         # size of the head against the body
+TALL = 1.12                                        # length of the spine and arms
 def rx(d): c, s = math.cos(math.radians(d)), math.sin(math.radians(d)); return np.array([[1,0,0],[0,c,-s],[0,s,c]])
 def ry(d): c, s = math.cos(math.radians(d)), math.sin(math.radians(d)); return np.array([[c,0,s],[0,1,0],[-s,0,c]])
 def rz(d): c, s = math.cos(math.radians(d)), math.sin(math.radians(d)); return np.array([[c,-s,0],[s,c,0],[0,0,1]])
@@ -13,19 +16,21 @@ def aim(sw, ab):                                   # direction of a limb: swing 
     a, b = math.radians(sw), math.radians(ab); return V(math.sin(b), math.sin(a) * math.cos(b), -math.cos(a) * math.cos(b))
 
 class Model:
-    def __init__(s, face, fall=0): a = math.radians(face); s.F = rx(-fall); s.up = V(0, -abs(math.sin(math.radians(fall))) * 30, max(0, math.sin(math.radians(abs(fall)))) * 5); s.R = np.array([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1]]); s.L = {}; s.layer = 'body'; s.g = 0
+    def __init__(s, face, fall=0): a = math.radians(face); s.F = rx(-fall); s.up = V(0, abs(math.sin(math.radians(fall))) * 40, max(0, math.sin(math.radians(abs(fall)))) * 5); s.R = np.array([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1]]); s.L = {}; s.layer = 'body'; s.g = 0
     def w(s, p): return s.R @ s.F @ p
     def pt(s, p): return s.R @ (s.F @ p + s.up)
     def add(s, f, c, r):
         c = s.pt(c); f[28:31] = c; f[31] = r; s.L.setdefault(s.layer, []).append(f)
     def grp(s): s.g += 1; return s.g
     def cone(s, m, a, b, r1, r2, g=None, k=0, flat=None, clip=None):
+        if s.layer in ('head', 'hair'): r1, r2, k = r1 * HEAD, r2 * HEAD, k * HEAD
         f = [0.] * 32; a, b = np.asarray(a, float), np.asarray(b, float); f[0:4] = [0, m, s.grp() if g is None else g, k]; f[4:7] = s.pt(a); f[7:10] = s.pt(b); f[10:12] = [r1, r2]
         if flat: f[12:15] = s.w(unit(flat[0])); f[15] = flat[1]
         f[24] = -1
         if clip: f[24:27] = [0, clip[0], clip[1]]
         s.add(f, (a + b) / 2, np.linalg.norm(a - b) / 2 + max(r1, r2) + 1)
     def solid(s, t, m, c, h, ax=None, rnd=0, g=None, k=0, clip=None):
+        if s.layer in ('head', 'hair'): h, rnd, k = tuple(x * HEAD * (SLIM if i == 0 else 1) for i, x in enumerate(h)), rnd * HEAD, k * HEAD; clip = clip and (clip[0], clip[1] * HEAD, clip[2] * HEAD)
         f = [0.] * 32; c = np.asarray(c, float); ax = np.eye(3) if ax is None else ax; f[0:4] = [t, m, s.grp() if g is None else g, k]; f[4:7] = s.pt(c)
         for i in range(3): f[7 + i * 3:10 + i * 3] = s.w(ax[:, i])
         f[16:19] = h; f[19] = rnd; f[24] = -1
@@ -40,16 +45,16 @@ BASE = dict(x=0, y=0, z=0, yaw=0, lean=0, side=0, tw=0,                       # 
             hp=0, hy=0, hr=0, cape=8, csw=0, w=(100, 10), wr=0, sit=0, sheath=1, fall=0) # head, cape swing, weapon direction
 
 def body(M, P, sex, outfit='knight'):
-    f = sex == 'f'; hipz = 35 if not f else 34.2; hip = V(P['x'], P['y'], hipz + P['z'])
+    f = sex == 'f'; hipz = 41.2 if not f else 40.4; hip = V(P['x'], P['y'], hipz + P['z'])
     B = rz(P['yaw']); T = B @ rx(-P['lean']) @ ry(P['side']); U = T @ rz(P['tw'])      # pelvis, spine, shoulders
-    at = lambda r, y, z, A=T: hip + A @ V(r, y, z)
+    at = lambda r, y, z, A=T: hip + A @ V(r, y, z * (1 if A is B else TALL))
     sx, sy = (1, 1) if not f else (.88, .9)
     M.layer = 'body'
     # legs
     knees = []
     for sgn, key in ((1, 'rl'), (-1, 'll')):
-        x, y, h, tp, out = P[key]; hj = hip + B @ V(sgn * 3.9, 0, -1); an = V(P['x'] * .0 + x * sgn, y, 3.4 + h); th, sh = 15.6, 15.2
-        F = B @ rz(-sgn * out); fw = F @ (V(sgn * .25, .25, 1) if P['sit'] else V(0, 1, 0)); d = an - hj; L = np.linalg.norm(d); 
+        x, y, h, tp, out = P[key]; hj = hip + B @ V(sgn * 3.9, 0, -1); an = V(P['x'] * .0 + x * sgn, y, 3.4 + h); th, sh = 18.8, 18
+        F = B @ rz(-sgn * out); fw = F @ ((V(.2, .2, 1) if sgn > 0 else V(-1, .5, .12)) if P['sit'] else V(0, 1, 0)); d = an - hj; L = np.linalg.norm(d); 
         if L > th + sh - .05: an = hj + d / L * (th + sh - .05); d = an - hj; L = th + sh - .05
         ca = (th * th + L * L - sh * sh) / (2 * th * L); u = d / L; n = unit(fw - u * (fw @ u)); kn = hj + u * th * ca + n * th * math.sqrt(max(0, 1 - ca * ca)); knees.append(kn)
         g = M.grp(); M.cone(PANTS, hj, kn, 4.3 * (1 if not f else .95), 3.1, g=g, k=1.5); M.cone(PANTS, kn, an, 3.1, 2.6, g=g, k=1.5)
@@ -59,29 +64,29 @@ def body(M, P, sex, outfit='knight'):
     st = abs(P['rl'][1] - P['ll'][1]) * .22
     # hips, tunic and belt
     M.ell(PANTS, at(0, 0, 0, B), (7 * sx + .2, 5.2, 5), ax=B)
-    fl = 1.13 if f else 1.0; sk = dict(ax=B, g=M.grp()); skz = -11.4 if not f else -10.2
+    fl = 1.13 if f else 1.0; sk = dict(ax=B, g=M.grp()); skz = -13.4 if not f else -11.6
     if not P['sit']:
-        M.ell(CLOTH, at(0, 0, 1, B), (8.5 * sx * fl + .3, 6.9 + st + (1 if f else 0), 12.6), clip=(2, skz, 3), **sk); M.ell(WHITE if f else GOLD, at(0, 0, 1, B), (8.8 * sx * fl + .3, 7.2 + st + (1 if f else 0), 12.8), ax=B, clip=(2, skz - .5, skz + 1.2))
-        M.box(WHITE, at(0, 6.0 + st, -4.2, B), (2.5, .7, 7.2), ax=B @ rx(7 + st), rnd=.3); M.ell(GEM, at(0, 7.4 + st * 1.05, -6, B), (1.5, .8, 2), ax=B)
+        M.ell(CLOTH, at(0, 0, 1, B), (8.5 * sx * fl + .3, 6.9 + st + (1 if f else 0), 15), clip=(2, skz, 3), **sk); M.ell(WHITE if f else GOLD, at(0, 0, 1, B), (8.8 * sx * fl + .3, 7.2 + st + (1 if f else 0), 15.2), ax=B, clip=(2, skz - .5, skz + 1.2))
+        M.box(WHITE, at(0, 6.0 + st, -4.2, B), (2.5, .7, 8.4), ax=B @ rx(7 + st), rnd=.3); M.ell(GEM, at(0, 7.4 + st * 1.05, -6, B), (1.5, .8, 2), ax=B)
     else: M.ell(CLOTH, at(0, 2, 0, B), (8.8 * sx, 8.4, 6), ax=B)
-    M.ell(CLOTH, at(0, 0, 7.4), (6.3 * sx, 4.7 * sy, 7), ax=T)
+    M.ell(CLOTH, at(0, 0, 7.4), (6.1 * sx, 4.6 * sy, 8), ax=T)
     M.ell(LEATHER, at(0, 0, 3.2), (7.6 * sx, 6.1 * sy + st * .4, 6), ax=T, clip=(2, -1.3, 1.3)); M.box(GOLD, at(0, 6.1 * sy + st * .4, 3.2), (1.7, .5, 1.5), ax=T, rnd=.3)
     # breastplate
     cw, cd = (8.1, 5.9) if not f else (6.9, 5.4); c = at(0, .3, 16.2, U)
-    M.ell(STEEL, c, (cw, cd, 8.6), ax=U, clip=(2, -6.4, 9)); M.ell(GOLD, c, (cw + .5, cd + .5, 8.9), ax=U, clip=(2, -7.0, -5.0))
+    M.ell(STEEL, c, (cw, cd, 9.6), ax=U, clip=(2, -7.2, 10)); M.ell(GOLD, c, (cw + .5, cd + .5, 9.9), ax=U, clip=(2, -7.8, -5.7))
     if f: M.ell(STEEL, at(0, 2.8, 16.4, U), (6, 4.2, 3.9), ax=U)
-    M.cone(GOLD, at(0, .3, 22.4, U), at(0, .5, 24.4, U), 4.6 * sx, 4.1 * sx); M.cone(STEEL, at(0, .3, 21, U), at(0, .5, 22.8, U), 6 * sx, 4.6 * sx)
+    M.cone(GOLD, at(0, .3, 22.4, U), at(0, .5, 24.4, U), 4.1 * sx, 3.6 * sx); M.cone(STEEL, at(0, .3, 21, U), at(0, .5, 22.8, U), 6 * sx, 4.6 * sx)
     fy = 6.2 if not f else 6.6; M.ell(GOLD, at(0, fy - .3, 17.2, U), (2.8, 1, 3.1), ax=U); M.ell(GEM, at(0, fy + .4, 17.2, U), (1.7, 1, 2), ax=U)
     # arms
     hands = {}
     for sgn, a, b, n in ((1, 'ra', 'rf', 'r'), (-1, 'la', 'lf', 'l')):
-        sj = at(sgn * (8.7 if not f else 7.3), 0, 20.6, U); d1, d2 = aim(*P[a]), aim(*P[b]); d1[0] *= sgn; d2[0] *= sgn; d1, d2 = U @ d1, U @ d2; el = sj + d1 * 9.8; ha = el + d2 * 9.4; hands[n] = (ha, d2)
+        sj = at(sgn * (8.3 if not f else 6.9), 0, 20.4, U); d1, d2 = aim(*P[a]), aim(*P[b]); d1[0] *= sgn; d2[0] *= sgn; d1, d2 = U @ d1, U @ d2; el = sj + d1 * 11; ha = el + d2 * 10.6; hands[n] = (ha, d2)
         t = 1 if not f else .88; M.cone(CLOTH, sj, el, 3.2 * t, 2.7 * t); M.cone(STEEL, el - d2 * .2, ha - d2 * 1.4, 3.15 * t, 2.55 * t); M.cone(GOLD, el + d2 * .1, el + d2 * 1.1, 3.6 * t, 3.5 * t); M.ell(GLOVE, ha, (2.5 * t, 2.5 * t, 2.7 * t))
-        ax = np.stack([unit(np.cross(d1, V(0, 1, 0.01))), unit(np.cross(np.cross(d1, V(0, 1, 0.01)), d1)), -d1], 1); pc = sj + U @ V(sgn * .7, 0, .9) + d1 * .6; ps = (4.9 * t, 5.1 * t, 4.9 * t)
+        ax = np.stack([unit(np.cross(d1, V(0, 1, 0.01))), unit(np.cross(np.cross(d1, V(0, 1, 0.01)), d1)), -d1], 1); pc = sj + U @ V(sgn * .7, 0, .9) + d1 * .6; ps = (4.1 * t, 4.4 * t, 4.2 * t)
         M.ell(STEEL, pc, ps, ax=ax, clip=(2, -2.3, 9)); M.ell(GOLD, pc, tuple(q + .45 for q in ps), ax=ax, clip=(2, -2.9, -1.4))
     # cape: a row of long folds
     if not P['sit']:
-        g = M.grp(); top = [at(i * 2.7 * sx, -4.6 * sy, 21.6 - abs(i) * .5, U) for i in range(-2, 3)]; n1, n2, n3 = 10.5, 11, 9.5
+        g = M.grp(); top = [at(i * 2.7 * sx, -4.6 * sy, 21.6 - abs(i) * .5, U) for i in range(-2, 3)]; n1, n2, n3 = 12, 13, 12
         for i, p in zip(range(-2, 3), top):
             wv = 1.1 * math.sin(i * 2.1 + P['csw'] * .35); q = p; a = P['cape']
             for L, da, sp, r in ((n1, .55, .75, 2.2), (n2, 1.0, .95, 2.5), (n3, 1.55, .8, 2.6)):
@@ -92,18 +97,18 @@ def body(M, P, sex, outfit='knight'):
     if not P['sit']:
         M.box(LEATHER, q + d * 10.5, (.7, 1.9, 11), ax=ax, rnd=.5); M.box(GOLD, q + d * .4, (1, 2.3, 1), ax=ax, rnd=.4); M.box(GOLD, q + d * 21.4, (1, 2.1, 1.2), ax=ax, rnd=.4)
         if P['sheath']: M.box(GOLD, q - d * 1.6, (.8, 4.4, .7), ax=ax, rnd=.4); M.cone(LEATHER, q - d * 2, q - d * 7, 1.1, 1.1); M.ell(GEM, q - d * 8, (1.6, 1.6, 1.6))
-    neck = at(0, .4, 23.6, U); return neck, hands, U, B
+    neck = at(0, .7, 25.4, U); return neck, hands, U, B
 
 def frame_of(P): return rz(P['yaw'] + P['hy']) @ rx(-P['hp']) @ ry(P['hr'])
 
 def head(M, neck, H, sex):
-    M.layer = 'head'; f = sex == 'f'; p = lambda x, y, z: neck + H @ V(x, y, z)
-    M.cone(SKIN, p(0, -.6, -.5), p(0, .2, 6), 3.3 if not f else 2.9, 3.2 if not f else 2.8); g = M.grp()
-    M.ell(SKIN, p(0, 0, 14.2), (10.7, 11.2, 11), ax=H, g=g, k=3); M.ell(SKIN, p(0, 2.7, 8.4), (8.1 if not f else 7.5, 8, 6.4 if not f else 6.1), ax=H, g=g, k=3)
+    M.layer = 'head'; f = sex == 'f'; p = lambda x, y, z: neck + H @ V(x * SLIM, y, z) * HEAD
+    M.cone(SKIN, p(0, -1, -3.6), p(0, .2, 6), 4 if not f else 3.4, 3.9 if not f else 3.3); g = M.grp()
+    M.ell(SKIN, p(0, 0, 14.2), (10.7, 11.2, 11), ax=H, g=g, k=3); M.ell(SKIN, p(0, 2.9, 8.2), (7.4 if not f else 6.8, 7.4, 6), ax=H, g=g, k=3); M.ell(SKIN, p(0, 5.4, 4), (3.6 if not f else 3, 3.8, 3.2), ax=H, g=g, k=3)
     for s in (1, -1): M.ell(SKIN, p(s * 10.6, -.8, 11.6), (1.5, 2.3, 3), ax=H)
 
 def hair(M, neck, H, style):
-    M.layer = 'hair'; p = lambda x, y, z: neck + H @ V(x, y, z); g = M.grp()
+    M.layer = 'hair'; p = lambda x, y, z: neck + H @ V(x * SLIM, y, z) * HEAD; g = M.grp()
     lock = lambda a, b, r1, r2=.35: M.cone(HAIR, p(*a), p(*b), r1, r2, g=M.grp())
     cap = lambda z, h=(12.2, 11.7, 11.6), lo=-9: M.ell(HAIR, p(0, -3.0, z), h, ax=H, g=M.grp(), clip=(2, lo, 20))
     top = lambda x, y, r: 17 + 11.6 * math.sqrt(max(.02, 1 - (x / 12.2) ** 2 - ((y + 3) / 11.7) ** 2)) - r * .82        # root of a lock just under the skin of the cap
@@ -166,5 +171,5 @@ def write(frames, path):                           # frames: list of primitive l
 def face_points(M, neck, H):                       # where the eyes and mouth land on screen: x, y, visible 0/1
     out = []; view = np.array([0, -math.cos(PITCH), math.sin(PITCH)])
     for p, n in ((V(4.7, 10.2, 11.2), V(.46, .88, 0)), (V(-4.7, 10.2, 11.2), V(-.46, .88, 0)), (V(0, 10.9, 5.6), V(0, 1, -.1))):
-        w = M.pt(neck + H @ p); out.append([round(float(w[0]), 2), round(float(-(w[1] * math.sin(PITCH) + w[2] * math.cos(PITCH))), 2), round(float((M.w(H @ n)) @ view), 2)])
+        w = M.pt(neck + H @ (p * V(SLIM, 1, 1)) * HEAD); out.append([round(float(w[0]), 2), round(float(-(w[1] * math.sin(PITCH) + w[2] * math.cos(PITCH))), 2), round(float((M.w(H @ n)) @ view), 2)])
     return out

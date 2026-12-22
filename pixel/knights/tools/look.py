@@ -4,7 +4,7 @@ from PIL import Image
 import os
 HERE = os.path.dirname(os.path.abspath(__file__)); WEB = HERE + '/../web'
 from model import *
-W, H, OX, OY = 128, 128, 64, 108
+W, H, OX, OY = 144, 144, 72, 116
 RAMP = {0:('#5a2a2a','#b56a52','#e09a78','#f6c4a0','#ffdcc0','#fff0de'),2:('#2a1410','#5a2a1c','#8a4426','#b9652f','#dd8e45','#f6bf74'),3:('#33101c','#6a1a2a','#9c2838','#c83e44','#e2625a','#f49a86'),4:('#23283c','#4a5470','#74809c','#a2aec4','#d0d8e6','#ffffff'),5:('#4a2a10','#8a5418','#c08428','#e8b440','#fbdc78','#fff6c8'),6:('#17162a','#2a2a46','#3c3d60','#52557c','#6e739a','#9298ba'),7:('#24130e','#4a2a1c','#6e4228','#94603a','#b98454','#dcae7c'),8:('#1c0c1c','#461428','#701e34','#98303e','#ba4c50','#d87a70'),9:('#4a4458','#8a86a0','#b8b4c8','#dcd8e4','#f2f0f4','#ffffff'),10:('#262a40','#5a6684','#8c9ab8','#c0cce0','#e8eef8','#ffffff'),11:('#4a1010','#a01c1c','#e03030','#ff6a4a','#ffb080','#fff0d0'),12:('#20140f','#42281c','#5e3c2a','#7c543a','#9c7250','#c09a74')}
 PAL = {m: np.array([[int(h[i:i+2], 16) for i in (1, 3, 5)] for h in r], np.uint8) for m, r in RAMP.items()}
 def render(frames):
@@ -27,12 +27,14 @@ def eyes(img, lay, pts):
     o, h = lay; f = pts
     for n, (x, y, v) in enumerate(f[:2]):
         if v < .16: continue
-        cx, cy = int(math.floor(x + OX)), int(round(y + OY)); wide = v > .55
+        cx, cy = int(math.floor(x + OX)), int(round(y + OY))
+        if not (2 < cx < W - 3 and 3 < cy < H - 3): continue
+        wide = v > .55
         px = [(0, -2, K_), (1, -2, K_), (0, -1, K_), (1, -1, W_), (0, 0, K_), (1, 0, E_), (0, 1, E_), (1, 1, E_)] if wide else [(0, -2, K_), (0, -1, K_), (0, 0, K_), (0, 1, E_)]
         for a, b, c in px:
             X, Y = cx + a, cy + b
             if h[Y, X, 3] and h[Y, X, 0] == 1: img[Y, X, :3] = c
-def sheet(rows, out, sc=3, crop=(18, 4, 110, 122)):
+def sheet(rows, out, sc=3, crop=(14, 12, 130, 134)):
     fr = []; 
     FP = []
     for r in rows:
