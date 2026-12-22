@@ -5,7 +5,8 @@
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path'), { fork } = require('child_process'), arg = k => { const i = process.argv.indexOf(k); return i < 0 ? null : process.argv[i + 1]; };
 if (process.send) {
-  const { G, hero, farm } = require('./game'); G.botClear = 0.8; G.botSkill = 0.75; G.botReact = 0.25; const P = G.D.presets;
+  const { G, X, hero, farm } = require('./game'); X.B.REWARD = {};      // ผลวัดต้องไม่ขึ้นกับรางวัลที่ตั้งไว้ครั้งก่อน (ของที่ตกทำให้เดินเก็บนานขึ้น)
+  G.botClear = 0.8; G.botSkill = 0.75; G.botReact = 0.25; const P = G.D.presets;
   process.on('message', j => { if (!j) process.exit(0); const p = P[j.i], r = farm(hero(p, 99), j.no, { seed: j.seed, mods: j.mods, twists: j.twists || [], relics: j.relics || [], dif: j.dif || 0 }); process.send(Object.assign(j, { t: r.t, taken: r.taken, lost: r.lost, win: r.win, f: r.f.filter(x => !x[2]).map(x => x[0] + ':' + x[4]) })); });
   process.send('ready');
 } else main();
