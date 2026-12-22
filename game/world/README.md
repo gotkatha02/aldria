@@ -21,7 +21,7 @@ game/world/zones/z05_autumn/map_f2.js     แมพ z05_f2
 ## เครื่องมือ (ต้องใช้บ่อย)
 
 ```sh
-export NODE_PATH=$(npm root -g)                             # playwright กับ Chrome (ตั้ง CHROME=ที่อยู่ ถ้าไม่ใช่ /usr/bin/google-chrome)
+export NODE_PATH=/opt/npm-tools/node_modules                # ที่อยู่ของ playwright (หรือ $(npm root -g))  Chrome: ตั้ง CHROME=ที่อยู่ ถ้าไม่ใช่ /usr/bin/google-chrome
 node game/world/tools/shot.js zone5 art /tmp/a.jpg          # แผ่นรวมชิ้นภาพของโซน  ใส่ชื่อท้ายเพื่อดูเฉพาะชิ้น: h1,h2,torii
 node game/world/tools/shot.js z05_town over /tmp/o.jpg 0.1875   # ภาพทั้งแมพ  จุดม่วง = ประตู แดง = มอน ฟ้า = คน
 node game/world/tools/shot.js z05_town 56 60 /tmp/v.jpg 1280 720   # ภาพในเกมที่พิกัดนั้น

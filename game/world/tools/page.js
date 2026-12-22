@@ -6,8 +6,10 @@ const core = [...['config', 'grid', 'layouts', 'data', 'town', 'gen', 'nav', 'sp
 const mobArt = only => (has('world/mobs') ? fs.readdirSync(path.join(R, 'world/mobs')) : []).filter(f => /^art_z\d\d.*\.js$/.test(f) && (!only || only.some(z => f.includes(z.slice(0, 3))))).sort().map(f => 'world/mobs/' + f).concat('mobs/src/mobs.js');
 const files = only => core.concat(mobArt(only), zones().filter(z => !only || only.includes(z)).flatMap(z => { const L = fs.readdirSync(path.join(R, 'world/zones', z)).filter(f => /\.js$/.test(f)).sort((a, b) => (/^map/.test(a) - /^map/.test(b)) || (a < b ? -1 : 1)); return L.map(f => `world/zones/${z}/${f}`); })).filter(has);
 async function open(o) {
-  o = o || {}; const { chromium } = require('playwright'), b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-gpu'] }), p = await b.newPage({ viewport: { width: o.w || 1280, height: o.h || 720 } }), err = []; p.on('pageerror', e => err.push(e.stack || String(e))); p.on('console', m => { if (m.type() === 'error') err.push(m.text()); });
+  o = o || {}; let pw; try { pw = require('playwright'); } catch (e) { try { pw = require('/opt/npm-tools/node_modules/playwright'); } catch (e2) { throw new Error('ไม่พบ playwright: ตั้ง NODE_PATH ให้ชี้โฟลเดอร์ node_modules ที่มี playwright หรือ npm i -g playwright'); } } const { chromium } = pw, b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-gpu'] }), p = await b.newPage({ viewport: { width: o.w || 1280, height: o.h || 720 } }), err = []; p.on('pageerror', e => err.push(e.stack || String(e))); p.on('console', m => { if (m.type() === 'error') err.push(m.text()); });
   await p.setContent('<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#222}</style><canvas id="c"></canvas>'); for (const f of files(o.zones)) { await p.addScriptTag({ content: fs.readFileSync(path.join(R, f), 'utf8') + `\n//# sourceURL=${f}` }); if (err.length) break; }
   return { b, p, err, close: () => b.close() };
 }
-module.exports = { open, files, zones, R };
+// โฟลเดอร์โซนของแมพหรือชุดภาพนี้ (z05_town, zone5) โหลดเฉพาะโซนนั้น โซนอื่นพังก็ไม่กระทบ   ไม่รู้จัก = โหลดทุกโซน
+const zoneOf = id => { const m = /^z(\d\d)/.exec(id || '') || /^zone(\d+)$/.exec(id || ''), k = m && 'z' + m[1].padStart(2, '0'), L = k ? zones().filter(z => z.startsWith(k)) : []; return L.length ? L : null; };
+module.exports = { open, files, zones, zoneOf, R };
