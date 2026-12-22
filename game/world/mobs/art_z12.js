@@ -7,7 +7,11 @@
   // ท่าของโซนนี้: อ้าปากคำรามเป็นวงเสียง
   A.STYLES.z12_roar = { w: { head: -0.3, lean: -0.22, mouth: 0.35, sx: 1.05, sy: 1.07, open: 0.6, dx: -7 }, h: { head: 0.2, lean: 0.16, mouth: 1, sx: 1.07, sy: 0.95, open: 1, dx: 8 }, fw: 'inhale', fa: 'song', atk: 1 };
   // ก้อนเมฆจากวงกลมต่อกัน L = [[x, y, r], …]  ขอบรอบนอกเส้นเดียว
-  const puffs = (p, L, c, c2, lw) => { const w = lw === undefined ? 4.2 : lw, g = p.g; for (const [x, y, r] of L) p.dot(x, y, r, c2 || CLOUD2, w * 2); if (p.halo) return; for (const [x, y, r] of L) p.dot(x, y, r, c2 || CLOUD2, 0); g.save(); g.beginPath(); for (const [x, y, r] of L) { g.moveTo(x + r, y); g.arc(x, y, r, 0, 7); } g.clip(); for (const [x, y, r] of L) p.dot(x - r * 0.2, y - r * 0.26, r * 0.98, c, 0); g.restore(); };
+  // รวมเป็นเส้นทางเดียวและไม่ใช้ clip เจ้าถิ่นวาดสดทุกเฟรมจึงต้องประหยัด
+  const puffs = (p, L, c, c2, lw) => {
+    const g = p.g, all = (k, o) => { g.beginPath(); for (const [x, y, r] of L) { const X = x - r * o, Y = y - r * o * 1.25; g.moveTo(X + r * k, Y); g.arc(X, Y, r * k, 0, 7); } };
+    all(1, 0); p.ink(null, c2 || CLOUD2, (lw === undefined ? 4.2 : lw) * 2); if (p.halo) return; p.ink(null, c2 || CLOUD2, 0); all(0.86, 0.1); p.ink(null, c, 0);
+  };
   const bolt = (p, x, y, L, c, k) => p.at(x, y, k || 1, q => q.path(`M-3 0L5 0L2 ${L * 0.36}L7 ${L * 0.36}L-2 ${L}L0 ${L * 0.56}L-5 ${L * 0.56}Z`, c || '#ffe04a', 3.2));
 
   // ------------------------------------------------------------ แกะเมฆฟ้าร้อง: มุก = หน้าซื่อ ร้องแบะทีฟ้าผ่าที ตัวดำตามอารมณ์
@@ -135,7 +139,7 @@
       p.at(0, -54, 1, w => { w.g.translate(0, 54);
         // หาง
         const tail = () => { const y = 7 * s; w.cel(`M-30 -94Q-62 -92 -82 ${-104 + y}L-94 ${-88 + y}Q-80 -62 -44 -44Z`, WH, { x: -4, y: -5 }); w.at(-86, -92 + y, 1, q => { q.cel('M8 8Q-26 14 -42 -8Q-46 -22 -34 -30Q-20 -26 -8 -12Q-8 -34 8 -48Q26 -42 26 -20Q24 0 8 8Z', WH, { x: -5, y: -4 }); if (!q.halo) q.path('M2 0Q-16 2 -28 -10M6 -8Q14 -20 12 -30', null, 3, WH2); puffs(q, [[-40, -20, 8.5], [-33, -30, 7.5], [8, -48, 9], [19, -42, 7.5]], C, C2, 3.4); }, 0.1 * s); };
-        const fin = far => w.at(far ? 34 : 4, far ? -52 : -46, far ? 0.8 : 1, q => { for (let i = 4; i >= 0; i--) q.at(-i * 5, i, 1, r => { const L = 58 - i * 7; r.cel(`M-8 -3Q-12 ${L * 0.6} -5 ${L}Q7 ${L * 0.96} 9 ${L * 0.4}L8 -3Z`, far ? dark(WH2, 0.25) : i % 2 ? '#a9cdfa' : WH2, { x: -3, y: 0, lw: 3.6 }); puffs(r, [[-3, L, 6.4], [5, L - 5, 5.6]], C, C2, 3); }, 0.15 + i * 0.24); q.ball(-6, -1, 18, 11, far ? dark(WH, 0.2) : WH, 3.8); }, 0.72 + (far ? -0.35 : 0) + flap * (far ? -1 : 1.2));
+        const fin = far => w.at(far ? 34 : 4, far ? -52 : -46, far ? 0.8 : 1, q => { for (let i = far ? 2 : 4; i >= 0; i--) q.at(-i * 5, i, 1, r => { const L = 58 - i * 7; r.path(`M-8 -3Q-12 ${L * 0.6} -5 ${L}Q7 ${L * 0.96} 9 ${L * 0.4}L8 -3Z`, far ? dark(WH2, 0.25) : i % 2 ? '#a9cdfa' : WH2, 3.6); puffs(r, [[-3, L, 6.4], [5, L - 5, 5.6]], C, C2, 3); }, 0.15 + i * 0.24); if (!far) q.ball(-6, -1, 18, 11, WH, 3.8); }, 0.72 + (far ? -0.35 : 0) + flap * (far ? -1 : 1.2));
         tail(); fin(true);
         // เกาะบนหลัง
         w.at(-8, -93, 1, q => {
@@ -147,9 +151,9 @@
             h.cel('M-13 0L-9 -34L10 -34L14 0Z', '#fffaf0', { x: -5, y: 0, in: r => r.path('M-20 -8L20 -8L20 -16L-20 -16ZM-20 -24L20 -24L20 -31L-20 -31Z', '#e8503f', 0).path('M4 -40L16 -40L18 2L8 2Z', 'rgba(42,18,56,.2)', 0) }); h.path('M-4 0L-4 -7Q0 -11 4 -7L4 0Z', '#5a4a6a', 2.8); h.path('M-13 -34L14 -34', null, 7.5).path('M-12 -34L13 -34', null, 3.2, '#5f6a94');
             h.path('M-8 -36L-8 -50L9 -50L9 -36Z', m ? '#ff6a4a' : '#ffe98a', 3.4).path('M0.5 -36L0.5 -50', null, 2.4); h.dot(0.5, -43, 3.6 + P.angry * 2 + (m ? 1.4 : 0) + 0.8 * s, '#fffdf0', 0); h.path('M-12 -50L-6 -61L-1 -56L3 -64L7 -57L13 -50Z', '#e8503f', 3.6);
             if (!h.halo) h.path('M-9 -20l5 4l-3 5', null, 2.4, '#8a7a8a');
-            h.at(15, -36, 0.9, r => { r.ball(0, -7, 8, 6, '#ffffff', 3).ball(6, -13, 5, 4.6, '#ffffff', 3); r.path('M10 -13l5 1.4l-5 2z', '#ffb23c', 2.2).path('M4.4 -13.4q2 1.6 4 0', null, 1.8).path('M-6 -8Q0 -3 4 -8', null, 2, '#9ab4d0'); });
+            h.at(15, -36, 0.9, r => { r.ell(0, -7, 8, 6, '#ffffff', 3).ell(6, -13, 5, 4.6, '#ffffff', 3); r.path('M10 -13l5 1.4l-5 2z', '#ffb23c', 2.2).path('M4.4 -13.4q2 1.6 4 0', null, 1.8).path('M-6 -8Q0 -3 4 -8', null, 2, '#9ab4d0'); });
           }, 0.1);
-          const G = '#7cc45c'; q.cel('M-46 -2Q-38 -14 -24 -9Q-16 -15 -6 -9Q4 -16 14 -10Q28 -16 36 -8Q48 -6 44 4Q36 1 32 9Q24 1 18 6Q10 12 4 4Q-6 12 -14 5Q-24 12 -30 4Q-38 10 -46 -2Z', G, { x: -4, y: -4, lw: 3.8 });
+          const G = '#7cc45c'; q.path('M-46 -2Q-38 -14 -24 -9Q-16 -15 -6 -9Q4 -16 14 -10Q28 -16 36 -8Q48 -6 44 4Q36 1 32 9Q24 1 18 6Q10 12 4 4Q-6 12 -14 5Q-24 12 -30 4Q-38 10 -46 -2Z', G, 3.8);
           q.at(22, -10, 1, h => { h.path('M0 2L1 -14', null, 7).path('M0 2L1 -14', null, 3.2, '#9a6a3a'); h.at(1, -20, 1, r => puffs(r, [[-7, 0, 8], [6, 1, 8], [0, -8, 9]], '#9ade6a', '#5aa84a', 3.4), 0.05 * s); });
         });
         // ตัว

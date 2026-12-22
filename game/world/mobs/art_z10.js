@@ -96,10 +96,10 @@
       under: (p, v) => { if (v < 0) return; for (const [x, y, r] of [[-20, -15, 5], [-26, -11, 4.4], [-24, -18, 4]]) p.dot(x, y, r, '#ffffff', 2.8); },
       torso: (p, v, P) => {
         p.cel('M-16 -42Q0 -47 16 -42Q26 -26 21 -13Q0 -4 -21 -13Q-26 -26 -16 -42Z', FUR);
-        if (v > 0) { p.ell(3, -23, 13, 12.5, FUR2, 0); p.path('M-20 -30L-9 -33L-7 -20L-19 -17Z', '#7ad8d0', 2.6); stitch(p, 'M-21 -27l4 0M-21 -21l4 0M-15 -34l1 4M-10 -28l5 0M-9 -22l5 0', LINE); }
+        if (v > 0) { p.ell(3, -23, 13, 12.5, FUR2, 0); p.path('M-22 -26L-12 -28L-11 -16L-21 -14Z', '#7ad8d0', 2.6); stitch(p, 'M-24 -23l4 0M-23 -18l4 0M-17 -29l1 4M-14 -22l5 0', LINE); }
         else { p.ball(-2, -14, 6, 5.5, FUR2, 3); p.path('M4 -38L16 -36L14 -22L3 -24Z', '#c98af0', 2.6); stitch(p, 'M7 -40l0 5M12 -39l0 5M1 -32l5 0M12 -30l5 0M6 -26l0 5M-12 -38l0 14M-15 -35l6 0M-15 -30l6 0M-15 -25l6 0', LINE); }
         // ป้ายรางวัล
-        if (v > 0) p.at(12, -38, 1, q => { q.path('M-3 -2L4 7', null, 2.8).cel('M-4 5L4 0L17 7L16 25L-3 24Z', '#fff6ea', { x: -2, y: -2, lw: 3 }).dot(4, 6, 1.6, LINE, 0).path('M4 13L8 10L8 21M4 21L12 21', null, 3, '#d9364a'); }, 0.12 * sin(P.step * TAU) - P.lean * 0.6);
+        if (v > 0) p.at(-7, -41, 1.08, q => { q.path('M-3 -2L4 7', null, 2.8).cel('M-4 5L4 0L17 7L16 25L-3 24Z', '#fff6ea', { x: -2, y: -2, lw: 3 }).dot(4, 6, 1.6, LINE, 0).path('M4 13L8 10L8 21M4 21L12 21', null, 3, '#d9364a'); }, 0.12 * sin(P.step * TAU) - P.lean * 0.6);
       },
       head: (p, v, P) => {
         p.ball(-18, -33, 9, 9, FUR).ball(18, -33, 9, 9, v > 0 ? '#c98af0' : FUR); if (v > 0) p.ell(-17, -32, 4.6, 4.6, '#ff9fb8', 0);

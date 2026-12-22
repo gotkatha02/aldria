@@ -11,23 +11,23 @@
   // ------------------------------------------------------------ หนังสือกัดนิ้ว: ด้านหน้าเห็นปกกับตาบนสัน ด้านหลังเห็นหน้ากระดาษกาง
   const COV = '#c23350', COV2 = '#8f2145';
   const book = (p, P, v, o) => {
-    o = o || {}; const f = P.flap * 9 + (P.mouth > 0.3 ? -4 : 0), m = P.mouth, ang = P.angry > 0.4, cov = o.cov || COV;
+    o = o || {}; const f = P.flap * 9 + (P.mouth > 0.3 ? -4 : 0), m = P.mouth, ang = P.angry > 0.4, cov = o.cov || COV, cel = o.cov ? (d, c) => p.path(d, c) : (d, c, k) => p.cel(d, c, k);   // เล่มเล็กที่ลอยรอบเจ้าถิ่นไม่ลงเงา
     // ลิ้นที่คั่นหนังสือ
     const tw = sin(P.step * TAU) * 4; p.path(`M-4 -12Q${-7 + tw} 4 ${-3 + tw * 1.5} ${13 + 7 * m}L${1 + tw * 1.5} ${9 + 7 * m}L${6 + tw * 1.5} ${13 + 7 * m}Q${5 + tw} 2 4 -12Z`, '#ff7fa8', 3.2);
     for (const e of v > 0 ? [-1, 1] : [1, -1]) {
       const X = e * 34, yo = -f, Q = (x, y) => `${e * x} ${y}`;
-      if (v < 0) p.cel(`M${Q(2, -46)}L${Q(37, -51 + yo)}L${Q(37, -10 + yo)}L${Q(2, -7)}Z`, cov, { x: -3, y: -3 });
+      if (v < 0) cel(`M${Q(2, -46)}L${Q(37, -51 + yo)}L${Q(37, -10 + yo)}L${Q(2, -7)}Z`, cov, { x: -3, y: -3 });
       // กระดาษกับฟันที่ขอบล่างและขอบข้าง
       const teeth = []; for (let i = 0; i < 4; i++) { const k = i / 4, x = 5 + k * 27, y = -9 + yo * k, x2 = x + 6.75; teeth.push(`L${Q(x + 3.4, y + 9 + 2 * m)}L${Q(x2, -9 + yo * (k + 0.25))}`); }
       p.path(`M${Q(1, -44)}L${Q(33, -48 + yo)}L${Q(33, -9 + yo)}L${Q(5, -9)}${teeth.join('')}L${Q(33, -14 + yo)}Z`, '#fffaf0', 3.2); if (!p.halo) p.path(`M${Q(1, -44)}Q${Q(18, -50 + yo * 0.4)} ${Q(33, -47 + yo)}L${Q(33, -11 + yo)}L${Q(1, -10)}Z`, PAGE, 2.6);
       if (v < 0) { if (!p.halo) for (let i = 0; i < 4; i++) p.path(`M${Q(7, -37 + i * 7)}L${Q(i === 3 ? 18 : 28, -39 + i * 7 + yo * 0.8)}`, null, 2.4, '#b79ab8'); }
       else {
-        p.cel(`M${Q(4, -47)}L${Q(37, -52 + yo)}L${Q(37, -17 + yo)}L${Q(4, -13)}Z`, cov, { x: -3 * e, y: -3 });
+        cel(`M${Q(4, -47)}L${Q(37, -52 + yo)}L${Q(37, -17 + yo)}L${Q(4, -13)}Z`, cov, { x: -3 * e, y: -3 });
         if (!p.halo) { p.path(`M${Q(10, -41)}L${Q(31, -45 + yo)}L${Q(31, -23 + yo)}L${Q(10, -19)}Z`, null, 2.4, GOLD); p.path(`M${Q(28, -51 + yo * 0.8)}L${Q(37, -52 + yo)}L${Q(37, -43 + yo)}ZM${Q(28, -16 + yo * 0.8)}L${Q(37, -17 + yo)}L${Q(37, -26 + yo)}Z`, GOLD, 2.4); }
       }
     }
     if (v < 0) { p.path('M0 -45L0 -9', null, 3); return; }
-    p.cel('M-7 -50Q0 -53 7 -50L7 -12Q0 -8 -7 -12Z', o.cov2 || COV2, { x: -2, y: 0 }); if (!p.halo) p.path('M-6 -46L6 -46M-6 -14L6 -14', null, 3, GOLD);
+    cel('M-7 -50Q0 -53 7 -50L7 -12Q0 -8 -7 -12Z', o.cov2 || COV2, { x: -2, y: 0 }); if (!p.halo) p.path('M-6 -46L6 -46M-6 -14L6 -14', null, 3, GOLD);
     // ตาเดียวบนสัน
     if (P.dead || P.hurt) p.path('M-6 -36l12 12M6 -36l-12 12', null, 4.4, '#fff'); else if (P.eye < 0.5) p.ell(1, -30, 10, 10, cov, 3).path('M-7 -29q8 6 16 0', null, 3.2);
     else { p.ell(1, -30, 10.5, 11.5 + P.angry, '#fff7e0', 3.2).dot(3, -29, ang ? 4 : 6, ang ? '#ff3f5a' : '#ffb62e', 0).ell(3.4, -29, ang ? 1.6 : 2.8, ang ? 3.4 : 3.4, LINE, 0).dot(0.6, -32, 1.6, '#fff', 0); if (ang) p.path('M-10 -44L12 -37', null, 5); else if (!p.halo) p.path('M-9 -34Q1 -45 11 -34Q1 -39 -9 -34Z', cov, 2.6); }
@@ -114,7 +114,7 @@
         const d = sin(P.step * TAU) * 1.6; p.cel(`M-27 -8Q-30 -40 0 -42Q31 -40 28 -8Q26 6 19 ${2 + d}Q12 8 4 5Q-6 9 -13 3Q-24 8 -27 -8Z`, INK, { x: -5, y: -5 }); if (!p.halo) p.path('M-20 -26Q-17 -34 -9 -36', null, 4.4, INK2);
         if (v > 0) {
           const g = P.angry > 0.4; if (P.dead || P.hurt) eyes(p, 7, -18, 11, 1.4, P, { glow: '#fff' });
-          else { for (const e of [-1, 1]) { const x = 7 + e * 11; p.ell(x, -18, 8.4, P.eye < 0.5 ? 1.8 : 9 + P.angry, '#fff', 0); if (P.eye >= 0.5) p.dot(x + 2, -16 + (g ? -2 : 1.4), g ? 2.8 : 4, INK, 0); if (!p.halo && !g && P.eye >= 0.5) p.path(`M${x - 11} ${e < 0 ? -20 : -30}L${x + 11} ${e < 0 ? -30 : -20}L${x + 9} -34L${x - 9} -34Z`, INK, 0); if (g) p.path(`M${x - 10} ${-25 + e * -4}L${x + 10} ${-25 + e * 4}L${x + 8} -34L${x - 8} -34Z`, INK, 0); } if (!g) p.path('M26 -9Q22 -2 26 0Q30 -2 26 -9Z', '#8fd8ff', 2.4); }
+          else { for (const e of [-1, 1]) { const x = 7 + e * 11; p.ell(x, -18, 8.4, P.eye < 0.5 ? 1.8 : 9 + P.angry, '#fff', 0); if (P.eye >= 0.5) p.dot(x + 2, -16 + (g ? -2 : 1.4), g ? 2.8 : 4, INK, 0); if (!p.halo && !g && P.eye >= 0.5) p.path(`M${x - 11} ${e < 0 ? -20 : -30}L${x + 11} ${e < 0 ? -30 : -20}L${x + 9} -34L${x - 9} -34Z`, INK, 0); if (g) p.path(`M${x - 10} ${-24 + e * 5}L${x + 10} ${-24 - e * 5}L${x + 8} -34L${x - 8} -34Z`, INK, 0); } if (!g) p.path('M26 -9Q22 -2 26 0Q30 -2 26 -9Z', '#8fd8ff', 2.4); }
           if (P.mouth > 0.2) p.ell(8, -2, 7, 1 + 6 * P.mouth, '#ff8fb8', 3, '#fff'); else p.path('M1 0Q8 -7 15 0', null, 3.4, '#fff');
         }
         // หมวกบัณฑิตเอียง
