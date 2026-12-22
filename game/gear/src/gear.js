@@ -1,6 +1,7 @@
 // gear.js: ใส่ไอเท็มแล้วหน้าตาอัศวินเปลี่ยนจริง  โหลดหลัง game/heroes  ไม่แตะ DOM   วิธีใช้อยู่ใน ../README.md
 //   AldriaGear.wear(hero, { helmet: { set: 'ภูเขาไฟ', plus: 8, power: 'มังกรไพร', dye: 'ดำแดง' }, top: 'ป่าไผ่', ... })
-// ชิ้น (piece) = { kind: โครงเดิมของ game/heroes (cowboy samurai knight) หรือชื่ออื่น = ไม่มีโครง, paint: { วัสดุ: '#สี' }, add(k): ของที่ปั้นเพิ่ม }
+// ชิ้น (piece) = { kind: โครงของ game/heroes (cowboy samurai knight robe ninja coat hunter) หรือชื่ออื่น = ไม่มีโครง, paint: { วัสดุ: '#สี' }, add(k): ของที่ปั้นเพิ่ม }
+//   ตัดใหม่ทั้งชิ้น: make(t) วาดด้วยช่างตัดเสื้อ H.Tailor แทนโครง  sew(w) ผ้าที่พลิ้วจริงของชิ้นนั้น (H.Sew ใน game/heroes/src/model.js)  ใช้ร่วมกับ kind และ add ได้
 (function () {
   const H = globalThis.AldriaHeroes, { add, sub, mul, unit, cross, mix3, mv, mm, rx, ry, rz, cols, S, C } = H.V3, X = H.MAT, HEAD = 0.76, SLIM = 0.9;
   const SLOTS = ['helmet', 'top', 'bottom', 'shield', 'weapon', 'accessory'], SETS = {}, POWERS = {}, DYES = {}, STAGES = [3, 5, 8, 10], G = globalThis.AldriaGear = {};
@@ -25,6 +26,7 @@
     // ผลึกสองปลาย
     k.shard = (f, m, c, r, q) => { const g = M.grp(), o = Object.assign({ g, flat: k.uflat() }, q); f(m, c, [c[0] + r * 0.2, c[1], c[2] + r * 2.4], r, 0.2, o); f(m, c, [c[0] - r * 0.15, c[1], c[2] - r * 1.6], r, 0.2, o); };
     k.spike = (f, m, x, y, z, a, l, r) => f(m, [x, y, z - 2], [x + S(a) * l, y, z + C(a) * l], r, 0.25);
+    Object.defineProperty(k, 'tailor', { get: () => new H.Tailor(M, s, M.tag) });      // ใช้เสื้อผ้าสำเร็จของช่างตัดเสื้อในของที่ปั้นเพิ่ม เช่น k.tailor.cloth('ผ้าที่เย็บใน sew', X.CAPE)
     k.arm = sg => s.arms.find(a => a.sgn === sg); k.along = (a, b, t) => add(b, mul(unit(sub(b, a)), t));      // จุดที่ห่างจาก b ออกไปตามแนว a -> b
     k.cuff = (m, c, d, r, len, n, w) => { d = unit(d); const e = unit(cross(d, [0.3, 0.2, 1])), f = cross(d, e); for (let i = 0; i < n; i++) { const o = add(mul(e, S(i * 360 / n)), mul(f, C(i * 360 / n))); M.cone(m, add(c, mul(o, r * 0.4)), add(add(c, mul(o, r + len)), mul(d, len * 0.5)), w, 0.3); } };
     // ของชิ้นเล็กจาก words.js  at = จุด  ax = แกน [ขวา ออกนอก ขึ้น]  z = ขนาด
@@ -54,8 +56,10 @@
   // ---------------- สี: หม่นเมื่อยังไม่ตีบวก และย้อมสี
   const hx = q => [1, 3, 5].map(i => parseInt(q.slice(i, i + 2), 16)), mixc = (a, b, t) => { const p = hx(a), q = hx(b); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
   const CH = { metal: ['STEEL'], trim: ['GOLD'], cloth: ['CLOTH', 'CAPE'] };      // ย้อมได้ 3 ช่อง  ชิ้นไหนใช้วัสดุอื่นเป็นหลัก ใส่ dye: { metal: ['A'] } ในชิ้นนั้น
-  function colours(piece, item) {
-    const p = Object.assign({}, piece.paint), ch = Object.assign({}, CH, piece.dye), y = item.dye, one = c => y && (typeof y === 'string' ? DYES[y] : DYES[y[c]]) || {};
+  // สีเพิ่มของชุด: SETS[ชื่อ].tints = [{ name, paint: { วัสดุ: '#สี' }, weapon }]  เลือกด้วย { set, tint: 1 }
+  const tinted = it => { const t = SETS[it.set] && SETS[it.set].tints; return it.tint && t && t[it.tint - 1] || null; };
+  function colours(piece, item, slot) {
+    const p = Object.assign({}, piece.paint), v = tinted(item), c0 = v && (slot === 'weapon' && v.weapon || v.paint); for (const m in c0) if (m in p) p[m] = c0[m]; const ch = Object.assign({}, CH, piece.dye), y = item.dye, one = c => y && (typeof y === 'string' ? DYES[y] : DYES[y[c]]) || {};
     if (item.plus !== undefined && item.plus < 3) for (const m in p) p[m] = mixc(m === 'GOLD' && p.STEEL ? p.STEEL : p[m], '#8d8078', 0.34);
     if (y) for (const c in ch) { const d = one(c); if (d[c]) ch[c].forEach((m, i) => { p[m] = i ? mixc(d[c], '#3a2a44', 0.24) : d[c]; }); } return p;      // ย้อมแล้วได้สีที่เลือกตรงๆ แม้ยังไม่ตีบวก
   }
@@ -78,31 +82,31 @@
   const complete = w => { const a = ['helmet', 'weapon', 'accessory'].map(s => w[s] && w[s].set); return a[0] && a[0] === a[1] && a[1] === a[2] && SETS[a[0]] && SETS[a[0]].full || null; };
   // items: ช่อง -> ชื่อชุด หรือ { set, plus, power, dye }   คืนชุดที่ประกอบแล้ว ส่งให้ hero.dress()
   function outfit(items) {
-    const w = {}, gear = {}, paint = {}, adds = [], full = {}; for (const s of SLOTS) w[s] = norm(items && items[s]); const F = complete(w); let star = 0; const stars = SLOTS.filter(s => w[s] && w[s].plus >= 10).length;
+    const w = {}, gear = {}, paint = {}, adds = [], sews = []; for (const s of SLOTS) w[s] = norm(items && items[s]); const F = complete(w); let star = 0; const stars = SLOTS.filter(s => w[s] && w[s].plus >= 10).length;
     for (const s of SLOTS) {
       const it = w[s]; if (!it) continue; const P0 = F && F[s] && !it.keep ? F[s] : SETS[it.set] && SETS[it.set][s], boss = !!(SETS[it.set] && SETS[it.set].full), wd = boss ? null : wordOf(it), P = P0 && !boss ? named(s === 'shield' && it.shape && G.SHIELDS && G.SHIELDS[it.shape] ? shaped(P0, it.shape) : P0, it, s) : P0; if (it.set && !SETS[it.set]) throw new Error('ไม่รู้จักชุด ' + it.set);
-      if (P) { if (P.kind !== undefined) gear[s] = P.kind; paint[s] = colours(P, it); if (P.add) adds.push({ slot: s, fn: (M, q, h, g) => P.add(kit(M, q, h, g, it)) }); }
+      if (P) { if (P.kind !== undefined) gear[s] = P.kind; else if (P.make && s !== 'helmet') gear[s] = 'bare'; paint[s] = colours(P, it, s); if (P.sew) sews.push({ id: it.set + '/' + s, slot: s, fn: P.sew }); if (P.make) adds.push({ slot: s, fn: (M, q) => { P.make(new H.Tailor(M, q, s), it); M.head = M.abs = false; } }); if (P.add) adds.push({ slot: s, fn: (M, q, h, g) => P.add(kit(M, q, h, g, it)) }); }
       if (wd && PLACE[s] && (it.rar >= 2 || s === 'accessory')) { const c = 'word_' + s; paint[c] = colours({ paint: wd.paint }, { plus: it.rar >= 1 ? 3 : 0 }); adds.push({ slot: s === 'weapon' ? 'weapon' : c, as: c, tag: s, fn: (M, q, h, g) => PLACE[s](kit(M, q, h, g, it), wd.deco) }); }
       if (it.plus >= 5 && PLUS[s]) { const c = 'plus_' + s, q = P && P.paint && P.paint.GOLD; paint[c] = q ? Object.assign({}, TRIM, { A: mixc(TRIM.A, q, 0.45) }) : TRIM; adds.push({ slot: s === 'weapon' ? 'weapon' : 'plus', as: c, tag: s, fn: (M, q, h, g) => PLUS[s](kit(M, q, h, g, it), it.plus) }); }
       if (it.plus >= 10) { paint.plus = TRIM; const i = star++; adds.push({ slot: 'plus', fn: (M, q, h) => orbit(kit(M, q, h, null, it), i, stars) }); }
       if (it.power) { const W = POWERS[it.power]; if (!W) throw new Error('ไม่รู้จักพลัง ' + it.power); if (W[s]) { const c = 'power_' + s; paint[c] = W.paint; adds.push({ slot: s === 'weapon' ? 'weapon' : c, as: c, tag: s, fn: (M, q, h, g) => W[s](kit(M, q, h, g, it)) }); } }
     }
     if (F && F.fx) { paint.fx = F.fx.paint; adds.push({ slot: 'fx', tag: 'fx', fn: (M, q, h) => { if (!h.forIcon) F.fx.add(kit(M, q, h, null, w.accessory)); } }); }
-    return { gear, paint, adds };
+    return { gear, paint, adds, sews };
   }
   // โล่ทรงตามชื่อ: ใช้สีของทรงผสมวัสดุของดัน
   const shaped = (P, n) => { const q = G.SHIELDS[n], a = P.paint, main = a.STEEL || a.WOOD || a.CLOTH, paint = Object.assign({}, q.paint); for (const m of q.main || ['A']) paint[m] = mixc(paint[m], main, 0.42); if (a.GOLD) paint.GOLD = mixc(paint.GOLD || a.GOLD, a.GOLD, 0.6); return { kind: n, paint, dye: { metal: q.main || ['A'] } }; };
   const wear = (hero, items) => { const o = items ? outfit(items) : null; hero.worn = items || null; return hero.dress(o); };
 
   // ---------------- ต่อกับ game/items: AldriaGear.wear(hero, AldriaGear.from(S))   it.d = เลขดันที่ดรอป (ยังไม่มีก็เดาจากเลเวลของชิ้น)
-  // ชิ้นที่มีหน้าตาของตัวเองตามชื่อ (หมวกของใบ 20) ลงทะเบียนเป็น SETS['หมวก/ชื่อหมวก']   ตู้เสื้อผ้า (ใบ 19) เขียน S.wardrobe.worn[ช่อง] = { set, dye, hide }
+  // ชิ้นที่มีหน้าตาของตัวเองตามชื่อ (หมวกของใบ 20) ลงทะเบียนเป็น SETS['หมวก/ชื่อหมวก']   ตู้เสื้อผ้า (ใบ 19) เขียน S.wardrobe.worn[ช่อง] = { set, tint, dye, hide }
   const SLOT_TH = { 'อาวุธ': 'weapon', 'หมวก': 'helmet', 'เสื้อ': 'top', 'กางเกง (รวมรองเท้า)': 'bottom', 'เครื่องประดับ': 'accessory', 'มือรอง: โล่': 'shield' }, AREA = ['ไร่ร้าง', 'ป่าไผ่', 'เหมืองทอง', 'หมู่บ้านหมอก', 'โรงหุ่น', 'ภูเขาไฟ', 'หอระฆังดาว'];
   const BOSS = { 'เซ็ตนายอำเภอหลับใหล': 'หมีนายอำเภอ', 'เซ็ตหมูป่าตะกละ': 'หมูป่าตะกละ', 'เซ็ตคางคกมือปืนทอง': 'คางคกทองคำ', 'เซ็ตจิ้งจอกในหมอก': 'จิ้งจอกในหมอก', 'เซ็ตอัศวินงูเชิดหุ่น': 'งูเชิดหุ่น', 'เซ็ตกระทิงลาวา': 'กระทิงลาวา', 'เซ็ตราชสีห์ดาวตก': 'ราชสีห์ดาวตก' };
   function look(it) {
     const slot = SLOT_TH[it.slot], d = it.d || Math.max(1, Math.min(7, Math.ceil(it.lv / 14))), p = it.pow && it.pow[0], own = it.slot + '/' + it.name, area = AREA[d - 1], line = area + '/' + it.type, o = { slot, set: it.set ? BOSS[it.set] : SETS[own] ? own : (slot === 'top' || slot === 'bottom') && SETS[line] ? line : area, plus: it.plus || 0, power: p && POWERS[p] && POWERS[p][slot] ? p : undefined };
     if (!it.set && !SETS[own]) { o.name = it.name; o.rar = it.rar; if (slot === 'shield' && G.SHIELDS && G.SHIELDS[it.name]) o.shape = it.name; } return o;
   }
-  const from = S => { const w = {}, o = S.wardrobe && S.wardrobe.worn || {}; for (const k in S.equip) if (S.equip[k]) { const q = look(S.equip[k]), c = o[q.slot] || {}; if (c.hide) continue; if (c.set) { q.set = c.set; q.keep = true; delete q.name; delete q.rar; delete q.shape; } if (c.dye) q.dye = c.dye; w[q.slot] = q; } return w; };
+  const from = S => { const w = {}, o = S.wardrobe && S.wardrobe.worn || {}; for (const k in S.equip) if (S.equip[k]) { const q = look(S.equip[k]), c = o[q.slot] || {}; if (c.hide) continue; if (c.set) { q.set = c.set; q.keep = true; delete q.name; delete q.rar; delete q.shape; } if (c.tint) q.tint = c.tint; if (c.dye) q.dye = c.dye; w[q.slot] = q; } return w; };
 
   // ---------------- ไอคอน: ปั้นจากชิ้นเดียวกับที่ใส่บนตัว จึงหน้าตาตรงกันเสมอ  คืนรูปทรงกับสี ส่งต่อให้ H.renderer().render()
   const POSE = {};
@@ -125,5 +129,5 @@
     const f = fit(g.getImageData(0, 0, r.w, r.h).data, r.w, r.h, px, slot, o), q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; if (f.w > 0) q.drawImage(t, f.x0, f.y0, f.w, f.h, f.x, f.y, f.w * f.z, f.h * f.z); if (ICONS.size > 600) ICONS.delete(ICONS.keys().next().value); ICONS.set(key, c); return c;
   }
 
-  Object.assign(G, { SLOTS, SETS, POWERS, DYES, STAGES, PLUS, AREA, BOSS, SLOT_TH, kit, outfit, wear, look, from, piece, icon, colours, mixc, ANCHOR, spot, fit });
+  Object.assign(G, { SLOTS, SETS, POWERS, DYES, STAGES, PLUS, AREA, BOSS, SLOT_TH, kit, outfit, wear, look, from, piece, icon, colours, tinted, mixc, ANCHOR, spot, fit });
 })();
