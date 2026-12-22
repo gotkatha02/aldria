@@ -78,6 +78,10 @@ test('จุดที่ต้องไปยืนไม่อยู่ใน�
   const W = X.enter('z12_town', { gate: 's' }), s = W.map.spots.find(q => q.type === 'shop'); ok(A.walkable(W.map, s.x, s.y), 'หน้าร้านว่าวต้องยืนได้'); const L = A.findPath(W.map, W.player.x, W.player.z, s.x, s.y); ok(L.length > 0 && L.every(q => !K.gateAt(W.map, q.x, q.y)), 'ทางจากประตูใต้ไปร้านว่าวต้องไม่ผ่านเขตประตู', L);
 });
 
+test('ทุกประตู: จุดที่โผล่มาอยู่พ้นวงประตู และเดินไปที่อื่นได้โดยไม่ต้องผ่านวงเดิม', () => {
+  hero(95); for (const id of maps) { const m = X.load(id); for (const g of m.warps) { const q = X.doorstep(m, g.key), d = Math.hypot(q.x - g.x, q.z - g.y) / 64; ok(d >= 2, `${id} ประตู ${g.key} โผล่มาห่างแค่ ${d.toFixed(1)} ก้าว`); let hit = 0; for (const s of m.spots.filter(v => A.walkable(m, v.x, v.y)).slice(0, 12)) { let a = [q.x, q.z]; for (const v of A.findPath(m, q.x, q.z, s.x, s.y) || []) { const k = Math.max(1, Math.ceil(Math.hypot(v.x - a[0], v.y - a[1]) / 14)); for (let i = 0; i <= k; i++) { const w = K.gateAt(m, a[0] + (v.x - a[0]) * i / k, a[1] + (v.y - a[1]) * i / k); if (w && w.key === g.key) hit = 1; } a = [v.x, v.y]; } } ok(!hit, `${id} ประตู ${g.key} ทางเดินผ่านวงประตูที่เพิ่งออกมา`); } }
+});
+
 test('เจ้าถิ่นล้มตอนตัวเอกออกจากแมพพอดี: ยังนับ และเข้ามาใหม่ไม่พัง', () => {
   hero(60); let W = X.enter('z08_f2', {}); const q = W.lords[0], name = W.map.monsters[q.g.first].name; put(W, q.g.hx, q.g.hy + 200); run(1, () => q.on); if (!ok(q.on && q.ents.length === 1, 'เจ้าถิ่นไม่ตื่น')) return; const e = q.ents[0]; e.hp = 0; e.dead = true; e.m.dead = true; clear(); X.enter('z08_f1', {}); ok(X.save(G.pl).boss[name] > X.now(), 'ต้องจดเวลากลับมา'); ok(last('fieldBoss') && !last('fieldBoss').up, 'ต้องบอกว่าปราบแล้ว'); W = X.enter('z08_f2', {}); put(W, W.lords[0].g.hx, W.lords[0].g.hy + 200); run(1); ok(!W.lords[0].on, 'ยังไม่ถึงเวลา ต้องไม่ตื่น');
   delete X.save(G.pl).boss[name]; X.enter('z08_f1', {}); W = X.enter('z08_f2', {}); for (const m of W.map.monsters) if (m.name === name) m.dead = true; put(W, W.lords[0].g.hx, W.lords[0].g.hy + 200); run(1); ok(true, 'ตัวหายไปเฉยๆ ต้องไม่พัง');
