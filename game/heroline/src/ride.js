@@ -59,16 +59,17 @@
     } return W;
   }
   function rider(h, P, yaw, S) {
-    const p = h.pup, K = h.kit, a = yaw + P.turn, ca = Math.cos(a), sa = Math.sin(a), on = K.worn || {}, base = Object.getPrototypeOf(p); if (!p.C) p.paint(document.createElement('canvas').getContext('2d'), P, yaw, S, K); p.P0 = P; p.R = Object.assign({ a, ca, sa }, P.R); p.turnTo(0); const far = farOf(p, P), back = Math.cos(a + (P.tw || 0)) < -0.05; let leg = null, rest = null, cape = null;
+    const p = h.pup, K = h.kit, a = yaw + P.turn, ca = Math.cos(a), sa = Math.sin(a), on = K.worn || {}, base = Object.getPrototypeOf(p); if (!p.C) p.paint(document.createElement('canvas').getContext('2d'), P, yaw, S, K); p.P0 = P; p.R = Object.assign({ a, ca, sa }, P.R); p.turnTo(0); const far = farOf(p, P), back = Math.cos(a + (P.tw || 0)) < -0.05; let leg = null, rest = null, cape = null, whole = null;
     if (K.suit) {      // ชุดของระบบเดิม: แยกท่อนขาข้างไกล กับผ้าคลุมที่อยู่ใกล้จอตอนหันหลัง ออกจากรูปทรงทั้งหมด
-      K.room(P, ca, sa, [0, 0, 0, 0]); const C = L.cam(H, ca, sa), W = drape(h.suitOf, P, C), hip = -(P.R.drop - 48) / (Z * CV), sgn = far ? 1 : -1, A = [], B = [], D = []; for (let i = 0; i < W.n; i++) { const o = i * 32, c = [W.b[o + 28], W.b[o + 29], W.b[o + 30]], x = C[0] * c[0] + C[3] * c[1] + C[6] * c[2], y = C[1] * c[0] + C[4] * c[1] + C[7] * c[2], z = C[2] * c[0] + C[5] * c[1] + C[8] * c[2], t = W.b[o + 23]; if (far >= 0 && t === L.SLOT.bottom && x * sgn > 2.2 && z < hip + 1) A.push(i); else if (back && t !== L.SLOT.bottom && !W.arm[i] && y < P.R.hz / Z - 6.5) D.push(i); else B.push(i); }
+      K.room(P, ca, sa, [0, 0, 0, 0]); const C = L.cam(H, ca, sa), W = whole = drape(h.suitOf, P, C), hip = -(P.R.drop - 48) / (Z * CV), sgn = far ? 1 : -1, A = [], B = [], D = []; for (let i = 0; i < W.n; i++) { const o = i * 32, c = [W.b[o + 28], W.b[o + 29], W.b[o + 30]], x = C[0] * c[0] + C[3] * c[1] + C[6] * c[2], y = C[1] * c[0] + C[4] * c[1] + C[7] * c[2], z = C[2] * c[0] + C[5] * c[1] + C[8] * c[2], t = W.b[o + 23]; if (far >= 0 && t === L.SLOT.bottom && x * sgn > 2.2 && z < hip + 1) A.push(i); else if (back && t !== L.SLOT.bottom && !W.arm[i] && y < P.R.hz / Z - 6.5) D.push(i); else B.push(i); }
       if (A.length) leg = pick(W, A); rest = A.length || D.length ? pick(W, B) : W; if (D.length) cape = pick(W, D);
     }
     return {
       side: far, far(g) { if (far < 0) return; if (on.bottom) { if (leg) { h.suitOf = leg; K.wear(g, P, ca, sa, S, 'bottom', 0); } } else { p.g = g; g.lineJoin = g.lineCap = 'round'; p.leg(far, P); } },
       near(g, stamp) {
         let done = false; const once = () => { if (!done) { done = true; stamp(); } }, wear = K.wear; if (rest) h.suitOf = rest; p.leg = function (i, Q) { if (i !== far) base.leg.call(this, i, Q); }; if (back) p.behind = function (Q) { const g0 = this.g; once(); this.g = g0; base.behind.call(this, Q); };
-        if (back && rest) K.wear = (g2, P2, c2, s2, S2, what, side) => { wear(g2, P2, c2, s2, S2, what, side); if (what !== 'all' && what !== 'top') return; once(); if (cape) { h.suitOf = cape; wear(g2, P2, c2, s2, S2, what, 0); h.suitOf = rest; } };
+        // ผ้าคลุมของชุดที่วาดเป็นผืนแยก (kit.cloak ใบ 74): วาดหลังก้นสัตว์ และวาดครั้งเดียว
+        const cloak = K.cloak; if (back && rest) K.wear = (g2, P2, c2, s2, S2, what, side) => { if (cloak) K.cloak = () => {}; try { wear(g2, P2, c2, s2, S2, what, side); if (what !== 'all' && what !== 'top') return; once(); if (cape) { h.suitOf = cape; wear(g2, P2, c2, s2, S2, what, 0); } if (cloak) { h.suitOf = whole; cloak(g2, P2, c2, s2, S2); } h.suitOf = rest; } finally { if (cloak) K.cloak = cloak; } };
         try { p.paint(g, P, yaw, S, K); once(); } finally { delete p.leg; delete p.behind; K.wear = wear; h.suitOf = null; }
       }
     };
