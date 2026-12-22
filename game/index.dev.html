@@ -2,32 +2,35 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Aldria · เกมต้นแบบ</title>
-<meta name="claude:search" content="Playable prototype of Aldria, a 2D side-view action RPG mixing survivor-like hordes, Diablo-style loot and Path of Exile builds. Pick one of seven sins, fight through seven themed dungeons with a rigged wolf or samurai hero, collect randomized gear, socket skill gems and runes, and grow a passive tree. Cartoon night-camp look with Thai interface.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Aldria</title>
+<meta name="claude:search" content="Aldria, a playable isometric action RPG: seven sin knights, hordes on random maps, Diablo-style loot and Path of Exile builds. Seven dungeons with bosses, a town, chests, shrines and events, a meteor pit, crafting, skill gems, runes and a passive tree of 707 nodes. Cartoon line art, Thai interface, for phones held sideways and computers.">
 <!--STYLE-->
 <link rel="stylesheet" href="src/fonts.css">
 <link rel="stylesheet" href="src/style.css">
 <link rel="stylesheet" href="src/boards.css">
+<link rel="stylesheet" href="src/play.css">
+<link rel="stylesheet" href="pets/src/pets.css">
 <!--/STYLE-->
 </head>
 <body>
 <div id="app">
   <div id="stage">
     <canvas id="cv"></canvas>
+    <canvas id="bigmap" hidden></canvas>
     <div id="stickArea"></div>
     <div id="stick" hidden><i></i></div>
     <div id="hud"></div>
     <div id="banner"></div>
   </div>
-  <div id="rotate"><b>⟳</b>หมุนโทรศัพท์เป็นแนวนอนเพื่อเล่น<span class="dim small">เมืองกับเมนูใช้แนวตั้งได้</span></div>
+  <div id="rotate"><b>⟳</b>หมุนโทรศัพท์เป็นแนวนอน เห็นสนามกว้างกว่า<span class="dim small">เกมหยุดรอให้แล้ว</span><button class="big" onclick="G.upright(true)">เล่นแนวตั้งไปก่อน</button></div>
 
   <section class="screen" id="title" hidden>
-    <div class="logo"><h1>ALDRIA</h1><p>ซามูไร · คาวบอย · อัศวินเจ็ดบาป</p></div>
+    <div class="logo"><h1>ALDRIA</h1><p>อัศวินเจ็ดบาป ล่าดาวเจ็ดเสี่ยง</p></div>
     <div class="menu"></div>
-    <p class="foot">เกมต้นแบบ · ตัวเลขทุกตัวมาจากข้อมูลออกแบบใน repo (สกิล รูน ไอเท็ม มอน ต้นไม้แพสซีฟ)<br>ปุ่ม: WASD/ลูกศร เดิน · Space หลบ · 1–5 สกิล · Q สกิลอัตโนมัติ · Esc หยุด · มือถือ: ลากนิ้วฝั่งซ้ายเพื่อเดิน</p>
+    <p class="foot">เกมกำลังพัฒนา · เสียงเริ่มหลังแตะจอครั้งแรก</p>
   </section>
-  <section class="screen" id="create" hidden><div class="panel"><div class="body"></div></div></section>
+  <section class="screen" id="create" hidden><div class="body"></div></section>
   <section class="screen" id="town" hidden>
     <div class="panel wide">
       <div class="hdr"></div>
@@ -37,22 +40,96 @@
   </section>
   <section class="screen" id="play" hidden></section>
   <section class="screen" id="results" hidden><div class="panel"><div class="body"></div></div></section>
-  <div id="pause" hidden><div class="mbox"><h3>หยุดเกม</h3><button id="resume" class="primary">เล่นต่อ</button><button id="leave">ออกจากดัน (เก็บของที่ได้)</button>
-    <p class="dim small">WASD/ลูกศร เดิน · Space หลบ (อมตะชั่วครู่) · 1–5 สกิล · Q สลับสกิลอัตโนมัติ<br>วงแดงบนพื้น = ท่าที่กำลังจะตกลงมา เดินออกให้ทัน · พื้นแดงทั้งห้อง = ท่าตาย ไปยืนในวงเขียว</p></div></div>
+  <div id="pause" hidden><div class="mbox"></div></div>
+  <div id="load" hidden><b></b><span></span><div class="lb"><i></i></div></div>
 </div>
 <!--SCRIPTS-->
 <script src="../design/planner/data.js"></script>
 <script src="../design/planner/engine.js"></script>
-<script src="../rig/wolf/studio/rig.js"></script>
+<script src="items/config.js"></script>
+<script src="items/data.js"></script>
+<script src="items/items.js"></script>
+<script src="maps/src/config.js"></script>
+<script src="maps/src/grid.js"></script>
+<script src="maps/src/layouts.js"></script>
+<script src="maps/src/data.js"></script>
+<script src="maps/src/town.js"></script>
+<script src="maps/src/gen.js"></script>
+<script src="maps/src/nav.js"></script>
+<script src="maps/src/spots.js"></script>
+<script src="maps/src/pit.js"></script>
+<script src="maps/art/kit.js"></script>
+<script src="maps/art/common.js"></script>
+<script src="maps/art/spots.js"></script>
+<script src="maps/art/looks.js"></script>
+<script src="maps/art/d1_farm.js"></script>
+<script src="maps/art/d2_bamboo.js"></script>
+<script src="maps/art/d3_mine.js"></script>
+<script src="maps/art/d4_floating.js"></script>
+<script src="maps/art/d5_factory.js"></script>
+<script src="maps/art/d6_volcano.js"></script>
+<script src="maps/art/d7_belltower.js"></script>
+<script src="maps/art/mobs.js"></script>
+<script src="maps/art/town.js"></script>
+<script src="maps/view/render.js"></script>
+<script src="maps/view/cast.js"></script>
+<script src="maps/view/minimap.js"></script>
+<script src="mobs/src/data.js"></script>
+<script src="mobs/src/moves.js"></script>
+<script src="mobs/src/pen.js"></script>
+<script src="mobs/src/fx.js"></script>
+<script src="mobs/src/boxes.js"></script>
+<script src="mobs/src/art1.js"></script>
+<script src="mobs/src/art2.js"></script>
+<script src="mobs/src/art3.js"></script>
+<script src="mobs/src/art4.js"></script>
+<script src="mobs/src/art5.js"></script>
+<script src="mobs/src/art6.js"></script>
+<script src="mobs/src/art7.js"></script>
+<script src="mobs/src/mobs.js"></script>
+<script src="heroes/src/data.js"></script>
+<script src="heroes/src/model.js"></script>
+<script src="heroes/src/weapons.js"></script>
+<script src="heroes/src/moves.js"></script>
+<script src="heroes/src/render.js"></script>
+<script src="heroes/src/hero.js"></script>
+<script src="gear/src/gear.js"></script>
+<script src="gear/src/words.js" data-later="18"></script>
+<script src="gear/src/sets.js"></script>
+<script src="gear/src/lines.js" data-later="18"></script>
+<script src="gear/src/extras.js" data-later="18"></script>
+<script src="heroes/src/outfits.js" data-later="1"></script>
+<script src="wardrobe/src/powers.js"></script>
+<script src="wardrobe/src/parts.js"></script>
+<script src="wardrobe/src/dyes.js"></script>
+<script src="wardrobe/src/classes.js" data-later="19"></script>
+<script src="weapons/src/looks.js" data-later="26"></script>
+<script src="weapons/src/kit.js" data-later="26"></script>
+<script src="weapons/src/parts.js" data-later="26"></script>
+<script src="hats/src/hats.js" data-later="20"></script>
+<script src="wardrobe/src/wardrobe.js" data-later="19"></script>
+<script src="wardrobe/src/ui.js" data-later="19"></script>
+<script src="scenes/src/text.js"></script>
+<script src="scenes/src/kit.js"></script>
+<script src="scenes/src/stage.js"></script>
+<script src="scenes/src/bosses.js"></script>
+<script src="scenes/src/scenes.js"></script>
+<script src="scenes/src/gates.js"></script>
+<script src="scenes/src/story.js"></script>
+<script src="audio/src/dsp.js"></script>
+<script src="audio/src/instruments.js"></script>
+<script src="audio/src/sfx.js"></script>
+<script src="audio/src/seq.js"></script>
+<script src="audio/src/songs.js"></script>
+<script src="audio/src/rules.js"></script>
+<script src="audio/src/player.js"></script>
 <script src="src/00_util.js"></script>
 <script src="src/05_loadouts.js"></script>
 <script src="src/06_mondata.js"></script>
 <script src="src/07_ninja.js"></script>
 <script src="src/10_rules.js"></script>
 <script src="src/20_items.js"></script>
-<script src="src/30_rig.js"></script>
 <script src="src/40_art.js"></script>
-<script src="src/45_bg.js"></script>
 <script src="src/46_vfx.js"></script>
 <script src="src/50_world.js"></script>
 <script src="src/51_status.js"></script>
@@ -61,25 +138,25 @@
 <script src="src/54_monsters.js"></script>
 <script src="src/55_allies.js"></script>
 <script src="src/56_floor.js"></script>
+<script src="src/57_events.js"></script>
+<script src="src/30_views.js"></script>
 <script src="src/58_draw.js"></script>
 <script src="src/60_ui.js"></script>
 <script src="src/61_gemart.js"></script>
 <script src="src/62_gemboard.js"></script>
 <script src="src/63_window.js"></script>
+<script src="src/64_itemui.js"></script>
 <script src="src/65_sfx.js"></script>
+<script src="pets/src/data.js" data-later="30"></script>
+<script src="pets/src/art1.js" data-later="30"></script>
+<script src="pets/src/art2.js" data-later="30"></script>
+<script src="pets/src/pets.js" data-later="30"></script>
+<script src="pets/src/brain.js" data-later="30"></script>
+<script src="pets/src/rules.js" data-later="30"></script>
+<script src="pets/src/ui.js" data-later="30"></script>
+<script src="pets/src/plug.js" data-later="30"></script>
 <script src="src/70_main.js"></script>
 <script src="src/80_bot.js"></script>
-<script>
-G.ASSETS = { chars: {
-  wolf8k: { skel: '../rig/wolf/spine/wolf.json', images: {} },
-  samurai: { skel: '../rig/samurai/spine/samurai.json', images: {} },
-} };
-for (const n of ['head', 'torso', 'arm_front', 'arm_back', 'leg_front', 'leg_back', 'tail', 'sword', 'axe']) {
-  G.ASSETS.chars.wolf8k.images[n] = '../rig/wolf/studio/chars/wolf8k/images/' + n + '.png';
-  G.ASSETS.chars.samurai.images[n] = '../rig/wolf/studio/chars/samurai/images/' + n + '.png';
-}
-G.ASSETS.chars.samurai.images.katana = '../rig/wolf/studio/chars/samurai/images/katana.png';
-</script>
 <!--/SCRIPTS-->
 <script>G.boot();</script>
 </body>
