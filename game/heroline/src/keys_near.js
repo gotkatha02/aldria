@@ -2,8 +2,8 @@
 (function (root) {
   const K = root.AldriaHeroLine.KEYS;
   // ---- ตัวช่วยเขียนท่า
-  // ช่องเสริม ส่งผ่าน st เพราะระบบร้อยเส้นโค้งให้ค่าตัวเลขใน st เอง:  bs เอียงลำตัวไปขวา  bt เอียงสะโพก  br เอียงคอ  bn เงยหน้า   เท้าขวา r / ซ้าย l: fr fl ไปหน้า  hr hl ยกสูง  pr pl งอปลายเท้า  fw กางสองข้าง   ข้อศอก: rx ry rz / lx ly lz ดึงไป [ขวา หน้า บน] (สนับมือกับกรงเล็บชี้ตามปลายแขน จึงคุมด้วยข้อศอก)
-  const RIG = { bt: [4], bs: [7], br: [10], bn: [9], fr: [19], fl: [24], hr: [20], hl: [25], pr: [21], pl: [26], fw: [18, 23], rx: [31], ry: [32], rz: [33], lx: [37], ly: [38], lz: [39] }, rig = p => { for (const n in RIG) if (p.st && p.st[n]) for (const i of RIG[n]) p.v[i] += p.st[n]; };
+  // ช่องเสริม ส่งผ่าน st เพราะระบบร้อยเส้นโค้งให้ค่าตัวเลขใน st เอง:  bs เอียงลำตัวไปขวา  bn เงยหน้า   เท้าขวา r / ซ้าย l: fr fl ไปหน้า  hr hl ยกสูง  pr pl งอปลายเท้า  fw กางสองข้าง   rz lz ดึงข้อศอกขวา/ซ้ายขึ้น (กรงเล็บชี้ตามปลายแขน จึงคุมด้วยข้อศอก)   เลขช่องดูที่ H.CH
+  const RIG = { bs: [7], bn: [9], fr: [19], fl: [24], hr: [20], hl: [25], pr: [21], pl: [26], fw: [18, 23], rz: [33], lz: [39] }, rig = p => { for (const n in RIG) if (p.st && p.st[n]) for (const i of RIG[n]) p.v[i] += p.st[n]; };
   const D2 = Math.PI / 180, S = a => Math.sin(a * D2), C = a => Math.cos(a * D2), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], sph = (a, e) => [S(a) * C(e), C(a) * C(e), S(e)], mix = (a, b, k) => a + (b - a) * k, r1 = v => Math.round(v * 10) / 10, near = (a, b) => b + ((((a - b) % 360) + 540) % 360) - 180;
   // กรอบอาวุธ = [ทิศที่ชี้, ทิศคม]  <->  [az, el, e]
   const frame = (a, e, q) => { const d = sph(a, e), s = [C(a), -S(a), 0], n = cross(s, d); return [d, s.map((v, i) => v * S(q) - n[i] * C(q))]; }, angle = (d, v, a0) => { const a = near(Math.atan2(d[0], d[1]) / D2, a0), s = [C(a), -S(a), 0], n = cross(s, d); return [r1(a), r1(Math.asin(Math.max(-1, Math.min(1, d[2]))) / D2), v ? r1(Math.atan2(dot(v, s), -dot(v, n)) / D2) : 0]; };
@@ -20,8 +20,8 @@
     const o = {}; for (const n in B) { const a = A[n] === undefined ? BASE[n] : A[n]; if (/^(fx|t|cape|feet)$/.test(n)) continue; if (n === 'st') { o.st = Object.assign({}, B.st); for (const q in B.st) if (typeof B.st[q] === 'number') o.st[q] = mix((A.st || {})[q] || 0, B.st[q], kb); } else o[n] = typeof a === 'number' && typeof B[n] === 'number' && !/^(s|ls|e|le)$/.test(n) ? mix(a, B[n], kb) : B[n]; } if (A.feet) o.feet = A.feet; else delete o.feet; for (const q in A.st) if (typeof A.st[q] === 'number' && (!o.st || o.st[q] === undefined)) (o.st = o.st || {})[q] = mix(A.st[q], 0, kb);
     for (const [h, d, e] of [['R', 'D', 'e'], ['L', 'LD', 'le']]) { if (Array.isArray(A[h]) && Array.isArray(B[h])) { const p = angle(spin([sph(A[h][0], A[h][1]), sph(A[h][0], A[h][1] + 90)], [sph(B[h][0], B[h][1]), sph(B[h][0], B[h][1] + 90)], k)[0], null, mix(A[h][0], B[h][0], k)); o[h] = [p[0], p[1], r1(mix(A[h][2], B[h][2], k))]; } if (A[d] && B[d]) { const g = x => x[e] !== undefined ? x[e] : e === 'le' ? -(x.e || 0) : 0, F = spin(frame(A[d][0], A[d][1], g(A)), frame(B[d][0], B[d][1], g(B)), k), p = angle(F[0], F[1], mix(A[d][0], B[d][0], k)); o[d] = [p[0], p[1]]; o[e] = p[2]; } } return o;
   };
-  // lead < 1 = ลำตัวหมุนนำ อาวุธตามหลัง (ของหนัก)   T = เวลาของคีย์เดิม ใส่เมื่อแบ่งคีย์เอง ผลรวมจะได้ตรงกันเป๊ะ
-  const arc = (K, lead, T0) => { let S = 0, T = 0; const out = [], put = (k, to) => { const t = to - T; T += t; out.push(Object.assign({}, k, { t })); }; K.forEach((k, i) => { const p = K[i - 1], a = S, hit = k.fx ? a + Math.min(0.05, k.t) : T0 && i === K.length - 1 ? T0.reduce((x, y) => x + y, 0) : a + k.t, w = p && (k.s === 1 || k.ls === 1) ? Math.max(turn(p.D, k.D), k.LD && p.LD ? turn(p.LD, k.LD) : 0) : 0, n = w > 105 ? 2 : w > 42 ? 1 : 0, ease = p && (p.s || p.ls) ? x => x : x => Math.pow(x, 1.25); S = T0 && i === K.length - 1 ? T0.reduce((x, y) => x + y, 0) : S + k.t; for (let j = 1; j <= n; j++) put(between(p, k, ease(j / (n + 1)), Math.pow(j / (n + 1), lead || 1)), a + (hit - a) * j / (n + 1)); put(k, n ? hit : S); if (n && hit < S - 1e-9) { const r = Object.assign({}, k); delete r.fx; put(r, S); } }); return out; };
+  // body < 1 = ลำตัวหมุนนำ อาวุธตามหลัง (ของหนัก)   T0 = เวลาของคีย์เดิม ใส่เมื่อแบ่งคีย์เอง ผลรวมจะได้ตรงกันเป๊ะ
+  const arc = (K, body, T0) => { let S = 0, T = 0; const out = [], put = (k, to) => { const t = to - T; T += t; out.push(Object.assign({}, k, { t })); }; K.forEach((k, i) => { const p = K[i - 1], a = S, hit = k.fx ? a + Math.min(0.05, k.t) : T0 && i === K.length - 1 ? T0.reduce((x, y) => x + y, 0) : a + k.t, w = p && (k.s === 1 || k.ls === 1) ? Math.max(turn(p.D, k.D), k.LD && p.LD ? turn(p.LD, k.LD) : 0) : 0, n = w > 105 ? 2 : w > 42 ? 1 : 0, ease = p && (p.s || p.ls) ? x => x : x => Math.pow(x, 1.25); S = T0 && i === K.length - 1 ? T0.reduce((x, y) => x + y, 0) : S + k.t; for (let j = 1; j <= n; j++) put(between(p, k, ease(j / (n + 1)), Math.pow(j / (n + 1), body || 1)), a + (hit - a) * j / (n + 1)); put(k, n ? hit : S); if (n && hit < S - 1e-9) { const r = Object.assign({}, k); delete r.fx; put(r, S); } }); return out; };
   // ที่เก็บตอนไม่สู้: [ขวาจอ, สูง, หน้า] ของมือจับเทียบเท้า (หันหน้าเข้าจอ) + ทิศที่ชี้ [az, el, e]   back = สะพายหลัง ไม่งั้นแขวนเอว  ขยับตามตัวเอง
   const stow = (x, y, z, D, back) => (w, { P, H }) => { const R = P.R; w.o = [x + R.hx + (back ? R.lx : 0), R.drop - y, z + R.hz + (back ? R.lz : 0)]; w.ax = H.grip(null, [0, 0, 0], D[0], D[1], D[2] || 0).ax; w.at = back ? 'back' : 'hip'; };
   // ตั้งการ์ด: ท่าเดียวหายใจเข้าออก  dy = มือขยับ  dd = ปลายอาวุธขยับ
@@ -139,10 +139,10 @@
     ],
     hold: { a: [-36, 26], f: [-18, 18], D: [146, -20, 0], s: 0.2, b: 5, lean: 4, w: { a: [16, 26], f: [128, 6], D: [160, 30, 0], s: 0.12, b: 3 } }
   };
-  // หอก: ด้ามเฉียงแนบข้างตัว ปลายต่ำ หางโผล่เหนือไหล่ มือซ้ายวัดระยะ เดินแบกตั้งข้างตัว วิ่งลดปลายพุ่งนำ   คอมโบ: แทงตรงสุดตัว → ย่อแล้วแทงเสยสูง → ควงรอบตัวแล้วกวาดกว้างจบ   ร่าย = ชูแล้วปักปลายหอกลงพื้น มือซ้ายชูขึ้นฟ้า
+  // หอก: จับกลางด้าม มือยื่นหน้าเล็กน้อย ด้ามเฉียงแนบข้างตัว ปลายต่ำ หางโผล่เหนือไหล่ เห็นหัวหอกครบ 5 ทิศ มือซ้ายวัดระยะ เดินแบกตั้งข้างตัว วิ่งลดปลายพุ่งนำ   คอมโบ: แทงตรงสุดตัว → ย่อแล้วแทงเสยสูง → ควงรอบตัวแล้วกวาดกว้างจบ   ร่าย = ชูแล้วปักปลายหอกลงพื้น มือซ้ายชูขึ้นฟ้า
   K.spear = {
     size: 1.08, pose: rig,
-    ready: guard({ R: [92, 8, 17.4], D: [-24, -29], e: 40, L: [-46, -10, 18.4], yaw: -38, tw: -9, lean: 10, z: -9, st: { bs: 2 } }, 1.4, 2.4),
+    ready: guard({ R: [69, 8, 18.8], D: [-11, -29], e: 40, L: [-46, -10, 18.4], yaw: -38, tw: -9, lean: 10, z: -9, st: { bs: 2 } }, 1.4, 2.4),
     moves: [
       [
         { t: 0.09000000000000001, R: [138, -4, 16.4], D: [-14, -10], L: [-18, -4, 19], feet: 'rdy', lean: -5, z: -9, y: -3, yaw: -64, tw: -32, st: { bs: 6 } },
@@ -176,7 +176,7 @@
       { t: 0.6, R: [92, -20, 19.6], D: [92, -49], e: -45, L: [-50, 40, 26], feet: 'wide', lean: 8, z: -13, yaw: -14, tw: 0, cape: 34, st: { fw: 2 } },
       { t: 0.6, R: [92, -22, 19.6], D: [92, -51], e: -45, L: [-50, 46, 27], feet: 'wide', lean: 6, z: -11, yaw: -14, tw: 0, cape: 52, st: { fw: 2 } }
     ],
-    hold: { a: [-30, 21], f: [44, 9], D: [-16, -15, 0], s: 0.14, b: 3, lean: 5, w: { a: [-16, 26], f: [76, 14], D: [148, 66, 0], s: 0.12 } }
+    hold: { a: [0, 34], f: [48, 16], D: [2, -10, 0], s: 0.14, b: 3, lean: 5, w: { a: [-16, 26], f: [76, 14], D: [148, 66, 0], s: 0.12 } }
   };
   // ดาบคู่: ดาบซ้ายนำต่ำ ดาบขวายกรอข้างหัว กว้างกว่าไหล่   คอมโบเลขแปด: ขวาฟันไขว้ลงซ้าย → ซ้ายฟันไขว้ลงขวา → สองเล่มไขว้อยู่ข้างเอวแล้วระเบิดออกเป็นกากบาท
   K.twin = {
