@@ -1,0 +1,53 @@
+{
+ "source": "Path of Building Community (github.com/PathOfBuildingCommunity/PathOfBuilding, MIT), dev branch",
+ "gems": 518,
+ "attack_damage_growth_L1_to_L20": {
+  "n": 158,
+  "p25": 1.36,
+  "median": 1.83,
+  "p75": 2.3
+ },
+ "mana_cost_growth_L1_to_L20": {
+  "n": 446,
+  "p25": 1.62,
+  "median": 1.82,
+  "p75": 2.5
+ },
+ "attack_mana_cost_L1": {
+  "n": 150,
+  "p25": 6.0,
+  "median": 7.0,
+  "p75": 8.0
+ },
+ "attack_mana_cost_L20": {
+  "n": 150,
+  "p25": 10.0,
+  "median": 10.0,
+  "p75": 13.0
+ },
+ "melee_single_target_dps_mult_L20": {
+  "n": 19,
+  "p25": 3.1,
+  "median": 3.93,
+  "p75": 4.56
+ },
+ "melee_area_dps_mult_L20": {
+  "n": 33,
+  "p25": 2.4,
+  "median": 3.28,
+  "p75": 4.15
+ },
+ "area_vs_single_ratio": 0.83,
+ "gem_level1_requirements": [
+  1,
+  4,
+  10,
+  12,
+  16,
+  24,
+  28,
+  34,
+  38,
+  39
+ ]
+}

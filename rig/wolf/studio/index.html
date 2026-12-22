@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>หมาป่า · Rig ตัวแรก</title>
+<meta name="claude:search" content="A pose and animation studio for one rigged chibi wolf hero with a greatsword. Play idle, walk, run and attack moves, switch weapons and carry styles, and tune the rig. Dark studio panel with a large character preview.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=Noto+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a game team's internal rig tool: practical, warm, a little playful, like a camp at night
+   IDEA: Night Camp's own "Pose Studio": the live character on a dark stage, controls like a game's settings panel
+   PICTURE: the rigged wolf, large and animated, on a night stage lit by a campfire glow; switches to the in-game view
+   COLOUR and TYPE: one night palette in both themes: indigo ground, ember orange accent, cream text; Mitr titles, Noto Sans Thai body
+   LAYOUT: stage first with its controls, then gear and looks, pose sliders, how it works, the generation recipe; one column on phones */
+:root{color-scheme:dark;--bg:#14112a;--panel:#1f1a3d;--panel2:#2a2350;--line:#3a3168;--ink:#f4eee6;--muted:#b9b0d4;--ember:#ff9a3c;--ember-ink:#2b1404;--blue:#69a8f0}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1000px;margin:0 auto;padding:0 max(3vw,12px)}
+header.top{padding:14px 0 10px}
+header .wrap{display:flex;align-items:center;gap:10px}
+.badge{font:600 13px Mitr,sans-serif;background:var(--ember);color:var(--ember-ink);border-radius:8px;padding:3px 9px;flex:none}
+h1{font:600 clamp(20px,4.4vw,30px)/1.15 Mitr,"Noto Sans Thai",sans-serif;margin:0;text-wrap:balance}
+h2{font:600 19px/1.25 Mitr,"Noto Sans Thai",sans-serif;margin:0 0 10px}
+.stage{position:relative;height:clamp(340px,58vh,620px);border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#191431}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.pill{font:500 13px Mitr,sans-serif;padding:3px 10px;border-radius:999px;background:rgba(20,17,42,.75);border:1px solid var(--line)}
+.pill.warm{background:var(--ember);color:var(--ember-ink);border-color:var(--ember)}
+.pill.blue{background:#2c4f86;border-color:#4d7cc4}
+.msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);padding:20px;text-align:center}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+button{font:500 15px "Noto Sans Thai",sans-serif;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ember);border-color:var(--ember);color:var(--ember-ink)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ffd2a8;outline-offset:2px}
+.anims button{flex:1 1 auto}
+.anims .combo{background:#4a2a14;border-color:#a8622a}
+.ic{width:52px;font-size:18px;flex:none}
+#scrub{flex:1 1 160px;accent-color:var(--ember);height:44px}
+[hidden]{display:none!important}
+.seg{display:inline-flex;max-width:100%;border:1px solid var(--line);border-radius:12px;overflow:hidden;flex:none;vertical-align:top}
+.seg button{border:0;border-radius:0;min-width:52px}
+.seg button+button{border-left:1px solid var(--line)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.lab{font-size:14px;color:var(--muted);margin:10px 0 6px}
+.lab:first-of-type{margin-top:0}
+.sws{display:flex;flex-wrap:wrap;gap:8px}
+.sw{width:40px;height:40px;min-height:40px;border-radius:50%;padding:0;border:3px solid rgba(255,255,255,.25)}
+.sw[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px var(--ember)}
+.sw.orig{background:conic-gradient(#fff 0 25%,#ffd9de 0 50%,#fff 0 75%,#ffd9de 0)}
+.sw.iorig{background:radial-gradient(circle,#0b2a6b 0 24%,#1e88e5 25% 68%,#a8d6ff 69%)}
+input[type=text]{width:100%;font:16px "Noto Sans Thai",sans-serif;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:8px 12px}
+details.card{margin-top:12px}
+summary{font:600 18px Mitr,sans-serif;cursor:pointer;list-style-position:inside;min-height:32px}
+.sl{display:grid;grid-template-columns:8.6em minmax(0,1fr) 3.4em;gap:8px;align-items:center;margin:4px 0}
+.sl label{font-size:14px;color:var(--muted)}
+.sl input{accent-color:var(--ember);height:36px;width:100%}
+.sl output{font:500 14px Mitr,sans-serif;text-align:right;white-space:nowrap}
+.grp{font:500 14px Mitr,sans-serif;color:var(--ember);margin:12px 0 2px}
+textarea{width:100%;min-height:84px;font:13px/1.4 ui-monospace,Menlo,monospace;color:var(--ink);background:#120f26;border:1px solid var(--line);border-radius:10px;padding:8px}
+.how,.recipe{margin-top:26px}
+.how img,.recipe img{width:100%;height:auto;border-radius:14px;border:1px solid var(--line);display:block;background:#fff}
+.how img{background:#1c1733}
+.how ul{padding-left:1.2em;margin:12px 0 0;max-width:70ch}.how li{margin:5px 0}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.step h3{font:600 17px Mitr,sans-serif;margin:0 0 6px;display:flex;gap:8px;align-items:baseline}
+.num{background:var(--ember);color:var(--ember-ink);border-radius:7px;padding:0 8px;font-size:14px;flex:none}
+.step p{margin:4px 0 8px;color:var(--muted);font-size:15px;max-width:70ch}
+pre{white-space:pre-wrap;word-break:break-word;background:#120f26;border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;font:13px/1.45 ui-monospace,Menlo,monospace;color:#e9e3ff}
+.imgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;margin-top:8px}
+.imgs figure{margin:0}.imgs figcaption{font-size:13px;color:var(--muted);margin-top:4px}
+.note{font-size:14px;color:var(--muted);margin:14px 0 40px;max-width:70ch}
+.hint{font-size:13px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-width:0}
+select{font:16px "Noto Sans Thai",sans-serif;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:8px 12px;width:100%}
+.eq{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:8px;align-items:center;margin:6px 0;font-size:15px;color:var(--muted)}
+#mixCard textarea{min-height:64px;margin-top:8px}
+.seg.off button[aria-pressed="true"]{background:transparent;color:inherit;border-color:var(--line)}
+/* skill effects: a banner over the stage like the game's skill showcase, and the skill list */
+.skb{position:absolute;left:10px;bottom:10px;right:10px;max-width:660px;display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:linear-gradient(90deg,rgba(18,12,34,.94),rgba(18,12,34,.6) 75%,rgba(18,12,34,0));pointer-events:none}
+.skb canvas{position:static;width:46px;height:46px;border-radius:10px;flex:none;border:2px solid #f2c14e;background:#2a2350}
+.skb .t1{display:flex;gap:8px;align-items:center;font:600 16px/1.3 Mitr,sans-serif}
+.skb .tag{font:600 12px Mitr,sans-serif;background:#f2c14e;color:#3a2104;border-radius:6px;padding:1px 7px;flex:none}
+.skb .t2{font-size:13px;color:#e6def8;line-height:1.35}
+.skills{margin-top:14px}
+.skgrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.skgrid button{min-height:40px;padding:6px 11px;font-size:14px;text-align:left}
+.skgrid button small{color:var(--muted);font-size:11px;margin-left:6px}
+.skgrid button[aria-pressed=true] small{color:var(--ember-ink)}
+.skgrid button.stat{opacity:.5;cursor:default}
+.skgroup{font:500 14px Mitr,sans-serif;color:var(--ember);margin:10px 0 2px;width:100%}
+#skTab button{min-width:0;padding:8px 12px}
+@media (max-width:560px){#skTab{display:grid;grid-template-columns:repeat(3,1fr)}#skTab button+button{border-left:0}#skTab button{border-right:1px solid var(--line)}#skTab button:nth-child(3n){border-right:0}#skTab button:nth-child(-n+6){border-bottom:1px solid var(--line)}}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
+  .wrow{display:flex;align-items:flex-start;gap:8px;margin:4px 0}.wrow .wt{flex:none;width:7.5em;font-size:13px;opacity:.75;padding-top:8px}.wrow .seg{flex:1}#wB.off{opacity:.35;pointer-events:none}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><span class="badge">RIG</span><h1>หมาป่า · Rig ตัวแรก</h1></div></header>
+<main class="wrap">
+  <section>
+    <div class="stage" id="stage">
+      <canvas id="cv" aria-hidden="true"></canvas><canvas id="gl" aria-hidden="true"></canvas><canvas id="fx" aria-label="ตัวละครหมาป่าที่ขยับด้วยกระดูก"></canvas>
+      <div class="hud"><span class="pill" id="hudAnim">ยืน</span><span class="pill warm" id="hudSlow" hidden>ช้าลง</span></div>
+      <div class="msg" id="msg">กำลังโหลด…</div>
+      <div class="skb" id="skb" hidden><canvas id="skIcon" width="92" height="92"></canvas><div><div class="t1"><span class="tag" id="skTag">สกิล</span><span id="skName"></span></div><div class="t2" id="skDesc"></div></div></div>
+    </div>
+    <div class="row anims" id="anims">
+      <button data-a="idle" aria-pressed="true">ยืน</button><button data-a="walk" aria-pressed="false">เดิน</button><button data-a="run" aria-pressed="false">วิ่ง</button>
+      <button data-a="attack1" aria-pressed="false">ฟัน 1</button><button data-a="attack2" aria-pressed="false">ฟัน 2</button><button data-a="attack3" aria-pressed="false">ฟัน 3</button>
+      <button data-a="combo" class="combo" aria-pressed="false">คอมโบ 1-2-3</button><button data-a="hurt" aria-pressed="false">โดนตี</button>
+    </div>
+    <div class="row">
+      <button class="ic" id="bPlay" aria-label="หยุด/เล่น">❚❚</button>
+      <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="เลื่อนเวลาในท่า">
+      <div class="seg" id="speed" aria-label="ความเร็ว"><button data-v="1" aria-pressed="true">1×</button><button data-v="0.5" aria-pressed="false">½×</button><button data-v="0.2" aria-pressed="false">⅕×</button></div>
+    </div>
+    <div class="row">
+      <div class="seg" id="viewSeg" aria-label="มุมมอง"><button data-v="close" aria-pressed="true">ใกล้</button><button data-v="game" aria-pressed="false">ในเกม</button><button data-v="skill" aria-pressed="false">ทดสอบสกิล</button></div>
+      <button id="tBones" aria-pressed="false">กระดูก</button><button id="tMesh" aria-pressed="false">Mesh</button><button id="tFx" aria-pressed="true">เอฟเฟกต์ฟัน</button>
+    </div>
+  </section>
+
+  <section class="card" id="hpCard" hidden>
+    <h2>หัว: ทรงผม · หน้า · สีผม</h2>
+    <div id="hpRows"></div>
+    <div class="sl"><label for="hpHue">สีผม</label><input type="range" id="hpHue" min="0" max="360" step="1" value="0"><output id="hpHueo"></output></div>
+    <div class="sl"><label for="hpSat">ความสด</label><input type="range" id="hpSat" min="0" max="200" step="1" value="100"><output id="hpSato"></output></div>
+    <div class="sl"><label for="hpLit">สว่าง</label><input type="range" id="hpLit" min="40" max="220" step="1" value="100"><output id="hpLito"></output></div>
+  </section>
+  <script>
+  (function () {
+    // head in layers (owner 2026-12-09): back hair, face, front hair, horns are separate pictures on the old head's canvas
+    // (tools/head_layers.py); the page composes them into one picture and gives it to the rig as images.head
+    const PARTS = { dragonkid: { back: ['spiky', 'swept', 'slick', 'fringe', 'topknot', 'undercut', 'mohawk', 'bowl', 'mane'], face: ['grin', 'scale'], front: ['spiky', 'swept', 'slick', 'fringe', 'topknot', 'undercut', 'mohawk', 'bowl', 'mane'], horns: ['ring', 'curved'] } };
+    const TH = { spiky: 'ตั้งแหลม', swept: 'ปัดข้าง', slick: 'เสยหลัง', fringe: 'หน้าม้าปิดตา', topknot: 'มวยผม', undercut: 'อันเดอร์คัต', mohawk: 'โมฮอว์ก', bowl: 'ทรงเห็ด', mane: 'แผงคอ', grin: 'ยิ้มกว้าง', scale: 'เกล็ดเต็มหัว', ring: 'เขาสั้น', curved: 'เขาโค้ง' };
+    const LAB = { back: 'ผมหลัง', face: 'หน้า', front: 'ผมหน้า', horns: 'เขา' }, ORDER = ['back', 'face', 'front', 'horns'], HAIR = { back: 1, front: 1 };
+    const $ = id => document.getElementById(id), cache = {}; let cur = '', S = null, busy = 0;
+    const load = src => cache[src] || (cache[src] = new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; }));
+    function tint(img, hue, sat, lit) {          // hue turn + saturation + brightness per pixel (Safari has no canvas filter)
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+      if (!hue && sat === 1 && lit === 1) return c;
+      const d = x.getImageData(0, 0, c.width, c.height), p = d.data, a = hue * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a);
+      const m = [.299 + .701 * cs + .168 * sn, .587 - .587 * cs + .330 * sn, .114 - .114 * cs - .497 * sn, .299 - .299 * cs - .328 * sn, .587 + .413 * cs + .035 * sn, .114 - .114 * cs + .292 * sn, .299 - .3 * cs + 1.25 * sn, .587 - .588 * cs - 1.05 * sn, .114 + .886 * cs - .203 * sn];
+      for (let i = 0; i < p.length; i += 4) {
+        if (!p[i + 3]) continue; const r = p[i], g = p[i + 1], b = p[i + 2];
+        let R = m[0] * r + m[1] * g + m[2] * b, G = m[3] * r + m[4] * g + m[5] * b, B = m[6] * r + m[7] * g + m[8] * b; const y = .299 * R + .587 * G + .114 * B;
+        p[i] = (y + (R - y) * sat) * lit; p[i + 1] = (y + (G - y) * sat) * lit; p[i + 2] = (y + (B - y) * sat) * lit;
+      }
+      x.putImageData(d, 0, 0); return c;
+    }
+    function compose() {
+      const C = window.CUR, P = C && PARTS[C.id]; if (!P || !S) return; const my = ++busy, dir = 'chars/' + C.id + '/head/';
+      Promise.all(ORDER.map(k => S[k] ? load(dir + k + '_' + S[k] + '.png') : null)).then(ims => {
+        if (my !== busy || window.CUR !== C) return; const base = C.rig.images.head; if (!C._head0) C._head0 = base;
+        const first = ims.find(Boolean), cw = first ? first.width : C._head0.width, ch = first ? first.height : C._head0.height;
+        if (!C._headWide && first) {            // the layers sit on a canvas wider than the old head (room for long horns): widen the head attachment by the same ratio, centre unchanged
+          C._headWide = 1; const kx = cw / C._head0.width, ky = ch / C._head0.height;
+          for (const sk of C.rig.data.skins) { const hs = sk.attachments && sk.attachments.head; if (hs) for (const n in hs) { if (hs[n].width) { hs[n].width *= kx; hs[n].height *= ky; } } }
+        }
+        const c = document.createElement('canvas'); c.width = cw; c.height = ch; const x = c.getContext('2d');
+        ims.forEach((im, i) => { if (im) x.drawImage(HAIR[ORDER[i]] ? tint(im, S.hue, S.sat, S.lit) : im, 0, 0, c.width, c.height); });
+        C.rig.images.head = c;
+      }).catch(() => {});
+    }
+    function ui() {
+      const C = window.CUR, P = C && PARTS[C.id]; $('hpCard').hidden = !P; if (!P) return;
+      try { S = JSON.parse(localStorage.getItem('headparts_' + C.id) || 'null'); } catch (e) { S = null; }
+      S = Object.assign({ hue: 0, sat: 1, lit: 1 }, S || {}); ORDER.forEach(k => { if (S[k] === undefined) S[k] = P[k][0]; });
+      $('hpRows').innerHTML = ORDER.map(k => '<div class="lab">' + LAB[k] + '</div><div class="chips" data-k="' + k + '">' + P[k].map(n => '<button data-n="' + n + '" aria-pressed="' + (S[k] === n) + '">' + (TH[n] || n) + '</button>').join('') + (k === 'face' ? '' : '<button data-n="" aria-pressed="' + (!S[k]) + '">ไม่มี</button>') + '</div>').join('');
+      $('hpHue').value = S.hue; $('hpSat').value = S.sat * 100; $('hpLit').value = S.lit * 100; outs(); compose();
+    }
+    const outs = () => { $('hpHueo').textContent = S.hue + '°'; $('hpSato').textContent = Math.round(S.sat * 100) + '%'; $('hpLito').textContent = Math.round(S.lit * 100) + '%'; };
+    const save = () => { try { localStorage.setItem('headparts_' + window.CUR.id, JSON.stringify(S)); } catch (e) {} };
+    $('hpRows').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.parentNode.dataset.k; S[k] = b.dataset.n;
+      if (k === 'front' && b.dataset.n && PARTS[window.CUR.id].back.indexOf(b.dataset.n) >= 0) S.back = b.dataset.n;      // choosing a front hair takes its own back hair too (the back can still be changed after)
+      save(); ui(); });
+    [['hpHue', 'hue', 1], ['hpSat', 'sat', 100], ['hpLit', 'lit', 100]].forEach(m => $(m[0]).addEventListener('input', e => { S[m[1]] = +e.target.value / m[2]; outs(); save(); compose(); }));
+    setInterval(() => { const id = window.CUR ? window.CUR.id : ''; if (id !== cur) { cur = id; ui(); } }, 250);
+  })();
+  </script>
+  <section class="card" id="hdCard">
+    <h2>จัดหัว (เอียง · ขยับ)</h2>
+    <div class="sl"><label for="hdR">เอียง</label><input type="range" id="hdR" min="-30" max="30" step="1"><output id="hdRo"></output></div>
+    <div class="sl"><label for="hdX">ลง ↕ ขึ้น</label><input type="range" id="hdX" min="-60" max="60" step="1"><output id="hdXo"></output></div>
+    <div class="sl"><label for="hdY">หลัง ↔ หน้า</label><input type="range" id="hdY" min="-60" max="60" step="1"><output id="hdYo"></output></div>
+  </section>
+  <section class="card" id="wtCard">
+    <h2>จัดอาวุธในมือ <span class="hint" id="wtAnim"></span></h2>
+    <div class="sl"><label for="wtR">หมุน (เฉพาะท่านี้)</label><input type="range" id="wtR" min="-180" max="180" step="1"><output id="wtRo"></output></div>
+    <div class="sl"><label for="wtS">จุดจับบนด้าม</label><input type="range" id="wtS" min="-30" max="40" step="1"><output id="wtSo"></output></div>
+    <div class="sl"><label for="wtK">ขนาด</label><input type="range" id="wtK" min="50" max="160" step="1"><output id="wtKo"></output></div>
+    <div class="row"><button id="wtAll">ใช้มุมนี้ทุกท่า</button><button id="wtLock" aria-pressed="true">ล็อกตามมือ</button></div>
+    <div class="row"><button id="wtReset">รีเซ็ตทั้งหมด</button><button id="wtCopy">คัดลอกค่า</button></div>
+  </section>
+  <script>
+  (function () {
+    const KEY = 'wtune_v1', D = () => ({ rot: 0, rots: {}, slide: 0, side: 0, scale: 1, lock: true, head: { r: 0, x: 0, y: 0 } }); let W = D();
+    try { Object.assign(W, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+    W.side = 0; W.slide = Math.max(-30, Math.min(40, W.slide)); W.rots = W.rots || {}; W.head = W.head || { r: 0, x: 0, y: 0 };
+    window.WTUNE = W;
+    const $ = id => document.getElementById(id), save = () => { try { localStorage.setItem(KEY, JSON.stringify(W)); } catch (e) {} };
+    const TH = { idle: 'ยืน', walk: 'เดิน', run: 'วิ่ง', attack1: 'ฟัน 1', attack2: 'ฟัน 2', attack3: 'ฟัน 3', hurt: 'โดนตี' };
+    let cur = '';
+    const rotNow = () => (W.rots[cur] === undefined || W.rots[cur] === null) ? W.rot : W.rots[cur];
+    const M = [['wtR', rotNow, v => { if (cur) W.rots[cur] = v; else W.rot = v; }, '°'], ['wtS', () => W.slide, v => W.slide = v, ''], ['wtK', () => W.scale * 100, v => W.scale = v / 100, '%'],
+               ['hdR', () => W.head.r, v => W.head.r = v, '°'], ['hdX', () => W.head.x, v => W.head.x = v, ''], ['hdY', () => -W.head.y, v => W.head.y = -v, '']];
+    function show() { M.forEach(m => { const v = Math.round(m[1]()); $(m[0]).value = v; $(m[0] + 'o').textContent = v + m[3]; }); $('wtLock').setAttribute('aria-pressed', !!W.lock); $('wtAnim').textContent = '· ท่า ' + (TH[cur] || cur || '-'); }
+    M.forEach(m => $(m[0]).addEventListener('input', e => { m[2](+e.target.value); show(); save(); }));
+    $('wtReset').onclick = () => { const d = D(); Object.keys(W).forEach(k => delete W[k]); Object.assign(W, d); show(); try { localStorage.removeItem(KEY); } catch (e) {} };
+    $('wtAll').onclick = () => { W.rot = rotNow(); W.rots = {}; show(); save(); };
+    $('wtLock').onclick = () => { W.lock = !W.lock; show(); save(); };
+    $('wtCopy').onclick = () => { const t = JSON.stringify(W); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { $('wtCopy').textContent = 'คัดลอกแล้ว'; }, () => { $('wtCopy').textContent = t; }); };
+    setInterval(() => { const a = window.WT_ANIM || ''; if (a !== cur) { cur = a; show(); } }, 200);
+    show();
+  })();
+  </script>
+  <section class="card" id="reCard">
+    <h2>จัด rig เอง <span class="hint" id="reAnim"></span></h2>
+    <div class="seg" id="reBone" aria-label="ชิ้นที่จะจัด"></div>
+    <div class="row"><button id="reScope" aria-pressed="false">ทุกท่า</button><button id="reStop" aria-pressed="false">หยุดท่าไว้</button></div>
+    <div class="sl"><label for="reX">เลื่อนซ้าย-ขวา</label><input type="range" id="reX" min="-80" max="80" step="1"><output id="reXo"></output></div>
+    <div class="sl"><label for="reY">เลื่อนขึ้น-ลง</label><input type="range" id="reY" min="-80" max="80" step="1"><output id="reYo"></output></div>
+    <div class="sl"><label for="reR">หมุน</label><input type="range" id="reR" min="-90" max="90" step="1"><output id="reRo"></output></div>
+    <div class="sl"><label for="reS">ขนาด</label><input type="range" id="reS" min="60" max="150" step="1"><output id="reSo"></output></div>
+    <div class="row"><button id="reZero">ล้างชิ้นนี้</button><button id="reAll">ล้างทั้งหมด</button><button id="reCopy">คัดลอกค่าส่งให้ Claude</button></div>
+    <p class="hint">เลือกชิ้น แล้วเลื่อนแถบ ชิ้นที่ต่อกันจะขยับตาม (เช่น ขยับตัว แขนกับหัวไปด้วย) · "ทุกท่า" = แก้ทุกท่า กดเปลี่ยนเป็น "เฉพาะท่านี้" เพื่อแก้แค่ท่าที่เล่นอยู่</p>
+  </section>
+  <script>
+  (function () {
+    const KEY = 'rigedit_v1'; let E = { all: {}, anims: {} };
+    try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && o.all) E = o; } catch (e) {}
+    window.RIGEDIT = E;
+    const $ = id => document.getElementById(id), save = () => { try { localStorage.setItem(KEY, JSON.stringify(E)); } catch (e) {} };
+    const B = [['root', 'ทั้งตัว (สะโพก)'], ['torso', 'ตัว'], ['head', 'หัว'], ['arm_f', 'แขนหน้า'], ['fore_f', 'แขนล่างหน้า'], ['arm_b', 'แขนหลัง'], ['fore_b', 'แขนล่างหลัง'],
+               ['thigh_f', 'ต้นขาหน้า'], ['shin_f', 'แข้งหน้า'], ['thigh_b', 'ต้นขาหลัง'], ['shin_b', 'แข้งหลัง'], ['tail1', 'หาง'], ['weapon_f', 'อาวุธ']];
+    const TH = { idle: 'ยืน', walk: 'เดิน', run: 'วิ่ง', attack1: 'ฟัน 1', attack2: 'ฟัน 2', attack3: 'ฟัน 3', hurt: 'โดนตี' };
+    let bone = 'torso', only = false, cur = '';
+    const seg = $('reBone');
+    B.forEach(([k, t]) => { const b = document.createElement('button'); b.textContent = t; b.dataset.v = k; b.onclick = () => { bone = k; show(); }; seg.append(b); });
+    function rootName() { const c = window.CUR && window.CUR.rig; return c && c.bones && c.bones[0] ? c.bones[0].data.name : 'root'; }
+    const key = () => bone === 'root' ? rootName() : bone;
+    function box(make) { const tgt = only ? ((E.anims[cur] = E.anims[cur] || {})) : E.all; if (!tgt[key()] && make) tgt[key()] = { x: 0, y: 0, r: 0, s: 1 }; return tgt[key()]; }
+    const M = [['reX', o => o.x, (o, v) => o.x = v, ''], ['reY', o => o.y, (o, v) => o.y = v, ''], ['reR', o => -o.r, (o, v) => o.r = -v, '°'], ['reS', o => o.s * 100, (o, v) => o.s = v / 100, '%']];
+    function show() {
+      [...seg.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === bone));
+      const o = box(false) || { x: 0, y: 0, r: 0, s: 1 };
+      M.forEach(m => { const v = Math.round(m[1](o)); $(m[0]).value = v; $(m[0] + 'o').textContent = v + m[3]; });
+      $('reScope').textContent = only ? 'เฉพาะท่านี้' : 'ทุกท่า'; $('reScope').setAttribute('aria-pressed', only);
+      $('reAnim').textContent = '· ท่า ' + (TH[cur] || cur || '-');
+    }
+    M.forEach(m => $(m[0]).addEventListener('input', e => { m[2](box(true), +e.target.value); show(); save(); }));
+    $('reScope').onclick = () => { only = !only; show(); };
+    $('reStop').onclick = () => { window.RIG_PAUSE = !window.RIG_PAUSE; $('reStop').setAttribute('aria-pressed', !!window.RIG_PAUSE); $('reStop').textContent = window.RIG_PAUSE ? 'เล่นท่าต่อ' : 'หยุดท่าไว้'; };
+    $('reZero').onclick = () => { const t = only ? E.anims[cur] : E.all; if (t) delete t[key()]; show(); save(); };
+    $('reAll').onclick = () => { E.all = {}; E.anims = {}; E.piece = {}; window.RIGEDIT = E; show(); save(); };
+    $('reCopy').onclick = () => { const t = JSON.stringify(E); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { $('reCopy').textContent = 'คัดลอกแล้ว ส่งในแชทได้เลย'; }, () => { $('reCopy').textContent = t; }); };
+    setInterval(() => { const a = window.WT_ANIM || ''; if (a !== cur) { cur = a; show(); } }, 200);
+    show();
+  })();
+  </script>
+  <section class="card" id="peCard">
+    <h2>ขนาดและตำแหน่งรูปแต่ละชิ้น</h2>
+    <div class="seg" id="peSlot" aria-label="ชิ้น"></div>
+    <div class="sl"><label for="peL">ยาว</label><input type="range" id="peL" min="60" max="150" step="1"><output id="peLo"></output></div>
+    <div class="sl"><label for="peW">กว้าง</label><input type="range" id="peW" min="60" max="150" step="1"><output id="peWo"></output></div>
+    <div class="sl"><label for="peX">เลื่อนซ้าย-ขวา</label><input type="range" id="peX" min="-80" max="80" step="1"><output id="peXo"></output></div>
+    <div class="sl"><label for="peY">เลื่อนขึ้น-ลง</label><input type="range" id="peY" min="-80" max="80" step="1"><output id="peYo"></output></div>
+    <div class="row"><button id="peZero">ล้างชิ้นนี้</button><button id="peCopy">คัดลอกค่าส่งให้ Claude</button></div>
+    <p class="hint">ปรับแค่รูปของชิ้นนั้น ชิ้นอื่นไม่ขยับตาม · ยาว / กว้าง วัดจากข้อต่อของชิ้น (แขน = จากไหล่, ขา = จากสะโพก, หัว = จากคอ) · มีผลทุกท่า</p>
+  </section>
+  <script>
+  (function () {
+    const E = window.RIGEDIT; E.piece = E.piece || {};
+    const $ = id => document.getElementById(id), save = () => { try { localStorage.setItem('rigedit_v1', JSON.stringify(E)); } catch (e) {} };
+    const P = [['torso', 'ตัว'], ['head', 'หัว'], ['arm_f', 'แขนหน้า'], ['arm_b', 'แขนหลัง'], ['leg_f', 'ขาหน้า'], ['leg_b', 'ขาหลัง'], ['tail', 'หาง']];
+    let sl = 'torso'; const seg = $('peSlot');
+    P.forEach(([k, t]) => { const b = document.createElement('button'); b.textContent = t; b.dataset.v = k; b.onclick = () => { sl = k; show(); }; seg.append(b); });
+    const get = () => E.piece[sl] || (E.piece[sl] = { x: 0, y: 0, l: 1, w: 1 });
+    const M = [['peL', o => o.l * 100, (o, v) => o.l = v / 100, '%'], ['peW', o => o.w * 100, (o, v) => o.w = v / 100, '%'], ['peX', o => o.x, (o, v) => o.x = v, ''], ['peY', o => o.y, (o, v) => o.y = v, '']];
+    function show() { [...seg.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === sl)); const o = E.piece[sl] || { x: 0, y: 0, l: 1, w: 1 };
+      M.forEach(m => { const v = Math.round(m[1](o)); $(m[0]).value = v; $(m[0] + 'o').textContent = v + m[3]; }); }
+    M.forEach(m => $(m[0]).addEventListener('input', e => { m[2](get(), +e.target.value); show(); save(); }));
+    $('peZero').onclick = () => { delete E.piece[sl]; show(); save(); };
+    $('peCopy').onclick = () => { const t = JSON.stringify(E); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { $('peCopy').textContent = 'คัดลอกแล้ว ส่งในแชทได้เลย'; }, () => { $('peCopy').textContent = t; }); };
+    show();
+  })();
+  </script>
+  <section class="card skills" id="skillCard">
+    <h2>เอฟเฟกต์สกิล <span class="hint" id="skHero"></span></h2>
+    <div class="seg" id="skTab" aria-label="กลุ่มสกิล"><button data-v="hero" aria-pressed="true">สกิลฮีโร่</button><button data-v="hgem" aria-pressed="false">เม็ดประจำตัว</button><button data-v="talent" aria-pressed="false">ติดตัว · ทางเลือก</button><button data-v="gem" aria-pressed="false">เม็ดทั่วไป</button><button data-v="gem12" aria-pressed="false">เม็ด 12 หาง</button><button data-v="enemy" aria-pressed="false">ศัตรู · บอส</button><button data-v="px" aria-pressed="false">คลังเอฟเฟกต์ใหม่</button></div>
+    <div class="skgrid" id="skList"></div>
+    <div class="lab" style="margin-top:14px">เม็ดเสริม (เลือกได้หลายเม็ด แล้วกดสกิลอีกครั้ง)</div>
+    <div class="chips" id="skSup"></div>
+    <div class="row">
+      <button id="skAll">▶ เล่นทั้งหมดในหน้านี้</button><button id="skStop">หยุด</button>
+      <div class="seg" id="skMap" aria-label="แมพ"><button data-v="n" aria-pressed="true">แมพกลางคืน</button><button data-v="d" aria-pressed="false">แมพป่า</button></div>
+      <button id="skGlow" aria-pressed="true">แสงฟุ้ง</button>
+    </div>
+    <p class="hint">กดชื่อสกิลแล้วตัวละครจะใช้ท่าของสกิลนั้นใส่หุ่นฝึก 3 ตัว อาวุธเปลี่ยนตามสกิลเอง (ธนู ไม้เท้า มีด โล่) ปุ่ม ½× และ ⅕× ด้านบนใช้ดูช้าได้ “ค่าสถานะ” = ทางเลือกที่เพิ่มแค่ตัวเลข ไม่มีเอฟเฟกต์ของตัวเอง</p>
+  </section>
+
+  <section class="cards">
+    <div class="card">
+      <h2>ชุด</h2>
+      <div class="chips" id="outfit"></div>
+      <div id="accBox" hidden><div class="lab" style="margin-top:12px">ของตกแต่ง</div><div class="chips" id="accs"></div></div><div id="colorsBox" hidden><div class="lab" style="margin-top:12px">เลือกสี <span id="colName" style="opacity:.75"></span></div><div class="sws" id="colors"></div></div>
+      <p class="lab" style="margin-top:10px">ทุกชุดใช้ร่างเดียวกัน กดแล้วสลับทั้งตัว ท่าทางและอาวุธใช้ร่วมกันได้ทุกชุด “ผสมเอง” = เลือกชิ้นจากหลายชุดมารวมกัน</p>
+    </div>
+    <div class="card" id="mixCard" hidden>
+      <div id="equipBox" hidden><h2>ใส่ของ</h2><div id="equip"></div><div style="height:12px"></div></div>
+      <h2>ปรับแต่งชิ้นส่วน</h2>
+      <div class="lab">เลือกชิ้น</div>
+      <div class="chips" id="mixPart"></div>
+      <div class="lab" style="margin-top:8px">ใช้ของชุด</div>
+      <select id="mixFrom" aria-label="ใช้ของชุด"></select>
+      <div style="margin-top:8px">
+        <div class="sl"><label for="mx">ซ้าย ↔ ขวา</label><input type="range" id="mx" min="-120" max="120" step="1"><output id="mxo"></output></div>
+        <div class="sl"><label for="my">ลง ↕ ขึ้น</label><input type="range" id="my" min="-120" max="120" step="1"><output id="myo"></output></div>
+        <div class="sl"><label for="ms">ขนาด</label><input type="range" id="ms" min="60" max="140" step="1"><output id="mso"></output></div>
+        <div class="sl"><label for="mr">หมุน</label><input type="range" id="mr" min="-45" max="45" step="1"><output id="mro"></output></div>
+      </div>
+      <div class="row"><button id="mixReset1">รีเซ็ตชิ้นนี้</button><button id="mixResetAll">รีเซ็ตทั้งหมด</button><button id="mixCopy">คัดลอกค่า</button></div>
+      <textarea id="mixOut" readonly aria-label="ค่าการปรับแต่ง"></textarea>
+      <p class="lab">ทุกชุดใช้กระดูกเดียวกัน เลยสลับชิ้นข้ามชุดได้ ปรับตำแหน่ง ขนาด มุม ได้ทีละชิ้น ดูผลได้ทันทีในทุกท่า เสร็จแล้วกด “คัดลอกค่า” ส่งมาให้ผม ผมจะทำเป็นไฟล์ Spine ชุดใหม่ให้</p>
+    </div>
+    <div class="card">
+      <h2>อาวุธ</h2>
+      <div class="lab">มือขวา <span class="hint">อาวุธมือเดียว หรืออาวุธ 2 มือ (ถือ 2 มือแล้วมือซ้ายว่าง)</span></div>
+      <div id="wF"></div>
+      <div class="lab">มือซ้าย <span class="hint">อาวุธมือเดียว หนังสือเวท โล่</span></div>
+      <div id="wB"></div>
+      <div id="w2Box" hidden><div class="lab">สองมือ <span class="hint">อาวุธใหญ่ ถือมือหน้ามือเดียว มือหลังว่าง ใช้ท่าชุดของตัวเอง</span></div>
+      <div class="seg" id="w2"></div></div>
+      <div class="lab">ชื่อบนหัว (มุมมองในเกม)</div>
+      <input type="text" id="nm" value="Shiro" maxlength="16" aria-label="ชื่อตัวละคร">
+    </div>
+    <div class="card" id="looksCard">
+      <h2>หน้าตา</h2>
+      <div class="lab" id="eyesLab">ดวงตา</div>
+      <div class="seg" id="eyes"><button data-v="default" aria-pressed="true">ปกติ</button><button data-v="sleepy" aria-pressed="false">ง่วง</button></div>
+      <div class="lab">สีขน</div><div class="sws" id="fur"></div>
+      <div class="lab" id="irisLab">สีตา</div><div class="sws" id="iris"></div>
+    </div>
+  </section>
+
+  <details class="card" id="poseBox">
+    <summary>จัดท่าเอง (Pose Studio)</summary>
+    <p class="lab" style="margin-top:8px">แถบเลื่อนชุดเดียวกับในคลิป Night Camp (หน่วยเป็นองศา) ท่ายืน ท่าพร้อมสู้ และท่าฟันกระโดด ใช้ค่าจากคลิปตรงๆ เท้าติดพื้นเอง กด “คัดลอกค่า” แล้วส่งมาให้ผม ผมจะทำเป็นท่าในเกมให้</p>
+    <div class="row" id="presets">
+      <button data-p="stand">ท่ายืน</button><button data-p="stance">ท่าพร้อมสู้</button><button data-p="windup">ง้างดาบ</button><button data-p="jump">ท่าฟันกระโดด</button>
+    </div>
+    <div id="sliders"></div>
+    <div class="row"><button id="bCopy">คัดลอกค่า</button><button id="bResume">กลับไปเล่นท่า</button></div>
+    <textarea id="poseOut" readonly aria-label="ค่าท่าที่จัด"></textarea>
+  </details>
+
+  <section class="how">
+    <h2>ทำแบบ Night Camp ยังไง</h2>
+    <img src="pieces_overview.jpg" alt="ชิ้นส่วนของหมาป่าชุดหมาป่า: หัว ลำตัว หาง แขนหน้า แขนหลัง ขาหน้า ขาหลัง พร้อมจุดหมุน" width="898" height="651">
+    <ul>
+      <li><b>1 ชุด = 1 ตัวเต็ม</b> เจนตัวที่ใส่ชุดแล้วแยกชิ้นทั้งชุด ทุกชุดใช้แม่แบบเดียวกัน จึงใช้กระดูกและท่าชุดเดียวกันได้หมด</li>
+      <li><b>แขนและขาเป็นชิ้นเดียวยาวตรง</b> มือกับเท้า (ถุงมือ รองเท้า) ติดมาด้วย แล้วให้กระดูกงอเอง ไม่ต้องวาดแขนงอ</li>
+      <li><b>จุดหมุน</b> (จุดแดง) คือคอ ไหล่ สะโพก มือ เท้า ส่วนศอกกับเข่าเป็นจุดฟ้า ร่างหลักใช้จุดข้อต่อตามคลิปเป๊ะ: คออยู่บนปลายคอ ศอกอยู่ปลายแขนเสื้อ เข่าอยู่ขอบบนรองเท้า (ขางอตรงรองเท้าแบบในคลิป)</li>
+      <li><b>งอด้วย mesh</b> ภาพแขนชิ้นเดียวผูกกับกระดูก รอบศอกและเข่าผสมน้ำหนักกัน งอแล้วเนียน ไม่มีรอยต่อ (กด “Mesh” ดูได้)</li>
+      <li><b>เปลี่ยนสีขน</b> ระบบแยกขนตัว (หัว หาง กำปั้น ขนแขน) ออกเป็นชั้นของตัวเอง แล้วย้อมสีตอนเล่นด้วย slot color ของ Spine ชุด ผ้า เกราะ ตา และแผลเป็นยังเป็นสีเดิม เส้นขอบและเงาอยู่ครบ ลองกดสีในการ์ด “หน้าตา”</li>
+      <li><b>อาวุธมือเดียว กับ สองมือ</b> อาวุธมือเดียวถือได้ทั้งมือหน้าและมือหลัง (ถือคู่ได้) อาวุธสองมือ (อาวุธใหญ่) ถือมือหน้ามือเดียว มือหลังปล่อยว่างแกว่งตามท่า มีท่าชุดของตัวเอง (ยืน เดิน วิ่ง ฟัน 3 ท่า โดนตี) ที่หนักและช้ากว่า จุดจับหาเองจากรูป: ดาบจับใต้โกร่ง ขวาน/ค้อน/ทวนจับปลายด้าม</li>
+      <li><b>ผ้าคลุม</b> (ถ้ามี) เป็นชิ้นแยกห้อยจากไหล่หลัง มีกระดูก 3 ท่อน ไหวเองตามแรงตัว (สปริง) เดินพลิ้ว วิ่งปลิวไปหลัง ย่อตัวแล้วชายผ้าไม่จมพื้น</li>
+      <li><b>ทุกชุดใช้ร่างเดียวกัน</b> ร่างหลักใหม่ใช้สัดส่วนตัวละครในคลิป (ลอกจากชิ้นส่วนในคลิป): กระดูกทุกท่อน (ตำแหน่ง ความยาว จุดหมุน) ของทุกชุดเท่ากับร่างหลักเป๊ะ ระบบวางชิ้นของชุดใหม่ลงบนกระดูกของร่างหลัก (คอ ไหล่ กำปั้น สะโพก เท้า ปลายหาง) แม่แบบหลักก็ลอกรูปทรงมาจากร่างนี้ ถึง AI วาดคลาดไปบ้างก็ยังเข้าร่างเดิม (3 ชุดที่ทำไว้แล้วยังเป็นสัดส่วนหมาป่าเดิม ถ้าเจนใหม่ด้วยแม่แบบนี้จะได้สัดส่วนแบบคลิป)</li>
+      <li><b>ลำดับชั้น</b> หาง → อาวุธมือหลัง → แขนหลัง → ขาหลัง → ขาหน้า → ลำตัว → อาวุธมือหน้า → แขนหน้า → หัว ตอนยกดาบขึ้นสูง แขนหน้าจะสลับขึ้นมาอยู่หน้าหัวเอง เหมือนในคลิป</li>
+      <li><b>ท่าทาง (ตามคลิป)</b> ท่าพร้อมสู้ใช้ค่าจากคลิปตรงๆ: ยืนกว้าง ย่อเข่า โน้มตัว ยกดาบ เดินแบบในคลิป (รอบละ 1 วิ แขนแกว่งสวนกับขา) วิ่งแบบในคลิป (รอบละ 0.63 วิ ตัวลอยตอนแยกขา ยุบตอนเท้าแตะพื้น ส้นเท้าเตะขึ้นหลัง ช่วงบนถือท่าพร้อมสู้นิ่งๆ เท้าที่แตะพื้นไม่ไถล) ท่าฟันมี ง้างช้า (43%) → ฟันเร็วแบบระเบิด (10%) → ค้างท่าตามแรง (15%) → คืนท่า (31%) แล้วหยุดภาพสั้นๆ ตอนโดน ท่าที่ 3 เป็นท่าปิด กระโดดฟันลงพื้นและสั่นจอ</li>
+      <li><b>ไฟล์</b> เป็น Spine 4.1 ผมทดสอบกับ Spine runtime ตัวจริงแล้ว ตำแหน่งตรงกันทุกเฟรม</li>
+    </ul>
+  </section>
+
+  <section class="recipe">
+    <h2>สูตรหลัก (master prompt) ใช้ได้กับทุกชุด</h2>
+    <p class="lab">แม่แบบหลักคือชิ้นส่วนของตัวละครในคลิป Night Camp เอง (ชิ้นเดียวกับตอน rigcut.py หาจุดข้อต่อ: สัดส่วน รูปทรง และจุดข้อต่อตรงกับคลิป เอาผ้าพันคอออก ลำตัวจบที่ชายเสื้อ ไม่มีขอบกางเกง) ตัวใหม่: เริ่มจากออกแบบรูปเต็มตัว 1 รูปด้วยแบบสัดส่วน (ข้อ ก ข ค) แล้วค่อยแยกชิ้น แม่แบบหลักกับ prompt หลักใช้ชุดเดียวกันทุกครั้ง ไม่ต้องแก้: แนบแม่แบบหลักเป็นรูปแรก รูปชุดที่อยากได้เป็นรูปที่สอง แล้วส่งชีทที่ได้ + รูปหลับตา (+ อาวุธ) มาให้ผม ระบบตัดชิ้น หาจุดหมุน ใส่กระดูก ทำทุกท่า แล้วเทียบสัดส่วนกับชุดหลักให้เท่ากันเองทุกครั้ง</p>
+    <div class="imgs">
+      <figure><img src="ref/proportion_guide.png" alt="แบบสัดส่วน: ร่างสีเทาเต็มตัว มุม 3/4 หันขวา หัวกลมใหญ่ ตัวเล็ก แขนขาสั้น มีหาง" width="1024" height="1536"><figcaption>แบบสัดส่วน (แนบตอนออกแบบตัวใหม่ ข้อ ก ข ค)</figcaption></figure>
+      <figure><img src="ref/template_parts.png" alt="แม่แบบหลัก: ชิ้นส่วนสีเทาสัดส่วนตามตัวละครในคลิป หัวใหญ่ ลำตัวจบที่ชายเสื้อ ไม่มีกางเกง แขนขาเรียวรวมกำปั้นและรองเท้า มีช่องหางและผ้าคลุม" width="1024" height="1536"><figcaption>แม่แบบหลัก (ใช้แนบทุกครั้ง)</figcaption></figure>
+      <figure><img src="ref/template_parts_annotated.png" alt="แม่แบบหลักพร้อมชื่อชิ้น" width="1024" height="1536"><figcaption>แบบมีชื่อ (ไว้ดู ไม่ต้องแนบ)</figcaption></figure>
+    </div>
+    <div id="steps"></div>
+    <p class="note">ถ้าตัวละครหรือชุดมีสีเขียว ให้เปลี่ยน #00FF00 เป็น #FF00FF (บานเย็น) ทุก prompt เปลี่ยนคำใน [ ] ได้ตามต้องการ</p>
+  </section>
+  <section class="recipe" id="monkeyOutfits">
+    <h2>ชุดลิง: prompt ทีละชุด</h2>
+    <p class="lab">เอาแค่ธีมจากคลิปชุดลิง ส่วนทรง สี ลาย ออกแบบเป็นของเราเองทั้งหมด แนบชีทลิงด้านล่าง 1 รูป แล้วคัดลอก prompt ชุดที่อยากได้ ได้ชีทแล้วส่งมา ผมแยกเป็น 4 ไอเทม (หมวก เสื้อ ถุงมือ รองเท้า) ให้ผสมข้ามชุดได้ หางเป็นของลิงเสมอ ชุด V R B ในคลิปส่วนใหญ่แค่เปลี่ยนสี เลยไม่ทำแยก</p>
+    <div class="imgs">
+      <figure><img src="ref/monkey_sheet.png" alt="ชีทลิง: หัว ลำตัว แขนสองข้าง ขาสองข้าง หาง และผ้าพันคอ บนพื้นบานเย็น" width="1024" height="1536" loading="lazy"><figcaption>ชีทลิง: แนบรูปนี้ทุกครั้ง (กดค้างที่รูปเพื่อบันทึก)</figcaption></figure>
+    </div>
+    <div id="msteps"></div>
+    <p class="note">ชุดเริ่มต้น (Novice) ใช้ชุดเดินป่าที่มีแล้ว ส่วนชุดหลังนาที 3:38 ของคลิปยังไม่ได้ดู</p>
+  </section>
+  <section class="recipe" id="wolfOutfits">
+    <h2>ชุดหมาป่ามิ้นต์: prompt ทีละชุด</h2>
+    <p class="lab">เอาแค่ธีมจากคลิปชุดหมาป่า ส่วนทรง สี ลาย ออกแบบเป็นของเราเองทั้งหมด แนบชีทมิ้นต์ด้านล่าง 1 รูป แล้วคัดลอก prompt ชุดที่อยากได้ ได้ชีทแล้วส่งมา หางเป็นของมิ้นต์เสมอ ชุด V R B ในคลิปส่วนใหญ่แค่เปลี่ยนสี เลยไม่ทำแยก</p>
+    <div class="imgs">
+      <figure><img src="ref/mint_sheet.png" alt="ชีทหมาป่ามิ้นต์: หัว ลำตัว แขนสองข้าง ขาสองข้าง และหาง บนพื้นบานเย็น" width="1024" height="1536" loading="lazy"><figcaption>ชีทมิ้นต์: แนบรูปนี้ทุกครั้ง (กดค้างที่รูปเพื่อบันทึก)</figcaption></figure>
+    </div>
+    <div id="wsteps"></div>
+    <p class="note">ชุดเริ่มต้น (Novice) ใช้ชุดเดิมของมิ้นต์ ชุดมัมมี่ในคลิปหมาป่าหน้าตาเหมือนชุดอื่นเลยข้าม</p>
+  </section>
+  <section class="recipe" id="sheepOutfits">
+    <h2>ชุดแกะน้อย: prompt ทีละชุด</h2>
+    <p class="lab">เอาแค่ธีมจากคลิปชุดแกะ ส่วนทรง สี ลาย ออกแบบเป็นของเราเองทั้งหมด แนบชีทแกะด้านล่าง 1 รูป แล้วคัดลอก prompt ชุดที่อยากได้ แกะใช้ชีทแบบชุดยาว (เสื้อกับกระโปรงยาวเป็นชิ้นเดียว) ปีกกับผ้าคลุมทำแยกเป็นของช่องผ้าคลุม</p>
+    <div class="imgs">
+      <figure><img src="ref/sheep_sheet.png" alt="ชีทแกะน้อย: หัว แขนสองข้าง ขาสองข้าง และชุดยาว บนพื้นบานเย็น" width="1024" height="1536" loading="lazy"><figcaption>ชีทแกะ: แนบรูปนี้ทุกครั้ง (กดค้างที่รูปเพื่อบันทึก)</figcaption></figure>
+    </div>
+    <div id="ssteps"></div>
+    <p class="note">ชุดเริ่มต้น (Novice) ใช้ชุดเดิมของแกะ ชุด Kuru ท้ายคลิปเห็นไม่ครบเลยข้าม</p>
+  </section>
+  <section class="recipe" id="catOutfits">
+    <h2>ชุดสาวแมว: prompt ทีละชุด</h2>
+    <p class="lab">เอาแค่ธีมจากคลิปชุดแมว ส่วนทรง สี ลาย ออกแบบเป็นของเราเองทั้งหมด แนบชีทแมวด้านล่าง 1 รูป แล้วคัดลอก prompt ชุดที่อยากได้ หางเป็นของแมวเสมอ ผ้าคลุมกับของบนหลังทำแยกเป็นของช่องผ้าคลุม</p>
+    <div class="imgs">
+      <figure><img src="ref/cat_sheet.png" alt="ชีทสาวแมว: หัว ลำตัว แขนสองข้าง ขาสองข้าง หาง และริบบิ้นผ้าโพก บนพื้นบานเย็น" width="1024" height="1536" loading="lazy"><figcaption>ชีทแมว: แนบรูปนี้ทุกครั้ง (กดค้างที่รูปเพื่อบันทึก)</figcaption></figure>
+    </div>
+    <div id="csteps"></div>
+    <p class="note">ชุดเริ่มต้น (Novice) ใช้ชุดเดิมของแมว ชุด Moth V เป็นสีแดงของชุดแมลงปอ ชุด Abette หน้าตาคล้ายยอดนักรบ เลยข้ามทั้งสองชุด</p>
+  </section>
+  <section class="recipe" id="lizardOutfits">
+    <h2>ชุดกิ้งก่านักธนู: prompt ทีละชุด</h2>
+    <p class="lab">เอาแค่ธีมจากคลิปชุดกิ้งก่า ส่วนทรง สี ลาย ออกแบบเป็นของเราเองทั้งหมด แนบชีทด้านล่าง 1 รูป แล้วคัดลอก prompt ชุดที่อยากได้ ผ้าคลุมกับปีกทำแยกเป็นของช่องผ้าคลุม</p>
+    <div class="imgs">
+      <figure><img src="ref/lizard_sheet.png" alt="ชีทกิ้งก่านักธนู: ชิ้นส่วนร่างกายบนพื้นบานเย็น" width="1024" height="1536" loading="lazy"><figcaption>ชีทกิ้งก่านักธนู: แนบรูปนี้ทุกครั้ง (กดค้างที่รูปเพื่อบันทึก)</figcaption></figure>
+    </div>
+    <div id="hsteps_lizard"></div>
+  </section>
+  <section class="recipe" id="penguinOutfits">
+    <h2>ชุดเพนกวินพ่อมด: prompt ทีละชุด</h2>
+    <p class="lab">เอาแค่ธีมจากคลิปชุดเพนกวิน ส่วนทรง สี ลาย ออกแบบเป็นของเราเองทั้งหมด แนบชีทด้านล่าง 1 รูป แล้วคัดลอก prompt ชุดที่อยากได้ ผ้าคลุมกับปีกทำแยกเป็นของช่องผ้าคลุม</p>
+    <div class="imgs">
+      <figure><img src="ref/penguin_sheet.png" alt="ชีทเพนกวินพ่อมด: ชิ้นส่วนร่างกายบนพื้นบานเย็น" width="1024" height="1536" loading="lazy"><figcaption>ชีทเพนกวินพ่อมด: แนบรูปนี้ทุกครั้ง (กดค้างที่รูปเพื่อบันทึก)</figcaption></figure>
+    </div>
+    <div id="hsteps_penguin"></div>
+  </section>
+  <section class="recipe" id="rabbitOutfits">
+    <h2>ชุดสาวกระต่าย: prompt ทีละชุด</h2>
+    <p class="lab">เอาแค่ธีมจากคลิปชุดกระต่าย ส่วนทรง สี ลาย ออกแบบเป็นของเราเองทั้งหมด แนบชีทด้านล่าง 1 รูป แล้วคัดลอก prompt ชุดที่อยากได้ ผ้าคลุมกับปีกทำแยกเป็นของช่องผ้าคลุม</p>
+    <div class="imgs">
+      <figure><img src="ref/rabbit_sheet.png" alt="ชีทสาวกระต่าย: ชิ้นส่วนร่างกายบนพื้นบานเย็น" width="1024" height="1536" loading="lazy"><figcaption>ชีทสาวกระต่าย: แนบรูปนี้ทุกครั้ง (กดค้างที่รูปเพื่อบันทึก)</figcaption></figure>
+    </div>
+    <div id="hsteps_rabbit"></div>
+  </section>
+  <section class="recipe" id="specialOutfits">
+    <h2>ชุดพิเศษท้ายคลิป: ตัวละ 1 ชุด แนบรูปจากคลิป</h2>
+    <p class="lab">ทุกตัว 1 ชุดจากเซ็ทพิเศษท้ายคลิป แนบ 2 รูปตามลำดับ: ชีทของตัวนั้น (อยู่ในส่วนชุดของแต่ละตัว) แล้วตามด้วยรูปจากคลิป (ส่งในแชท) รูปจากคลิปเอาไว้ดูธีมเท่านั้น ทรง สี ลาย เป็นของเราตามที่เขียนใน prompt</p>
+    <div id="spsteps"></div>
+  </section>
+  <section class="recipe" id="mon2Outfits">
+    <h2>ชุดมอนสเตอร์: prompt ทีละชุด</h2>
+    <p class="lab">เอาแค่ธีมจากคลิปชุดมอนสเตอร์ ส่วนทรง สี ลาย ออกแบบเป็นของเราเองทั้งหมด แนบชีทด้านล่าง 1 รูป แล้วคัดลอก prompt ชุดที่อยากได้ ผ้าคลุมทำแยกเป็นของช่องผ้าคลุม</p>
+    <div class="imgs">
+      <figure><img src="ref/mon2_sheet.png" alt="ชีทมอนสเตอร์: ชิ้นส่วนร่างกายบนพื้นบานเย็น" width="1024" height="1536" loading="lazy"><figcaption>ชีทมอนสเตอร์: แนบรูปนี้ทุกครั้ง (กดค้างที่รูปเพื่อบันทึก)</figcaption></figure>
+    </div>
+    <div id="hsteps_mon2"></div>
+  </section>
+  <section class="recipe" id="ninjaOutfits">
+    <h2>ชุดนินจาแพนด้า: prompt ทีละชุด</h2>
+    <p class="lab">เอาแค่ธีมจากคลิปชุดแพนด้า ส่วนทรง สี ลาย ออกแบบเป็นของเราเองทั้งหมด แนบชีทด้านล่าง 1 รูป แล้วคัดลอก prompt ชุดที่อยากได้ ผ้าคลุมกับปีกทำแยกเป็นของช่องผ้าคลุม</p>
+    <div class="imgs">
+      <figure><img src="ref/ninja_sheet.png" alt="ชีทนินจาแพนด้า: ชิ้นส่วนร่างกายบนพื้นบานเย็น" width="1024" height="1536" loading="lazy"><figcaption>ชีทนินจาแพนด้า: แนบรูปนี้ทุกครั้ง (กดค้างที่รูปเพื่อบันทึก)</figcaption></figure>
+    </div>
+    <div id="hsteps_ninja"></div>
+  </section>
+</main>
+<script src="rig.js"></script>
+<script src="studio.js"></script>
+<script src="vfx_art.js"></script>
+<script src="vfx_tl.js"></script>
+<script src="tl_art_lib.js"></script>
+<script src="tl_fx_core.js"></script>
+<script src="tl_hero_mint.js"></script>
+<script src="tl_hero_shark.js"></script>
+<script src="tl_hero_monkey.js"></script>
+<script src="tl_hero_penguin.js"></script>
+<script src="tl_hero_lizard.js"></script>
+<script src="tl_hero_cat.js"></script>
+<script src="tl_hero_rabbit.js"></script>
+<script src="tl_paint.js"></script>
+<script src="tl_gems.js"></script><script src="tl_enemy.js"></script><script src="tl_enemy_fx.js"></script>
+<script src="vfx.js"></script>
+<script src="vfx_cat.js"></script>
+<script src="vfx_skills.js"></script>
+<script src="px_fx.js"></script>
+<script src="px_lib.js"></script>
+<script>
+{
+  const $ = s => document.querySelector(s);
+  const cv = $('#cv'), ctx = cv.getContext('2d'), msg = $('#msg'), fxc = $('#fx'), fctx = fxc.getContext('2d');
+  let glr = null;                       // character on the GPU (WebGL); falls back to canvas 2D if unavailable
+  try { glr = new WolfRig.GLRenderer($('#gl')); } catch (e) { glr = null; $('#gl').remove(); }
+  if (glr) {                            // phones can drop the GPU context when the app is in the background
+    const g = $('#gl');
+    g.addEventListener('webglcontextlost', e => { e.preventDefault(); glr = null; g.style.visibility = 'hidden'; });
+    g.addEventListener('webglcontextrestored', () => { try { glr = new WolfRig.GLRenderer(g); g.style.visibility = ''; } catch (e) { glr = null; } });
+  }
+  const FUR = [['#ffffff', 'ขาว'], ['#dcd4ea', 'เงิน'], ['#a3a1b2', 'เทา'], ['#6b5a80', 'ดำม่วง'], ['#4c4656', 'ดำ'], ['#c99066', 'น้ำตาล'], ['#efc677', 'ทอง'], ['#78d08e', 'เขียว'], ['#7cc8ee', 'ฟ้า'], ['#d9928a', 'แดงอิฐ'], ['#f2a7c6', 'ชมพู']];
+  const IRIS = [['', 'สีเดิม'], ['#43a8ff', 'ฟ้า'], ['#3fbf6a', 'เขียว'], ['#b36bff', 'ม่วง'], ['#ffc23f', 'ทอง'], ['#ff5a5a', 'แดง'], ['#ff7fbf', 'ชมพู'], ['#8c8c99', 'เทา']];
+  const NAMES = { sheathe: 'เก็บดาบ', idle: 'ยืน', walk: 'เดิน', run: 'วิ่ง', attack1: 'ฟัน 1', attack2: 'ฟัน 2', attack3: 'ฟัน 3', hurt: 'โดนตี' };
+  const S = { fur: '#ffffff', iris: '', eyes: 'default', wf: 'sword', wb: '', w2: '', col: '', acc: {} };
+  const WLABEL = { katana: 'คาตานะ', sword: 'ดาบ', scimitar: 'ดาบโค้ง', axe: 'ขวาน', mace: 'กระบองหนาม', runeaxe: 'ขวานรูน', flameaxe: 'ขวานไฟ', greatsword: 'ดาบใหญ่', leafshield: 'โล่ใบไม้', leafbow: 'ธนูใบไม้', catdagger: 'มีดอุ้งเท้า', starstaff: 'ไม้เท้าดาว', woodplank: 'ดาบไม้กระดาน', woodbranch: 'ดาบกิ่งไม้', sawblade: 'ดาบฟันเลื่อย', bonedagger: 'มีดกระดูก', knightblue: 'ดาบอัศวินน้ำเงิน', shadowfang: 'ดาบโค้งดำ', darksword: 'ดาบดำ', wolfblade: 'ดาบหมาป่าน้ำเงิน', holysword: 'ดาบขาวทอง', wolfred: 'ดาบหมาป่าแดง', holypurple: 'ดาบม่วงแดง', steelsword: 'ดาบเหล็กฟ้า', crimsonsword: 'ดาบแดง' };
+  let rig = null, st = null, meta = null, dpr = 1, last = 0, dragging = false, pose = null, curChar = null;
+  const CHARS = [{ id: 'wolf8k', label: 'หมาป่า', wf: 'greatsword' }, { id: 'samurai', label: 'ซามุไร', wf: 'katana' }];
+  const cache = {};
+  $('#outfit').innerHTML = CHARS.map((c, i) => '<button data-v="' + c.id + '" aria-pressed="' + (i === 0) + '">' + c.label + '</button>').join('');
+  function loadChar(id) {
+    if (cache[id]) return Promise.resolve(cache[id]);
+    const dir = 'chars/' + id + '/';
+    const get3 = () => Promise.all(['skeleton.json', 'rigdef.json', 'anim_meta.json'].map(f => fetch(dir + f).then(r => { if (!r.ok) throw new Error(dir + f); return r.json(); })));
+    return fetch(dir + 'char.json').then(r => r.ok ? r.json().then(j => [j.skeleton, j.rigdef, j.meta]) : get3(), get3)      // one file per character (older ones: three)
+      .then(([data, rd, m]) => {
+        const names = new Set();
+        for (const sk of data.skins) for (const slot in sk.attachments) for (const a in sk.attachments[slot]) names.add(sk.attachments[slot][a].path || a);
+        const images = {};
+        const loadImg = src => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error(src)); im.src = src; });
+        const AT = m && m.atlas, sheets = {};                  // packed pictures (colour versions): one file, cut back out here
+        return Promise.all(AT ? AT.files.map(f => loadImg(dir + 'images/' + f).then(im => { sheets[f] = im; })) : [])
+          .then(() => Promise.all([...names].map(n => {
+            const r = AT && AT.regions[n];
+            if (r) { const c = document.createElement('canvas'); c.width = r[3]; c.height = r[4]; c.getContext('2d').drawImage(sheets[r[0]], r[1], r[2], r[3], r[4], 0, 0, r[3], r[4]); images[n] = c; return null; }
+            return loadImg(dir + 'images/' + n + '.png').then(im => { images[n] = im; });
+          })))
+          .then(() => {
+            const rig = new WolfRig.Rig(data, images); rig.pose(null, 0);
+            const setupM = rig.bones.map(b => [b.a, b.b, b.c, b.d, b.worldX, b.worldY]);
+            return (cache[id] = { id, rig, rd, meta: m, skins: data.skins.map(x => x.name), setupM });
+          });
+      });
+  }
+  function useChar(id) {
+    return loadChar(id).then(c => {
+      curChar = c; rig = c.rig; meta = c.meta; window.CUR = c;
+      if (st) st.setCharacter(rig, c.rd, meta);
+      const hasEyes = c.skins.some(n => n.indexOf('eyes/') === 0), hasIris = !!rig.slotByName.iris;
+      $('#looksCard').hidden = !(meta.fur_slots && meta.fur_slots.length) && !hasEyes;
+      $('#eyes').hidden = $('#eyesLab').hidden = !hasEyes; $('#iris').hidden = $('#irisLab').hidden = !hasIris;
+      const cdef = CHARS.find(x => x.id === id); if (cdef && 'wf' in cdef) { S.wf = cdef.wf; S.wb = cdef.wb || ''; S.w2 = ''; }      // the outfit's own weapon
+      press($('#outfit'), id); weaponRows(c.rd); colorRow(meta); accRow(meta);
+      document.querySelectorAll('#anims button[data-a]').forEach(b => { if (b.dataset.a !== 'combo') b.hidden = !(b.dataset.a in rig.data.animations); });   // moves this character has
+      if (st && st.anim && !(st.base(st.anim) in rig.data.animations)) st.play('idle');
+      if (meta.mix) { if (!MIX || mixFor !== id) { mixInit(meta.mix.equip ? meta.mix.outfits[0].id : lastOutfit); mixFor = id; } mixUI(); } else lastOutfit = id;
+      $('#mixCard').hidden = !meta.mix;
+      if (st) { pose = ncPose(readyPose()); showPose(); apply(); syncHud(); }
+      renderSkills();
+    });
+  }
+  $('#outfit').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !st) return;
+    useChar(b.dataset.v).catch(err => { msg.textContent = 'โหลดชุดไม่สำเร็จ: ' + err.message; });
+  });
+
+  const press = (box, v) => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+  function swatches(el, list, key, cls) {
+    el.innerHTML = list.map(([c, n], i) => '<button class="sw ' + (c ? '' : cls) + '" data-i="' + i + '" aria-label="' + n + '" aria-pressed="' + (i === 0) + '"' + (c ? ' style="background:' + c + '"' : '') + '></button>').join('');
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      S[key] = list[+b.dataset.i][0];
+      el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      apply();
+    });
+  }
+  swatches($('#fur'), FUR, 'fur', 'orig'); swatches($('#iris'), IRIS, 'iris', 'iorig');
+  function segPick(id, key, after) {
+    const box = $(id);
+    box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[key] = b.dataset.v; press(box, b.dataset.v); apply(); if (after) after(); });
+  }
+  // ---------------- part editor (mix outfits on the shared body) ----------------
+  const PART_LABEL = { head: 'หัว', torso: 'ลำตัว', arm_front: 'แขนหน้า', arm_back: 'แขนหลัง', leg_front: 'ขาหน้า', leg_back: 'ขาหลัง', tail: 'หาง', cape: 'ผ้าคลุม' };
+  let MIX = null, mixFor = '', mixPart = 'head', lastOutfit = CHARS[0].id;
+  const outfitLabel = id => ((meta && meta.mix && meta.mix.outfits.find(o => o.id === id)) || CHARS.find(c => c.id === id) || { label: id }).label;
+  function mixInit(fromId) {
+    MIX = {}; const parts = meta.mix.parts;
+    for (const p of Object.keys(parts)) MIX[p] = { from: parts[p].indexOf(fromId) >= 0 ? fromId : (p === 'cape' ? '' : parts[p][0]), x: 0, y: 0, s: 100, r: 0 };
+  }
+  function mixUI() {
+    const parts = meta.mix.parts, EQ = meta.mix.equip;
+    $('#equipBox').hidden = !EQ;      // equipment slots: one item = a fixed group of body parts from one outfit
+    const opt = (o, on) => '<option value="' + o + '"' + (on ? ' selected' : '') + '>' + (o ? outfitLabel(o) : 'ไม่ใส่') + '</option>';   // many outfits: a picker per slot instead of rows of chips
+    if (EQ) $('#equip').innerHTML = Object.keys(EQ).map(k => '<label class="eq"><span>' + k + '</span><select data-slot="' + k + '">' + (EQ[k][0] === 'cape' ? [''] : []).concat(parts[EQ[k][0]] || []).map(o => opt(o, MIX[EQ[k][0]].from === o)).join('') + '</select></label>').join('');
+    $('#mixPart').innerHTML = Object.keys(parts).map(p => '<button data-v="' + p + '">' + (PART_LABEL[p] || p) + '</button>').join('');
+    const q = MIX[mixPart], opts = parts[mixPart].slice(); if (mixPart === 'cape' || mixPart === 'tail') opts.push('');
+    $('#mixFrom').innerHTML = opts.map(o => opt(o, q.from === o)).join('');
+    press($('#mixPart'), mixPart);
+    for (const [id, k, unit] of [['mx', 'x', ''], ['my', 'y', ''], ['ms', 's', '%'], ['mr', 'r', '°']]) { $('#' + id).value = q[k]; $('#' + id + 'o').textContent = q[k] + unit; }
+    const out = {}; for (const p in MIX) { const v = MIX[p]; out[p] = v.from ? { from: v.from, x: v.x, y: v.y, s: v.s, r: v.r } : { from: '' }; }
+    $('#mixOut').value = JSON.stringify({ mix: out });
+  }
+  function mixEdits() {     // moved / scaled / turned copies of a part's attachments, solved in the setup pose about the part's joint
+    const rig = curChar.rig, M = curChar.setupM, E = {};
+    const bi = n => rig.bones.findIndex(b => b.data.name === n);
+    const toW = (m, x, y) => [m[0] * x + m[1] * y + m[4], m[2] * x + m[3] * y + m[5]];
+    const toL = (m, X, Y) => { const det = m[0] * m[3] - m[1] * m[2], dx = X - m[4], dy = Y - m[5]; return [(m[3] * dx - m[1] * dy) / det, (-m[2] * dx + m[0] * dy) / det]; };
+    for (const p in MIX) {
+      const q = MIX[p]; if (!q.from || (!q.x && !q.y && q.s === 100 && !q.r)) continue;
+      const src = rig.skins['part/' + p + '/' + q.from]; if (!src) continue;
+      const P = M[bi(meta.mix.pivots[p])], s = q.s / 100, rr = q.r * Math.PI / 180, cs = Math.cos(rr) * s, sn = Math.sin(rr) * s;
+      const T = (x, y) => { const dx = x - P[4], dy = y - P[5]; return [P[4] + cs * dx - sn * dy + q.x, P[5] + sn * dx + cs * dy + q.y]; };
+      const mv = (m, x, y) => { const w = toW(m, x, y), t = T(w[0], w[1]); return toL(m, t[0], t[1]); };
+      for (const slot in src) {
+        const sb = M[bi(rig.slots.find(x => x.data.name === slot).data.bone)]; E[slot] = E[slot] || {};
+        for (const an in src[slot]) {
+          const a = src[slot][an], b = Object.assign({}, a);
+          if (a.type === 'mesh') {
+            const v = a.vertices, nv = [];
+            if (v.length === a.uvs.length) for (let i = 0; i < v.length; i += 2) nv.push(...mv(sb, v[i], v[i + 1]));
+            else for (let i = 0; i < v.length;) { const n = v[i++]; nv.push(n); for (let k = 0; k < n; k++, i += 4) nv.push(v[i], ...mv(M[v[i]], v[i + 1], v[i + 2]), v[i + 3]); }
+            b.vertices = nv;
+          } else {
+            const l = mv(sb, a.x || 0, a.y || 0); b.x = l[0]; b.y = l[1]; b.rotation = (a.rotation || 0) + q.r;
+            b.scaleX = (a.scaleX === undefined ? 1 : a.scaleX) * s; b.scaleY = (a.scaleY === undefined ? 1 : a.scaleY) * s;
+          }
+          E[slot][an] = b;
+        }
+      }
+    }
+    rig.skins.__edit = E;
+  }
+  $('#mixPart').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; mixPart = b.dataset.v; mixUI(); });
+  $('#equip').addEventListener('change', e => {
+    const b = e.target.closest('select[data-slot]'); if (!b || !MIX) return; const k = b.dataset.slot, v = b.value;
+    for (const p of meta.mix.equip[k]) if (MIX[p]) MIX[p].from = meta.mix.parts[p].indexOf(v) >= 0 ? v : (p === 'cape' ? '' : MIX[p].from);   // an outfit without a cape takes the cape off
+    mixUI(); apply();
+  });
+  $('#mixFrom').addEventListener('change', e => { if (!MIX) return; MIX[mixPart].from = e.target.value; mixUI(); apply(); });
+  for (const [id, k, unit] of [['mx', 'x', ''], ['my', 'y', ''], ['ms', 's', '%'], ['mr', 'r', '°']])
+    $('#' + id).addEventListener('input', e => { if (!MIX) return; MIX[mixPart][k] = +e.target.value; $('#' + id + 'o').textContent = e.target.value + unit; mixUI(); apply(); });
+  $('#mixReset1').addEventListener('click', () => { if (!MIX) return; Object.assign(MIX[mixPart], { x: 0, y: 0, s: 100, r: 0 }); mixUI(); apply(); });
+  $('#mixResetAll').addEventListener('click', () => { if (!MIX) return; for (const p in MIX) Object.assign(MIX[p], { x: 0, y: 0, s: 100, r: 0 }); mixUI(); apply(); });
+  $('#mixCopy').addEventListener('click', async () => {
+    const t = $('#mixOut'); t.focus(); t.select();
+    try { await navigator.clipboard.writeText(t.value); $('#mixCopy').textContent = 'คัดลอกแล้ว'; } catch (err) { $('#mixCopy').textContent = 'เลือกข้อความด้านล่างแล้วคัดลอกเอง'; }
+    setTimeout(() => { $('#mixCopy').textContent = 'คัดลอกค่า'; }, 1800);
+  });
+  // weapons: one-handed ones go in either hand; a two-handed one takes both hands and switches to the two-handed moves
+  function colorRow(m) {
+    const list = m.colors || [];
+    $('#colorsBox').hidden = !list.length;
+    if (!list.some(c => c.id === S.col)) S.col = '';
+    $('#colors').innerHTML = list.map(c => '<button class="sw" data-v="' + c.id + '" aria-label="' + c.label + '" title="' + c.label + '" aria-pressed="' + (c.id === S.col) + '" style="background:' + c.sw + '"></button>').join('');
+    colName();
+  }
+  function accRow(m) {      // accessories (skins acc/<id>): worn or taken off
+    const list = m.accs || []; $('#accBox').hidden = !list.length;
+    list.forEach(a => { if (!(a.id in S.acc)) S.acc[a.id] = a.on !== false; });
+    $('#accs').innerHTML = list.map(a => '<button data-v="' + a.id + '" aria-pressed="' + !!S.acc[a.id] + '">' + a.label + '</button>').join('');
+  }
+  $('#accs').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    S.acc[b.dataset.v] = !S.acc[b.dataset.v]; b.setAttribute('aria-pressed', String(S.acc[b.dataset.v])); apply();
+  });
+  function colName() { const c = ((meta && meta.colors) || []).find(x => x.id === S.col); $('#colName').textContent = c ? '· ' + c.label : ''; }
+  $('#colors').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    S.col = b.dataset.v; $('#colors').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); colName(); apply();
+  });
+  // weapon types of docs/DESIGN_TH.md: hands 1 = either hand, 2 = right hand only (left hand empty), 0 = left hand only
+  const WTYPES = [['sword1', 'ดาบมือเดียว', 1], ['sword2', 'ดาบ 2 มือ', 2], ['axe1', 'ขวานมือเดียว', 1], ['axe2', 'ขวาน 2 มือ', 2],
+    ['hammer1', 'ค้อนมือเดียว', 1], ['hammer2', 'ค้อน 2 มือ', 2], ['dagger', 'มีดสั้น', 1], ['spear', 'หอก', 1], ['bow', 'ธนู 2 มือ', 2],
+    ['pistol', 'ปืนสั้น', 1], ['gun2', 'ปืน 2 มือ', 2], ['wand', 'คทามือเดียว', 1], ['staff', 'คทา 2 มือ', 2], ['book', 'หนังสือเวท', 0], ['shield', 'โล่', 0]];
+  function wType(w) {      // old weapons without a type: guess from their kind
+    if (!w) return null; const t = w.type || (w.kind === 'shield' ? 'shield' : w.kind === 'bow' ? 'bow' : w.kind === 'staff' ? 'staff' : w.kind === '2h' ? 'sword2' : 'sword1');
+    return WTYPES.find(x => x[0] === t) || WTYPES[0];
+  }
+  function wHands(k) { const W = curChar && curChar.rd.weapons || {}, t = wType(W[k]); return t ? t[2] : 1; }
+  function weaponRows(rd) {
+    const W = rd.weapons || {}, ks = Object.keys(W);
+    const rows = (ok, none) => WTYPES.filter(t => ok(t[2])).map(t => {
+      const list = ks.filter(k => wType(W[k])[0] === t[0]); if (!list.length) return '';
+      return '<div class="wrow"><span class="wt">' + t[1] + '' + '</span><div class="seg">' +
+        list.map(k => '<button data-v="' + k + '">' + (WLABEL[k] || W[k].th || k) + '</button>').join('') + '</div></div>';
+    }).join('') + '<div class="wrow"><span class="wt"></span><div class="seg"><button data-v="">' + none + '</button></div></div>';
+    $('#wF').innerHTML = rows(h => h >= 1, 'มือเปล่า'); $('#wB').innerHTML = rows(h => h <= 1, 'มือเปล่า');
+    if (S.w2) { S.wf = S.w2; S.w2 = ''; }                       // old saves kept the 2-hand weapon apart
+    if (S.wf && (!W[S.wf] || wHands(S.wf) === 0)) S.wf = ks.find(k => wHands(k) === 1) || '';
+    if (S.wb && (!W[S.wb] || wHands(S.wb) === 2)) S.wb = '';
+    if (S.wf && wHands(S.wf) === 2) S.wb = '';
+    pressWeapons();
+  }
+  function pressWeapons() {
+    $('#wF').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (S.wf || ''))));
+    $('#wB').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (S.wb || ''))));
+    $('#wB').classList.toggle('off', !!S.wf && wHands(S.wf) === 2);
+  }
+  for (const [id, key] of [['#wF', 'wf'], ['#wB', 'wb']]) $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (key === 'wb' && S.wf && wHands(S.wf) === 2) return;     // holding a 2-hand weapon: the left hand is busy
+    S[key] = b.dataset.v; S.w2 = '';
+    if (key === 'wf' && S.wf && wHands(S.wf) === 2) S.wb = '';
+    pressWeapons(); apply();
+    if (st && st.mode === 'pose') { pose = ncPose(readyPose()); st.setPose(st.ncToParams(pose)); showPose(); }
+    syncHud();
+  });
+  segPick('#eyes', 'eyes');
+  function apply() {
+    if (!rig) return;
+    const has = n => curChar.skins.indexOf(n) >= 0;
+    const skins = [];
+    if (has('hands/open')) skins.push('hands/open');      // open hands first: a weapon skin turns that hand into a fist
+    if (has('eyes/' + S.eyes)) skins.push('eyes/' + S.eyes);
+    if (meta.mix && MIX) for (const p in MIX) if (MIX[p].from && has('part/' + p + '/' + MIX[p].from)) skins.push('part/' + p + '/' + MIX[p].from);
+    if (S.col && has('color/' + S.col)) skins.push('color/' + S.col);          // colour version (head + tail)
+    ((meta && meta.accs) || []).forEach(a => { if (S.acc[a.id] && has('acc/' + a.id)) skins.push('acc/' + a.id); });   // accessories over the head
+    const WD = curChar.rd.weapons || {}, wfw = S.wf && WD[S.wf], two = !!wfw && wHands(S.wf) === 2;
+    if (S.wf && has('weapon_f/' + S.wf)) skins.push('weapon_f/' + S.wf);
+    if (!two && S.wb && has('weapon_b/' + S.wb)) skins.push('weapon_b/' + S.wb);
+    if (meta.mix && MIX) { mixEdits(); skins.push('__edit'); }
+    rig.setSkins(skins);
+    rig.slotColors = {};
+    for (const sl of (meta.fur_slots || [])) rig.slotColors[sl] = S.fur;
+    rig.hidden = {};
+    if (rig.slotByName.iris) { if (S.iris) rig.slotColors.iris = S.iris; else rig.hidden = { iris: true }; }
+    const wbw = !two && S.wb && WD[S.wb], wbt = wbw ? wType(wbw)[0] : '', wft = wfw ? wType(wfw)[0] : '';
+    st.weapon = { f: wft === 'bow' ? '' : S.wf, b: (wbt === 'shield' || wbt === 'book') ? '' : (two ? '' : S.wb) };
+    st.aspd = (wfw && wfw.aspd) || 1;
+    st.setSet(!two && wbt === 'shield' ? '_sh' : wfw && wfw.hold ? '_' + wfw.hold : wft === 'bow' ? '_bow' : wft === 'staff' ? '_st' : two ? '_2h' : wfw && wfw.reverse ? '_dg' : '');   // shield in the left hand: the shield set (held up in front, drawn in front of everything)
+  }
+  // animation buttons
+  $('#anims').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !st) return;
+    const a = b.dataset.a;
+    if (a === 'combo') st.combo(); else st.play(a);
+    $('#bPlay').textContent = '❚❚'; syncHud();
+  });
+  $('#bPlay').addEventListener('click', () => {
+    if (!st) return;
+    if (st.mode === 'pose') { st.play(st.home); }
+    else st.playing = !st.playing;
+    $('#bPlay').textContent = st.playing ? '❚❚' : '▶'; syncHud();
+  });
+  const scrub = $('#scrub');
+  scrub.addEventListener('input', () => {
+    if (!st) return;
+    if (st.mode === 'pose') st.play(st.home, { mix: 0 });
+    st.playing = false; $('#bPlay').textContent = '▶';
+    st.seek(scrub.value / 1000 * st.dur()); dragging = true;
+  });
+  scrub.addEventListener('change', () => { dragging = false; });
+  $('#speed').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !st) return; st.speed = +b.dataset.v; press($('#speed'), b.dataset.v); syncHud(); });
+  $('#viewSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !st) return; st.view = b.dataset.v; press($('#viewSeg'), b.dataset.v); });
+  for (const [id, key] of [['#tBones', 'bones'], ['#tMesh', 'mesh'], ['#tFx', 'fx']]) {
+    const b = $(id); b.addEventListener('click', () => { if (!st) return; st.show[key] = !st.show[key]; b.setAttribute('aria-pressed', String(st.show[key])); });
+  }
+  $('#nm').addEventListener('input', e => { if (st) st.name = e.target.value || ' '; });
+  function syncHud() {
+    if (!st) return;
+    $('#hudAnim').textContent = (st.mode === 'pose' ? 'กำลังจัดท่า' : (NAMES[st.base(st.anim)] || st.anim)) + (st.set === '_bk' ? ' · สะพายหลัง' : st.set === '_hv' ? ' · พาดบ่า' : st.set === '_2h' ? ' · 2 มือ' : st.set === '_sh' ? ' · ถือโล่' : st.set === '_bow' ? ' · ถือธนู' : st.set === '_st' ? ' · ถือไม้เท้า' : st.set === '_dg' ? ' · ถือมีด' : '');
+    $('#hudAnim').className = 'pill' + (st.mode === 'pose' ? ' blue' : '');
+    $('#hudSlow').hidden = !(st.speed < 1); $('#hudSlow').textContent = 'ช้าลง ' + Math.round(1 / st.speed) + ' เท่า';
+    document.querySelectorAll('#anims button').forEach(b => b.setAttribute('aria-pressed', String(st.mode !== 'pose' && (b.dataset.a === st.base(st.anim) || (b.dataset.a === 'combo' && st.queue.length > 0)))));
+  }
+
+  // ---------------- pose sliders ----------------
+  const wrapA = a => ((a + 180) % 360 + 360) % 360 - 180;
+  // same sliders, names and units as the Pose Studio in the Night Camp clip
+  const SL = [
+    ['ขา'],
+    ['ขาหลัง', -60, 60, P => P.Lb, (P, v) => { P.Lb = v; }, '°'],
+    ['เข่าหลัง', 0, 120, P => P.Kb, (P, v) => { P.Kb = v; }, '°'],
+    ['ขาหน้า', -60, 60, P => P.Lf, (P, v) => { P.Lf = v; }, '°'],
+    ['เข่าหน้า', 0, 120, P => P.Kf, (P, v) => { P.Kf = v; }, '°'],
+    ['ลำตัว'],
+    ['โน้มตัว', -30, 30, P => P.lean, (P, v) => { P.lean = v; }, '°'],
+    ['หมุนหัว', -30, 30, P => P.head, (P, v) => { P.head = v; }, '°'],
+    ['กระโดด', 0, 60, P => Math.round((P.air || 0) * 100), (P, v) => { P.air = v / 100; }, ''],
+    ['แขน'],
+    ['ต้นแขนหน้า', -180, 180, P => wrapA(P.Uf), (P, v) => { P.Uf = v; }, '°'],
+    ['ศอกหน้า', 0, 150, P => P.Ef, (P, v) => { P.Ef = v; }, '°'],
+    ['ต้นแขนหลัง', -180, 180, P => wrapA(P.Ub), (P, v) => { P.Ub = v; }, '°'],
+    ['ศอกหลัง', 0, 150, P => P.Eb, (P, v) => { P.Eb = v; }, '°'],
+    ['มุมดาบ', -180, 180, P => wrapA(P.Sf), (P, v) => { P.Sf = v; }, '°']
+  ];
+  const box = $('#sliders'); let html = '';
+  SL.forEach((d, i) => {
+    if (d.length === 1) { html += '<div class="grp">' + d[0] + '</div>'; return; }
+    html += '<div class="sl"><label for="s' + i + '">' + d[0] + '</label><input type="range" id="s' + i + '" data-i="' + i + '" min="' + d[1] + '" max="' + d[2] + '" step="1"><output id="o' + i + '"></output></div>';
+  });
+  box.innerHTML = html;
+  function showPose() {
+    SL.forEach((d, i) => { if (d.length === 1) return; const v = Math.round(d[3](pose)); $('#s' + i).value = v; $('#o' + i).textContent = v + d[5]; });
+    const r = v => Math.round(v);
+    const out = { 'ขาหลัง': r(pose.Lb), 'เข่าหลัง': r(pose.Kb), 'ขาหน้า': r(pose.Lf), 'เข่าหน้า': r(pose.Kf), 'โน้มตัว': r(pose.lean), 'หมุนหัว': r(pose.head),
+      'ต้นแขนหน้า': r(pose.Uf), 'ศอกหน้า': r(pose.Ef), 'ต้นแขนหลัง': r(pose.Ub), 'ศอกหลัง': r(pose.Eb), 'มุมดาบ': r(pose.Sf), 'กระโดด': r((pose.air || 0) * 100) };
+    $('#poseOut').value = JSON.stringify(out);
+  }
+  box.addEventListener('input', e => {
+    const el = e.target; if (!el.dataset || el.dataset.i === undefined || !st) return;
+    const d = SL[+el.dataset.i]; d[4](pose, +el.value);
+    st.setPose(st.ncToParams(pose)); showPose(); syncHud();
+    $('#bPlay').textContent = '▶';
+  });
+  // presets: the clip's three poses (values read from the video) + this rig's wind-up key
+  const two = () => !!(st && st.set && meta.nc.READY2);
+  const readyPose = () => (two() ? meta.nc.READY2 : meta.nc.READY);
+  const PRESET = () => ({
+    stand: meta.nc.STAND, stance: readyPose(), jump: two() ? meta.nc.JUMP2 : meta.nc.JUMP_SLASH,
+    windup: two() ? meta.nc.WINDUP2 : { Lb: 20, Kb: 36, Lf: -22, Kf: 30, lean: -6, head: -6, Uf: -105, Ef: 75, Sf: -140, Ub: 30, Eb: 90 }
+  });
+  const ncPose = p => Object.assign({ air: 0 }, JSON.parse(JSON.stringify(p)));
+  $('#presets').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !st) return;
+    pose = ncPose(PRESET()[b.dataset.p]);
+    st.setPose(st.ncToParams(pose)); showPose(); syncHud(); $('#bPlay').textContent = '▶';
+  });
+  $('#bResume').addEventListener('click', () => { if (!st) return; st.play(st.home); $('#bPlay').textContent = '❚❚'; syncHud(); });
+  $('#bCopy').addEventListener('click', async () => {
+    const t = $('#poseOut'); t.focus(); t.select();
+    try { await navigator.clipboard.writeText(t.value); $('#bCopy').textContent = 'คัดลอกแล้ว'; }
+    catch (err) { $('#bCopy').textContent = 'เลือกข้อความด้านล่างแล้วคัดลอกเอง'; }
+    setTimeout(() => { $('#bCopy').textContent = 'คัดลอกค่า'; }, 1800);
+  });
+
+  // ---------------- recipe steps ----------------
+  const STEPS = [
+    ['ก', 'ออกแบบตัวใหม่: นักผจญภัย', "แนบแบบสัดส่วนเป็นรูปแรก (ถ้าอยากได้หน้าและขนแบบหมาป่าตัวเดิม แนบรูปตัวเดิมเป็นรูปที่สอง) ได้รูปแล้วเทียบกับแบบสัดส่วน หัวกลมใหญ่ หูเล็กอยู่ในหัว ตัวเล็ก แขนขาสั้น แล้วไปข้อ 1",
+     "Use the first attached image (gray mannequin) only for the body proportions, the pose and the view: the same 3/4 view facing right, the same standing pose with the arms down, and exactly these chibi proportions: a big round head about half of the total height, a small body, short slim arms and legs, small boots, the eyes where the mannequin's eyes are. If a second image is attached, use it only for the wolf's face, fur colors and markings.\nDraw one new original character for a cute 2D fantasy MMORPG in that body: a young white wolf adventurer with fluffy white fur and light blue eyes, wearing a beige short-sleeved tunic with a brown leather belt and a small pouch, a short teal scarf wrapped around the neck, brown leather gloves, navy pants and brown boots with folded cuffs, holding a one-handed steel sword in the front hand. The wolf's ears and fluffy head fur stay inside a round head shape like the mannequin's head (small ears, not huge). A big fluffy tail behind the character.\nArt style: chibi game character, thick dark outline, flat colors with soft cel shading, clean simple shapes, cute but cool. Full body, centered, nothing cut off. Plain solid #00FF00 green background (use #FF00FF magenta instead if the character has green in it), no shadow, no text."],
+    ['ข', 'ออกแบบตัวใหม่: ซามูไร', 'แนบเหมือนข้อ ก', "Use the first attached image (gray mannequin) only for the body proportions, the pose and the view: the same 3/4 view facing right, the same standing pose with the arms down, and exactly these chibi proportions: a big round head about half of the total height, a small body, short slim arms and legs, small boots, the eyes where the mannequin's eyes are. If a second image is attached, use it only for the wolf's face, fur colors and markings.\nDraw one new original character for a cute 2D fantasy MMORPG in that body: a young white wolf samurai with fluffy white fur and golden eyes, wearing a short red-and-white kimono jacket with a black sash, white arm wraps, wide black pants tucked into short black boots, and a red ribbon tied near the tip of the tail, holding a katana in the front hand. The wolf's ears and fluffy head fur stay inside a round head shape like the mannequin's head (small ears, not huge). A big fluffy tail behind the character.\nArt style: chibi game character, thick dark outline, flat colors with soft cel shading, clean simple shapes, cute but cool. Full body, centered, nothing cut off. Plain solid #00FF00 green background (use #FF00FF magenta instead if the character has green in it), no shadow, no text."],
+    ['ค', 'ออกแบบตัวใหม่: อัศวินน้ำแข็ง', 'แนบเหมือนข้อ ก (เปลี่ยนคำบรรยายชุดเป็นแบบที่อยากได้เองก็ได้)', "Use the first attached image (gray mannequin) only for the body proportions, the pose and the view: the same 3/4 view facing right, the same standing pose with the arms down, and exactly these chibi proportions: a big round head about half of the total height, a small body, short slim arms and legs, small boots, the eyes where the mannequin's eyes are. If a second image is attached, use it only for the wolf's face, fur colors and markings.\nDraw one new original character for a cute 2D fantasy MMORPG in that body: a young white wolf frost knight with fluffy white fur and icy blue eyes, wearing a light silver-blue chest plate over a navy shirt, a fur-trimmed collar, silver bracers and gauntlets, navy pants with small silver knee guards and silver-blue boots, holding a one-handed ice crystal sword in the front hand. The wolf's ears and fluffy head fur stay inside a round head shape like the mannequin's head (small ears, not huge). A big fluffy tail behind the character.\nArt style: chibi game character, thick dark outline, flat colors with soft cel shading, clean simple shapes, cute but cool. Full body, centered, nothing cut off. Plain solid #00FF00 green background (use #FF00FF magenta instead if the character has green in it), no shadow, no text."],
+    ['1', 'ชีทแยกชิ้น (master prompt)', 'แนบ 2 รูปตามลำดับ: แม่แบบหลัก → รูปตัวละครชุดที่อยากได้ (มีอาวุธในมือก็ได้ ระบบให้ AI เอาออกเอง)',
+     "Use the first attached image (gray template) for the layout: draw every part in the same position, with the same size and shape as its gray shape, filling the gray shape completely, with empty space between parts. Use the second attached image only for the character design: the same character with the same face, fur, colors, outfit, accessories and art style.\nDraw the character's separate body parts for a 2D skeletal animation rig in a 3/4 view facing right like the gray shapes (even if the reference faces the viewer), with exactly the proportions of the gray shapes: a big head, a small body, short slim arms and legs. No part bigger, smaller, shorter or longer than its gray shape, even if the reference has different proportions. Leave out anything the character holds (weapons, shields, tools), and draw every part completely, including the areas hidden in the reference.\nParts:\n- Top row: the head (left) with ears, hair or fur and any hat or helmet, all inside the head shape: the ears and the fluffy hair or fur together make the bumpy outline of the shape. The torso (right): a short neck at the top, the shoulders, the chest with the shirt or armor and the belt, ending at the flat bottom edge of the shape with the hem of the shirt or armor. No pants and no legs on the torso (the pants belong to the legs), nothing hanging below the shape (no skirt, no long tunic, no tassets), and no shoulder guards and no cape on the torso.\n- Middle row: front arm, back arm, front leg, back leg. Each arm is ONE piece from the shoulder down to the fist that follows its gray shape, with the same slight natural bend at the elbow, fist included: a short sleeve, fur or shoulder guard at the rounded top, the forearm, a wide glove or bracer cuff, and a closed fist gripping as if holding a stick, thumb on the forward (right) side. Each leg is ONE straight vertical piece from the hip to the foot: pants or leg armor from the rounded top down to the boot cuff, then the boot filling the foot shape, toes pointing right.\n- Bottom row: the tail (left) and, only if the reference clearly shows a cape, the cape (right) as one flat piece hanging straight down from its top edge; otherwise leave that space completely empty (do not invent a cape).\nThe top of every arm and leg is a smooth rounded cap that continues the limb: no seam lines, no rings, no ball joints. Thick dark outline, flat colors with soft cel shading. Plain solid #00FF00 green background (use #FF00FF magenta instead if the character has green in it), no shadows, no labels, no text. Portrait image."],
+    ['2', 'หลับตา (ไว้กะพริบตา)', 'แนบชีทที่ได้จากข้อ 1',
+     'Edit the attached image: keep every part exactly the same size and position, and only close the character\'s eyes (simple curved closed-eye lines). Do not change anything else.'],
+    ['3', 'อาวุธที่ถืออยู่ในรูป', 'แนบรูปตัวละครชุดนั้น เปลี่ยนคำใน [ ] ให้ตรงกับอาวุธ เช่น one-handed sword, two-handed great axe',
+     'A single [two-handed great axe] exactly like the one the character holds in the attached image, with the same shape, colors and details, the whole weapon visible. Same art style: thick dark outline, flat colors with soft shading. Perfectly vertical, blade or head at the top, handle at the bottom, centered. No hands, no character, no effects, no shadow. Plain solid #00FF00 green background, no text.'],
+    ['4', 'อาวุธใหม่ (ออกแบบเอง)', 'แนบรูปตัวละครเพื่อให้ลายเส้นเข้ากัน มือเดียว: ดาบ ขวานเล็ก กระบอง มีดสั้น / สองมือ: เติม two-handed และด้ามยาว เช่น ขวานใหญ่ ดาบใหญ่ ค้อน ทวน',
+     'A single [one-handed sword] for this character\'s 2D game, same art style as the attached image: thick dark outline, flat colors with soft shading. Perfectly vertical, blade or head at the top, handle at the bottom, centered. No hands, no character, no effects, no shadow. Plain solid #00FF00 green background, no text.']
+  ];
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  // monkey outfits: one fixed edit prompt on the monkey's parts sheet, only the outfit words change.
+  // Themes come from the reference clip; every design here is our own (no copied shapes, colours or emblems).
+  const MP = (o, cape) => "Edit the attached image. It is the parts sheet of a chibi monkey character for a 2D skeletal animation rig. Keep every part exactly in the same position, with the same size and the same outline shape, with empty space between the parts. Keep the monkey's face, eyes, ears, red hair and red fur exactly the same, and keep the tail exactly the same, with no clothes on it.\nReplace the whole old outfit (the headband and feathers, the yellow scarf, the red top and belt, the white pants and leg wraps) with this new outfit: " + o +
+    "\nPut the hat or headpiece on the head piece, close to the head's outline. Put the top or chest armor on the torso piece, ending at its flat bottom edge, with nothing hanging below it. Put the sleeves, bracers and gloves on the two arm pieces, from the shoulder down to the fist. Put the pants and the boots or shoes on the two leg pieces, from the hip down to the foot. The rounded top of every arm and leg is covered by the outfit in the color of its sleeve or pants, never a bare orange or skin-colored ball. " +
+    (cape ? 'Replace the scarf piece at the bottom right with ' + cape + ', drawn as one flat piece hanging straight down from its top edge.' : 'Remove the scarf piece at the bottom right and leave that space empty.') +
+    "\nAn original design for our own game, not a copy of any existing game's costume. Same art style: thick dark outline, flat colors with soft cel shading. Plain solid #FF00FF magenta background, no shadows, no labels, no text.";
+  const MONKEY = [   // [our name, clip theme, Thai summary, outfit, cape or '']
+    ['ผู้เรียกภูต', 'Summoner', 'ผ้าคาดหัวเขียวน้ำทะเลห้อยยันต์กระดาษ เสื้อกั๊กสีคราม แขนพันผ้าคล้องลูกประคำ ชายผ้าพันคอยาวเป็นผ้าคลุม',
+      'a young spirit caller: a teal cloth headband with two small paper charm tags tied at the side, a sleeveless indigo vest with a high collar over a light gray shirt and a long teal scarf around the neck, indigo wrapped sleeves with teal cuffs and a string of small wooden charm beads, loose gray pants with teal ankle wraps and short dark cloth boots.',
+      'the long end of the teal scarf with small white charm patterns'],
+    ['หมอดูเปลวไฟ', 'FireSeer', 'ผ้าคาดหัวแดงติดเครื่องรางรูปไฟ เสื้อแจ็กเก็ตดำขอบไฟส้ม ผ้าคาดเอวแดง ผ้าคลุมครึ่งตัวชายเป็นเปลวไฟ',
+      'a young fire fortune-teller: a crimson headband with three small golden flame-shaped charms, a short black sleeveless jacket with orange flame trim over a red wrap shirt and a crimson waist sash with a golden knot, black arm wraps with orange cuffs and a small round crystal charm on the wrist, loose light-gray pants with red ankle ties and black cloth shoes.',
+      'a short crimson half-cape with an orange flame-tongue hem'],
+    ['หมอผีพงไพร', 'EarthShaman', 'ผ้าคาดหัวสานมีหินเขียว เสื้อปอนโชสีมอสลายภูเขา สร้อยลูกปัดไม้ กำไลหิน กางเกงขาพองกับรองเท้าขอบขนสัตว์',
+      'a forest earth shaman: a woven brown headband with a round green stone in the middle and two small wooden beads, a sleeveless moss-green and bark-brown poncho top with stitched mountain patterns and a wooden bead necklace, bark-brown arm wraps with small stone bracelets, baggy olive pants with leather knee patches and brown fur-trimmed boots.', ''],
+    ['จอมเวทเพลิง', 'Pyromancer', 'หมวกพ่อมดเล็กสีแดงตราไฟทอง เสื้อคลุมจอมเวทแดงทองปักลายไฟ ถุงมือดำ ผ้าคลุมยาวชายเป็นเปลวไฟ',
+      'a fire mage: a small deep-red wizard cap with a golden flame emblem perched on top of the hair (compact, not tall), a red-and-gold mage coat top with a high collar and flame embroidery, wide red sleeves with gold cuffs and black fingerless gloves, black pants with red flame patterns and pointed red shoes.',
+      'a long red cape with a flame-shaped hem'],
+    ['จอมเวทศิลา', 'Geomancer', 'มงกุฎหินมีคริสตัลเขียวน้ำทะเล เสื้อคลุมสีหินชนวนติดแผ่นหินที่อกและไหล่ กำไลหิน รองเท้าหัวหิน',
+      'a stone sorcerer: a slate-gray stone circlet with a glowing teal crystal on the forehead, a slate-blue robe top with carved stone plates on the chest and shoulders and a teal crystal brooch, gray sleeves with rough stone bracers, dark slate pants and heavy gray boots with stone toe caps.', ''],
+    ['นักบวชดารา', 'Theurgist', 'หมวกนักบวชกลมขาวทองมีอัญมณีดาว เสื้อนักบวชขาวผ้าหน้าน้ำเงินปักดาวทอง ผ้าคลุมหลังลายดาว',
+      'a temple star priest: a small round white-and-gold priest cap with a blue star gem, a white priest robe top with a long blue front panel embroidered with golden stars, wide white sleeves with gold trim, blue cuffs and white gloves, navy pants with white leg wraps and soft white shoes.',
+      'a white back stole with small golden stars'],
+    ['จอมทัพวานร', 'Goku (ใช้แทนชุดมงกุฎทอง)', 'ลายตามตำนานไซอิ๋ว (ของสาธารณะ): ห่วงทองบนหัวกับขนไก่ฟ้าแดง เกราะเกล็ดทองทับเสื้อแดง ผ้าคาดเอวลายเสือ รองเท้าศึกดำทอง ผ้าคลุมแดง',
+      'a legendary monkey general from old Chinese myth: a thin golden headband with two short red pheasant feathers sweeping back, golden scale-mail chest armor over a red battle robe with a tiger-stripe waist wrap, red sleeves with golden dragon-scale bracers, red pants with golden knee guards and black-and-gold war boots.',
+      'a long red battle cape with a golden trim'],
+    ['มัมมี่ทะเลทราย', 'Mummy', 'ผ้าพันแผลพันหัว (เปิดหน้า) เข็มกลัดแมลงทอง ตัวและแขนขาพันผ้า สร้อยคอทองเทอร์คอยส์',
+      'a cute desert mummy: loose cream bandages wrapped around the top of the head with one end hanging and a small gold scarab pin (the face stays uncovered), a top of crisscrossed cream bandages with a gold-and-turquoise collar necklace, bandage-wrapped arms with gold cuffs, bandage-wrapped legs with gold ankle bands and bare monkey feet.',
+      'a torn cream linen strip with a faded blue pattern'],
+    ['ผลึกน้ำแข็ง', 'Frozen', 'มงกุฎผลึกน้ำแข็ง เกราะฟ้าขาวมีหนามผลึกเล็กที่ไหล่ คอขนขาว รองเท้าผลึก ผ้าคลุมลายเกล็ดหิมะ',
+      'an ice crystal guardian: a silver-blue tiara of small ice crystals, an icy blue-and-white armored top with small crystal shoulder points and a white fur collar, pale blue sleeves with clear crystal bracers, white pants with ice-blue shin guards and silver-blue crystal boots.',
+      'a pale blue frost cape with snowflake patterns'],
+    ['ราชันทะเล', 'Poseidon', 'มงกุฎปะการังทองสามแฉก เกราะเกล็ดปลาเขียวน้ำทะเล บ่าเปลือกหอย รองเท้าทองรูปครีบ ผ้าคลุมลายคลื่น',
+      'a young sea king: a small coral-and-gold crown with three trident points, teal fish-scale armor top with a pearl clasp and seashell shoulder guards, sea-green sleeves with golden wave-pattern bracers, deep blue pants with a scale pattern and golden fin-shaped boots.',
+      'a flowing sea-green cape with a white wave hem'],
+    ['นักล่าใยแมงมุม', 'Spider', 'ผ้าโพกม่วงเข้มติดหมุดตาแดง เสื้อดำลายใยเงิน ตรานาฬิกาทรายแดงที่เข็มขัด ผ้าคลุมดำขาดลายใย (ขาแมงมุมงอกจากหลังยังทำไม่ได้)',
+      'a shadow spider stalker: a dark purple bandana with a small red eight-eyed gem pin, a black sleeveless top with a silver spider-web pattern and a red hourglass emblem on the belt, black arm wraps with silver web-thread cuffs, baggy dark purple pants with red sash ends and black wrapped boots.',
+      'a tattered black cape with a silver web pattern'],
+    ['อสูรนิล', 'Mephisto', 'ห่วงหัวดำมีเขาเล็กและอัญมณีแดง เกราะหินนิลรอยร้าวแดงเรือง ถุงมือกรงเล็บ ผ้าคลุมปีกค้างคาวขาด',
+      'a dark demon lord: a black circlet with two small curved horns and a glowing red gem, black obsidian armor top with jagged plates and thin glowing red cracks, black clawed gauntlets with red gems, black armored pants with spiked knee guards and pointed black boots.',
+      'a tattered black bat-wing cape with a dark red lining'],
+    ['จอมพล', 'G. Marshal', 'หมวกนายทหารเงินพู่น้ำเงิน เสื้อทหารกรมท่ากระดุมเงิน อินทรธนูทอง สายสะพายขาว รองเท้าบูทดำยาว ผ้าคลุมสั้น',
+      'a grand marshal in dress uniform: a silver officer tiara-helmet with a short blue plume, a navy military coat top with silver buttons, golden shoulder boards and a white sash, navy sleeves with silver cuffs and white gloves, white pants with navy side stripes and tall black boots.',
+      'a short navy cape with a silver trim'],
+    ['ยอดนักรบ', 'G. Champion', 'หมวกเกราะขาวทองมีครีบปีก เกราะขาวขอบทองรูปใบมีด แกนอัญมณีแดง ถุงมือเกราะทอง ผ้าคลุมขาวขอบทอง',
+      'an arena champion in ornate armor: a white-and-gold crest helmet with small wing fins, white plate armor top with golden blade-shaped trims and a red gem core, white armored sleeves with golden gauntlets, white armored pants with golden knee guards and pointed golden boots.',
+      'a long white cape with gold edges'],
+  ];
+  // reference round (2 input images: the hero's sheet + a picture from the clip, ref_<id>.jpg in the refsets zip)
+  const RID = {"monkey": {"Summoner": "caller", "FireSeer": "fireseer", "EarthShaman": "shaman", "Pyromancer": "firemage", "Geomancer": "stone", "Theurgist": "priest", "Goku (ใช้แทนชุดมงกุฎทอง)": "general", "Mummy": "mummy", "Frozen": "frost", "Poseidon": "seaking", "Spider": "spider", "Mephisto": "demon", "G. Marshal": "marshal", "G. Champion": "champion"}, "mint": {"Warrior": "warrior", "Vagabond": "vagabond", "Soldier": "soldier", "BladeMaster": "blademaster", "Paladin": "paladin", "Hero": "hero", "Frozen": "frost", "Poseidon": "tide", "Scorpion": "scorpion", "Pegasus": "pegasus", "G. Marshal": "commander", "Boldas": "aviator", "Mummy": "mummy"}, "sheep": {"Priest": "acolyte", "Cleric": "cleric", "LightSeer": "snow", "Hierophant": "hierophant", "Enchanter": "enchantress", "Holy": "dancer", "Oveja": "masquerade", "Mummy": "mummy", "Frozen": "frozen", "Poseidon": "seaqueen", "Moth": "moth", "Seraphim": "seraph", "G. Marshal": "marshal", "G. Champion": "champion"}, "cat": {"Standard": "thief", "Adventure": "adventurer", "Rogue": "rogue", "Gambler": "dealer", "Assassin": "assassin", "Pirate": "pirate", "Muezza": "midnight", "Mummy": "mummy", "Frozen": "frozen", "Poseidon": "seahunter", "Dragonfly": "dragonfly", "Sekhmet": "goddess", "G. Marshal": "marshal", "G. Champion": "champion"}};
+  const REFP = (p, o) => p.replace('Edit the attached image.', 'Edit the first attached image.').replace(o, o + ' The second attached image is a reference picture from another game, showing a costume with this theme (' + o.split(':')[0].trim() + ') from a few angles. ' +
+    'Use it for the theme, the kind of pieces and the richness of detail (layers, trims and ornaments); do not copy it: the shapes, colors, patterns and emblems ' +
+    "must follow the description above, and do not take that character's face, hair or body colors.");
+  const R2 = (sheet, id, i, name, sub, p, o) => [String(i + 1), name, sub + (id ? ' · แนบ 2 รูป: ' + sheet + '_sheet.png + ref_' + id + '.jpg' : ''), id ? REFP(p, o) : p];
+  const MSTEPS = MONKEY.map((m, i) => R2('monkey', RID.monkey[m[1]], i, m[0], m[2] + ' · ธีมจากคลิป: ' + m[1], MP(m[3], RID.monkey[m[1]] ? '' : m[4]), m[3]));
+  function recipe(el, L, id, fold) {          // prompt cards with a copy button; fold = prompt text inside a collapsed "ดู prompt"
+    el.innerHTML = L.map((s, i) => { const pre = '<pre id="' + id + i + '">' + esc(s[3]) + '</pre>'; return '<div class="step"><h3><span class="num">' + s[0] + '</span>' + esc(s[1]) + '</h3><p>' + esc(s[2]) + '</p>' + (fold ? '<details><summary>ดู prompt</summary>' + pre + '</details>' : pre) + '<button data-c="' + i + '">คัดลอก prompt</button></div>'; }).join('');
+    el.addEventListener('click', async e => {
+      const b = e.target.closest('button[data-c]'); if (!b) return;
+      const text = L[+b.dataset.c][3];
+      try { await navigator.clipboard.writeText(text); b.textContent = 'คัดลอกแล้ว'; }
+      catch (err) { const p = $('#' + id + b.dataset.c); if (p.parentElement.tagName === 'DETAILS') p.parentElement.open = true; const r = document.createRange(); r.selectNodeContents(p); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); b.textContent = 'เลือกข้อความแล้ว คัดลอกเองได้เลย'; }
+      setTimeout(() => { b.textContent = 'คัดลอก prompt'; }, 1800);
+    });
+  }
+  // wolf (Mint) outfits: same idea on the Mint parts sheet (no cape in the base sheet; the empty bottom-right spot takes one)
+  const WP = (o, cape) => "Edit the attached image. It is the parts sheet of a chibi wolf boy character for a 2D skeletal animation rig. Keep every part exactly in the same position, with the same size and the same outline shape, with empty space between the parts. Keep the wolf boy's face, eyes, wolf ears, teal-and-white hair and skin exactly the same, and keep the big fluffy tail exactly the same, with no clothes on it.\nReplace the whole old outfit (the blue vest with the white fur collar and the rope belt, the leather wrist bands, the tan pants and the brown boots) with this new outfit: " + o +
+    "\nPut the hat, helmet or headpiece on the head piece, close to the head's outline, with the wolf ears still showing. Put the top or chest armor on the torso piece, ending at its flat bottom edge, with nothing hanging below it. Shoulder guards go on the top of the arm pieces, not on the torso. Put the sleeves, bracers and gloves on the two arm pieces, from the shoulder down to the fist. Put the pants and the boots on the two leg pieces, from the hip down to the foot. The rounded top of every leg is covered by the pants. The rounded top of every arm is the sleeve, a shoulder guard or plain skin, with no ring or seam line. " +
+    (cape ? 'In the empty space at the bottom right, draw ' + cape + ' as one flat piece hanging straight down from its top edge.' : 'Keep the space at the bottom right empty.') +
+    "\nAn original design for our own game, not a copy of any existing game's costume. Same art style: thick dark outline, flat colors with soft cel shading. Plain solid #FF00FF magenta background, no shadows, no labels, no text.";
+  const WOLF = [   // [our name, clip theme, Thai summary, outfit, cape or '']
+    ['นักรบหน้าใหม่', 'Warrior', 'ผ้าคาดหัวแดงติดแผ่นทองแดง เสื้อหนังแดงน้ำตาลแขนกุดมีสายสะพาย ปลอกแขนทองแดง สนับแข้ง',
+      'a young warrior: a red cloth headband with a small bronze plate, a sleeveless red-and-brown leather tunic with a diagonal shoulder strap and a bronze buckle belt, bronze arm guards with brown leather gloves, dark brown pants with bronze shin guards and sturdy brown boots.', ''],
+    ['นักเดินทางร่อนเร่', 'Vagabond', 'ผ้าโพกส้มซีด เสื้อกั๊กสีทรายทับเสื้อแดงเข้ม ผ้าคาดเอวเขียว กางเกงขาพองสีเลือดหมู ผ้าพันคอยาวเป็นผ้าคลุม',
+      'a wandering vagabond: a faded orange head scarf tied around the hair, a sleeveless sand-colored open vest over a dark red undershirt with a wide green waist sash and a small travel pouch, cloth-wrapped forearms with leather cuffs, baggy maroon pants tied at the ankles and worn brown sandal-boots.',
+      'a long faded orange travel scarf with a frayed end'],
+    ['ทหารยาม', 'Soldier', 'หมวกทหารสีเขียวติดตราทองเหลือง เสื้อบุนวมเขียวกระดุมทองเหลือง สายคาดหนัง กางเกงเทาสนับเข่า รองเท้าบูทผูกเชือก',
+      'a city guard soldier: a small forest-green garrison cap with a brass badge, a padded forest-green jacket with brass buttons, a brown leather cross belt and a pouch, green sleeves with brown leather gloves, light gray pants with brown knee pads and brown lace-up boots.', ''],
+    ['ยอดนักดาบ', 'BladeMaster', 'ผ้าคาดหัวส้มยาว เสื้อกิโมโนสั้นกรมท่าขอบขาว ผ้าคาดเอวส้ม กางเกงฮากามะ รองเท้าพันฟาง',
+      'a wandering sword master: a long orange headband tied at the back, a short dark navy kimono-style jacket with white trim over a black undershirt and a wide orange sash, black forearm guards with white wraps, dark navy hakama-style pants tied below the knee and straw-wrapped sandal boots.', ''],
+    ['อัศวินพฤกษา', 'Paladin', 'หมวกครึ่งหน้าเขียวมรกตเงินยอดรูปใบไม้ เกราะเขียวตรากางเขนใบไม้เงิน สนับเข่ามรกต ผ้าคลุมขาวขอบใบไม้',
+      'a grove paladin: an emerald-green and silver half-helm with a leaf-shaped crest, emerald plate chest armor with a silver leaf-cross emblem and a brown leather belt, silver shoulder guards and vambraces with emerald gauntlets, white pants with emerald knee guards and silver armored boots.',
+      'a white cape with an emerald leaf border'],
+    ['วีรบุรุษ', 'Hero', 'คาดหัวเหล็กตราหมาป่า ผ้าพันคอฟ้า เสื้อรบขาวแขนกุดผ้าคาดฟ้า บ่าเหล็ก ผ้าคลุมฟ้าตราหมาป่าขาว',
+      'a hero of the north: a steel headband with a small wolf emblem and a sky-blue scarf around the neck, a white sleeveless battle tunic with a sky-blue sash, steel shoulder guards with black forearm guards, black pants with sky-blue leg wraps and steel-toed boots.',
+      'a sky-blue hero cape with a white wolf emblem'],
+    ['หมาป่าอัสนี', 'Fenrir', 'หมวกเกราะหัวหมาป่าสีเทาพายุตาอำพัน เกราะเทาลายสายฟ้าทอง ถุงมือกรงเล็บ สนับเข่ารูปเขี้ยว ผ้าคลุมขนสัตว์เทา',
+      'a thunder wolf armor: a storm-gray helmet shaped like a snarling wolf head with amber eyes, storm-gray plate armor with gold lightning runes and claw-shaped edges, storm-gray shoulder guards with clawed gold-trimmed gauntlets, dark gray armored pants with fang-shaped knee guards and clawed boots.',
+      'a dark gray fur cape with a gold lightning trim'],
+    ['อัศวินผลึกน้ำแข็ง', 'Frozen', 'มงกุฎผลึกน้ำแข็งแหลม เกราะขาวฟ้ามีหัวใจคริสตัลเรืองที่อก บ่าผลึก ผ้าคลุมฟ้าชายเป็นเศษผลึก',
+      'a frost crystal knight: a white crown of sharp ice crystals around the hair, white-and-ice-blue armor with a glowing crystal heart on the chest, crystal shoulder guards with frosty blue gauntlets, white pants with ice-blue crystal knee guards and silver-blue boots.',
+      'a pale blue frost cape with crystal shards along the hem'],
+    ['อัศวินทะเลลึก', 'Poseidon', 'หมวกเกราะปะการังแดงสามแฉก เกราะเขียวน้ำทะเลเข้มอกรูปเปลือกหอย บ่ารูปหนวดหมึกยักษ์ ผ้าคลุมชายเป็นฟองคลื่น',
+      'an abyssal tide knight: a coral-red helm with three small trident spikes, deep teal armor with a shell-shaped chest plate and coral trim, kraken-tentacle shaped shoulder guards with teal gauntlets, dark teal pants with scale-patterned knee guards and coral-red boots.',
+      'a dark teal cape with a foamy white wave hem'],
+    ['นักรบแมงป่อง', 'Scorpion', 'หมวกดำอำพันมียอดเหล็กในโค้ง เกราะเป็นปล้องเหมือนเปลือกแมงป่อง ถุงมือรูปก้ามหนีบ รองเท้าปลายอำพัน',
+      'a desert scorpion warrior: a black-and-amber helmet with a small curved stinger crest, black segmented armor like a scorpion shell with amber edges, segmented shoulder guards with pincer-shaped black gauntlets, black segmented armored pants and pointed amber-tipped boots.', ''],
+    ['อัศวินม้าบิน', 'Pegasus', 'หมวกขาวมีปีกขนนกเล็กข้างหัว เกราะขาวแดงตราขนนกทอง ผ้าพันคอแดง รองเท้ามีปีก ผ้าคลุมขนนกเหมือนปีกพับ',
+      'a winged sky knight: a white helm with small feathered wings at the sides, white-and-crimson armor with a gold feather emblem and a red scarf at the neck, white shoulder guards with crimson gauntlets, white armored pants with gold knee guards and white winged boots.',
+      'a cape made of white feathers shaped like folded wings'],
+    ['แม่ทัพ', 'G. Marshal', 'หมวกเกราะดำแดงพู่แดงสูง เกราะดำขอบแดงเหรียญตราหมาป่าเงิน ผ้าคลุมแดงยาวคอขนดำ',
+      'a war commander: a black-and-crimson helm with a tall red plume, black plate armor with crimson trim and a silver wolf medallion, crimson-trimmed shoulder guards with black gauntlets, black armored pants with crimson knee guards and black boots with silver toe caps.',
+      'a long crimson commander cape with a black fur collar'],
+    ['ราชันสนามประลอง', 'G. Champion', 'หมวกยอดสูงสีทองครีบส้ม เกราะส้มทองทับชุดดำ คริสตัลฟ้าเรืองที่อกและบ่า ผ้าคลุมขาวขอบทองฟ้า',
+      'an arena champion: a tall gold crest helmet with orange fins, orange-and-gold ornate armor over a black under-suit with glowing cyan crystal shards on the chest, gold shoulder guards with cyan crystal edges and black gauntlets, black armored pants with gold knee guards and gold boots.',
+      'a long white cape with gold and cyan edges'],
+    ['ชุดลำลองนักบิน', 'Boldas', 'ไม่ใส่หมวก แจ็กเก็ตหนังน้ำตาลคอขนครีม เสื้อดำ ถุงมือหนังตัดนิ้ว กางเกงคาร์โก้ครีม บูทผูกเชือก',
+      'a cool casual outfit with no hat (keep the head exactly as it is): a brown leather aviator jacket with a cream fur collar over a black shirt, brown jacket sleeves with fingerless leather gloves, cream cargo pants with brown knee straps and brown lace-up boots.', ''],
+  ];
+  WOLF.push(["มัมมี่ทะเลทราย", "Mummy", "ผ้าพันหัวระหว่างหูหมาป่า เข็มกลัดแมลงทอง (หน้าไม่โดนบัง) ตัวพันผ้าไขว้ สร้อยทองเทอร์คอยส์ แขนขาพันผ้า รองเท้าสานทอง", "a cute desert mummy: loose cream bandages wrapped around the head between the wolf ears, with one end hanging and a small gold scarab pin (the face stays uncovered), a top of crisscrossed cream bandages with a gold-and-turquoise collar necklace and a turquoise sash, bandage-wrapped arms with gold cuffs, bandage-wrapped legs with gold ankle bands and simple gold-strapped sandals.", ""]);
+  const WSTEPS = WOLF.map((m, i) => R2('mint', RID.mint[m[1]], i, m[0], m[2] + ' · ธีมจากคลิป: ' + m[1], WP(m[3], RID.mint[m[1]] ? '' : m[4]), m[3]));
+  // sheep outfits: the sheep is drawn on the long-dress template (bodice + skirt = one piece at the bottom, short legs under it)
+  const SP = o => "Edit the attached image. It is the parts sheet of a chibi sheep girl character for a 2D skeletal animation rig. Keep every part exactly in the same position, with the same size and the same outline shape, with empty space between the parts. Keep the sheep girl's face, blue eyes, fluffy pink hair, golden curled ram horns and floppy sheep ears exactly the same.\nReplace the whole old outfit (the navy shoulder capelet with the white fluffy fur and the gold paw clasp, the cream dress with the pink pattern and the navy fluffy hem, the navy sleeves with the white fur cuffs, the gold anklets and the white boots) with this new outfit: " + o +
+    "\nPut the hat or headpiece on the head piece, close to the head's outline, with the ram horns and the sheep ears still showing. Put the whole top and the long skirt on the dress piece at the bottom: it stays one piece from the neck down to the hem, with the same length and the same bell shape. Shoulder guards go on the top of the arm pieces, not on the dress. Put the sleeves, bracers and gloves on the two arm pieces at the top right, from the shoulder down to the fist. Put the stockings and the shoes or boots on the two leg pieces in the middle row, from the top down to the foot. The rounded top of every arm is covered by the sleeve or a shoulder guard, with no ring or seam line. Do not draw any cape, wings or back decoration; those are made separately.\nAn original design for our own game, not a copy of any existing game's costume. Same art style: thick dark outline, flat colors with soft cel shading. Plain solid #FF00FF magenta background, no shadows, no labels, no text.";
+  const SHEEP = [   // [our name, clip theme, Thai summary, outfit]
+    ['ผู้ช่วยนักบวช', 'Priest', 'หมวกกลมขาวติดเข็มกลัดเปลวเทียน ชุดยาวแดงกุหลาบคอตั้งขาว ตราเปลวเทียนทองที่อก ผ้าคาดเอวขาว ถุงมือขาว รองเท้าแดง',
+      'a young temple acolyte: a small round white cap with a gold candle-flame pin, sitting between the horns; a long rose-red robe dress with a high white collar, a gold candle-flame emblem on the chest, a wide white sash and a white trim along the hem; rose-red sleeves with white cuffs and white gloves; white stockings and soft rose-red shoes.'],
+    ['นักบวชพเนจร', 'Cleric', 'หมวกปีกกว้างฟ้าเสียบขนนกขาว โค้ทยาวฟ้าเปิดหน้าทับชุดขาว ลายคลื่นที่ชาย สายกระเป๋าหนังพาดอก ถุงมือตัดนิ้ว บูทหัวเข็มขัด',
+      'a wandering cleric: a wide-brimmed sky-blue travel hat with a white feather tucked beside one horn; a long sky-blue coat dress open at the front over a white underdress, with white wave-swirl embroidery along the hem and a brown satchel strap across the chest; sky-blue sleeves with white cuffs and brown fingerless gloves; dark blue stockings and brown buckled boots.'],
+    ['นักบวชหิมะ', 'LightSeer', 'หมวกไหมพรมครีมพู่แดง ชุดยาวหน้าหนาวคอขนฟู ลายนวมตารางเพชร เข็มขัดหนังติดกระดิ่ง ถุงมือแดง ถุงเท้าลายทางแดงขาว บูทขนฟู',
+      'a snowy village priestess: a soft knitted cream beanie with a red pompom, sitting between the horns; a long cream winter dress with a fluffy white fur collar, a quilted diamond pattern on the front, a brown leather belt with a small gold bell and a red trim at the hem; cream knitted sleeves with fluffy white cuffs and red mittens; red-and-white striped stockings and fluffy brown winter boots.'],
+    ['สังฆราชน้อย', 'Hierophant', 'หมวกบิชอปขาวทองตราดาว (ไม่สูงเกินเขา) ชุดนักบวชยาวขาวขอบทอง แถบหน้าฟ้า ตราดาวทองที่อก แขนกว้างขาว รองเท้าขาวหัวเข็มขัดทอง',
+      'a young high priestess: a white-and-gold bishop mitre with a gold star emblem on the front, standing between the horns and not taller than them; a long white high-priest robe with gold trims, a long blue front panel and a gold star emblem on the chest; wide white sleeves with gold trims and white gloves; white stockings and white shoes with gold buckles.'],
+    ['แม่มดฝึกหัด', 'Enchanter', 'หมวกแม่มดม่วงเล็กเอียงมีจี้พระจันทร์ ชุดยาวม่วงกระโปรงลายสก็อต ผ้ากันเปื้อนขาวระบาย ขวดยาห้อยเข็มขัด ถุงมือลูกไม้ดำ ถุงเท้าลายทาง บูทหัวแหลม',
+      'an apprentice enchantress: a small tilted purple witch hat with a gold moon charm, sitting between the horns; a long purple dress with a purple-and-black plaid skirt, a white frilled apron and a small potion bottle hanging from the belt; purple puff sleeves with white cuffs and black lace gloves; black-and-purple striped stockings and pointed black boots.'],
+    ['นักบวชร่ายรำ', 'Holy', 'มงกุฎทรงแหลมขาวทองมีอัญมณีฟ้า (ไม่สูงเกินเขา) เสื้อสั้นขาวทอง เข็มขัดทอง กระโปรงยาวผ่าหน้าเห็นชั้นในฟ้า แขนพองกำไลทอง รองเท้าสานทอง',
+      'a temple dancer priestess: a pointed white-and-gold headdress with a small blue gem, not taller than the horns; a white-and-gold priestess dress with a short fitted top, a gold waist belt with a blue gem and a long white skirt split at the front over a flowing light-blue underskirt; puffy white sleeves with gold arm rings and white fingerless gloves; light-blue stockings and gold strap sandals.'],
+    ['นักเต้นสวมหน้ากาก', 'Oveja', 'หมวกงานเต้นรำเขียวทองเสียบขนนก มีหน้ากากเล็กติดข้างหมวก (หน้าไม่โดนบัง) ชุดราตรียาวเขียวมรกตครีมหลายชั้นลายทอง แขนพองลูกไม้ รองเท้าส้นเขียว',
+      'a masquerade dancer: a small emerald-and-gold party hat with a cream feather and a tiny gold eye-mask decoration pinned to its side (the face stays uncovered); a long layered ballroom dress in emerald green and cream, with gold swirl embroidery and frilled layers at the hem; emerald puff sleeves with cream lace cuffs and white gloves; cream stockings and emerald heeled shoes.'],
+    ['มัมมี่ทะเลทราย', 'Mummy', 'ผ้าพันแผลพันหัวระหว่างเขา เข็มกลัดแมลงทอง (หน้าไม่โดนบัง) ชุดยาวผ้าพันไขว้ สร้อยคอทองเทอร์คอยส์ ผ้าคาดเอวเทอร์คอยส์ แขนขาพันผ้า รองเท้าสานทอง',
+      'a cute desert mummy priestess: loose cream bandages wrapped around the top of the head between the horns, with one end hanging and a small gold scarab pin (the face stays uncovered); a long dress of crisscrossed cream bandages with a gold-and-turquoise collar necklace and a turquoise sash; bandage-wrapped arms with gold cuffs; bandage-wrapped legs and gold strap sandals.'],
+    ['ผลึกน้ำแข็ง', 'Frozen', 'มงกุฎผลึกน้ำแข็งมีวงแหวนน้ำแข็งเรืองหลังหัว ชุดยาวฟ้าขาวคอขนขาว บ่าผลึกเล็ก ลายเกล็ดหิมะที่ชาย ปลอกแขนผลึก รองเท้าผลึก',
+      'an ice crystal priestess: a crown of small ice crystals with a thin glowing ice halo ring behind the head; a long icy blue-and-white gown with a white fur collar, small crystal shoulder points and snowflake embroidery along the hem; pale blue sleeves with clear crystal bracers and white gloves; white stockings and silver-blue crystal shoes.'],
+    ['ราชินีมังกรทะเล', 'Poseidon', 'มงกุฎปะการังทองมีครีบมังกรเล็กสองข้าง ชุดยาวเขียวน้ำทะเลอกลายเกล็ดปลา บ่าเปลือกหอย ชายลายคลื่น ปลอกแขนทองลายคลื่น รองเท้าทองรูปครีบ',
+      'a young sea dragon queen: a coral-and-gold tiara with small dragon fins on both sides; a long sea-green gown with a fish-scale bodice, a pearl clasp, seashell shoulder pieces and white wave patterns along the hem; sea-green sleeves with golden wave bracers and white gloves; deep blue stockings and gold fin-shaped shoes.'],
+    ['ภูตผีเสื้อราตรี', 'Moth', 'ที่คาดผมขนฟูมีหนวดผีเสื้อกลางคืน ชุดยาวครีมขนฟู ลายจุดตาปีกสีส้ม คอขนหนา แขนขนฟู ถุงเท้าขนฟู รองเท้าน้ำตาลนุ่ม',
+      'a night moth fairy: a fluffy cream headband with two soft feathery moth antennae, sitting between the horns; a long fluffy cream dress with a thick fur collar and soft orange swirl patterns like the eye spots on moth wings; fluffy cream sleeves and pale peach gloves; fluffy cream stockings and soft brown shoes.'],
+    ['เทวทูตน้อย', 'Seraphim', 'วงคาดหัวขาวเงินมีปีกเล็กสองข้าง ชุดยาวเกราะขาวฟ้า แผ่นอกเงิน อัญมณีฟ้า ลายขนนกที่ชาย ปลอกแขนเงิน รองเท้าเงินมีปีกเล็ก',
+      'a little seraph: a white-and-silver circlet with small white wings on both sides; a long white-and-sky-blue armored gown with silver chest plates, a blue gem and white feather patterns along the hem; white sleeves with silver bracers and white gloves; white stockings and silver armored shoes with tiny wings.'],
+    ['นายทหารพิธี', 'G. Marshal', 'หมวกเบเรต์กรมท่าติดดาวเงิน โค้ทยาวทหารกรมท่ากระดุมเงิน พู่ทองที่บ่า สายสะพายขาว ชายจีบขาว ถุงมือขาว บูทดำยาว',
+      'a parade officer: a navy beret with a silver star badge, tilted between the horns; a long navy military coat dress with silver buttons, gold shoulder cords, a white sash and a white pleated hem; navy sleeves with silver cuffs and white gloves; white stockings and tall black boots.'],
+    ['ราชินีสนามประลอง', 'G. Champion', 'มงกุฎยอดขาวทองมีครีบปีกส้มทองและอัญมณีแดง ชุดยาวขาวทับเกราะทอง แผงกระโปรงทองรูปขนนก บ่าทอง ถุงมือทอง บูทเกราะทอง',
+      'an arena champion priestess: a gold-and-white crest circlet with small orange-gold wing fins and a red gem; a long white gown under golden armor plates, with feather-shaped gold panels along the skirt and a red gem on the chest; golden shoulder guards, white sleeves and golden gauntlets; white stockings and golden armored boots.'],
+  ];
+  const SSTEPS = SHEEP.map((m, i) => R2('sheep', RID.sheep[m[1]], i, m[0], m[2] + ' · ธีมจากคลิป: ' + m[1], SP(m[3]), m[3]));
+  // cat outfits: clip template like the monkey; the bottom-right bandana ribbons go (capes and back items are garments now)
+  const CP = o => "Edit the attached image. It is the parts sheet of a chibi cat girl character for a 2D skeletal animation rig. Keep every part exactly in the same position, with the same size and the same outline shape, with empty space between the parts. Keep the cat girl's face, blue eyes, light blonde hair and brown cat ears exactly the same, and keep the brown tail exactly the same, with no clothes on it.\nReplace the whole old outfit (the red cap with the paw emblem and the red bandana, the cream crop top with the green belt, the purple wristbands with the gold rings, the red balloon pants with the triangle pattern and the gold anklets) with this new outfit: " + o +
+    "\nPut the hat or headpiece on the head piece, close to the head's outline, with the cat ears still showing. Put the top on the torso piece, ending at its flat bottom edge, with nothing hanging below it. Shoulder guards go on the top of the arm pieces, not on the torso. Put the sleeves, bracers and gloves on the two arm pieces, from the shoulder down to the fist. Put the pants or shorts, the stockings and the boots on the two leg pieces, from the hip down to the foot. The rounded top of every leg is covered by the pants or shorts. The rounded top of every arm is the sleeve, a shoulder guard or plain fur, with no ring or seam line. Remove the two red ribbon strips at the bottom right and leave that space empty. Do not draw any cape, wings or back decoration; those are made separately.\nAn original design for our own game, not a copy of any existing game's costume. Same art style: thick dark outline, flat colors with soft cel shading. Plain solid #FF00FF magenta background, no shadows, no labels, no text.";
+  const CAT = [   // [our name, clip theme, Thai summary, outfit]
+    ['นักย่องฝึกหัด', 'Standard', 'ผ้าคาดหัวเขียวหัวเป็ด เสื้อสั้นแบบพันเขียวเข้ม ผ้าพันคอ สายหนังพาดอก เข็มขัดกระเป๋าเล็ก ปลอกแขนหนัง กางเกงแดงเข้มผูกข้อเท้า เท้าแมวเปล่า',
+      'a young street thief: a dark teal headband tied between the ears; a short dark teal wrap top with a teal neck scarf, a brown leather strap across the chest and a brown belt with small pouches; brown leather bracers with teal wraps and fingerless brown gloves; loose dark red pants tied at the ankles with teal cloth and bare cat feet.'],
+    ['นักผจญภัยสาว', 'Adventure', 'หมวกคาวบอยน้ำตาลมีรูให้หูแมว เสื้อเชิ้ตสั้นพับแขนใต้เสื้อกั๊กหนัง ผ้าพันคอแดง เข็มขัดหัวทองเหลือง ถุงมือหนังเขียว กางเกงหนัง บูทสั้น',
+      'a desert adventurer: a brown cowboy hat with a woven red band and a small feather, the cat ears poking through holes in the brim; a short tan shirt with rolled sleeves under a brown leather vest, with a red neckerchief and a brown belt with a brass buckle and a holster pouch; tan sleeves with dark green leather gloves; brown leather pants with dark green knee wraps and short brown boots.'],
+    ['โจรสาวเมืองท่า', 'Rogue', 'หมวกไหมพรมชมพูทรงหลวม เกาะอกชมพูขาว ผ้าพันคอส้ม เข็มขัดเขียวขี้ม้ามีกระเป๋า ถุงมือตัดนิ้ว กางเกงขาสั้นคาร์โก้ ถุงเท้ายาวลายทางชมพูขาว บูทสั้น',
+      'a harbor rogue: a slouchy pink knitted cap between the ears; a short pink-and-white tube top with an orange scarf around the neck and a low olive belt with two pouches; brown fingerless gloves with leather wrist straps; olive cargo shorts, pink-and-white striped thigh socks and short brown boots.'],
+    ['เจ้ามือไพ่', 'Gambler', 'หมวกแก๊ปส้มติดเข็มกลัดไพ่ข้าวหลามตัด เสื้อกั๊กสั้นแดงกระดุมทอง หูกระต่ายดำ ผ้าคาดเอวดำ ถุงมือยาวขาว กางเกงขากว้างดำส้มลายข้าวหลามตัดทอง รองเท้าหัวแหลม',
+      'a card dealer: a small orange newsboy cap with a gold diamond card pin; a short red satin vest with gold buttons, a black bow tie and a wide black sash; long white gloves with red cuffs; wide black-and-orange pants with gold diamond patterns, tied at the ankles, and pointed black slippers.'],
+    ['นักฆ่าเงาราตรี', 'Assassin', 'ผ้าคลุมหัวแดงเลือดหมู (หน้ากับหูแมวไม่โดนบัง) เสื้อรัดดำคาดสายแดง ผ้าพันคอ ผ้าพันแขนดำ ถุงมือตัดนิ้ว กางเกงแดงเข้มรัดสายดำ บูทผ้าดำ',
+      'a shadow assassin: a dark crimson cowl wrapped around the head and neck, with the face and the cat ears uncovered; a tight black top crossed with dark crimson straps and a scarf tied at the neck; black arm wraps with crimson straps and black fingerless gloves; dark crimson pants with black straps around the thighs and black cloth boots.'],
+    ['กัปตันโจรสลัดแมว', 'Pirate', 'หมวกสามมุมดำขอบทองตรากะโหลกแมวการ์ตูน ผ้าโพกแดง เสื้อเชิ้ตสั้นขาว เสื้อรัดเอวดำ ผ้าคาดเอวแดงยาว ถุงมือน้ำตาล กางเกงกรมท่า บูทยาวพับขอบ',
+      'a pirate captain: a black tricorn hat with a gold trim and a small white cartoon cat-skull emblem, over a red bandana; a short white shirt with a black corset vest and a long red sash tied at the hip; black sleeves with gold cuffs and brown gloves; dark navy pants and tall black boots with folded tops.'],
+    ['สาวแมวราตรี', 'Muezza', 'หมวกบอนเน็ตแดงเข้มขอบลูกไม้ดำผูกโบใต้คาง เสื้อรัดดำกับเสื้อเบลาส์ระบาย เข็มกลัดเสี้ยวจันทร์ แขนพองแดง ถุงมือดำ ถุงน่องดำ บูทแดงหัวเข็มขัด',
+      'a midnight cat lady: a small dark red bonnet with a black lace trim, tied with a ribbon under the chin, sitting between the cat ears; a black corset bodice over a white frilled blouse with a silver crescent clasp; dark red puff sleeves with black lace cuffs and black gloves; black stockings with dark red garters and dark red buckled boots.'],
+    ['มัมมี่ทะเลทราย', 'Mummy', 'ผ้าพันแผลพันหัวระหว่างหูแมว เข็มกลัดแมลงทอง (หน้าไม่โดนบัง) เสื้อผ้าพันไขว้ สร้อยคอทองเทอร์คอยส์ แขนขาพันผ้า ข้อเท้าทอง เท้าแมวเปล่า',
+      'a cute desert mummy: loose cream bandages wrapped around the top of the head between the cat ears, with one end hanging and a small gold scarab pin (the face stays uncovered); a top of crisscrossed cream bandages with a gold-and-turquoise collar necklace; bandage-wrapped arms with gold cuffs; bandage-wrapped legs with gold ankle bands and bare cat feet.'],
+    ['ผลึกน้ำแข็ง', 'Frozen', 'มงกุฎผลึกน้ำแข็งมีวงแหวนน้ำแข็งเรืองหลังหัว เสื้อเกราะสั้นฟ้าขาว บ่าผลึก คอขนขาว ปลอกแขนผลึก กางเกงขาวสนับเข่าผลึก รองเท้าผลึก',
+      'an ice crystal huntress: a crown of small ice crystals with a thin glowing ice halo ring behind the head; a short icy blue-and-white armored top with small crystal shoulder points and a white fur collar; pale blue sleeves with clear crystal bracers and white gloves; white pants with ice-blue crystal knee guards and silver-blue crystal boots.'],
+    ['นักล่ามังกรทะเล', 'Poseidon', 'มงกุฎปะการังทองมีครีบมังกรสองข้าง เกราะสั้นเกล็ดปลาเขียวน้ำทะเล เข็มกลัดมุก บ่าเปลือกหอย ปลอกแขนทองลายคลื่น กางเกงลายเกล็ด รองเท้าทองรูปครีบ',
+      'a sea dragon huntress: a coral-and-gold tiara with small dragon fins on both sides; a short teal fish-scale armored top with a pearl clasp and seashell shoulder pieces; sea-green sleeves with golden wave bracers and teal gloves; deep blue pants with a scale pattern and gold fin-shaped boots.'],
+    ['ภูตแมลงปอ', 'Dragonfly', 'หมวกแว่นกลมฟ้ามีเลนส์เขียวโตเหมือนตาแมลงปอ หนวดเส้นเล็ก เสื้อสั้นลายทางฟ้าดำ อัญมณีเขียวที่อก แขนยาวลายทาง ขาสั้นกรมท่า ถุงน่องลายทาง บูทฟ้า',
+      'a dragonfly sprite: a round sky-blue goggle cap with two big shiny green lenses like dragonfly eyes and two thin antennae, sitting between the cat ears; a short sky-blue-and-black striped top with a shiny green gem on the chest and a thin black belt; long sky-blue-and-black striped sleeves and black gloves; dark navy shorts, sky-blue-and-black striped stockings and sky-blue boots.'],
+    ['เทพีสิงห์ทะเลทราย', 'Sekhmet', 'ผ้าคลุมหัวลายทางฟ้าทองแบบราชวงศ์ มีจานสุริยะทองเล็กด้านบน เสื้อเกราะน้ำเงินทอง สร้อยคอทองกว้าง อัญมณีเทอร์คอยส์ ปลอกแขนรูปแมลงทอง กางเกงลายบัวทอง',
+      'a desert lion goddess: a blue-and-gold striped royal headdress with a small golden sun disk on top, with the cat ears still showing; a deep blue and gold armored top with a broad golden collar necklace and turquoise gems; blue sleeves with golden scarab-shaped bracers and black gloves; deep blue pants with golden lotus patterns and golden sandal boots.'],
+    ['นายอำเภอชายแดน', 'G. Marshal', 'หมวกปีกกว้างกรมท่าติดดาวเงิน หูแมวลอดรูหมวก เสื้อกั๊กสั้นกรมท่าทับเชิ้ตฟ้า ผ้าพันคอขาว ดาวเงินที่อก ถุงมือเกราะเงินฟ้า สนับแข้งเกราะ บูทยาว',
+      'a frontier marshal: a wide-brimmed navy hat with a silver star badge, the cat ears poking through holes in the brim; a short navy vest over a light blue shirt with a white neckerchief, a silver star on the chest and a dark belt with a silver buckle; navy sleeves with silver-blue armored gauntlets; dark pants with silver-blue armored shin guards and tall navy boots.'],
+    ['ราชินีสนามประลอง', 'G. Champion', 'มงกุฎยอดขาวทองมีครีบปีกส้มทอง อัญมณีแดง เสื้อสั้นขาวทับเกราะทอง บ่าทอง ถุงมือเกราะทอง กางเกงขาวสนับเข่าทอง บูทเกราะทอง',
+      'an arena champion: a gold-and-white crest circlet with small orange-gold wing fins and a red gem, sitting between the cat ears; a short white top under golden armor plates with orange-gold trims and a red gem on the chest; golden shoulder guards, white sleeves and golden gauntlets; white pants with golden knee guards and golden armored boots.'],
+  ];
+  const CSTEPS = CAT.map((m, i) => R2('cat', RID.cat[m[1]], i, m[0], m[2] + ' · ธีมจากคลิป: ' + m[1], CP(m[3]), m[3]));
+  // lizard, penguin, rabbit, ninja (panda) outfits: each hero's own parts sheet and template; Codex generates them
+  const HERO = {
+    lizard: { who: 'a chibi lizard boy', keep: "Keep the lizard boy's face, green eyes, spiky silver hair and yellow scales with orange stripes exactly the same, and keep the curled striped tail exactly the same, with no clothes on it.",
+      old: 'the brown hooded shoulder cape, the cream shirt with the brown belt and the satchel, the purple arm wraps with the silver bands, the cream pants with the paw knee patches and the purple leg wraps',
+      place: "Put the hat or headpiece on the head piece (top left), close to the head's outline, with the spiky hair still showing. Put the top on the torso piece (top right), ending at its flat bottom edge, with nothing hanging below it; the old shoulder cape is removed. Shoulder guards go on the top of the arm pieces, not on the torso. Put the sleeves, bracers and gloves on the two arm pieces (second row, left), from the shoulder down to the fist. Put the pants and the boots on the two leg pieces (second row, right), from the hip down to the foot. The rounded top of every leg is covered by the pants. The rounded top of every arm is the sleeve, a shoulder guard or plain scales, with no ring or seam line." },
+    penguin: { who: 'a chibi penguin wizard', keep: "Keep the penguin's face exactly the same: the blue head feathers, the white face, the green eyes and the yellow beak, and keep the blue flipper tips at the bottom of the two arm pieces.",
+      old: 'the big cream-and-blue wizard hat with the purple band, the gold paw badge and the star charm, the navy star robe with the cream front and the purple bow, the cream sleeves and the brown boots',
+      place: "Put the new hat on the head piece (the big piece at the top), sitting on the penguin's head like the old hat, inside the head piece's area. Put the robe on the torso piece (the wide piece in the middle left): a short robe from the neck down to its hem, about the same width and height as the old robe. Put the sleeves on the two short arm pieces (middle right), with the blue flipper tips showing below them. Put the boots or shoes on the two short leg pieces at the bottom." },
+    rabbit: { who: 'a chibi rabbit girl', keep: "Keep the rabbit girl's face, red eyes and pink hair exactly the same, keep the round pink pom-pom tail (middle right) exactly the same, and keep the two long pink rabbit ears with the purple bows (bottom right) exactly the same.",
+      old: 'the yellow cap with the purple goggles, the long yellow coat with the gems and the fur collar over the white frilled dress, the yellow puffy sleeves with the purple cuffs, and the pink stockings with the yellow platform sandals',
+      place: "Put the hat or headpiece on the head piece (top left), close to the head's outline. Put the whole top and the long skirt or long coat on the dress piece at the bottom left: it stays one piece from the neck down to the hem, with the same length and width. Shoulder guards go on the top of the arm pieces. Put the sleeves and gloves on the two arm pieces (top right), from the shoulder down to the fist. Put the stockings and the shoes or boots on the two leg pieces (middle row, left), from the top down to the foot. The rounded top of every arm is covered by the sleeve or a shoulder guard, with no ring or seam line." },
+    mon2: { who: 'a big burly furry monster', keep: "Keep the monster exactly the same: the two dark brown horns, the shaggy orange hair hanging over the two yellow eyes, the wide grin with sharp white teeth, the jagged orange fur under the mouth, the same burly build with huge shaggy shoulders, the shaggy orange fur on the body and arms wherever the new outfit does not cover it, the huge orange fists, and the dark brown hooves at the bottom of the legs.",
+      old: 'the dark brown belt with gold trim and the round gold buckle, the beige cargo pants with the pockets, and the crossed boot wraps with the silver bands',
+      place: "Put the helmet or headgear on the head piece (second row, left), fitted around the two horns (the horns stay visible) and over the top of the hair, with the eyes and the grin uncovered. Put the chest armor, harness or straps, the new belt and the top of the new pants on the torso piece (the big piece at the top), keeping its outline: the shaggy fur can still show between the armor parts. Put the shoulder guards, bracers and gauntlets on the two arm pieces (third row): a shoulder guard on the top of each arm, bracers on the forearm, and the huge fist can be wrapped or armored but keeps its size and round shape. Put the pants, greaves and boots on the two leg pieces (second row, right), with the hooves still at the bottom. The rounded top of every arm and leg is covered by the new outfit or by fur, with no ring or seam line." },
+    ninja: { who: 'a chibi panda ninja', keep: "Keep the panda ninja's face exactly the same: the white spiky hair, the dark round ears, the black patches around the yellow eyes, and the red scarf over the mouth; keep the two long red scarf tails with the gold paw marks (bottom right) exactly the same.",
+      old: 'the long white-and-gold tunic with the navy collar and the black belt with the gold paw buckle, the white sleeves with the navy wraps and silver bands, and the gray pants with the black laced boots',
+      place: "Put the hat or headpiece on the head piece (top left), close to the head's outline, with the ears still showing. Put the whole top and the long tunic on the dress piece at the bottom left: it stays one piece from the neck down to the hem, with the same length and width. Shoulder guards go on the top of the arm pieces. Put the sleeves, bracers and gloves on the two arm pieces (top right), from the shoulder down to the fist. Put the pants and the boots on the two leg pieces (middle row), from the top down to the foot. The rounded top of every arm is covered by the sleeve or a shoulder guard, with no ring or seam line." },
+  };
+  const HP = (h, o) => "Edit the attached image. It is the parts sheet of " + HERO[h].who + " character for a 2D skeletal animation rig. Keep every part exactly in the same position, with the same size and the same outline shape, with empty space between the parts. " + HERO[h].keep +
+    "\nReplace the whole old outfit (" + HERO[h].old + ") with this new outfit: " + o + "\n" + HERO[h].place + " Do not draw any cape, wings or back decoration; those are made separately." +
+    "\nAn original design for our own game, not a copy of any existing game's costume. Same art style: thick dark outline, flat colors with soft cel shading. Plain solid #FF00FF magenta background, no shadows, no labels, no text.";
+  const HSETS = {   // [id, our name, clip theme, Thai summary, outfit]
+    lizard: [
+      ['ranger', 'พรานป่า', 'Standard', 'ผ้าโพกเขียว เสื้อกั๊กหนังมะกอกมีสายซองลูกธนู ปลอกแขนยิงธนู กางเกงสนับเข่า บูทน้ำตาล', 'a forest ranger: a green bandana tied around the head, a short olive leather vest over a light green tunic with a quiver strap across the chest, brown leather bracers with an archery guard, olive pants with brown knee pads and brown boots.'],
+      ['tactician', 'นักวางแผนสนาม', 'Tactician', 'หมวกแก๊ปกากีมีแว่นกลม แจ็กเก็ตกระเป๋าเยอะ สายซองแผนที่ ถุงมือตัดนิ้ว กางเกงคาร์โก้ บูทผูกเชือก', 'a field tactician: a khaki peaked cap with small round goggles, a khaki field jacket with many pockets and a map-case strap, brown fingerless gloves, khaki cargo pants and laced brown boots.'],
+      ['trickster', 'นักเล่นกล', 'Trickster', 'หมวกตัวตลกม่วงสองแฉกมีกระดิ่ง เสื้อลายข้าวหลามตัดม่วงทอง เข็มขัดไพ่ปา กางเกงลายทาง รองเท้าปลายงอน', 'a sly trickster: a purple jester-style cap with two soft points and small gold bells, a short purple-and-gold diamond-patterned doublet with a belt of throwing cards, purple gloves with gold cuffs, striped purple-and-black pants and pointed curly-toe shoes.'],
+      ['slayer', 'นักล่าอสูร', 'Slayer', 'หมวกหนังขอบขนติดเขี้ยว สายหนังไขว้ทับเสื้อเทา ปลอกแขนหนามหนัง ผ้าพันขาขนสัตว์ บูทขน', 'a beast slayer: a fur-trimmed leather cap with a big fang charm, a dark brown leather harness over a gray tunic with small claw trophies, spiked leather bracers, gray pants with fur leg wraps and fur boots.'],
+      ['commander', 'ผู้บัญชาการพลธนู', 'Commander', 'หมวกเกราะนายทหารฟ้าพู่ขาว เกราะอกฟ้าเงินทับเสื้อขาว บ่าเงิน ถุงมือเกราะฟ้า สนับแข้งฟ้า', 'an archer commander: a blue officer helmet with a short white plume, a blue-and-silver breastplate over a white tunic, silver shoulder guards, blue gauntlets, white pants with blue greaves and silver boots.'],
+      ['dragon', 'อัศวินมังกร', 'Draken', 'หมวกหัวมังกรแดงเขาเล็ก เกราะเกล็ดแดงขอบทอง ถุงมือกรงเล็บ สนับแข้งเกล็ด บูทกรงเล็บ', 'a dragon knight: a red dragon-head helmet with two small horns, red scale armor with gold trim, clawed red gauntlets, red scale greaves and clawed red boots.'],
+      ['demonhunter', 'นักล่าปีศาจราตรี', 'Succubus', 'หมวกสามมุมม่วงเข้มติดปีกค้างคาวเล็ก เสื้อกั๊กหนังม่วงหัวเข็มขัดเสี้ยวจันทร์ ถุงมือกรงเล็บเงิน บูทหัวแหลม', 'a night demon hunter: a dark purple tricorn hat with small bat-wing ornaments, a purple leather coat-vest with silver crescent buckles, dark purple gloves with silver claws, black pants with purple straps and pointed black boots.'],
+      ['mummy', 'มัมมี่ทะเลทราย', 'Mummy', 'ผ้าพันหัว เข็มกลัดแมลงทอง (หน้าไม่โดนบัง) ตัวและแขนขาพันผ้า สร้อยทองเทอร์คอยส์ เท้ากรงเล็บเปล่า', 'a cute desert mummy: loose cream bandages wrapped around the top of the head with one end hanging and a small gold scarab pin (the face stays uncovered), a top of crisscrossed cream bandages with a gold-and-turquoise collar necklace, bandage-wrapped arms with gold cuffs, bandage-wrapped legs with gold ankle bands and bare clawed lizard feet.'],
+      ['frozen', 'ผลึกน้ำแข็ง', 'Frozen', 'มงกุฎผลึกน้ำแข็งมีวงแหวนเรือง เกราะฟ้าขาว คอขน บ่าผลึก ปลอกแขนผลึก รองเท้าผลึก', 'an ice crystal ranger: a crown of small ice crystals with a thin glowing ice halo ring behind the head, an icy blue-and-white armored top with small crystal shoulder points and a white fur collar, pale blue sleeves with clear crystal bracers, white pants with ice-blue crystal knee guards and silver-blue crystal boots.'],
+      ['deepsea', 'นักล่าทะเลลึก', 'Poseidon', 'หมวกเกราะเขียวน้ำทะเลห้อยหนวดหมึก เกราะเกล็ด บ่าหนวดหมึกยักษ์ ถุงมือ สนับเข่าเกล็ด บูทปะการัง', 'a deep sea hunter: a dark teal helmet with small octopus-tentacle ornaments at the back, a dark teal scale-armor top with a coral clasp, kraken-tentacle shoulder guards, teal gauntlets, dark teal pants with scale knee guards and coral-red boots.'],
+      ['mantis', 'นักรบตั๊กแตนตำข้าว', 'Mantis', 'หมวกหัวตั๊กแตนตาโตเลนส์มัน หนวดเส้นเล็ก เกราะเขียวแผ่นรูปใบไม้ ถุงมือขอบใบมีด สนับแข้ง', 'a mantis warrior: a green mantis-head helmet with two big shiny compound-eye lenses and two thin antennae, green segmented armor with leaf-shaped plates, green gauntlets with blade-shaped edges, green segmented greaves and pointed green boots.'],
+      ['hydra', 'จอมไฮดรา', 'Hydra', 'หมวกบรอนซ์รูปหัวงูสามหัว เกราะเกล็ดแดงบรอนซ์ บ่าหัวงู ถุงมือปลายเขี้ยว สนับแข้งเกล็ด', 'a hydra lord: a bronze helmet shaped like three small serpent heads, dark red-and-bronze scale armor, serpent-head shoulder guards, bronze gauntlets with fang tips, dark red scale greaves and bronze boots.'],
+      ['marshal', 'จอมพล', 'G. Marshal', 'หมวกนายทหารเงินพู่น้ำเงิน เสื้อทหารกรมท่ากระดุมเงิน อินทรธนูทอง สายสะพายขาว บูทดำยาว', 'a grand marshal in dress uniform: a silver officer tiara-helmet with a short blue plume, a navy military coat top with silver buttons, golden shoulder boards and a white sash, navy sleeves with silver cuffs and white gloves, white pants with navy side stripes and tall black boots.'],
+      ['champion', 'ยอดนักรบ', 'G. Champion', 'หมวกยอดทองครีบส้มทองอัญมณีแดง เกราะขาวทอง บ่าทอง ถุงมือทอง สนับเข่าทอง บูททอง', 'an arena champion: a gold crest helmet with orange-gold fin wings and a red gem, white-and-gold ornate armor with a red gem core, gold shoulder guards, gold gauntlets, white pants with gold knee guards and gold boots.'],
+    ],
+    penguin: [
+      ['wizard', 'พ่อมดฝึกหัด', 'Wizard', 'หมวกพ่อมดเขียวทรงสูงพับติดเข็มกลัดจันทร์เงิน เสื้อคลุมเขียวคาดเชือกเงิน แขนขอบเงิน บูทหัวแหลม', 'an apprentice wizard: a tall floppy forest-green wizard hat with a silver moon pin, a forest-green robe with a silver rope belt and a moon clasp, green sleeves with silver cuffs, and pointed brown boots.'],
+      ['starsage', 'ปราชญ์ดารา', 'StarSage', 'หมวกกลมสีพลัมมีดาวทอง ขอบขนขาว เสื้อคลุมพลัมคอขาวกระดุมดาว แขนขอบขน บูทขาวลายดาว', 'a star sage: a round plum-colored sage cap with a small golden star on top and a white fur brim, a plum robe with a white collar and gold star buttons, plum sleeves with white fur cuffs, and white boots with gold stars.'],
+      ['icesage', 'ปราชญ์น้ำแข็ง', 'IceSage', 'หมวกแหลมฟ้าลายเกล็ดหิมะขอบขน เสื้อคลุมฟ้าปักเกล็ดหิมะชายขน แขนขาว บูทฟ้าขอบขน', 'an ice sage: a tall pointed ice-blue hat with white snowflake patterns and a white fur brim, an ice-blue robe with snowflake embroidery and a white fur hem, white sleeves with ice-blue cuffs, and ice-blue boots with white fur tops.'],
+      ['astral', 'จอมเวทดวงดาว', 'AstralMage', 'หมวกครามรูปจันทร์เสี้ยวมีคริสตัลม่วงเรือง เสื้อคลุมครามลายกลุ่มดาวเงิน แขนขอบดาว บูทเงิน', 'an astral mage: a dark indigo hat shaped like a crescent moon with a glowing violet crystal, a dark indigo robe with silver constellation patterns, indigo sleeves with silver star cuffs, and silver boots.'],
+      ['snowmage', 'จอมเวทหิมะ', 'FrostMage', 'หมวกไหมพรมขาวพู่กลมติดตราเกล็ดหิมะฟ้า เสื้อคลุมขนฟูขาวลายข้าวหลามตัดฟ้า ถุงมือฟ้า บูทขนฟู', 'a cozy snow mage: a white fluffy bobble hat with a light blue snowflake badge, a fluffy white robe with light blue diamond patterns, white sleeves with light blue mittens, and fluffy white boots.'],
+      ['archmage', 'มหาจอมเวท', 'ArchMage', 'หมวกจอมเวทดำทองปลายม้วนมีอัญมณีแดง เสื้อคลุมดำลายอักษรรูนทอง คอตั้ง แขนขอบทอง บูทดำหัวทอง', 'a grand archmage: a tall black-and-gold archmage hat with a curled tip and a red gem, a black robe with gold rune patterns and a high collar, black sleeves with gold trims, and black boots with gold toes.'],
+      ['viking', 'ไวกิ้งหิมะ', 'Skadi', 'หมวกไวกิ้งเงินมีเขาและอัญมณีฟ้า เสื้อคลุมเกราะโซ่ฟ้าเงินคอขน ปลอกแขนเงิน บูทเงินฟ้า', 'a frost viking: a horned silver viking helmet with a blue gem, a blue-and-silver chainmail robe with a fur collar, silver bracer sleeves, and silver-blue boots.'],
+      ['mummy', 'มัมมี่ทะเลทราย', 'Mummy', 'ผ้าพันหัวใต้เข็มกลัดแมลงทอง (หน้าไม่โดนบัง) เสื้อคลุมผ้าพันไขว้ สร้อยทองเทอร์คอยส์ แขนพันผ้า บูทพันผ้า', 'a cute desert mummy: loose cream bandages wrapped around the head with a small gold scarab pin (the face stays uncovered), a robe of crisscrossed cream bandages with a gold-and-turquoise collar necklace, bandage-wrapped sleeves with gold cuffs, and bandage-wrapped boots with gold bands.'],
+      ['frozen', 'ผลึกน้ำแข็ง', 'Frozen', 'มงกุฎผลึกแหลมมีวงแหวนเรืองหลังหัว เสื้อคลุมผลึกฟ้าขาวคอขน แขนขอบผลึก บูทผลึก', 'an ice crystal mage: a crown of sharp ice crystals with a thin glowing ice halo ring behind the head, an icy blue-and-white crystal robe with a white fur collar, pale blue sleeves with clear crystal cuffs, and silver-blue crystal boots.'],
+      ['seawitch', 'จอมเวททะเล', 'Poseidon', 'หมวกรูปเปลือกหอยมีหนวดหมึกม้วนที่ปีก เสื้อคลุมเขียวน้ำทะเลเข็มกลัดปะการัง ชายลายคลื่น แขนขอบมุก บูทปะการัง', 'a sea sorcerer: a dark teal hat shaped like a seashell with small octopus tentacles curling from its brim, a dark teal robe with a coral clasp and a wave-patterned hem, teal sleeves with pearl cuffs, and coral-red boots.'],
+      ['apothecary', 'นักปรุงยาราตรี', 'Mosquito', 'หมวกทรงสูงดำคาดแดงติดขวดยาเล็ก โค้ทยาวดำแดงกระดุมทองเหลือง แขนขอบแดง บูทหัวเข็มขัด', 'a night apothecary: a black top hat with a red band and a small potion-bottle pin, a long black-and-crimson coat robe with brass buttons, black sleeves with red cuffs, and black boots with brass buckles.'],
+      ['phoenix', 'จอมเวทนกไฟสีคราม', 'BluePhoenix', 'มงกุฎขนนกฟีนิกซ์ฟ้ามีอัญมณีเรือง เสื้อคลุมขนนกฟ้าเข็มกลัดทอง ชายปลายขนนก แขนขนนก บูทฟ้าเล็บทอง', 'a blue phoenix sorcerer: a crown of blue phoenix feathers with a glowing gem, a blue feathered robe with a gold clasp and a feather-tipped hem, blue feathered sleeves, and blue boots with gold talons.'],
+      ['marshal', 'จอมพล', 'G. Marshal', 'หมวกสองแฉกกรมท่าติดดาวเงิน โค้ททหารกรมท่ากระดุมเงิน อินทรธนูทอง สายสะพายขาว บูทดำ', 'a grand marshal: a navy bicorne hat with a silver star badge, a navy military coat robe with silver buttons, golden shoulder boards and a white sash, navy sleeves with white cuffs, and black boots.'],
+      ['champion', 'จอมเวทสนามประลอง', 'G. Champion', 'มงกุฎยอดขาวทองครีบปีกส้มทองอัญมณีแดง เสื้อคลุมขาวทับเกราะทอง แขนขอบทอง บูททอง', 'an arena champion mage: a gold-and-white crest crown with orange-gold wing fins and a red gem, a white robe under golden armor plates with a red gem on the chest, white sleeves with golden cuffs, and golden boots.'],
+    ],
+    rabbit: [
+      ['shooter', 'มือแม่นปืนสาว', 'Shooter', 'เบเรต์แดงติดเข็มกลัดเป้า โค้ทยาวแดงขาวกระดุมทองเหลือง เข็มขัดซองปืน ถุงมือตัดนิ้ว ถุงน่องขาว บูทผูกเชือก', 'a young sharpshooter: a red beret with a small target pin, a long red-and-white coat dress with brass buttons and a holster belt, red sleeves with white cuffs and brown fingerless gloves, white stockings and red lace-up boots.'],
+      ['nurse', 'พยาบาลสาว', 'Nurse', 'หมวกพยาบาลขาวติดหัวใจชมพู ชุดยาวขาวผ้ากันเปื้อนชมพูกระเป๋ารูปหัวใจ แขนขอบชมพู ถุงน่องขาว รองเท้าชมพู', 'a cheerful nurse: a small white nurse cap with a pink heart, a long white nurse dress with a pink apron with a heart pocket and pink buttons, white sleeves with pink cuffs, white stockings and pink shoes.'],
+      ['trader', 'พ่อค้าเร่', 'Trader', 'หมวกปีกกว้างน้ำตาลเสียบขนนก ชุดเดินทางยาวน้ำตาลผ้ากันเปื้อนครีม ถุงเหรียญกับกระบอกแผนที่ที่เข็มขัด บูทน้ำตาล', 'a traveling trader: a brown wide-brimmed hat with a feather, a long brown traveling dress with a cream apron, a coin purse and a map case on the belt, brown sleeves with cream cuffs, brown stockings and brown boots.'],
+      ['alchemist', 'นักเล่นแร่แปรธาตุ', 'Alchemist', 'หมวกแว่นทองเหลืองเลนส์เขียว เสื้อกาวน์ยาวทับชุดเขียว ขวดยาเล็กที่เข็มขัด ถุงมือหนัง ถุงน่องเขียว รองเท้าหัวเข็มขัด', 'a young alchemist: a round brass goggle-cap with a green lens, a long white lab-coat dress over a green dress with small potion vials on the belt, white sleeves with green cuffs and leather gloves, green stockings and brown buckled shoes.'],
+      ['merchant', 'คุณหนูพ่อค้า', 'Merchant', 'หมวกเล็กดำติดตราเหรียญทองโบม่วง ชุดยาวดำทองปักลายเหรียญ ผ้าคาดม่วง แขนขอบทอง ถุงน่องดำ รองเท้าหัวเข็มขัดทอง', 'a rich merchant lady: a small black hat with a gold coin badge and a purple ribbon, a long black-and-gold dress with gold coin embroidery and a purple sash, black sleeves with gold cuffs, black stockings and gold-buckled shoes.'],
+      ['magistrate', 'ตุลาการน้อย', 'Magistrate', 'หมวกเหลี่ยมดำพู่ทอง เสื้อคลุมยาวแดงเข้มคอขาว ปักลายตาชั่งทอง แขนขอบขาว ถุงน่องดำ รองเท้าดำ', 'a young magistrate: a black square judge cap with a gold tassel, a long dark red robe with a white collar and gold balance-scale embroidery, dark red sleeves with white cuffs, black stockings and black shoes.'],
+      ['festival', 'นักเต้นเทศกาลจันทร์', 'Kalulu', 'มงกุฎดอกไม้มีโคมกระดาษเล็ก ชุดยาวม่วงอ่อนหลายชั้นลายจันทร์เมฆ แขนชายพลิ้ว ถุงน่องขาว รองเท้าผ้าม่วง', 'a moon festival dancer: a flower crown with a small paper-lantern ornament, a long layered lavender dress with moon and cloud patterns, lavender sleeves with long flowing cuffs, white stockings and lavender slippers.'],
+      ['mummy', 'มัมมี่ทะเลทราย', 'Mummy', 'ผ้าพันหัว เข็มกลัดแมลงทอง (หน้าไม่โดนบัง) ชุดยาวผ้าพันไขว้ สร้อยทองเทอร์คอยส์ แขนขาพันผ้า รองเท้าสานทอง', 'a cute desert mummy: loose cream bandages wrapped around the top of the head with one end hanging and a small gold scarab pin (the face stays uncovered), a long dress of crisscrossed cream bandages with a gold-and-turquoise collar necklace and a turquoise sash, bandage-wrapped arms with gold cuffs, bandage-wrapped legs and gold strap sandals.'],
+      ['frozen', 'ผลึกน้ำแข็ง', 'Frozen', 'มงกุฎผลึกน้ำแข็งวงแหวนเรือง ชุดยาวฟ้าขาวคอขน บ่าผลึก ชายปักเกล็ดหิมะ ปลอกแขนผลึก รองเท้าผลึก', 'an ice crystal princess: a crown of small ice crystals with a thin glowing ice halo ring behind the head, a long icy blue-and-white gown with a white fur collar, small crystal shoulder points and snowflake embroidery along the hem, pale blue sleeves with clear crystal bracers, white stockings and silver-blue crystal shoes.'],
+      ['krakenwitch', 'แม่มดหมึกยักษ์', 'Poseidon', 'หมวกแม่มดเขียวน้ำทะเลมีหนวดหมึกม้วนที่ปีก ชุดยาวเขียวเข้มเข็มกลัดปะการัง ชายลายคลื่น แขนขอบมุก รองเท้าปะการัง', 'a kraken witch: a dark teal witch hat with small octopus tentacles curling from its brim, a long dark teal dress with a coral clasp and a wave-patterned hem, teal sleeves with pearl cuffs, deep blue stockings and coral-red shoes.'],
+      ['ant', 'ทหารมด', 'Ant', 'หมวกเกราะแดงมีหนวดมด ชุดยาวเกราะปล้องแดงดำ แขนปล้องดำถุงมือแดง ถุงน่องดำ บูทเกราะแดง', 'an ant soldier: a red helmet with two antennae, a long red-and-black segmented armored dress, black segmented sleeves with red gauntlets, black stockings and red armored boots.'],
+      ['mermaid', 'นางเงือกนักร้อง', 'Mermaid', 'มงกุฎมุกประดับเปลือกหอย ชุดยาวเกล็ดปลาเขียวทะเลชายรูปครีบ สร้อยมุก แขนขอบเปลือกหอย รองเท้ารูปครีบ', 'a mermaid songstress: a pearl circlet with small shell ornaments, a long sea-green fish-scale gown with a fin-shaped hem and a pearl necklace, sea-green sleeves with shell cuffs, sea-green stockings and fin-shaped shoes.'],
+      ['marshal', 'นายทหารพิธี', 'G. Marshal', 'เบเรต์กรมท่าติดดาวเงิน โค้ทยาวทหารกรมท่ากระดุมเงิน พู่ทองที่บ่า สายสะพายขาว ถุงมือขาว บูทดำยาว', 'a parade officer: a navy beret with a silver star badge, a long navy military coat dress with silver buttons, gold shoulder cords and a white sash, navy sleeves with silver cuffs and white gloves, white stockings and tall black boots.'],
+      ['champion', 'ราชินีสนามประลอง', 'G. Champion', 'มงกุฎยอดขาวทองครีบปีกส้มทอง ชุดยาวขาวทับเกราะทองแผงขนนก บ่าทอง ถุงมือเกราะทอง บูทเกราะทอง', 'an arena champion: a gold-and-white crest circlet with small orange-gold wing fins and a red gem, a long white gown under golden armor plates with feather-shaped gold panels and a red gem on the chest, golden shoulder guards, white sleeves and golden gauntlets, white stockings and golden armored boots.'],
+    ],
+    ninja: [
+      ['trainee', 'นินจาฝึกหัด', 'Standard', 'ผ้าคาดหัวน้ำเงินแผ่นเหล็กเรียบ เสื้อนินจายาวกรมท่าผ้าคาดเทา ซองคุไนเล็ก แขนพันผ้า บูทนินจา', 'a ninja trainee: a dark blue headband with a plain steel plate, a long navy ninja tunic with a gray sash and a small kunai holster, navy sleeves with gray wraps, dark gray pants with navy shin wraps and split-toe ninja boots.'],
+      ['brawler', 'นักมวยกังฟู', 'Brawler', 'ผ้าคาดหัวแดง เสื้อกังฟูยาวแขนกุดแดงกระดุมจีนทอง ผ้าคาดดำ ผ้าพันแขนขาว ถุงมือแดง รองเท้าผ้าดำ', 'a kung fu brawler: a red cloth headband, a long red sleeveless kung fu tunic with gold frog buttons and a black sash, white arm wraps and red fingerless gloves, black pants with white leg wraps and black cloth shoes.'],
+      ['wanderer', 'จอมยุทธ์พเนจร', 'Wuxian', 'งอบสานปีกกว้างพู่แดง เสื้อคลุมยาวเทาฟ้าผ้าคาดแดงจี้หยก แขนขอบขาว รองเท้าสาน', 'a wandering swordsman: a wide straw conical hat with a red tassel, a long blue-gray robe with a red sash and a jade pendant, blue-gray sleeves with white cuffs, gray pants and straw sandal boots.'],
+      ['striker', 'นักจู่โจมเงา', 'Striker', 'ผ้าพันหัวดำ (หน้าไม่โดนบัง) เสื้อยาวดำม่วงหัวเข็มขัดดาวกระจาย ปลอกแขนแผ่นเงิน สนับแข้งม่วง บูทนินจาดำ', 'a shadow striker: a black cloth head wrap (the face stays uncovered), a long black-and-dark-purple tunic with silver throwing-star buckles, black arm guards with silver plates, black pants with purple shin guards and black split-toe boots.'],
+      ['sage', 'ปราชญ์ภูผา', 'Sage', 'หมวกบัณฑิตแดงทอง เสื้อคลุมยาวขาวแดงลายเมฆทอง ผ้าคาดแดง แขนขอบแดง กางเกงขาว รองเท้าผ้าแดง', 'a mountain sage: a red-and-gold scholar cap, a long white-and-red sage robe with gold cloud patterns and a red sash, white sleeves with red cuffs, white pants and red cloth shoes.'],
+      ['ninjutsu', 'จอมคาถานินจา', 'NinJitsu', 'หมวกคลุมพลัมเข้มขอบทอง (หน้าไม่โดนบัง) เสื้อยาวพลัมลายม้วนคัมภีร์ทอง ผ้าคาดทอง ปลอกแขนทอง สนับแข้งทอง', 'a ninjutsu master: a dark plum hood-cap with gold trim (the face stays uncovered), a long dark plum tunic with gold scroll patterns and a gold sash, dark plum sleeves with gold arm guards, black pants with gold shin guards and black ninja boots.'],
+      ['samurai', 'ซามูไรน้อย', 'Xion Mao', 'หมวกคาบูโตะดำยอดจันทร์เสี้ยวทอง เกราะแผ่นดำทับเสื้อยาวแดง บ่าเชือกแดง ถุงมือเกราะดำ สนับแข้งเกราะ รองเท้าฟาง', 'a little samurai: a small black kabuto helmet with a gold crescent crest, black lacquered armor plates over a long red tunic, black shoulder guards with red cords, red sleeves with black armored gauntlets, black pants with black armored shin guards and straw sandals.'],
+      ['mummy', 'มัมมี่ทะเลทราย', 'Mummy', 'ผ้าพันหัวระหว่างหู เข็มกลัดแมลงทอง (หน้าไม่โดนบัง) เสื้อยาวผ้าพันไขว้ สร้อยทองเทอร์คอยส์ แขนขาพันผ้า รองเท้าสานทอง', 'a cute desert mummy: loose cream bandages wrapped around the top of the head between the ears, with one end hanging and a small gold scarab pin (the face stays uncovered), a long tunic of crisscrossed cream bandages with a gold-and-turquoise collar necklace, bandage-wrapped arms with gold cuffs, bandage-wrapped legs and gold strap sandals.'],
+      ['frozen', 'ผลึกน้ำแข็ง', 'Frozen', 'มงกุฎผลึกน้ำแข็งวงแหวนเรือง เสื้อยาวเกราะฟ้าขาวคอขน บ่าผลึก ปลอกแขนผลึก บูทผลึก', 'an ice crystal ninja: a crown of small ice crystals with a thin glowing ice halo ring behind the head, a long icy blue-and-white armored tunic with a white fur collar and small crystal shoulder points, pale blue sleeves with clear crystal bracers, white pants with ice-blue crystal knee guards and silver-blue crystal boots.'],
+      ['deepsea', 'นินจาทะเลลึก', 'Poseidon', 'หมวกคลุมเขียวน้ำทะเลมีครีบเล็ก (หน้าไม่โดนบัง) เสื้อยาวลายเกล็ดผ้าคาดปะการัง แขนพันมุก บูทปะการัง', 'a deep sea ninja: a dark teal hood-cap with small fin ornaments (the face stays uncovered), a long dark teal tunic with a scale pattern and a coral sash, teal sleeves with pearl wraps, dark teal pants and coral-red boots.'],
+      ['caterpillar', 'ชุดหนอนผีเสื้อ', 'Worm', 'หมวกคลุมหนอนเขียวกลมมีหนวดเล็ก (หน้าไม่โดนบัง) เสื้อยาวเขียวเป็นปล้องจุดเหลือง แขนขาคาดเหลือง รองเท้ากลมเขียว', 'a cute caterpillar costume: a round green caterpillar hood with two small antennae (the face stays uncovered), a long green segmented tunic with yellow spots, green sleeves with yellow bands, green pants with yellow bands and small round green shoes.'],
+      ['oni', 'นักรบยักษ์โอนิ', 'Orge', 'หน้ากากโอนิแดงดันขึ้นไว้บนหัวมีเขาเล็ก เสื้อยาวเกราะแดงดำคอขน ถุงมือหนามดำ สนับแข้งเกราะแดง บูทดำ', 'an oni warrior: a red oni mask pushed up on top of the head with two small horns (the face stays uncovered), a long red-and-black armored tunic with a fur collar, red sleeves with black spiked gauntlets, black pants with red armored shin guards and black boots.'],
+      ['marshal', 'จอมพล', 'G. Marshal', 'หมวกนายทหารกรมท่าติดดาวเงิน โค้ทยาวทหารกรมท่ากระดุมเงิน อินทรธนูทอง สายสะพายขาว ถุงมือขาว บูทดำ', 'a field marshal: a navy officer cap with a silver star, a long navy military coat with silver buttons, golden shoulder boards and a white sash, navy sleeves with white gloves, white pants with navy side stripes and black boots.'],
+      ['champion', 'ยอดนักรบ', 'G. Champion', 'หมวกยอดทองครีบปีกส้มทองอัญมณีแดง เสื้อยาวขาวทับเกราะทอง บ่าทอง ถุงมือเกราะทอง สนับเข่าทอง บูททอง', 'an arena champion: a gold crest helmet with orange-gold wing fins and a red gem, a long white tunic under golden armor plates with a red gem on the chest, golden shoulder guards, white sleeves with golden gauntlets, white pants with golden knee guards and golden boots.'],
+    ],
+  };
+  HSETS.mon2 = [
+    ['brawler', 'นักสู้ข้างกองไฟ', 'Standard', 'ผ้าคาดหัวน้ำตาลรอบเขา สายหนังไขว้อกห่วงทองเหลือง ผ้าพันข้อมือ กางเกงหนังปะ บูทหนังพันเชือก', 'a campfire brawler: a brown cloth headband tied around the head between the horns, two brown leather straps crossed over the furry chest with brass rings, a wide brown leather belt with a plain brass buckle, brown cloth wraps around the wrists and the knuckles, patched brown leather pants and brown leather boots tied with rope.'],
+    ['berserker', 'นักรบคลั่ง', 'Berserker', 'หมวกเหล็กขอบหนังผ้าแดง สายหนังหมุดเหล็ก ปลอกแขนหนามเหล็ก กระโปรงศึกแดงน้ำตาล บูทเหล็กขอบขน', 'a wild berserker: a small iron cap with a leather rim and a torn red cloth tied around it, studded leather straps with iron rings across the chest, a red-and-brown war kilt with iron studs over the top of the pants, studded leather bracers with short iron spikes, dark leather pants and iron-shod boots with fur cuffs.'],
+    ['guardian', 'ผู้พิทักษ์เหล็ก', 'Defender', 'หมวกเหล็กหนาแผ่นแก้ม เกราะอกเหล็กกลมใหญ่หมุด บ่าเหล็กหนา ถุงมือเหล็กใหญ่ สนับแข้งเหล็ก', 'an iron guardian: a heavy round iron helmet with cheek guards (the face and the grin stay visible), a big rounded iron breastplate with rivets and a dark blue cloth under it, thick iron shoulder guards, huge iron gauntlets on the fists, dark blue pants with iron knee guards and iron greaves.'],
+    ['gladiator', 'นักสู้สนามทราย', 'Gladiator', 'หมวกบรอนซ์หงอนแดง บ่าบรอนซ์ข้างเดียว สายหนังคาดอก ปลอกแขนบรอนซ์ กระโปรงหนังแถบหมุด สนับแข้งบรอนซ์', 'a sand-arena gladiator: a bronze helmet with a short red crest, one big bronze shoulder guard on the front arm and a leather strap across the chest, a leather skirt of studded strips over the top of the pants, bronze arm guards, wrapped leather on the fists, sandal boots with bronze greaves.'],
+    ['warlord', 'ขุนศึกเหล็กดำ', 'Warlord', 'หมวกเหล็กดำขอบแดงเข้ม บ่าหนามเหล็กดำ เกราะอกลายแดงเข้ม ผ้าคาดเอวแดง ถุงมือเกราะดำ สนับแข้งดำ', 'a dark iron warlord: a black iron helmet with crimson trims, spiked black iron shoulder guards, a black iron breastplate with crimson stripes, a crimson waist sash, black armored gauntlets, black armored pants with crimson knee plates and black iron boots.'],
+    ['demolisher', 'นักพังกำแพง', 'Havoc', 'หมวกเหล็กหมุดย้ำ บ่าเหล็กหนาลายเหลืองดำ ถุงมือสนับนิ้วเหล็ก กางเกงผ้าหนาสนับเข่าเหล็ก บูทหัวเหล็ก', 'a wall demolisher: a riveted steel helmet with a raised visor, thick riveted steel shoulder plates with yellow-and-black warning stripes, a heavy leather apron-harness over the fur, steel knuckle gauntlets, thick canvas pants with steel knee plates and steel-capped boots.'],
+    ['labyrinth', 'นักรบเขาวงกต', 'Minotaur', 'มงกุฎหน้ากากวัวบรอนซ์บนหน้าผาก(หน้าไม่โดนบัง) เกราะบรอนซ์แดงเลือดหมูลายวงกต ปลอกแขนบรอนซ์ สนับแข้งบรอนซ์', 'a labyrinth warrior: a bronze bull-mask crown worn on the forehead between the horns, with a small nose ring (the eyes and the grin stay visible), bronze and maroon armor with labyrinth patterns, bronze knuckle bands and arm guards, a maroon cloth over the top of the pants and bronze greaves.'],
+    ['mummy', 'มัมมี่ทะเลทราย', 'Mummy', 'ผ้าพันหัวรอบเขา เข็มกลัดแมลงทอง (หน้าไม่โดนบัง) ตัวพันผ้าไขว้ สร้อยทองเทอร์คอยส์ แขนขาพันผ้า', 'a cute desert mummy: loose cream bandages wrapped around the top of the head between the horns with one end hanging and a small gold scarab pin (the eyes and the grin stay visible), crisscrossed cream bandages over the fur chest with a gold-and-turquoise collar necklace, bandage-wrapped arms and fists with gold cuffs, bandage-wrapped legs with gold bands.'],
+    ['frozen', 'ผลึกน้ำแข็ง', 'Frozen', 'มงกุฎผลึกน้ำแข็งวงแหวนเรือง เกราะผลึกฟ้าขาว บ่าผลึกแหลม ถุงมือผลึก สนับแข้งผลึก', 'an ice crystal brute: a crown of sharp ice crystals around the horns with a thin glowing ice halo ring, icy blue-and-white crystal armor plates over the fur with a white frost-fur collar, sharp crystal shoulder guards, clear crystal gauntlets, pale blue pants with ice crystal greaves.'],
+    ['tidebreaker', 'ผู้ทลายคลื่น', 'Poseidon', 'หมวกเขียวน้ำทะเลครีบปลา เกราะเกล็ดเขียวเข้มปะการัง บ่าหนวดหมึก ถุงมือเปลือกหอย สนับแข้งเกล็ด', 'a tide breaker: a dark teal helmet with fish-fin crests, dark teal scale armor with red coral clasps, kraken-tentacle shoulder guards, shell-plated gauntlets, dark teal pants with scale greaves and coral-red boots.'],
+    ['stagbeetle', 'นักรบด้วงคีม', 'Beetle', 'หมวกเปลือกด้วงคีมน้ำเงินเงา เกราะปล้องน้ำเงินมันวาว บ่าปีกด้วง ถุงมือปล้อง สนับแข้งปล้อง', 'a stag beetle warrior: a glossy indigo beetle-shell helmet with two short pincer crests, glossy indigo segmented carapace armor over the chest, wing-case shoulder guards, segmented indigo gauntlets, indigo pants with segmented greaves.'],
+    ['stonetitan', 'ไททันศิลา', 'Titan', 'หมวกหินโบราณอักษรรูนเรืองส้ม เกราะแผ่นหินขอบบรอนซ์ บ่าก้อนหิน ถุงมือหิน สนับแข้งหิน', 'an ancient stone titan: a carved stone helmet with glowing amber runes, stone armor plates with bronze edges and glowing amber cracks, boulder shoulder guards, stone gauntlets on the fists, dark pants with stone greaves.'],
+    ['marshal', 'จอมพล', 'G. Marshal', 'หมวกนายทหารกรมท่าดาวเงิน เครื่องแบบกรมท่ากระดุมเงิน อินทรธนูทอง สายสะพายขาว ถุงมือขาว บูทดำ', 'a grand marshal: a navy officer cap with a silver star badge, a navy military coat top with silver buttons, golden shoulder boards and a white sash, navy sleeves with white gloves on the fists, navy pants with gold side stripes and tall black boots.'],
+    ['champion', 'ยอดนักรบสนามประลอง', 'G. Champion', 'หมวกยอดทองครีบปีกส้มทองอัญมณีแดง เกราะขาวทอง บ่าทอง ถุงมือเกราะทอง สนับแข้งทอง', 'an arena champion: a gold crest helmet with orange-gold wing fins and a red gem fitted between the horns, white-and-gold ornate armor with a red gem on the chest, big golden shoulder guards, golden gauntlets on the fists, white pants with golden greaves.'],
+  ];
+
+  // special sets (the per-hero set at the end of each clip): two input images, the hero's sheet + a clip picture used only for the theme
+  const SPECIAL = [   // [hero, sheet, id, our name, clip theme, Thai summary, outfit, theme words]
+    ['ลิง', 'monkey', 'goldleaf', 'นักพรตใบไม้ทอง', 'Mosoly', 'มงกุฎกิ่งทองเหมือนเขากวางเล็ก เสื้อเขียวป่าคอใบไม้ทอง ปลอกแขนรูปใบไม้ทอง กางเกงน้ำตาล บูทครีมตะขอใบไม้',
+      'a golden-leaf hermit: a small crown of golden branches like little antlers above the hair, a forest-green tunic with a high collar of golden leaves and gold edging over a cream shirt with a woven brown sash, forest-green sleeves with golden leaf-shaped bracers on the forearms, loose brown pants and soft cream boots with golden leaf clasps.', 'a forest sage with golden leaf ornaments'],
+    ['หมาป่า', 'mint', 'fenrir', 'หมาป่าอัสนี', 'Fenrir', 'หมวกเกราะหัวหมาป่าสีเทาพายุตาอำพัน เกราะเทาลายสายฟ้าทอง ถุงมือกรงเล็บ สนับเข่ารูปเขี้ยว',
+      'a thunder wolf armor: a storm-gray helmet shaped like a snarling wolf head with amber eyes, storm-gray plate armor with gold lightning runes and claw-shaped edges, storm-gray shoulder guards with clawed gold-trimmed gauntlets, dark gray armored pants with fang-shaped knee guards and clawed boots.', 'a thunder wolf armor'],
+    ['แกะ', 'sheep', 'firedancer', 'นักเต้นคบเพลิง', 'Kuru', 'มงกุฎดอกชบาแดงขนนกส้มระหว่างเขา ท่อนบนสานสีปะการัง กระโปรงยาวแผงใบไม้ส้มทอง สร้อยเปลือกหอย กำไลทอง รองเท้าสาน',
+      'an island fire dancer: a crown of red hibiscus flowers and small orange feathers between the horns, a long dress with a fitted woven top in coral and cream, a sash of shell beads and a long layered skirt of leaf-shaped panels in warm orange and gold fading to coral at the hem, coral sleeves with gold arm rings and small feather tufts at the shoulders, cream stockings with woven ankle wraps and woven sandal boots.', 'a tribal torch dancer'],
+    ['แมว', 'cat', 'fencer', 'นักดาบโล่กลม', 'Abette', 'เบเรต์กรมท่าเข็มกลัดขนนกทองเหลือง เสื้อฟันดาบครีมแถบกรมท่า โล่กลมทองเหลืองที่แขน กางเกงสั้นกรมท่า บูทน้ำตาลหัวเข็มขัด',
+      'a young fencer: a navy beret with a small brass feather pin between the cat ears, a fitted cream fencing jacket with a navy diagonal panel, brass buttons and a narrow belt, navy sleeves with cream cuffs and a small round brass buckler strapped to the back of each forearm, navy short pants, cream stockings and dark brown boots with brass buckles.', 'a young fencer with a round buckler'],
+    ['กิ้งก่า', 'lizard', 'panther', 'นักล่าเสือดำ', 'Panther', 'หมวกคลุมหัวเสือดำ (หน้าไม่โดนบัง) ขนนกเขียว เสื้อกั๊กเขียวมะกอกคอขนลายจุด สายซองธนู ปลอกแขนหนังดำแหวนทอง บูทดำ',
+      'a black panther stalker: a black panther-head hood worn on top of the head like a cap, with small round ears and the panther\'s upper jaw framing the forehead and a short green feather at the side (the face and the spiky hair stay visible), a sleeveless dark olive hunting vest with a black spotted fur collar and a leather quiver strap, dark olive arm wraps with black leather bracers and a gold archery ring, dark olive pants with spotted black fur leg wraps and soft black boots.', 'a panther-hood hunter'],
+    ['เพนกวิน', 'penguin', 'stardial', 'นักบวชนาฬิกาดาว', 'Reggu', 'หมวกทรงสูงเขียวน้ำทะเลวงแหวนดาราทองเหลือง เสื้อคลุมเขียวน้ำทะเลคอใหญ่ทองเหลืองรูปหน้าปัดแดด ผ้าคาดครีม บูทหัวทองเหลือง',
+      'a star-dial oracle: a tall teal hat ringed by a thin brass astrolabe hoop with tiny star beads, a teal robe with a wide layered brass collar shaped like the petals of a sundial and a cream sash with engraved brass plates, teal sleeves with brass bracelets, and brass-capped boots.', 'an oracle with a big ornate collar and a ring ornament'],
+    ['กระต่าย', 'rabbit', 'sunflower', 'ผู้พิทักษ์ทานตะวัน', 'Italus', 'มงกุฎทานตะวันเล็ก ชุดยาวแผงกลีบเหลืองกับเขียวใบไม้ เข็มขัดรัดเอวน้ำตาลลายเมล็ด บ่ากลีบดอก ถุงน่องน้ำตาล รองเท้าเขียว',
+      'a sunflower guardian: a crown of small sunflowers between the ears, a long dress of layered petal-shaped panels in sunflower yellow and leaf green with a brown corset belt with a seed pattern and petal-shaped shoulder pieces, leaf-green sleeves with yellow cuffs, brown stockings and leaf-green shoes.', 'a flower guardian'],
+    ['แพนด้า', 'ninja', 'mecha', 'นินจาจักรกล', 'Stein', 'เครื่องสวมหัวทองเหลืองเหล็กครีบทองแดง แว่นกลมดันขึ้นหน้าผาก (หน้าไม่โดนบัง) เสื้อยาวเกราะเหล็กหมุดทองเหลือง แกนเรืองฟ้า แขนข้อต่อจักรกล บูทหัวทองเหลือง',
+      'a clockwork mecha ninja: a brass-and-steel headgear with a short crest of copper fins and round goggles pushed up on the forehead (the face, the ears and the white hair stay visible), a long steel-gray armored tunic with brass rivets, a glowing teal core on the chest and segmented plates down to the hem, segmented steel sleeves with brass elbow joints and mechanical gauntlets, dark gray pants with steel shin plates and brass-toed boots.', 'a robot mecha suit'],
+    ['มอนสเตอร์', 'mon2', 'ronin', 'ขุนพลหมวกเหล็ก', 'Gotan', 'หมวกแบนเคลือบดำยอดทอง (เขาโผล่) เกราะเคลือบเขียวเข้มเชือกทอง ตราทองกลางอก บ่าเกราะซ้อนใหญ่ ถุงมือดำ กางเกงฮากามะดำ สนับแข้งเขียว รองเท้าฟาง',
+      'a ronin war general: a wide flat black-lacquered war hat with a small gold crest, sitting between the horns (the horns, the eyes and the grin stay visible), dark green lacquered plate armor over the fur with gold lacing cords, a big round gold crest on the chest and a black cloth sash, huge dark green layered shoulder plates with gold cords on the arm tops, black gauntlets on the fists, black hakama-style pants with dark green armored shin plates and straw sandals on the hooves.', 'a lacquered-armor war general'],
+  ];
+  const SPB = m => m[1] === 'monkey' ? MP(m[6], '') : m[1] === 'mint' ? WP(m[6], '') : m[1] === 'sheep' ? SP(m[6]) : m[1] === 'cat' ? CP(m[6]) : HP(m[1], m[6]);
+  const SPP = m => SPB(m).replace('Edit the attached image.', 'Edit the first attached image.').replace(m[6], m[6] +
+    " The second attached image is a reference picture from another game, showing a costume with this theme (" + m[7] + ") from a few angles. Use it only as loose inspiration for the theme and the kind of pieces; do not copy it: the shapes, colors, patterns and emblems must follow the description above, and do not take that character's face, hair or body colors.");
+  const SPSTEPS = SPECIAL.map((m, i) => [String(i + 1), m[0] + ': ' + m[3], m[5] + ' · ธีมจากคลิป: ' + m[4] + ' · แนบ 2 รูป: ชีท' + m[0] + ' (รูปแรก) + รูปจากคลิป ' + m[1] + '_ref.jpg (รูปที่สอง)', SPP(m)]);
+  HSETS.lizard.splice(HSETS.lizard.findIndex(m => m[0] === 'tactician') + 1, 0, ["buster", "นักยิงทลายเกราะ", "Buster", "หมวกบังตาเหล็กหงอนแดง เสื้อกล้ามเทาเข้มสายกระสุนไขว้ ผ้าพันคอแดงสั้น ถุงมือดำสนับเหล็ก กางเกงน้ำตาลแถบทองเหลือง บูทหนัก", "an armor buster: a dark steel visor cap with a short red crest, a sleeveless dark gray harness top with crossed ammunition straps and a brass buckle over the scaly chest, a short red scarf, black fingerless gloves with steel knuckle plates and dark arm wraps, dark brown cargo pants with brass trim stripes and a wide belt, and heavy dark boots."]);
+  const HSTEPS = h => HSETS[h].map((m, i) => R2(h, m[0], i, m[1], m[3] + ' · ธีมจากคลิป: ' + m[2], HP(h, m[4]), m[4]));
+  recipe($('#steps'), STEPS, 'p'); recipe($('#msteps'), MSTEPS, 'm', true); recipe($('#wsteps'), WSTEPS, 'w', true); recipe($('#ssteps'), SSTEPS, 's', true); recipe($('#csteps'), CSTEPS, 'c', true);
+  for (const h of ['lizard', 'penguin', 'rabbit', 'ninja', 'mon2']) recipe($('#hsteps_' + h), HSTEPS(h), 'h' + h[0] + h[h.length - 1], true);
+  recipe($('#spsteps'), SPSTEPS, 'sp', true);
+
+  // ---------------- skill effects (vfx.js + vfx_skills.js) ----------------
+  const SKC = window.VFXCat || {}, SKS = window.VFXSkills, escA = t => esc(String(t)).replace(/"/g, '&quot;');
+  const HERO_TH = { mint: 'หมาป่ามิ้นต์', mon: 'มอนสเตอร์ขนส้ม', lizard: 'กิ้งก่า', rabbit: 'สาวกระต่าย', penguin: 'เพนกวิน', sheep: 'แกะ', monkey: 'ลิง', shark: 'ฉลาม', cat: 'แมว', ninja: 'นินจา' };
+  const SRC_TAG = { base: 'สกิล', class2A: 'สาย A', class2B: 'สาย B', class3A: 'สุดยอด A', class3B: 'สุดยอด B', passive: 'ติดตัว', herogem: 'เม็ดประจำตัว', gem: 'เม็ด', gem12: 'เม็ด 12 หาง', support: 'เม็ดเสริม', enemy: 'ศัตรูและบอส' };
+  const heroOfChar = id => { for (const h of ['monkey', 'mon', 'lizard', 'rabbit', 'penguin', 'sheep', 'shark', 'cat', 'ninja']) if (id.indexOf(h) === 0) return h; return 'mint'; };
+  let vfx = null, skTab = 'hero', playAll = null; const SUPS = new Set();
+  function skItems() {
+    const h = heroOfChar(curChar.id), out = [];
+    for (const id in SKC) {
+      const c = SKC[id], n = +id;
+      if (skTab === 'hero' ? c.h === h && (c.k === 'active' || c.k === 'ult') && c.s !== 'herogem'
+        : skTab === 'hgem' ? c.h === h && c.s === 'herogem'
+        : skTab === 'talent' ? c.h === h && (c.k === 'passive' || c.k === 'choice')
+        : skTab === 'gem' ? c.s === 'gem' : skTab === 'enemy' ? c.s === 'enemy' : c.s === 'gem12') out.push(n);
+    }
+    return out.sort((a, b) => a - b);
+  }
+  function renderSkills() {
+    if (!curChar || !SKS) return;
+    if (skTab === 'px') {                       // pixelfx library (px_fx.js + px_lib.js), redrawn in the game's look
+      const L = window.PXLIB; $('#skHero').textContent = '· ' + (L ? L.list.length : 0) + ' แบบ';
+      let html = '', lastG = null;
+      if (L) for (const it of L.list) {
+        if (it.catTh !== lastG) { html += '<div class="skgroup">' + esc(it.catTh) + '</div>'; lastG = it.catTh; }
+        html += '<button data-id="px:' + escA(it.id) + '" aria-pressed="false">' + esc(it.th) + '</button>';
+      }
+      $('#skList').innerHTML = html || '<p class="hint">โหลดคลังไม่ได้</p>';
+      return;
+    }
+    $('#skHero').textContent = '· ' + HERO_TH[heroOfChar(curChar.id)];
+    let html = '', lastG = null;
+    for (const id of skItems()) {
+      const c = SKC[id], r = SKS.get(id);
+      const grp = skTab === 'gem' || skTab === 'gem12' || skTab === 'enemy' ? (c.g || '').replace(/\s*\(.*$/, '') : skTab === 'talent' ? (c.k === 'passive' ? 'ติดตัว' : (c.s === 'class2A' || c.s === 'class3A') ? 'ทางเลือกสาย A' : 'ทางเลือกสาย B') : '';
+      if (grp && grp !== lastG) { html += '<div class="skgroup">' + esc(grp) + '</div>'; lastG = grp; }
+      const tag = skTab === 'hero' ? (SRC_TAG[c.s] || '') : skTab === 'hgem' ? (c.t || '') : skTab === 'gem12' ? (c.o || '') : '';
+      html += r ? '<button data-id="' + id + '" aria-pressed="false" title="' + escA(c.f) + '">' + esc(c.n) + (tag ? '<small>' + esc(tag) + '</small>' : '') + '</button>'
+        : '<button class="stat" disabled title="' + escA(c.f) + '">' + esc(c.n) + '<small>ค่าสถานะ</small></button>';
+    }
+    $('#skList').innerHTML = html || '<p class="hint">ไม่มีในกลุ่มนี้</p>';
+  }
+  function drawIcon(rec) {
+    const cvI = $('#skIcon'), g = cvI.getContext('2d'), P = VFXArt.pal(rec.pal), W = cvI.width;
+    const gr = g.createLinearGradient(0, 0, W, W); gr.addColorStop(0, P[0]); gr.addColorStop(1, P[1]); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = gr; g.fillRect(0, 0, W, W);
+    g.save(); g.translate(W / 2, W / 2); g.scale(W / 260, -W / 260);
+    const t = rec.layers.find(L => L.type !== 'charge' && L.type !== 'dash' && L.type !== 'shout') || {}, A = VFXArt;
+    if (t.type === 'slash' || t.type === 'cut') { A.crescentPath(g, 90, 2.3, -0.9, 46); g.fillStyle = '#fff'; g.fill(); }
+    else if (t.type === 'proj' && A.SP[t.spr]) { g.rotate(0.6); A.SP[t.spr](g, P, 46, 0); }
+    else A.SP.twinkle(g, ['#fff', '#fff', '#fff'], 95, 0.3);
+    g.restore();
+  }
+  function banner(id, rec) {
+    const c = SKC[id]; drawIcon(rec);
+    $('#skTag').textContent = SRC_TAG[c.s] || 'สกิล'; $('#skName').textContent = c.n; $('#skDesc').textContent = c.f; $('#skb').hidden = false;
+    clearTimeout(banner.t); banner.t = setTimeout(() => { $('#skb').hidden = true; }, 4200);
+  }
+  function playPx(fx) {
+    const L = window.PXLIB; if (!L || !st) return;
+    const rec = L.recipe(fx);
+    rec.layers.push({ type: 'shout', t: -0.25, txt: L.name(fx), at: 'top' });
+    const g = SKS.gearFor('', heroOfChar(curChar.id), curChar.rd.weapons || {}), cdef = CHARS.find(x => x.id === curChar.id);
+    if (cdef && cdef.wf) g.wf = cdef.wf;
+    S.wf = g.w2 || g.wf || ''; S.wb = g.w2 ? '' : (g.wb || ''); S.w2 = ''; pressWeapons(); apply();
+    if (st.view !== 'skill') { st.view = 'skill'; press($('#viewSeg'), 'skill'); }
+    st.playSkill(rec); drawIcon(rec);
+    $('#skTag').textContent = 'คลังใหม่'; $('#skName').textContent = L.name(fx); $('#skDesc').textContent = 'หมวด' + L.cat(fx) + ' · เอฟเฟกต์จาก pixelfx วาดใหม่เป็นลายเส้นของเกม'; $('#skb').hidden = false;
+    clearTimeout(banner.t); banner.t = setTimeout(() => { $('#skb').hidden = true; }, 4200);
+    syncHud();
+    document.querySelectorAll('#skList button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === 'px:' + fx)));
+  }
+  function playSkill(id) {
+    if (String(id).indexOf('px:') === 0) return playPx(String(id).slice(3));
+    const base = SKS && SKS.get(+id); if (!base || !st) return;
+    const c = SKC[id], rec = SKS.withSupports(base, [...SUPS]);
+    rec.layers.push({ type: 'shout', t: -0.25, txt: c.n, at: 'top' });
+    const g = SKS.gearFor(rec.set, heroOfChar(curChar.id), curChar.rd.weapons || {});
+    const cdef = CHARS.find(x => x.id === curChar.id);
+    if (!rec.set && cdef && cdef.wf) g.wf = cdef.wf;
+    S.wf = g.w2 || g.wf || ''; S.wb = g.w2 ? '' : (g.wb || ''); S.w2 = ''; pressWeapons(); apply();
+    if (st.view !== 'skill') { st.view = 'skill'; press($('#viewSeg'), 'skill'); }
+    st.playSkill(rec); banner(id, rec); syncHud();
+    document.querySelectorAll('#skList button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === String(id))));
+  }
+  $('#skTab').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; skTab = b.dataset.v; press($('#skTab'), skTab); renderSkills(); });
+  $('#skList').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (!b) return; playAll = null; playSkill(b.dataset.id); });
+  $('#skSup').innerHTML = Object.keys(SKC).filter(id => SKC[id].s === 'support').map(id => '<button data-id="' + id + '" aria-pressed="false" title="' + escA(SKC[id].f) + '">' + esc(SKC[id].n) + '</button>').join('');
+  $('#skSup').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const id = +b.dataset.id; if (SUPS.has(id)) SUPS.delete(id); else SUPS.add(id); b.setAttribute('aria-pressed', String(SUPS.has(id))); });
+  $('#skAll').addEventListener('click', () => { const ids = [...document.querySelectorAll('#skList button[data-id]')].map(b => b.dataset.id); if (!ids.length) return; playAll = { ids, i: 0, wait: 0 }; playSkill(ids[0]); });
+  $('#skStop').addEventListener('click', () => { playAll = null; if (vfx) vfx.clear(); $('#skb').hidden = true; });
+  $('#skMap').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !st) return; st.skillDay = b.dataset.v === 'd'; press($('#skMap'), b.dataset.v); });
+  $('#skGlow').addEventListener('click', () => { if (!vfx) return; vfx.low = !vfx.low; $('#skGlow').setAttribute('aria-pressed', String(!vfx.low)); });
+  function playAllStep(dt) {
+    if (!playAll || !st || !vfx) return;
+    const idle = (!st.skillAnims || st.isLoop(st.anim)) && !vfx.busy() && !st.dash;
+    if (!idle) { playAll.wait = 0; return; }
+    playAll.wait += dt; if (playAll.wait < 0.45) return;
+    playAll.i++; playAll.wait = 0;
+    if (playAll.i >= playAll.ids.length) playAll = null; else playSkill(playAll.ids[playAll.i]);
+  }
+
+  // ---------------- loop ----------------
+  function size() { const r = cv.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = fxc.width = Math.round(r.width * dpr); cv.height = fxc.height = Math.round(r.height * dpr); }
+  const ro = new ResizeObserver(() => size()); ro.observe(cv);
+  function frame(now) {
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
+    st.update(window.RIG_PAUSE ? 0 : dt); playAllStep(dt); st.render(ctx, cv.width, cv.height, dpr, { glr, fx: fctx });
+    if (!dragging && st.mode !== 'pose') scrub.value = Math.round(st.t / st.dur() * 1000);
+    requestAnimationFrame(frame);
+  }
+  useChar(CHARS[0].id).then(() => {
+    st = new Studio(rig, curChar.rd, meta, { name: 'Shiro' });
+    if (window.VFX) { vfx = new VFX({ reduced: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) }); st.attachVFX(vfx); }
+    // Totem Legend style SVG pieces: each one is rasterised once (2x) in the background; a piece draws as soon as it is ready
+    if (window.VFXTL) VFXTL.TLA.load((svg, d) => new Promise((ok, bad) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = d.w * 2; c.height = d.h * 2; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c); }; im.onerror = bad; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }));
+    renderSkills();
+    st.on('anim', () => syncHud());
+    pose = ncPose(meta.nc.READY); showPose();
+    apply(); size(); msg.remove(); syncHud();
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { st.playing = false; $('#bPlay').textContent = '▶'; }
+    requestAnimationFrame(frame);
+  }).catch(err => { msg.textContent = 'โหลดไม่สำเร็จ: ' + err.message; });
+}
+</script>
+</body>
+</html>

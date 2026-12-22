@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#2a2438">
+<canvas id="c" width="1600" height="1000"></canvas>
+<script src="../src/00_util.js"></script><script src="../src/06_mondata.js"></script><script src="../src/40_art.js"></script>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');x.fillStyle='#3a3450';x.fillRect(0,0,1600,1000);
+const names=Object.keys(G.LOOK);let i=0;
+for(const n of names){const col=i%9,row=Math.floor(i/9);const px=70*G.lookHeight(n);const s=G.monSprite(n,px,(i*3)%8,false);
+const cx=90+col*175,cy=170+row*200;x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.ellipse(cx,cy,px*0.4,px*0.08,0,0,6.3);x.fill();
+x.drawImage(s.c,cx-s.ox,cy-s.oy);x.fillStyle='#fff';x.font='11px sans-serif';x.textAlign='center';x.fillText(n.slice(0,16),cx,cy+18);i++;}
+</script>

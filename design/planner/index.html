@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>วางแผนบิ้ว Aldria</title>
+<meta name="claude:search" content="เครื่องมือวางแผนบิ้วของเกม Aldria แบบ Path of Building: เลือกบาป อาวุธ เลเวล เจมสกิลกับรูน กดเลือกโหนดบนต้นไม้แพสซีฟรูปกลุ่มดาว เลือกแขนงบาปและไอเท็ม แล้วดู DPS ค่าป้องกัน และผลการสู้กับมอนและบอสของดันบาปทั้ง 7 ดัน หน้าตาเป็นท้องฟ้ากลางคืนสีม่วงเข้ม มีบิ้วตัวอย่าง 14 แบบและรหัสบิ้วไว้แชร์">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Prompt:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>วางแผนบิ้ว Aldria</h1>
+  <p class="sub">คำนวณด้วยสูตรเดียวกับตัวจำลองสมดุลของเกม: เจม รูน ต้นไม้ แขนงบาป พลังบาป ไอเท็ม และมอนของดันบาป</p>
+  <div class="ctl">
+    <label for="lv">เลเวล <span id="lvn">70</span></label>
+    <input id="lv" type="range" min="1" max="99" value="70" aria-label="เลเวลตัวละคร">
+    <label for="weapon">อาวุธ</label>
+    <select id="weapon" style="width:auto"></select>
+    <label for="preset">บิ้วตัวอย่าง</label>
+    <select id="preset" style="width:auto"></select>
+    <button id="undo" type="button" title="ย้อนกลับ (Ctrl+Z)">ย้อนกลับ</button>
+    <button id="code" type="button">รหัสบิ้ว</button>
+  </div>
+  <div class="sins" id="sins" role="group" aria-label="บาป"></div>
+  <div class="sum" id="sum"></div>
+</header>
+
+<main class="main">
+  <section>
+    <div class="tabs" role="tablist" id="tabs">
+      <button type="button" role="tab" data-tab="gems" aria-selected="true">สกิลและรูน</button>
+      <button type="button" role="tab" data-tab="tree" aria-selected="false">ต้นไม้แพสซีฟ</button>
+      <button type="button" role="tab" data-tab="asc" aria-selected="false">แขนงบาป</button>
+      <button type="button" role="tab" data-tab="items" aria-selected="false">ไอเท็ม</button>
+      <button type="button" role="tab" data-tab="res" aria-selected="false" class="only-narrow">ผลและการสู้</button>
+    </div>
+
+    <div class="pane on" id="p-gems">
+      <div class="card" id="sinpower"></div>
+      <div id="gems"></div>
+    </div>
+
+    <div class="pane" id="p-tree">
+      <div class="tbar">
+        <strong id="pts">0 / 0 แต้ม</strong>
+        <input id="tsearch" type="text" placeholder="ค้นโหนด เช่น คริติคอล มินเนียน HP" aria-label="ค้นโหนดบนต้นไม้">
+        <button id="tfit" type="button">ดูทั้งต้น</button>
+        <button id="treset" type="button">ล้างต้นไม้</button>
+      </div>
+      <div class="tw">
+        <svg id="tree" role="img" aria-label="ต้นไม้แพสซีฟ 322 โหนด"></svg>
+        <div class="tz"><button id="zin" type="button" aria-label="ซูมเข้า">+</button><button id="zout" type="button" aria-label="ซูมออก">−</button></div>
+      </div>
+      <div class="tinfo" id="tinfo"></div>
+      <p class="note">แตะโหนดเพื่อดูผล แล้วกดเพิ่มหรือเอาออก (คอมพิวเตอร์: ดับเบิลคลิกเลือกได้ทันที) เพิ่มโหนดไกลๆ ได้เลย ระบบเลือกทางที่สั้นที่สุดให้ ลากเพื่อเลื่อน หมุนล้อหรือถ่างนิ้วเพื่อซูม</p>
+    </div>
+
+    <div class="pane" id="p-asc">
+      <div class="card" id="asc"></div>
+    </div>
+
+    <div class="pane" id="p-items">
+      <div class="card" id="itemtop"></div>
+      <div id="slots"></div>
+    </div>
+  </section>
+
+  <aside class="res hide" id="res" aria-label="ผลลัพธ์"></aside>
+</main>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgt">
+  <div>
+    <h2 id="dlgt">รหัสบิ้ว</h2>
+    <p class="note">คัดลอกรหัสนี้ไปแชร์ หรือวางรหัสของคนอื่นแล้วกดโหลด</p>
+    <textarea id="codeout" readonly aria-label="รหัสบิ้วนี้"></textarea>
+    <div class="row"><button id="copy" type="button">คัดลอก</button><span id="copied" class="note"></span></div>
+    <textarea id="codein" aria-label="วางรหัสบิ้ว" placeholder="วางรหัสบิ้วที่นี่"></textarea>
+    <div class="row"><button id="load" type="button">โหลดรหัส</button><button id="close" type="button">ปิด</button><span id="loaderr" class="bad note"></span></div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
