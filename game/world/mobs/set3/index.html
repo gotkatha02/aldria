@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>มอนโซน 7–9 Aldria</title>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#21161f;--paper:#fff3d6;--card:#fffaf0;--sun:#f4b93c;--red:#c9434a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 Kanit,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:var(--card);border:2.5px solid var(--ink);border-radius:12px;min-height:44px;padding:6px 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--sun);font-weight:600}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+h1{font-size:clamp(22px,4vw,32px);line-height:1.1;margin:0;font-weight:600}h2{font-size:16px;font-weight:600;margin:14px 0 6px}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px max(16px,3vw)}
+#stage{display:block;width:100%;height:min(54vh,540px);min-height:300px;border-block:3px solid var(--ink);touch-action:manipulation}
+main{padding:4px max(16px,3vw) 48px;max-width:1240px;margin:auto}
+.row{display:flex;flex-wrap:wrap;gap:8px}#info{margin:0;min-height:46px;padding-top:10px;font-size:15px}
+.cols{display:grid;gap:0 32px}@media(min-width:820px){.cols{grid-template-columns:1fr 1fr}}
+input[type=range]{width:100%;accent-color:var(--red);height:32px}
+@media(max-width:819px){#stage{position:sticky;top:0;z-index:1;height:42vh}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="top"><h1>มอนโซน 7–9</h1><div class="row" id="zones"></div><div class="row" id="tabs"></div></div>
+<canvas id="stage" role="img" aria-label="ภาพมอนกำลังขยับ"></canvas>
+<main>
+  <p id="info" role="status"></p>
+  <div id="one">
+    <h2>ตัว</h2><div class="row" id="mobs"></div>
+    <h2>ท่า</h2><div class="row" id="moves"></div>
+    <div class="cols"><div><h2>ทิศ</h2><div class="row" id="dirs"></div></div><div><h2>สถานะ</h2><div class="row" id="stats"></div></div>
+    <div id="hpbox"><h2><label for="hp">เลือดเจ้าถิ่น <span id="hpv">100%</span></label></h2><input id="hp" type="range" min="5" max="100" value="100"></div>
+    <div><h2><label for="slow">ความเร็วดูภาพ <span id="slowv">ปกติ</span></label></h2><input id="slow" type="range" min="0.1" max="1" step="0.1" value="1"></div></div>
+  </div>
+  <div id="crowd" hidden><h2>ฝูง 40 ตัว</h2><div class="row" id="copts"></div></div>
+</main>
+<script src="../../../mobs/src/data.js"></script>
+<script src="../../../mobs/src/moves.js"></script>
+<script src="../../../mobs/src/pen.js"></script>
+<script src="../../../mobs/src/fx.js"></script>
+<script src="../../../mobs/src/boxes.js"></script>
+<script src="../../src/mobs.js"></script>
+<script src="../roster.js"></script>
+<script src="../art_z07.js"></script>
+<script src="../art_z08.js"></script>
+<script src="../art_z09.js"></script>
+<script src="../../../mobs/src/mobs.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>

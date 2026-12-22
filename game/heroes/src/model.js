@@ -15,8 +15,10 @@
   const qlog = q => { if (q[0] < 0) q = q.map(v => -v); const s = Math.hypot(q[1], q[2], q[3]); if (s < 1e-7) return [0, 0, 0]; const k = 2 * Math.atan2(s, q[0]) / s; return [q[1] * k, q[2] * k, q[3] * k]; }, qexp = v => { const a = len(v); if (a < 1e-7) return [1, 0, 0, 0]; const s = Math.sin(a / 2) / a; return [Math.cos(a / 2), v[0] * s, v[1] * s, v[2] * s]; };
   const slerp = (a, b, t) => qn(qmul(qexp(mul(qlog(qmul(b, qinv(a))), t)), a));
   const SKIN = 0, HAIR = 2, CLOTH = 3, STEEL = 4, GOLD = 5, PANTS = 6, LEATHER = 7, CAPE = 8, WHITE = 9, BLADE = 10, GEM = 11, GLOVE = 12, WOOD = 13, EYE = 18, SHINE = 19, BLUSH = 20;
-  const HEAD = 0.76, SLIM = 0.9, TALL = 1.12;                       // ขนาดหัว ความเรียวหน้า ความยาวลำตัว
-  const MAX = 640, kind = m => m === STEEL || m === GOLD || m === BLADE ? 1 : m >= 18 ? 2 : 0;      // จำนวนรูปทรงสูงสุดต่อเฟรม / ชนิดวัสดุ: 1 โลหะ 2 สีเรียบไม่มีเส้นใน
+  let HEAD = 0.76, SLIM = 0.9, TALL = 1.12, LEG = 1, ARM = 1, UP = 0, DROP = 1;      // ขนาดหัว ความเรียวหน้า ความยาวลำตัว ขา แขน องศาเงยหน้า และชายผ้า  แบบตัวละครเปลี่ยนได้ (ดู designs/README.md)
+  // สัดส่วนของแบบตัวละคร ตั้งก่อนวาดทุกครั้ง  ท่าทุกท่าคิดในสัดส่วนเดิม แล้วย่อขยายใน solve  null = ของเดิม
+  function fitBody(o) { o = Object.assign({ head: 0.76, slim: 0.9, tall: 1.12, leg: 1, arm: 1, up: 0 }, o); UP = o.up; HEAD = o.head; SLIM = o.slim; TALL = o.tall; LEG = o.leg; ARM = o.arm; DROP = LEG === 1 && TALL === 1.12 ? 1 : (LEG * 41 + TALL / 1.12 * 28) / 69; Object.assign(H, { HEAD, SLIM, TALL, LEG, ARM, DROP, BODYKEY: [HEAD, SLIM, TALL, LEG, ARM].join() }); }
+  const MAX = 640, kind = m => m === STEEL || m === GOLD || m === BLADE ? 1 : m >= 220 ? 0 : m >= 18 ? 2 : 0;      // จำนวนรูปทรงสูงสุดต่อเฟรม / ชนิดวัสดุ: 1 โลหะ 2 สีเรียบไม่มีเส้นใน
   const TAGS = { helmet: 1, top: 2, bottom: 3, shield: 4, weapon: 5, accessory: 6, plus: 7 };      // รูปทรงนี้เป็นของช่องไหน (ช่อง 23) ใช้แยกชิ้นไปทำไอคอน
   const HIPZ = { m: 41.2, f: 40.4 };
 
@@ -56,7 +58,7 @@
   const aim = (sw, ab) => [S(ab), S(sw) * C(ab), -C(sw) * C(ab)];   // ทิศแขนขา: แกว่งไปข้างหน้าจากห้อยตรง แล้วกางออกข้าง
   const soft = (L, a, m) => L <= a ? L : a + (m - a) * (1 - Math.exp(-(L - a) / (m - a)));      // ใกล้สุดเหยียดแล้วค่อยๆ หยุด ข้อต่อไม่ดีด
   function reach(sj, to, pole) {                                     // งอศอกให้มือไปถึงจุด  pole = ทางที่ศอกชี้
-    const a = 11, b = 10.6, d = sub(to, sj); let L = len(d); const u = mul(d, 1 / (L + 1e-9)); L = Math.max(soft(L, 20.2, a + b - 0.08), 4); const n = unit(sub(pole, mul(u, dot(pole, u)))), c = (a * a + L * L - b * b) / (2 * a * L);
+    const a = 11 * ARM, b = 10.6 * ARM, d = sub(to, sj); let L = len(d); const u = mul(d, 1 / (L + 1e-9)); L = Math.max(soft(L, 20.2 * ARM, a + b - 0.08), 4); const n = unit(sub(pole, mul(u, dot(pole, u)))), c = (a * a + L * L - b * b) / (2 * a * L);
     return [add(add(sj, mul(u, a * c)), mul(n, a * Math.sqrt(Math.max(0, 1 - c * c)))), add(sj, mul(u, L))];
   }
 
@@ -66,19 +68,19 @@
   // หากระดูกทั้งตัวจากท่า (ยังไม่สร้างรูปทรง จึงเรียกถี่ๆ ได้)   pull(s, มือ) -> [จุด, แรงดึง 0-1, ทางศอก] ใช้ตอนเอื้อมชักและเก็บอาวุธ
   function solve(p, sex, pull) {
     const v = p.v, f = sex === 'f', P = {}; for (let i = 0; i < 18; i++) P[CH[i]] = v[i]; P.rl = [v[18], v[19], v[20], v[21], v[22]]; P.ll = [v[23], v[24], v[25], v[26], v[27]];
-    const hip = [P.x, P.y, HIPZ[sex] + P.z], B = mm(rz(P.yaw), ry(P.tilt)), T = mm(mm(B, rx(-P.lean)), ry(P.side)), U = mm(T, rz(P.tw)), s = { p, P, sex, f, hip, B, T, U, sx: f ? 0.88 : 1, sy: f ? 0.9 : 1, legs: [], hands: {}, arms: [], main: p.main || 'r' };
+    const hz = HIPZ[sex] + P.z, hip = [P.x * LEG, P.y * LEG, LEG === 1 ? hz : 4.4 + (hz - 4.4) * LEG], B = mm(rz(P.yaw), ry(P.tilt)), T = mm(mm(B, rx(-P.lean)), ry(P.side)), U = mm(T, rz(P.tw)), s = { p, P, sex, f, hip, B, T, U, sx: f ? 0.88 : 1, sy: f ? 0.9 : 1, legs: [], hands: {}, arms: [], main: p.main || 'r' };
     s.at = (x, y, z, A) => add(hip, mv(A || T, [x, y, z * (A === B ? 1 : TALL)]));
     for (const [sgn, key] of [[1, 'rl'], [-1, 'll']]) {
-      const [x, y, h, tp, fy] = P[key], hj = add(hip, mv(B, [sgn * 3.9, 0, -1])), th = 18.8, sh = 18, F = rz(fy), w = P.sit ? (sgn > 0 ? [0.2, 0.2, 1] : [-1, 0.5, 0.12]) : [0, 1, 0], fw = mv(F, P.sit && P.sit < 1 ? mix3([0, 1, 0], w, P.sit) : w); let an = [x * sgn, y, 3.4 + h], d = sub(an, hj); const L0 = len(d), L = Math.max(soft(L0, 35.4, th + sh - 0.12), 6); if (L !== L0) an = add(hj, d = mul(d, L / L0));
+      const [x0, y0, h0, tp, fy] = P[key], x = x0 * LEG, y = y0 * LEG, h = h0 * LEG, hj = add(hip, mv(B, [sgn * 3.9, 0, -1])), th = 18.8 * LEG, sh = 18 * LEG, F = rz(fy), w = P.sit ? (sgn > 0 ? [0.2, 0.2, 1] : [-1, 0.5, 0.12]) : [0, 1, 0], fw = mv(F, P.sit && P.sit < 1 ? mix3([0, 1, 0], w, P.sit) : w); let an = [x * sgn, y, 3.4 + h], d = sub(an, hj); const L0 = len(d), L = Math.max(soft(L0, 35.4 * LEG, th + sh - 0.12), 6); if (L !== L0) an = add(hj, d = mul(d, L / L0));
       const ca = Math.max(-1, Math.min(1, (th * th + L * L - sh * sh) / (2 * th * L))), u = unit(d), n = unit(sub(fw, mul(u, dot(fw, u)))), kn = add(add(hj, mul(u, th * ca)), mul(n, th * Math.sqrt(Math.max(0, 1 - ca * ca)))); s.legs.push({ hj, kn, an, F, tp, n, h });
     }
-    const O = s.O = add(hip, mv(rx(-P.lean), CHEST)), m = s.main; if (p.q) s.w = mq(p.q);
+    const O = s.O = add(hip, mv(rx(-P.lean), [0, 0, CHEST[2] * (TALL / 1.12)])), m = s.main; if (p.q) s.w = mq(p.q);
     for (const sgn of m === 'l' ? [-1, 1] : [1, -1]) {
-      const n = sgn > 0 ? 'r' : 'l', i = sgn > 0 ? 28 : 34, sj = s.at(sgn * (f ? 6.9 : 8.3), 0, 20.4, U); let to = [O[0] + v[i], O[1] + v[i + 1], O[2] + v[i + 2]], pole = [v[i + 3], v[i + 4], v[i + 5]];
+      const n = sgn > 0 ? 'r' : 'l', i = sgn > 0 ? 28 : 34, sj = s.at(sgn * (f ? 6.9 : 8.3), 0, 20.4, U); let to = [O[0] + v[i] * ARM, O[1] + v[i + 1] * ARM, O[2] + v[i + 2] * ARM], pole = [v[i + 3], v[i + 4], v[i + 5]];
       if (n !== m && v[40] > 0.001 && s.w) { const o = s.hands[m][0], w = s.w, g = p.off || [0, 0]; to = mix3(to, [0, 1, 2].map(k => o[k] + w[k * 3 + 2] * v[41] + w[k * 3 + 1] * g[0] + w[k * 3] * g[1]), Math.min(1, v[40])); }
       const q = pull && pull(s, n); if (q) { to = mix3(to, q[0], q[1]); pole = mix3(pole, q[2], q[1]); } const [el, ha] = reach(sj, to, pole); s.hands[n] = [ha, unit(sub(ha, el))]; s.arms.push({ sgn, sj, el, ha });
     }
-    s.neck = s.at(0, 0.7, 25.4, U); s.H = mm(mm(rz(P.yaw + P.hy), rx(-P.hp)), ry(P.hr)); return s;
+    s.neck = s.at(0, 0.7, 25.4, U); s.H = mm(mm(rz(P.yaw + P.hy), rx(UP - P.hp)), ry(P.hr)); return s;
   }
 
   // โครงของแต่ละช่อง: cowboy samurai knight light robe ranger อยู่ตรงนี้  ninja coat อยู่ใน FRAMES ท้ายไฟล์  bare = ไม่วาดอะไร ให้ของที่ปั้นเพิ่มวาดเองทั้งชิ้น  ชื่ออื่น = ชุดเริ่มต้น
@@ -89,7 +91,7 @@
   function lower(M, s) {
     const { P, f, at, B, T, sx, sy } = s, G = s.gear || {}, low = G.bottom, K = s.cloth;
     for (const { hj, kn, an, F, tp, n, h } of s.legs) {
-      const A = mm(F, rx(tp)), sd = unit(sub(an, kn)), on = (a, l) => add(a, mul(sd, l)), tq = tp < 0 ? tp * (0.22 + 0.5 * Math.min(1, Math.max(0, h - 1.5) / 7)) : tp, Q = mm(F, rx(tq)), ball = add(an, mv(A, [0, 3.4, -1.5])), foot = m => { const g = M.grp(), l = M.grp(); M.cone(m, add(an, mv(A, [0, -1.6, -1.2])), ball, 2.5, 2.25, { g }); M.cone(m, ball, add(ball, mv(Q, [0, 1.9, 0.1])), 2.25, 2.1, { g }); M.box(LEATHER, add(an, mv(A, [0, 0.4, -3.2])), [2.2, 3.3, 0.35], { ax: A, rnd: 0.3, g: l }); M.box(LEATHER, add(ball, mv(Q, [0, 1.6, -1.7])), [2.1, 1.9, 0.35], { ax: Q, rnd: 0.3, g: l }); };
+      const A = mm(F, rx(tp)), sd = unit(sub(an, kn)), on = (a, l) => add(a, mul(sd, l * LEG)), tq = tp < 0 ? tp * (0.22 + 0.5 * Math.min(1, Math.max(0, h - 1.5) / 7)) : tp, Q = mm(F, rx(tq)), ball = add(an, mv(A, [0, 3.4, -1.5])), foot = m => { const g = M.grp(), l = M.grp(); M.cone(m, add(an, mv(A, [0, -1.6, -1.2])), ball, 2.5, 2.25, { g }); M.cone(m, ball, add(ball, mv(Q, [0, 1.9, 0.1])), 2.25, 2.1, { g }); M.box(LEATHER, add(an, mv(A, [0, 0.4, -3.2])), [2.2, 3.3, 0.35], { ax: A, rnd: 0.3, g: l }); M.box(LEATHER, add(ball, mv(Q, [0, 1.6, -1.7])), [2.1, 1.9, 0.35], { ax: Q, rnd: 0.3, g: l }); };
       const kz = mul(unit(sub(sd, unit(sub(hj, kn)))), -1), ky = unit(sub(n, mul(kz, dot(n, kz)))), knee = cols(cross(ky, kz), ky, kz), g = M.grp();
       if (low === 'samurai') {                                       // กางเกงฮากามะบาน สนับแข้ง ถุงเท้าขาว
         M.cone(CAPE, hj, kn, 4.8, 4.9, { g, k: 1.5 }); M.cone(CAPE, kn, on(kn, 9), 4.9, 5.4, { g, k: 1.5, clip: [-9, 9.4] }); M.cone(PANTS, on(kn, 6), an, 2.7, 2.5); M.cone(STEEL, on(kn, 10), on(an, -1.4), 3.1, 2.8); M.cone(GOLD, on(kn, 13), on(kn, 13.6), 3.3, 3.3); foot(WHITE);
@@ -146,7 +148,7 @@
       M.cone(GOLD, at(0, 0.3, 22.4, U), at(0, 0.5, 24.4, U), 4.1 * sx, 3.6 * sx); M.cone(STEEL, at(0, 0.3, 21, U), at(0, 0.5, 22.8, U), 6 * sx, 4.6 * sx);
     }
     for (const { sgn, sj, el, ha } of s.arms) {
-      const t = f ? 0.88 : 1, d1 = unit(sub(el, sj)), d2 = unit(sub(ha, el)), a = unit(cross(d1, [0, 1, 0.01])), ax = cols(a, unit(cross(a, d1)), mul(d1, -1)), pc = add(add(sj, mv(U, [sgn * 0.7, 0, 0.9])), mul(d1, 0.6)), al = l => add(el, mul(d2, l));
+      const t = f ? 0.88 : 1, d1 = unit(sub(el, sj)), d2 = unit(sub(ha, el)), a = unit(cross(d1, [0, 1, 0.01])), ax = cols(a, unit(cross(a, d1)), mul(d1, -1)), pc = add(add(sj, mv(U, [sgn * 0.7, 0, 0.9])), mul(d1, 0.6)), al = l => add(el, mul(d2, l * ARM));
       if (top === 'cowboy') { M.cone(CLOTH, sj, el, 3.5 * t, 2.9 * t); M.cone(CLOTH, el, al(8), 2.9 * t, 2.5 * t); M.cone(LEATHER, al(6), al(9), 3.1 * t, 3 * t); }
       else if (top === 'samurai') { M.cone(WHITE, sj, el, 3.4 * t, 3.6 * t); M.cone(CAPE, el, al(8.6), 3 * t, 2.6 * t); M.cone(STEEL, al(2.6), al(8.4), 3.2 * t, 2.8 * t); const o = mm(U, ry(sgn * 14)); for (const [z, m] of [[1.6, STEEL], [-1.4, CLOTH], [-4.6, CLOTH], [-7.2, GOLD]]) M.box(m, add(pc, mv(o, [sgn * (2.6 - z * 0.06), 0, z])), [0.7, 4.4 * t, m === GOLD ? 0.5 : 1.5], { ax: o, rnd: 0.4 }); }
       else if (top === 'light') { const g = M.grp(); M.cone(CLOTH, sj, el, 3.2 * t, 2.7 * t, { g }); M.cone(CLOTH, el, al(3), 2.7 * t, 2.6 * t, { g }); M.cone(WHITE, al(1.6), al(8.8), 2.85 * t, 2.5 * t); for (const l of [3.2, 5.4, 7.6]) M.cone(LEATHER, al(l), al(l + 0.6), 3.02 * t - l * 0.04); }
@@ -214,6 +216,8 @@
   }
 
   // หมวกแต่ละแบบบังผมแค่ไหน: ไม่มี = เห็นหมด  hood = ฮู้ด เหลือแค่หน้าม้า  full = ไม่เห็นผมเลย  นอกนั้น = ซ่อนปอยที่จะทะลุหมวก
+  // จุดในหน่วยหัว -> จุดจริง ใช้ปั้นหน้า ผม หู เขา   sway = ปลายที่ห้อยหรือยื่นหลังไหวตามแรงแบบผม
+  const headAt = (s, sway) => (x, y, z) => { const o = mv(s.H, [x * SLIM, y, z]), w = sway ? swing(s, x, y, z) : [0, 0, 0]; return [s.neck[0] + o[0] * HEAD + w[0], s.neck[1] + o[1] * HEAD + w[1], s.neck[2] + o[2] * HEAD + w[2]]; };
   const hides = k => !k ? 0 : H.FRAMES[k] && H.FRAMES[k].hair || (k === 'full' ? 3 : k === 'hood' ? 2 : 1);
   function hair(M, s, style, kind) {
     const hat = hides(kind); if (hat === 3) return;
@@ -241,7 +245,7 @@
     }
     M.head = false;
   }
-  Object.assign(H, { MAX, TAGS, PAT, FRAMES: {}, V3: { add, sub, mul, dot, cross, len, unit, mix, mix3, rx, ry, rz, mv, mm, col, cols, S, C, I, qm, mq, qmul, qinv, qn, qlog, qexp, slerp }, CH, NV, MAT: { SKIN, HAIR, CLOTH, STEEL, GOLD, PANTS, LEATHER, CAPE, WHITE, BLADE, GEM, GLOVE, WOOD, EYE, SHINE, BLUSH, A: 14, B: 15, C: 16, D: 17, GLOW: 21, GLOW2: 22, GLOW3: 23 }, Model, solve, body, lower, upper, head, hair, helmet, shield, SHIELDS, sheet, swing, reach, aim, HIPZ, TALL, HEAD, SLIM });
+  Object.assign(H, { MAX, TAGS, PAT, FRAMES: {}, V3: { add, sub, mul, dot, cross, len, unit, mix, mix3, rx, ry, rz, mv, mm, col, cols, S, C, I, qm, mq, qmul, qinv, qn, qlog, qexp, slerp }, CH, NV, MAT: { SKIN, HAIR, CLOTH, STEEL, GOLD, PANTS, LEATHER, CAPE, WHITE, BLADE, GEM, GLOVE, WOOD, EYE, SHINE, BLUSH, A: 14, B: 15, C: 16, D: 17, GLOW: 21, GLOW2: 22, GLOW3: 23 }, Model, solve, body, lower, upper, head, hair, helmet, shield, SHIELDS, sheet, swing, reach, aim, HIPZ, fitBody, headAt, hides }); fitBody();
 })();
 
 // ==== ผ้าคลุม กระโปรง ผ้าหน้าเอว และผม ที่ไหวตามแรงจริง: แรงโน้มถ่วง ลมจากการวิ่ง แรงเหวี่ยงตอนหมุน และการชนขากับลำตัว
@@ -254,7 +258,7 @@
     get(id) { return this.S.filter(s => s.id === id).map(s => { const o = []; for (let j = 0; j < s.n; j++) { const i = (s.i + j) * 3; o.push([this.p[i], this.p[i + 1], this.p[i + 2]]); } o.c = s.c; return o; }); }
     // จัดเส้นผ้าตามชุดที่ใส่
     layout(s) {
-      const g = s.gear || {}, W = H.FRAMES, own = k => W[k] || k === 'bare', key = [W[g.helmet] ? g.helmet : '', g.top, g.bottom, s.sex, ...(s.sews || []).map(q => q.id)].join(); if (key === this.key) return false; this.key = key; this.S = []; this.L = []; this.arms = this.hull = false; let n = 0; const f = s.f, sx = s.sx, sy = s.sy, put = (id, seg, o) => { const q = Object.assign({ id, seg, i: n, n: seg.length + 1, stiff: 0, gap: 1.3, c: [1, 0, 0] }, o); this.S.push(q); n += q.n; if (q.arms) this.arms = true; if (q.hull) this.hull = true; return q; }, tie = (a, b, w0, w1, k) => { let e = 0; for (let j = 1; j < Math.min(a.n, b.n); j++) { e += a.seg[j - 1] - b.seg[j - 1]; const w = w0 + (w1 - w0) * j / (a.n - 1); this.L.push([a.i + j, b.i + j, e ? Math.hypot(w, e) : w, k]); } };
+      const g = s.gear || {}, W = H.FRAMES, own = k => W[k] || k === 'bare', key = [H.BODYKEY, W[g.helmet] ? g.helmet : '', g.top, g.bottom, s.sex, ...(s.sews || []).map(q => q.id)].join(); if (key === this.key) return false; this.key = key; this.S = []; this.L = []; this.arms = this.hull = false; let n = 0; const f = s.f, sx = s.sx, sy = s.sy, drop = id => /sleeve/i.test(id) ? H.ARM : /^bottom:|^skirt/.test(id) ? H.LEG : /^helmet:/.test(id) ? H.HEAD / 0.76 : H.DROP, put = (id, seg, o) => { const dk = drop(id); if (dk !== 1) seg = seg.map(v => v * dk); const q = Object.assign({ id, seg, i: n, n: seg.length + 1, stiff: 0, gap: 1.3, c: [1, 0, 0] }, o); this.S.push(q); n += q.n; if (q.arms) this.arms = true; if (q.hull) this.hull = true; return q; }, tie = (a, b, w0, w1, k) => { let e = 0; for (let j = 1; j < Math.min(a.n, b.n); j++) { e += a.seg[j - 1] - b.seg[j - 1]; const w = w0 + (w1 - w0) * j / (a.n - 1); this.L.push([a.i + j, b.i + j, e ? Math.hypot(w, e) : w, k]); } };
       for (const k of ['helmet', 'top', 'bottom']) { const w = W[g[k]]; if (w && w.sew && w.sew[k]) w.sew[k](new H.Sew(s, put, tie, k)); } for (const q of s.sews || []) q.fn(new H.Sew(s, put, tie, q.slot));      // ผ้าของโครงชุด และผ้าที่ชุดเอามาเอง
       if (!['samurai', 'light', 'robe'].includes(g.top) && !own(g.top)) { const len = g.top === 'cowboy' ? 6.2 : g.top === 'ranger' ? 5.7 : 7.5, c = []; for (let i = -2; i <= 2; i++) c.push(put('cape', [len, len, len, len, len], { a: q => q.at(i * 2.7 * sx, -4.6 * sy, 21.6 - Math.abs(i) * 0.5, q.U), d: q => mv(q.U, [i * 0.05, -0.2, -1]), gap: 1.7, flut: i * 0.9, torso: true, back: true })); for (let i = 0; i < 4; i++) tie(c[i], c[i + 1], 2.7 * sx, 4.1 * sx, 0.35); }
       if (g.top === 'light') for (const i of [-1, 1]) put('scarf', [5.6, 5.8, 5.8, 5.6 - i], { a: q => q.at(i * 2 * sx, -5 * sy, 23, q.U), d: q => mv(q.U, [i * 0.3, -0.75, -0.7]), t: q => mv(q.U, [1, 0, 0]), gap: 1.6 + (i > 0 ? 1.6 : 0), flut: i * 1.7, torso: true, back: true, gv: 0.62, dr: 1.3 });
@@ -269,7 +273,7 @@
     }
     rest(s, M) { for (const k of this.S) { let a = M.pt(k.a(s)); const d = unit(M.w((k.d0 || k.d)(s))), fm = k.form && k.form(s).map(p => M.pt(p)); for (let j = 0; j < k.n; j++) { if (j) a = fm ? fm[j] : add(a, mul(d, k.seg[j - 1])); const i = (k.i + j) * 3; for (let x = 0; x < 3; x++) this.p[i + x] = this.q[i + x] = a[x]; } } this.hair = null; }
     // แคปซูลของขาและลำตัว [ax ay az bx by bz รัศมีa รัศมีb ใช้กับผ้าไหน: ว่าง = ทุกผืน true = ผ้าท่อนบน 2 = ผ้าที่คลุมแขน 3 = กระโปรงยาว (ไม่ให้ผ้าตกลงไประหว่างขา)]
-    shapes(s, M) { const w = s.f ? 0.9 : 1, o = [], cap = (a, b, r0, r1, only) => { a = M.pt(a); b = M.pt(b); o.push([a[0], a[1], a[2], b[0], b[1], b[2], r0, r1, only]); }; cap(s.at(0, 0, 2), s.at(0, 0, 19, s.U), 6.9 * w, 6.6 * w, true); cap(s.hip, s.at(0, 0, -4, s.B), 8.2 * w, 8.4 * w, true); const hd = z => add(s.neck, mv(s.H, [0, -0.8, z])); cap(hd(2), hd(13), 8, 9.6, true); if (this.arms) for (const a of s.arms) { cap(a.sj, a.el, 3.6, 3.1, 2); cap(a.el, a.ha, 3.1, 2.8, 2); } for (const l of s.legs) { cap(l.hj, l.kn, 4.6, 3.7); cap(l.kn, l.an, 3.9, 3.4); } if (this.hull) { const [a, b] = s.legs; for (const [t, u] of [[0.55, 0], [1, 0], [1, 0.55], [1, 1]]) cap(H.V3.mix3(H.V3.mix3(a.hj, a.kn, t), a.an, u), H.V3.mix3(H.V3.mix3(b.hj, b.kn, t), b.an, u), 3.6, 3.6, 3); } return o; }
+    shapes(s, M) { const w = s.f ? 0.9 : 1, o = [], cap = (a, b, r0, r1, only) => { a = M.pt(a); b = M.pt(b); o.push([a[0], a[1], a[2], b[0], b[1], b[2], r0, r1, only]); }; cap(s.at(0, 0, 2), s.at(0, 0, 19, s.U), 6.9 * w, 6.6 * w, true); cap(s.hip, s.at(0, 0, -4, s.B), 8.2 * w, 8.4 * w, true); const hk = H.HEAD / 0.76, hd = z => add(s.neck, mv(s.H, [0, -0.8 * hk, z * hk])); cap(hd(2), hd(13), 8 * hk, 9.6 * hk, true); if (this.arms) for (const a of s.arms) { cap(a.sj, a.el, 3.6, 3.1, 2); cap(a.el, a.ha, 3.1, 2.8, 2); } for (const l of s.legs) { cap(l.hj, l.kn, 4.6, 3.7); cap(l.kn, l.an, 3.9, 3.4); } if (this.hull) { const [a, b] = s.legs; for (const [t, u] of [[0.55, 0], [1, 0], [1, 0.55], [1, 1]]) cap(H.V3.mix3(H.V3.mix3(a.hj, a.kn, t), a.an, u), H.V3.mix3(H.V3.mix3(b.hj, b.kn, t), b.an, u), 3.6, 3.6, 3); } return o; }
     // เตรียมผ้าให้ตรงชุด เปลี่ยนชุดแล้วปล่อยให้ผ้าทิ้งตัวก่อนหนึ่งจังหวะ
     fit(s, M, vel) { if (!this.layout(s)) return; this.rest(s, M); for (let i = 0; i < 45; i++) this.sub(s, M, 1 / 110, vel || [0, 0], [0, 0, 0]); }
     // vel, acc = ความเร็วและความเร่งของตัวบนพื้นโลก
@@ -287,7 +291,7 @@
           const ux = wx - vx / h, uy = wy - vy / h, uz = wz - vz / h, u = Math.min(420, Math.hypot(ux, uy, uz)) * DRAG * dr, fl = Math.sin(T * (7 + sp * 0.045) - j * 1.25 + k.flut) * (18 + sp * 1.7) * j / k.n; q[i] = p[i]; q[i + 1] = p[i + 1]; q[i + 2] = p[i + 2];
           p[i] += vx * damp + (ux * u - acc[0] + fl * (sp > 5 ? -vel[1] / sp : 0.5)) * hh; p[i + 1] += vy * damp + (uy * u - acc[1] + fl * (sp > 5 ? vel[0] / sp : 0.5)) * hh; p[i + 2] += vz * damp + (uz * u - G * gv + fl * 0.5) * hh;
           rx += d[0] * k.seg[j - 1]; ry += d[1] * k.seg[j - 1]; rz += d[2] * k.seg[j - 1]; if (fm) { rx = fm[j][0]; ry = fm[j][1]; rz = fm[j][2]; } if (k.stiff) { p[i] += (rx - p[i]) * k.stiff; p[i + 1] += (ry - p[i + 1]) * k.stiff; p[i + 2] += (rz - p[i + 2]) * k.stiff; }
-          if (k.lane) { const c = k.c, l = lg[k.leg[0]]; S0 += k.seg[j - 1]; let g = 0; for (let x = 0; x < 3; x++) g += ((S0 < 18.8 ? l[0][x] + (l[1][x] - l[0][x]) * S0 / 18.8 : l[1][x] + (l[2][x] - l[1][x]) * Math.min(1, (S0 - 18.8) / 18)) - l[0][x] - dn[x] * S0) * c[x]; const e = ((rx - p[i]) * c[0] + (ry - p[i + 1]) * c[1] + (rz - p[i + 2]) * c[2] + g * k.leg[1]) * k.lane; p[i] += c[0] * e; p[i + 1] += c[1] * e; p[i + 2] += c[2] * e; }      // กระโปรงด้านหน้าหลังกางตามขา ไม่ไหลหลุดข้างขา จึงพาดเข่าได้
+          if (k.lane) { const c = k.c, l = lg[k.leg[0]]; S0 += k.seg[j - 1]; let g = 0; const tl = 18.8 * H.LEG; for (let x = 0; x < 3; x++) g += ((S0 < tl ? l[0][x] + (l[1][x] - l[0][x]) * S0 / tl : l[1][x] + (l[2][x] - l[1][x]) * Math.min(1, (S0 - tl) / (18 * H.LEG))) - l[0][x] - dn[x] * S0) * c[x]; const e = ((rx - p[i]) * c[0] + (ry - p[i + 1]) * c[1] + (rz - p[i + 2]) * c[2] + g * k.leg[1]) * k.lane; p[i] += c[0] * e; p[i + 1] += c[1] * e; p[i + 2] += c[2] * e; }      // กระโปรงด้านหน้าหลังกางตามขา ไม่ไหลหลุดข้างขา จึงพาดเข่าได้
         }
       }
       for (let it = 0; it < 3; it++) {
@@ -301,7 +305,7 @@
       }
       for (const k of this.S) { let i = k.i * 3; for (let j = 1; j < k.n; j++) { const a = i; i += 3; const x = p[i] - p[a], y = p[i + 1] - p[a + 1], z = p[i + 2] - p[a + 2], l = Math.hypot(x, y, z), w = k.seg[j - 1] * 1.25; if (l > w) { const c = w / l - 1; for (const [n, v] of [[0, x], [1, y], [2, z]]) { p[i + n] += v * c; q[i + n] += v * c * 0.6; } } } }      // ผ้าไม่ยืดเกิน 1.25 เท่า แม้ตัวกระชากแรง
       // ผม: สปริงสองชั้นที่ท้ายทอย ปลายตามโคน
-      const r = M.pt(add(s.neck, mul(mv(s.H, [0, -13, 4]), 0.76))); if (!this.hair) this.hair = { m: r.slice(), v: [0, 0, 0], a: [0, 0, 0], b: [0, 0, 0], bv: [0, 0, 0], r }; const w = this.hair, rv = [0, 1, 2].map(x => (r[x] - w.r[x]) / h); w.r = r; const W = [wx, wy, wz * 0.9], K = 230, D = 9.5;
+      const r = M.pt(add(s.neck, mul(mv(s.H, [0, -13, 4]), H.HEAD))); if (!this.hair) this.hair = { m: r.slice(), v: [0, 0, 0], a: [0, 0, 0], b: [0, 0, 0], bv: [0, 0, 0], r }; const w = this.hair, rv = [0, 1, 2].map(x => (r[x] - w.r[x]) / h); w.r = r; const W = [wx, wy, wz * 0.9], K = 230, D = 9.5;
       for (let x = 0; x < 3; x++) { const o = w.m[x] - r[x], rel = W[x] - w.v[x]; w.v[x] += (-K * o - D * (w.v[x] - rv[x]) + rel * Math.min(420, Math.abs(rel)) * 0.034 - (acc[x] || 0) * 0.8) * h; w.m[x] += w.v[x] * h; w.a[x] = w.m[x] - r[x]; w.bv[x] += (-170 * (w.b[x] - w.a[x]) - 7 * w.bv[x]) * h; w.b[x] += w.bv[x] * h; }
     }
     // ระยะที่ผมไหวในแกนของตัวละคร [โคน, ปลาย]
@@ -340,7 +344,7 @@
     limb(c, a, b, d, r1, r2, r3, q, q2) { const o = Object.assign({ g: this.g() }, q), t = o.pat; this.cone(c, a, b, r1, r2, o); return this.cone(c, b, d, r2 - 0.12, r3, Object.assign({}, o, t && { pat: [t[0], t[1], t[2], t[3], t[4] || 0, (t[5] || 0) + len(sub(b, a))] }, q2)); }
 
     // ---- ขา
-    legs(f) { this.s.legs.forEach((L, i) => { const sd = unit(sub(L.an, L.kn)), td = unit(sub(L.kn, L.hj)), kz = unit(sub(td, sd)), a = len(kz) > 0.1 ? kz : [0, 0, 1], z = mul(unit(add(sd, td)), -1), y = unit(sub(L.n, mul(z, dot(L.n, z)))), A = mm(L.F, rx(L.tp)); f(Object.assign({}, L, { sgn: i ? -1 : 1, sd, td, A, z, y, knee: cols(cross(y, z), y, z), on: l => add(L.kn, mul(sd, l)), th: l => add(L.hj, mul(td, l)), low: l => add(L.an, mul(sd, -l)), a: v => add(L.an, mv(A, v)) })); }); return this; }
+    legs(f) { this.s.legs.forEach((L, i) => { const sd = unit(sub(L.an, L.kn)), td = unit(sub(L.kn, L.hj)), kz = unit(sub(td, sd)), a = len(kz) > 0.1 ? kz : [0, 0, 1], z = mul(unit(add(sd, td)), -1), y = unit(sub(L.n, mul(z, dot(L.n, z)))), A = mm(L.F, rx(L.tp)); f(Object.assign({}, L, { sgn: i ? -1 : 1, sd, td, A, z, y, knee: cols(cross(y, z), y, z), on: l => add(L.kn, mul(sd, l * H.LEG)), th: l => add(L.hj, mul(td, l * H.LEG)), low: l => add(L.an, mul(sd, -l * H.LEG)), a: v => add(L.an, mv(A, v)) })); }); return this; }
     pelvis(c, q) { this.ell(c, this.b(0, 0, 0), [7 * this.sx + 0.2, 5.2, 5], Object.assign({ ax: this.B }, q)); if (this.sit) this.ell(c, this.b(0, 2, 0), [8.8 * this.sx, 8.4, 6], Object.assign({ ax: this.B }, q)); return this; }
     hips(c, q) { return this.ell(c, this.b(0, 0, 0.6), [8 * this.sx * this.fl + 0.2, 6.2 + (this.f ? 0.8 : 0), 6], Object.assign({ ax: this.B }, q)); }
     pants(c, r, q) { const z = this.f ? 0.95 : 1; r = r || [4.3, 3.1, 2.6]; this.legs(l => this.limb(c, l.hj, l.kn, l.an, r[0] * z, r[1], r[2], q)); return this.pelvis(c, q); }
@@ -399,7 +403,7 @@
     cape(c, q) { return this.cloth('cape', c, Object.assign({ r: [2.2, 3] }, q)); }
 
     // ---- แขน
-    arms(f) { const t = this.f ? 0.88 : 1; for (const { sgn, sj, el, ha } of this.s.arms) { const d1 = unit(sub(el, sj)), d2 = unit(sub(ha, el)), a = unit(cross(d1, [0, 1, 0.01])), ax = cols(a, unit(cross(a, d1)), mul(d1, -1)), n = unit(cross(d2, this.uv([1, 0, 0]))); f({ sgn, sj, el, ha, d1, d2, t, ax, n, pc: add(add(sj, this.uv([sgn * 0.7, 0, 0.9])), mul(d1, 0.6)), up: l => add(sj, mul(d1, l)), al: l => add(el, mul(d2, l)), ax2: cols(cross(n, mul(d2, -1)), n, mul(d2, -1)) }); } return this; }
+    arms(f) { const t = this.f ? 0.88 : 1; for (const { sgn, sj, el, ha } of this.s.arms) { const d1 = unit(sub(el, sj)), d2 = unit(sub(ha, el)), a = unit(cross(d1, [0, 1, 0.01])), ax = cols(a, unit(cross(a, d1)), mul(d1, -1)), n = unit(cross(d2, this.uv([1, 0, 0]))); f({ sgn, sj, el, ha, d1, d2, t, ax, n, pc: add(add(sj, this.uv([sgn * 0.7, 0, 0.9])), mul(d1, 0.6)), up: l => add(sj, mul(d1, l * H.ARM)), al: l => add(el, mul(d2, l * H.ARM)), ax2: cols(cross(n, mul(d2, -1)), n, mul(d2, -1)) }); } return this; }
     sleeve(c, q) { q = Object.assign({ r: [3.3, 2.9, 2.6], to: 8.8 }, q); return this.arms(a => { if (q.only && a.sgn !== q.only) return; const o = q.pat && { pat: q.pat }; if (q.to > 0) this.limb(c, a.sj, a.el, a.al(q.to), q.r[0] * a.t, q.r[1] * a.t, q.r[2] * a.t, o); else this.cone(c, a.sj, a.el, q.r[0] * a.t, q.r[1] * a.t, o || undefined); }); }
     puff(c, q) { q = Object.assign({ r: 4.7, at: 3.6 }, q); return this.arms(a => this.ell(c, a.up(q.at), [q.r * a.t, q.r * a.t, q.r * 1.02 * a.t], { ax: a.ax, pat: q.pat })); }
     cuff(c, q) { q = Object.assign({ at: 7, w: 2.2, r: 3.2, r2: 0 }, q); return this.arms(a => { if (!q.only || a.sgn === q.only) this.cone(c, a.al(q.at), a.al(q.at + q.w), q.r * a.t, (q.r2 || q.r) * a.t, q.pat && { pat: q.pat }); }); }
