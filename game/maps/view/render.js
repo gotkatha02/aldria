@@ -21,7 +21,7 @@
     resize(w, h, dpr) {
       this.w = w; this.h = h; this.pr = dpr; const L = this.levels(), q = Math.min(this.quality, L.length - 1), [d, live] = L[q], boss = this.map && this.map.floor === 'boss' ? C.BOSS_ZOOM : 1, zoom = Math.max(0.42, Math.min(1.5, Math.max(Math.min(w, h) / C.VIEW_MIN, Math.max(w, h) / C.VIEW_MAX) * boss));
       this.cv.width = Math.round(w * d); this.cv.height = Math.round(h * d); this.dark.width = Math.ceil(this.cv.width / 4); this.dark.height = Math.ceil(this.cv.height / 4); this.dpr = d;
-      const s = Math.max(1, Math.round(zoom * d * CHUNK)) / CHUNK, same = s === this.s && live === this.live; if (s !== this.s) { this.mobs = new A.Mobs(s, this.mobs); this.marks.clear(); } this.s = s; this.zoom = s / d; this.live = live; if (!same && this.map) this.reset(true);      // ปัดให้แผ่นพื้นลงพิกเซลพอดี ภาพจึงคมและไม่มีรอยต่อ
+      const s = Math.max(1, Math.round(zoom * d * CHUNK)) / CHUNK, same = s === this.s && live === this.live; if (s !== this.s) { this.mobs = new A.Mobs(s, this.mobs); this.marks.clear(); } this.s = s; this.zoom = s / d; this.live = live; if (!same) this.sheet = this.pen2 = null; if (!same && this.map) this.reset(true);      // ปัดให้แผ่นพื้นลงพิกเซลพอดี ภาพจึงคมและไม่มีรอยต่อ
     }
     // เลือกระดับเอง ดูเวลาเฉลี่ยต่อเฟรมทุก 0.8 วิ (ไม่นับเฟรมที่อบแผ่น)
     //   ลด: ละเอียดเกินจอ (มากกว่า 1) แล้วช้ากว่า 45 fps ลดเลย   เหลือเท่าจอแล้วช้ากว่า 37 fps ภาพจะเริ่มเบลอ จึงแค่ลอง ถ้าเร็วขึ้นไม่ถึง 12% กลับที่เดิมและจำไว้ใน deny

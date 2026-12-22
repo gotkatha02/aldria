@@ -96,8 +96,12 @@
   // spot is called and does
   const DO = { smithy: 'โรงตีเหล็ก', stash: 'คลังเก็บของ', gems: 'เจมกับรูน', shop: 'ร้านค้า ซื้อขาย', inn: 'พักที่โรงแรม', tree: 'ต้นไม้สกิล', training: 'ลานซ้อม', board: 'กระดานภารกิจ', comet: 'สถานีดาวหาง', ward: 'ตู้เสื้อผ้า', stable: 'คอกสัตว์' };
   const PICK = { ore: 'ขุดแร่', wood: 'ตัดไม้', herb: 'เก็บสมุนไพร', fish: 'ตกปลา', chest: 'เปิดหีบ' };
-  let city = null;
-  function load(id) { const m = K.has(id) ? K.load(id) : id === C.CAPITAL ? city || (city = oldCity()) : null; if (m && !m.tuned) tune(m); return m; }
+  // the capital: the map of order 34 once it has every service of a town, until then the old round town
+  let city = null, fit = null; const whole = m => K.SERVICES.every(r => m.npcs.some(n => n.role === r) || m.spots.some(s => s.type === r));
+  function load(id) {
+    const cap = id === C.CAPITAL; let m = K.has(id) && !(cap && fit === false) ? K.load(id) : null; if (cap && fit == null && m) { fit = whole(m); if (!fit) { delete K.maps[id]; m = null; } }
+    if (!m && cap) m = city || (city = oldCity()); if (m && !m.tuned) tune(m); return m;
+  }
   function tune(map) {
     map.tuned = true; const I = infoOf(map.id) || {}; map.zone = map.zone == null ? I.zone || 0 : map.zone; map.lv = map.lv || I.lv || [1, 1]; map.lords = [];
     for (const m of map.monsters) { m.hx = m.x; m.hy = m.y; } map.own = map.monsters.length;
@@ -307,6 +311,6 @@
   G.tell = (what, d) => { const W = G.W; if (W && W.world && (what === 'kill' || what === 'death' || what === 'loot')) { d = Object.assign({ map: W.world.id, zone: W.world.zone }, d); if (what === 'kill') W.monLevel = d.level; } if (what === 'level' && NEWS[d.level] && G.say) G.say('เลเวล ' + d.level + ': ' + NEWS[d.level]); tell(what, d); };
 
   // the seam between the rules and the screen: a gate, by itself, is crossed at once (node); the page fades first
-  const W0 = G.world = { C, K, crown, has, load, enter, arrival: placeOf, leave, use, step, steps, fromSteps, infoOf, townOf, zoneOf, lookOf, monOf, numbers, gateNear, tooHigh, doorstep, stations, fare, ride, lordList, lordMap, wakeAt, resume, save, remember, calm, label, oldCity, clock: 0, now: () => Date.now(),
+  const W0 = G.world = { C, K, crown, has, load, enter, arrival: placeOf, leave, use, step, steps, fromSteps, infoOf, townOf, zoneOf, lookOf, monOf, numbers, gateNear, tooHigh, doorstep, stations, fare, ride, lordList, lordMap, wakeAt, resume, save, remember, calm, label, oldCity, oldTown: () => fit === false || !K.has(C.CAPITAL), clock: 0, now: () => Date.now(),
     cross: (W, g) => enter(g.to, { gate: g.at, from: W.world.id }), onUse: null, onFall: null, marks: [] };
 })();

@@ -33,7 +33,7 @@
     try {
       if (seen) await X.close(); else { I.k = I.to = 0; document.body.classList.add('wdark'); bar = P.late(nameOf(id), 'กำลังเตรียมแมพ'); }
       if (o.fly) await P.fly(id); if (prep) { let ok = false; prep.then(() => { ok = true; }, () => { ok = true; }); await Promise.race([prep, wait(260)]); if (!ok && !bar) bar = P.late(nameOf(id), 'กำลังเตรียมแมพ'); await prep; }
-      await G.loadMobs('world', G.stageR.s); if (!seen) await steady(bar); const W = arrive(id, o); X.open(); await frames(2); P.lateOff(); G.paused = false; P.sign(W.map, first); if (o.say) setTimeout(() => { if (G.W === W) UI.say(...o.say); }, 3100); B.tick(W); return W;
+      await G.loadMobs('world', G.stageR.s); if (!seen) await steady(bar); B.hold(id); const W = arrive(id, o); X.open(); await frames(2); P.lateOff(); G.paused = false; P.sign(W.map, first); if (o.say) setTimeout(() => { if (G.W === W) UI.say(...o.say); }, 3100); B.tick(W); return W;
     } catch (e) { console.error(e); X.clearIris(); P.lateOff(); if (on()) G.paused = false; else UI.title(); return null; }
   })().finally(() => { going = null; }));
   // เครื่องช้า: ทำภาพท่าประจำของอัศวินไว้หลังจอมืดครั้งแรก เหมือนตอนเข้าดัน
@@ -77,7 +77,7 @@
   hud.update = (st, dt) => {
     const W = on(); if (W && st && st.map) {
       const t = performance.now(); if (t - at > 60) { at = t; const s = W.over || going ? null : G.spotHere(W); W.useAt = s; hint = s ? { label: s.label || s.name, locked: !!s.locked, key: 'E' } : null; }
-      st.use = hint; st.map.name = W.map.name; st.map.floor = W.safe ? 'เมือง' : X.lvText(W.map.lv); st.map.cleared = undefined; st.map.exits = X.marksOf(W).filter(q => G.dd(q.x, q.y, W.player.x, W.player.z) > 260).slice(0, 2).map(q => ({ x: q.x, y: q.y, name: q.name || 'ที่หมาย' })); if (st.boss && W.boss && W.boss.lord) { st.boss.phases = [50]; st.boss.phase = W.boss.enraged ? 2 : 1; st.boss.enraged = false; if (st.elites) st.elites = st.elites.filter(q => q.name !== W.boss.name); }
+      st.use = hint; st.map.name = W.safe ? W.map.name.split(' ')[0] : W.map.name; st.map.floor = W.safe ? 'เมือง' : X.lvText(W.map.lv); st.map.cleared = undefined; st.map.exits = X.marksOf(W).filter(q => G.dd(q.x, q.y, W.player.x, W.player.z) > 260).slice(0, 2).map(q => ({ x: q.x, y: q.y, name: q.name || 'ที่หมาย' })); if (st.boss && W.boss && W.boss.lord) { st.boss.phases = [50]; st.boss.phase = W.boss.enraged ? 2 : 1; st.boss.enraged = false; if (st.elites) st.elites = st.elites.filter(q => q.name !== W.boss.name); }
     } up(st, dt);
   };
   const bars = UI.hud; UI.hud = () => { bars(); const W = on(), bar = document.querySelector('.ah .pages'); if (!W || !bar) return; const b = bar.lastElementChild; if (!b || b.dataset.w33) return; const n = b.cloneNode(true); n.dataset.w33 = 1; n.lastChild.textContent = window.AldriaWorldMap && window.AldriaWorldMap.open ? 'แผนที่โลก' : 'แผนที่'; n.addEventListener('click', () => { G.sfx('ui_open'); X.openMap(); }); b.replaceWith(n); };
@@ -100,9 +100,12 @@
   });
   const auto = G.botInput; if (auto) G.botInput = (W, input) => { if (!W.world || G.botClear != null) return auto(W, input); G.botClear = 1; try { auto(W, input); } finally { G.botClear = null; } };      // ปุ่ม "เดินเอง" ในทุ่งไล่ฝูงไปเรื่อยๆ
 
+  // เครื่องช้า: แผ่นตัวเลขดาเมจเต็มจอใช้ความละเอียดเท่าจอพอ
+  let thin = 0; const slim = () => { const n = G.thrift ? 1 : 0; if (n === thin || !hud.ink || !hud.L) return; thin = n; hud.ink.size(hud.w, hud.h, hud.L.scale, n ? 1 : hud.dpr); };
+
   // ------------------------------------------------------------ ทุกเฟรม
   let saved = 0, lord = null, walked = 0, heard = 0; const tick = UI.hudTick; UI.hudTick = real => {
-    tick(real); const W = on(); if (!W || W.over) return; const p = W.player, t = performance.now(), A = window.AldriaAudio; B.tick(W);
+    tick(real); const W = on(); if (!W || W.over) return; const p = W.player, t = performance.now(), A = window.AldriaAudio; B.tick(W); slim();
     if (W.boss !== lord) { const was = lord; lord = W.boss; if (lord && lord.lord) { tune(W, true); P.lord(lord); } else if (was) tune(W); }
     if (A && A.hear && t - heard > 110) { heard = t; A.hear(p.x, p.z); } if (A && A.step && !G.paused) { walked += Math.hypot(p.vx, p.vz) * Math.min(real, 0.1); if (walked > 96) { walked = 0; A.step(); } }
     if (W.met && !G.paused && !going) for (const n of W.map.npcs) { if (n.role === 'talk' || !n.hello || W.met.has(n) || Math.abs(n.x - p.x) > 230 || Math.abs(n.y - p.z) > 260) continue; W.met.add(n); X.speak(n, n.hello, 3.4, { small: true }); break; }      // คนให้บริการทักเมื่อเดินเข้ามาครั้งแรก

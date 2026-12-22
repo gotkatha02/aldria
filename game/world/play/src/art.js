@@ -2,6 +2,8 @@
 // ลงทะเบียนเป็นของกลาง (AldriaMaps.common) ทุกโซนจึงมีโดยไม่ต้องประกาศ   โหลดหลัง world/art/base.js
 (function (root) {
   const A = root.AldriaMaps, W = root.AldriaWorld, { tone, ink, fade } = W, { iso } = A;
+  // โค้ดของโซนหลับอยู่จนกว่าจะมีใครขอแมพในโซนนั้น (list.js)
+  const F = root.AldriaFiles; if (F && F.need) { const has = W.has, load = W.load; W.has = id => has(id) || F.has(id); W.load = id => { if (!has(id) && F.has(id)) F.need(W.MAPS[id].zone); return load(id); }; }
   const guard = o => W.folk(Object.assign({ skin: '#f0c49a', hair: '#7a4a34', style: 'short', wear: 'armor', c: '#4a63b0', c2: '#ffd766', legs: '#3f4468', hold: 'flag', scarf: '#ffd766' }, o));
   A.common({
     // ประตูที่ปลายทางยังไม่มี: วงแสงดับ มีแผงไม้ไขว้กับแม่กุญแจ

@@ -17,12 +17,16 @@ def world_files():
     return {'mobs': ['world/mobs/' + f for f in js(os.path.join(GAME, 'world/mobs')) if re.match(r'art_z\d\d', f)], 'zones': zones}
 world = world_files()
 open(os.path.join(GAME, 'world/play/files.js'), 'w', encoding='utf-8').write('window.ALDRIA_WORLD_FILES = ' + json.dumps(world, indent=1) + ';\n')
-for k in world: src = re.sub(r'<!--WORLD-%s-->.*?<!--/WORLD-%s-->' % (k.upper(), k.upper()), lambda m: '\n'.join('<script src="%s"></script>' % f for f in world[k]), src, flags=re.S)
+inline = lambda f: '/* ' + f + ' */\n' + read(f).replace('</script', '<\\/script') + '\n'
+# the code of a zone sleeps in the page as plain text and runs when somebody comes near (world/play/src/list.js), so the game
+# opens as fast with sixteen zones as with one
+sleeping = '\n'.join('<script type="text/plain" data-zone="%d" data-src="%s">%s</script>' % (int(re.search(r'z(\d\d)', f).group(1)), f, inline(f)) for f in world['mobs'] + world['zones'])
+src = re.sub(r'<!--WORLD-(MOBS|ZONES)-->.*?<!--/WORLD-\1-->', '', src, flags=re.S)
 block = re.search(r'<!--SCRIPTS-->(.*?)<!--/SCRIPTS-->', src, re.S)
 # data-later: a file another order brings; left out until it is there
 has = lambda f: os.path.exists(os.path.normpath(os.path.join(GAME, f)))
 files = [f for f, later in re.findall(r'<script src="([^"]+)"( data-later="\d+")?></script>', block.group(1)) if has(f) or not later]
-js = '\n'.join('<script>/* ' + f + ' */\n' + read(f).replace('</script', '<\\/script') + '\n</script>' for f in files)
+js = '\n'.join('<script>' + inline(f) + '</script>' for f in files) + '\n' + sleeping
 out = src[:block.start()] + js + src[block.end():]
 os.makedirs(os.path.join(GAME, 'dist'), exist_ok=True)
 path = os.path.join(GAME, 'dist', 'aldria_game.html')
