@@ -7,7 +7,7 @@
 
 งาน: ร่างตื่นของแขนงบาป 7 บาป × 3 แขนง = 21 แบบ
 อ่านก่อน: design/build/README.md หัวข้อแขนงบาป, design/build/ascendancy.json และ game/heroes/README.md
-จองใบแล้ว ถ้า add-wolf-rig ยังไม่มี game/heroes ให้รัน git merge origin/order/1-knights
+จองใบแล้วรัน git merge origin/gear-base ได้ช่องทางวางของทับบนตัวที่เตรียมไว้ให้แล้ว: hero.overlay('awaken', { paint: { awaken: { A: '#สี', GLOW: '#สี' } }, adds: [{ slot: 'awaken', fn: (M, s, hero) => {} }] }) ไม่ต้องแก้ไฟล์ใน game/heroes และเครื่องมือปั้นอยู่ที่ AldriaGear.kit(M, s, hero) ดูตัวอย่างปีกกับของลอยใน game/wardrobe/src/powers.js ร่างต้องดูดีเมื่อใส่ชุดและมีพลังงอกอยู่แล้วด้วย
 
 ในเกม: ฆ่าครบ 60 ตัวหรือสู้บอสครบ 40 วิ เกจเต็ม กดแล้วแปลงร่าง 18 วิ
 
