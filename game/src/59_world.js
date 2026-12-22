@@ -13,6 +13,7 @@
     FARM_LEVEL: 90,                    // the seven dungeons and the meteor pit open at this level; before that their gates are shut
     CAPITAL: 'z00_city', FIRST_GATE: 's',
     WAKE: 640, AMBUSH: 330,            // a pack wakes this near (walking distance); those lying in wait let the hero come closer
+    LORD_GATE: 0.9,                    // seconds in the ring of a gate before it takes a hero away from a boss fight
     LORD_WAKE: 600,                    // a field boss lets those pass who keep to the edge of his ground
     SLEEP: 1300,                       // and goes home to sleep this far behind him
     BOSS_BACK: 900,                    // seconds until a field boss is back
@@ -265,8 +266,9 @@
   // ------------------------------------------------------------------ gates
   // the gate the hero stands in is told once; he must step out before it works again
   function gates(W, dt) {
-    const p = W.player, g = K.gateAt(W.map, p.x, p.z); W.hold = Math.max(0, W.hold - dt); if (!g) { W.inGate = null; return; } if (W.hold > 0 || W.inGate === g || p.dead) return;
+    const p = W.player, g = K.gateAt(W.map, p.x, p.z); W.hold = Math.max(0, W.hold - dt); if (!g) { W.inGate = null; W.stay = 0; return; } if (W.hold > 0 || W.inGate === g || p.dead) return;
     if (W.byBot || (W.path && W.goTo && K.gateAt(W.map, W.goTo.x, W.goTo.z) !== g)) return;      // hunting by himself or on the way to somewhere else: he only passes by
+    if (W.boss && !W.boss.dead && (W.stay = (W.stay || 0) + dt) < C.LORD_GATE) return;      // stepping back in a boss fight is not leaving: to flee he must stand in the ring
     W.inGate = g;
     if (!has(g.to)) { G.tell('gateShut', { to: g.to, name: g.title, lv: g.lv }); return; } W0.cross(W, g);
   }

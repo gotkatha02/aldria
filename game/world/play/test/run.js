@@ -50,6 +50,10 @@ test('ไล่ฝูงเองหรือเดินผ่านประ�
   hero(20); const W = X.enter('z05_f2', { gate: 'e' }), g = W.map.warps.find(q => q.key === 'e'); calmDown(W); W.hold = 0; put(W, g.x, g.y); X.bot = { hunt: true }; run(1); ok(G.W === W, 'ไล่ฝูงเองแล้วออกประตู'); X.bot = { aim: { x: W.map.spawn.x, y: W.map.spawn.y } }; run(1); ok(G.W === W, 'เดินผ่านประตูไปที่อื่นแล้วหลุดออกไป'); put(W, g.x, g.y); X.bot = { aim: { x: g.x, y: g.y } }; run(1); ok(G.W !== W, 'ตั้งใจเข้าประตูแล้วไม่ข้าม'); X.bot = {};
 });
 
+test('ถอยเข้าวงประตูตอนสู้เจ้าถิ่นไม่หลุดออกจากแมพ ยืนในวงจึงหนีได้', () => {
+  hero(40); const W = X.enter('z05_f2', { gate: 'e' }), g = W.map.warps.find(q => q.key === 'e'), q = W.lords[0].g; for (const o of W.asleep) { o.g.dead = true; o.g.upAt = 1e12; } put(W, q.x + 330, q.y); W.player.iframe = 1e9; run(1); ok(W.boss && !W.boss.dead, 'เจ้าถิ่นต้องตื่น'); W.hold = 0; put(W, g.x, g.y); W.boss.x = g.x + 300; W.boss.z = g.y; run(0.5); ok(G.W === W, 'ผ่านวงประตูแวบเดียวแล้วหลุดออกจากแมพ'); run(0.8); ok(G.W !== W, 'ยืนในวงแล้วต้องหนีออกได้'); hero(1);
+});
+
 test('เดินไปถึงจุดเก็บของ หีบ และบริการทุกจุดของทุกแมพ ปุ่มขึ้น', () => {
   hero(60); for (const id of Object.keys(K.MAPS)) { const W = X.enter(id, { heal: true }), p = W.player, m = W.map; for (const s of m.spots) { const L = A.findPath(m, m.spawn.x, m.spawn.y, s.x, s.y), e = L[L.length - 1], at = X.steps(m, s.x, s.y).map(v => v.toFixed(1)); if (!ok(e, `${id} ไม่มีทางไป ${s.gather || s.type} ${at}`)) continue; p.x = e.x; p.z = e.y; const h = G.spotHere(W); ok(h === s, `${id} ${s.gather || s.type} ${at} เดินไปใกล้สุดแล้วปุ่มเป็น ${h ? h.name || h.type : 'ไม่มี'}`); } } hero(1);
 });
