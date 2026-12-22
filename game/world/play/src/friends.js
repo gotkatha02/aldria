@@ -122,13 +122,13 @@
   let bite = 0; X.ticks.push((W, real) => { if (food && food.mods.cdr && !G.paused) { const p = W.player; for (const k in p.cds) if (p.cds[k] > 0) p.cds[k] -= real * pct('cdr'); } if ((bite -= real) <= 0) { bite = 1; eat(); } });
 
   // ============================================================ คนกับสถานที่: ใครมีเครื่องหมาย ! หรือ ? คุยก่อน   รอบถัดไปใช้บริการตามปกติ
-  const FEAT = [[/ซุป|ก๋วยเตี๋ยว|ครัว|ขนม/, () => cabin(['cook', 'book'])], [/เรือเหาะ|รถราง/, comet], [/โรงประกอบ/, () => UI.town('smith')]], asks = n => n && n.quester && (n.mark === '!' || n.mark === '?') && n.heard !== says(n);
+  const FEAT = [[/ซุป|ก๋วยเตี๋ยว|ครัว|ขนม/, () => cabin(['cook', 'book'])], [/เรือเหาะ|รถราง/, comet], [/โรงประกอบ/, () => UI.town('smith')], [/ตกปลา/, () => cabin(['fish'])], [/น้ำพุร้อน/, W => { const p = W.player; p.hp = p.maxHp; p.sp = p.num.pools.sp.usable; sfx('heal'); UI.say('สบายตัว', 'แช่น้ำพุร้อนแล้วฟื้นเต็ม'); }], [/หลุมดาว/, () => UI.say('ลานหลุมดาว', 'ปากทางดันทั้ง 7 เปิดที่เลเวล ' + X.C.FARM_LEVEL)]], asks = n => n && n.quester && (n.mark === '!' || n.mark === '?') && n.heard !== says(n);
   X.hint = (W, s) => { if (work) return { label: 'กดตอนวงทับกัน', key: 'E' }; if (!s) { const t = glow(W); return t && { label: t, key: 'E' }; } const n = X.whoAt(W, s); return asks(n) ? { label: 'คุยกับ' + Q.shortOf(n.quester), key: 'E' } : null; };
   X.users.push((W, q) => {
     const n = q.npc, s = q.spot; if (link && n && n.quester) { if (asks(n) || q.type === 'talk') { talking = n; page.here = W.world.zone; page.talk(n.quester, { hello: n.hello }); return true; } n.heard = ''; }      // ใช้บริการแล้ว กดอีกทีได้คุยอีก คนที่ตอบ "ไว้ก่อน" จึงกลับมารับได้
     if (q.type === 'board' && link) { page.here = W.world.zone; page.board(W.world.zone); return true; } if (q.type === 'comet') { comet(W); return true; }
     if (q.type === 'inn') { P.card({ cls: 'inn', icon: 'inn', title: s.name && s.name !== 'โรงแรม' && !/พัก/.test(s.name) ? s.name : 'โรงแรม', sub: n && n.hello ? n.hello : 'ห้องว่าง ผ้าห่มอุ่น', body: [], buttons: [['เข้าครัว', () => { P.close(); cabin(['cook', 'book']); }], ['นอนพัก ฟื้นเต็ม', () => { P.close(); X.sleep(W, s, n); }, 'go']] }); return true; }
-    if (q.type === 'feature') { const f = FEAT.find(v => v[0].test(s.name)); if (f) { f[1](W); return true; } } return false;
+    if (q.type === 'feature') { const f = FEAT.find(v => v[0].test(s.name)); if (f) f[1](W); else UI.say(s.name, 'ยังไม่เปิดให้ใช้'); return true; } return false;
   });
   // เข้าเมืองครั้งแรก คนในเมืองสอนทำอาหาร 2 อย่าง
   G.listen((what, d) => { if (what !== 'map' || !d.town || !G.pl) return; need('gather'); const R = window.AldriaGather, L = R ? R.learn(G.pl, d.zone) : []; if (L.length && (d.zone || G.pl.level > 1)) setTimeout(() => { if (on()) UI.say('ได้สูตรใหม่ ' + L.length + ' อย่าง', L.map(id => R.item(id).name).join(' · ')); }, 7000); });
