@@ -1,10 +1,10 @@
 // gen.js — ตัวสร้างแมพ ไม่แตะ DOM ใช้ได้ทั้งในเกม บนเซิร์ฟเวอร์ และใน node
-//   generate({ dungeon, floor, difficulty, seed, mods }) -> map      floor: 1 2 3 หรือ 'boss'
+//   generate({ dungeon, floor, difficulty, seed, mods, look }) -> map      floor: 1 2 3 หรือ 'boss'
 //   generate({ dungeon: 'town', cleared }) -> เมือง (ดู town.js)
 (function (root) {
   const node = typeof module !== 'undefined' && module.exports;
   const C = node ? require('./config.js') : root.AldriaMaps, G = node ? require('./grid.js') : root.AldriaMaps, L = node ? require('./layouts.js') : root.AldriaMaps, TOWN = node ? require('./town.js') : root.AldriaMaps, DATA = node ? require('./data.js').DATA : root.AldriaMaps.DATA;
-  const { CONFIG, T, isWalk, toWorld, toGrid, K } = C, { hash, mulberry32, Ctx } = G;
+  const { CONFIG, T, isWalk, toWorld, toGrid, K } = C, { hash, mulberry32, Ctx } = G, SPOTS = () => node ? require('./spots.js') : root.AldriaMaps;      // spots.js ใช้ clear() ของไฟล์นี้ จึงเรียกตอนใช้
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
   function normMods(m) {
@@ -12,6 +12,8 @@
     for (const k in D) { const v = m[k] === undefined ? D[k] : +m[k]; if (!isFinite(v)) throw new Error('mods.' + k + ' ต้องเป็นตัวเลข'); o[k] = clamp(v, CONFIG.MOD_LIMITS[k][0], CONFIG.MOD_LIMITS[k][1]); }
     o.elites = Math.round(o.elites); return o;
   }
+  // หน้าตาดันฝันร้าย: รายชื่อใน CONFIG.LOOKS ซ้อนได้หลายอัน
+  function normLook(l) { const L = [...new Set([].concat(l || []))]; for (const k of L) if (!CONFIG.LOOKS.includes(k)) throw new Error('ไม่รู้จัก look: ' + k); return L; }
   function difficulty(d) {
     let i = d === undefined || d === null ? 0 : typeof d === 'number' ? d : DATA.difficulties.findIndex(x => x.name === d);
     if (!DATA.difficulties[i]) throw new Error('ไม่รู้จักความยาก: ' + d); return i;
@@ -118,6 +120,11 @@
     }
     return out;
   }
+  // ของบนพื้นตาม look สุ่มแยกอีกชุด ผัง มอน และของประดับเดิมจึงไม่ขยับ
+  function lookProps(map) {
+    if (!map.look.length) return; const { w, cells } = map, rng = mulberry32(hash(map.seed, 'look', map.dungeon, map.floor)), busy = map.spots.concat(map.exits, [map.spawn], map.props), near = new Set(busy.map(b => Math.floor(b.v) * w + Math.floor(b.u)));
+    for (let v = 3; v < w - 3; v++) for (let u = 3; u < w - 3; u++) { const c = v * w + u, r = rng(), n = Math.floor(rng() * 1000); if (cells[c] !== T.FLOOR || r > 0.05 || near.has(c)) continue; const q = toWorld(u + 0.5, v + 0.5); map.props.push({ k: 'look', look: map.look[n % map.look.length], big: r < 0.012 && [c - 1, c + 1, c - w, c + w].every(e => isWalk(cells[e])), u: u + 0.5, v: v + 0.5, x: q.x, y: q.y, n }); }
+  }
 
   function attempt(o, seed) {
     const boss = o.floor === 'boss', D = DATA.dungeons[o.dungeon - 1], lay = L.LAYOUTS[o.dungeon], rng = mulberry32(seed), w = boss ? CONFIG.ARENA : Math.round(CONFIG.MAP * o.mods.mapSize);
@@ -144,6 +151,7 @@
     // ขอบกำแพง: ช่องตันที่ติดพื้น (รวมมุม) กลายเป็นกำแพง ที่เหลือเป็นความว่าง
     for (let v = 1; v < w - 1; v++) for (let u = 1; u < w - 1; u++) { const c = v * w + u; if (x.t[c] === T.VOID || (o.dungeon === 2 && x.t[c] === T.THICK)) { let nb = false; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (walk[c + b * w + a] || x.t[c + b * w + a] === T.LIQUID) nb = true; if (nb) x.t[c] = T.WALL; } }
     for (let c = w + 1; c < x.n - w - 1; c++) if (x.t[c] === T.FENCE) { let nb = false; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (walk[c + b * w + a]) nb = true; if (!nb) x.t[c] = x.base; }   // รั้วที่หลงอยู่ในไร่
+    map.roster = o.roster; map.elite = o.pit ? DATA.dungeons[hash(map.seed, 'elite', o.floor) % 7].elite : D.elite; map.runs = [];      // ให้เหตุการณ์ใช้เรียกมอน
     if (boss) {
       const c = near(x.hint.boss, 4), p = pt(c); map.mechanics = JSON.parse(JSON.stringify(mechanics)); const m = map.mechanics;
       for (const k of ['rocks', 'mirrors', 'pillars', 'bells']) if (m[k]) for (const q of m[k]) { const z = toWorld(q.u, q.v); q.x = z.x; q.y = z.y; }
@@ -162,7 +170,7 @@
     for (const r of map.secrets) add('chest', r.v * w + r.u, { secret: true, room: r.id });
     const ends = x.shuffle(map.nodes.filter(n => n.n === 1).map(n => n.c)), any = x.shuffle(map.nodes.map(n => n.c)), rc = x.shuffle(map.rooms.filter(r => !r.secret).map(r => r.v * w + r.u));
     for (const [type, pools] of [['chest', [ends, rc, any]], ['shrine', [rc, any]], ['event', [rc, any]]]) { let n = x.ri(CONFIG.SPOTS[type][0], CONFIG.SPOTS[type][1]); for (const p of pools) for (const c of p) { if (!n) break; if (okAt(c)) { add(type, c); n--; } } }
-    map.props = props(x, map); return map;
+    SPOTS().nameSpots(map); map.props = props(x, map); return map;
   }
 
   // ตรวจว่าแมพเล่นได้จริง คืน '' ถ้าผ่าน
@@ -183,10 +191,10 @@
     if (opts && opts.dungeon === 'town') { const m = TOWN.town(opts, props), why = validate(m); if (why) throw new Error('เมือง: ' + why); return m; }
     const o = Object.assign({ dungeon: 1, floor: 1, seed: 1 }, opts); if (!DATA.dungeons[o.dungeon - 1]) throw new Error('ไม่มีดัน ' + o.dungeon);
     if (o.floor !== 'boss' && !(Number.isInteger(o.floor) && o.floor >= 1 && (o.floor <= CONFIG.FLOORS || o.pit))) throw new Error('ไม่มีชั้น ' + o.floor);
-    const D = DATA.dungeons[o.dungeon - 1]; o.mods = normMods(o.mods); o.diff = difficulty(o.difficulty); o.level = o.level || levelFor(D, o.floor, o.diff);
+    const D = DATA.dungeons[o.dungeon - 1]; o.mods = normMods(o.mods); o.look = normLook(o.look); o.diff = difficulty(o.difficulty); o.level = o.level || levelFor(D, o.floor, o.diff);
     o.roster = o.roster || D.normals; if (!o.elite) o.elite = () => D.elite; o.boss = o.boss || D.boss; if (o.miniboss === undefined) o.miniboss = o.floor === CONFIG.FLOORS ? D.miniboss : null; if (o.elites === undefined) o.elites = o.floor === 'boss' ? 0 : CONFIG.ELITES[Math.min(o.floor, 3) - 1];
     const base = hash('aldria', o.seed, o.dungeon, o.floor, o.diff, o.mods.groups * 1e4, o.mods.groupSize * 1e4, o.mods.elites, o.mods.mapSize * 1e4); let why = '';
-    for (let a = 0; a < 40; a++) { const m = attempt(o, hash(base, a)); if (typeof m === 'string') { why = m; if (o.debug) o.debug(why); continue; } why = validate(m); if (!why) { m.tries = a + 1; return m; } if (o.debug) o.debug(why); }
+    for (let a = 0; a < 40; a++) { const m = attempt(o, hash(base, a)); if (typeof m === 'string') { why = m; if (o.debug) o.debug(why); continue; } why = validate(m); if (!why) { m.tries = a + 1; m.look = o.look; lookProps(m); return m; } if (o.debug) o.debug(why); }
     throw new Error('สร้างแมพไม่สำเร็จ ดัน ' + o.dungeon + ' ชั้น ' + o.floor + ' seed ' + o.seed + ': ' + why);
   }
   const api = { generate, validate, mouths, clear };

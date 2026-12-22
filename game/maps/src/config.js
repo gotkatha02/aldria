@@ -27,6 +27,39 @@
     SECRETS: { 5: [1, 2], other: [0, 1] },
     SPOT_REACH: 95,        // เข้าใกล้จุดในดันเท่านี้แล้วใช้ได้
 
+    // --- หีบ ศาล เหตุการณ์ (กติกาอยู่ใน spots.js) ---
+    // rolls = สุ่มของด้วย rollDrop ของระบบไอเท็มกี่ครั้ง แบบมอนชนิดไหน   hold = ต้องยืนใกล้กี่วินาที   time = เวลาจำกัด (วินาที)
+    // win, lose, prize = รางวัล: ได้หีบชนิดไหนกี่ใบ และ bless = พรศาลสุ่มกี่อย่าง
+    CHESTS: {
+      wood: { name: 'หีบไม้', weight: 90, hold: 0, guards: 0, rolls: { normal: 10 } },
+      iron: { name: 'หีบเหล็ก', weight: 8, hold: 1.2, guards: 0, rolls: { miniboss: 1 } },
+      star: { name: 'หีบดาวตก', weight: 2, hold: 2.5, guards: 10, rolls: { miniboss: 1, elite: 2 } },
+    },
+    SECRET_CHEST: { iron: 75, star: 25 },      // หีบในห้องลับไม่เป็นหีบไม้
+    // set = สิ่งที่เกมปรับให้ผู้เล่นระหว่างมีบัฟ (คำอธิบายใน README) ที่เหลือ spots.js คิดให้เป็น hits, pull, allies
+    SHRINES: {
+      blast: { name: 'ศาลดอกไม้ไฟ', text: 'ศัตรูที่ตายระเบิดใส่พวกรอบตัว ต้อนฝูงให้ชิดกันก่อนแล้วค่อยฆ่า', time: 30, color: '#ff8a3c', set: {}, delay: 0.35, r: 170, pct: 0.35 },
+      dash: { name: 'ศาลสายลม', text: 'หลบได้ไม่ต้องรอ และฟันทุกตัวที่พุ่งผ่าน', time: 25, color: '#5fe0c0', set: { dodgeCd: 0.15, dodgeHit: 1.5 } },
+      pull: { name: 'ศาลวังวน', text: 'ดูดศัตรูรอบตัวเข้ามาทุก 3 วินาที ยืนกลางฝูงแล้วใช้สกิลวง', time: 25, color: '#b07bff', set: {}, every: 3, r: 440, speed: 620 },
+      raise: { name: 'ศาลปลุกวิญญาณ', text: 'ศัตรูที่ตายลุกขึ้นมาสู้ให้คุณ', time: 30, color: '#7fe8a0', set: {}, max: 8, live: 12 },
+      frenzy: { name: 'ศาลหิวโหย', text: 'เร็วขึ้นมากแต่ไม่ฟื้นเลือด ฆ่าต่อเนื่องเพื่อต่อเวลา', time: 10, color: '#ff5a6a', set: { move: 1.3, attackSpeed: 1.3, noRegen: true }, perKill: 0.6, cap: 14, most: 60 },
+      giant: { name: 'ศาลยักษ์', text: 'ตัวใหญ่ วงสกิลกว้าง ไม่มีอะไรหยุดได้ แต่กลิ้งหลบไม่ได้', time: 25, color: '#ffc93c', set: { size: 1.5, area: 1.4, move: 0.88, noDodge: true, noStun: true } },
+    },
+    EVENTS: {
+      cursed: { name: 'หีบต้องสาป', goal: 'ฆ่าให้หมดทั้ง 3 คลื่นก่อนหมดเวลา', time: 32, waves: [10, 12, 14], next: 2, win: { iron: 1 }, lose: { wood: 1 } },
+      horde: { name: 'ฝูงบุก', goal: 'ฆ่าให้มากที่สุดใน 30 วินาที', time: 30, every: 2.2, pack: 8, alive: 36, grades: [20, 45, 75], prize: [{ wood: 1 }, { wood: 3 }, { iron: 1 }] },
+      captive: { name: 'คนติดกับ', goal: 'ฆ่าผู้คุมก่อนเชือกขาด แล้วเข้าไปแก้มัด', time: 12, perKill: 1, waves: [10, 10], next: 3, free: 14, hold: 1.2, win: { wood: 2, bless: 1 } },
+      golden: { name: 'ล่าตัวทอง', goal: 'ฆ่าตัวทองก่อนมันหนีลงรู', time: 26, hp: 4, speed: 1.12, run: 2.3, rest: 0.9, trail: 1.2, from: [280, 460], win: { iron: 1, wood: 1 } },
+      lanterns: { name: 'ตะเกียงดับ', goal: 'วิ่งไปจุดตะเกียงให้ครบก่อนความมืดกลืน', count: 4, near: [300, 720], hold: 0.5, slack: 1.7, pack: 6, r: 240, pct: 1, dark: 0.5, win: { wood: 2, bless: 1 } },
+      stars: { name: 'ฝนดาว', goal: 'หลบดาวตก แล้วเก็บเศษดาวให้ทัน', time: 20, every: 1, fall: 1.1, r: 95, hurt: 0.12, pct: 0.5, stay: 5, near: 340, grades: [4, 8, 12], prize: [{ wood: 1 }, { wood: 2 }, { wood: 2, bless: 1 }] },
+      duel: { name: 'ท้าดวล', goal: 'ล้มอีลิทโดยไม่ออกจากวงไฟ', time: 45, r: 380, out: 2.5, mods: 1, win: { iron: 1 } },
+      wager: { name: 'แท่นเดิมพัน', goal: 'เดินไปเลือกเดิมพันหนึ่งอย่าง', time: 25, hold: 0.7, gap: 190, blood: 0.35, bloodWin: { bless: 2 }, foes: 2, foeTime: 60, foesWin: { star: 1 }, luckWin: { iron: 1 }, luckFoes: 16, luckTime: 30, luckLose: { wood: 1 } },
+    },
+    SPAWN: { WAIT: 0.6, NEAR: 230, FAR: 520, GAP: 46 },      // มอนจากเหตุการณ์: โผล่กี่วินาทีก่อนขยับ เกิดห่างผู้เล่นเท่าไร (ระยะเดิน)
+
+    // --- หน้าตาดันฝันร้าย: generate({ look: [...] }) เปลี่ยนแค่ภาพ ผังและมอนเท่าเดิม (ภาพอยู่ใน art/looks.js) ---
+    LOOKS: ['fire', 'ice', 'poison', 'storm', 'dark', 'mist', 'blood', 'gold', 'star', 'spirit'],
+
     // --- ห้องบอส ---
     ARENA: 64,             // ช่องต่อด้านของแมพห้องบอส
     ARENA_MIN: 2000,       // ลานกว้างอย่างน้อย
