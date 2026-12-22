@@ -15,6 +15,8 @@
 .awm .kb{position:absolute;left:0;bottom:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.awm .kb button{position:absolute}
 
 .awm .side{position:absolute;z-index:3;pointer-events:none;visibility:hidden;transition:transform .24s cubic-bezier(.2,1.1,.4,1),visibility 0s .24s}.awm .side.on{visibility:visible;pointer-events:auto;transform:none!important;transition:transform .24s cubic-bezier(.2,1.1,.4,1)}
+/* สถานี: ปุ่มปิดอยู่ข้างรายชื่อเมือง ไม่มุดอยู่ใต้มัน */
+.awm.st:not(.tall) .head{right:calc(8px + min(330px,44vw) + var(--sr))}
 .awm .side{right:calc(8px + var(--sr));top:8px;bottom:calc(8px + var(--sb));width:min(330px,44vw);transform:translateX(110%);display:flex;align-items:flex-end}
 .awm.tall .side{left:0;right:0;top:auto;bottom:0;width:auto;max-height:58%;transform:translateY(110%)}
 .awm .card{width:100%;max-height:100%;display:flex;flex-direction:column;background:var(--plum);border:3px solid var(--ink);border-radius:18px;box-shadow:0 4px 0 var(--ink);overflow:hidden}
