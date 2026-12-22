@@ -30,6 +30,8 @@
         const pack = (q, top) => { const o = { x0: q.x0, y0: q.y0, lights: q.lights, waves: q.waves, lamps: q.lamps, cv: give(q.cv), top: top && q.top ? give(q.top) : null }; tr.push(o.cv); if (o.top) tr.push(o.top); return o; };
         const full = pack(c, true), floor = pack(f, false); r.chunks.delete(k); r.floors.delete(k); return [{ full, floor, art: r.map.dungeon, pieces: pieces(a, tr) }, tr];
       },
+      // แผ่นแสง แอ่งน้ำ หิมะ ของแผ่นพื้นนี้ (game/world/sky/src/bake.js)
+      sky(j) { const r = view(j.id, j.s), o = self.AldriaSky.bake(r, j.cx, j.cy, j.want), tr = [], k = j.cx + ',' + j.cy; r.chunks.delete(k); r.floors.delete(k); for (const n of ['lum', 'snow']) if (o[n]) tr.push(o[n] = give(o[n])); return [{ out: o }, tr]; },
       mini(j) { const mp = build(j.id), sp = art(mp.dungeon, j.s).sp, m = W.miniature(mp, 6, (k, n, z) => { const q = sp.get(k, n, z); return q ? W.hueOf(q.img, q.X, q.Y) : null; }), cv = give(m.cv); return [{ img: { cv, P: m.P, x: m.x, y: m.y } }, [cv]]; },
       // คน ประตู ของที่ขยับ ของแมพนี้
       *folk(j) {
@@ -52,7 +54,7 @@
   }
 
   // โค้ดของทุกไฟล์ที่ช่างต้องใช้ ตามลำดับในหน้าเกม   ไฟล์ที่ประกอบแล้วอ่านจากแท็กสคริปต์ หน้า dev ขอจากเซิร์ฟเวอร์
-  const WANT = /^(maps\/src\/|maps\/art\/(kit|common|spots|looks|mobs|town)\.|maps\/view\/render\.|mobs\/src\/|world\/(src|art|view|mobs|zones)\/|world\/play\/src\/art\.)/;      // โค้ดของโซนที่ยังหลับ ส่งตามไปทีหลัง (awake)
+  const WANT = /^(maps\/src\/|maps\/art\/(kit|common|spots|looks|mobs|town)\.|maps\/view\/render\.|mobs\/src\/|world\/(src|art|view|mobs|zones)\/|world\/play\/src\/art\.|world\/sky\/src\/(clock|bake)\.)/;      // โค้ดของโซนที่ยังหลับ ส่งตามไปทีหลัง (awake)
   async function sources() {
     const L = []; for (const s of document.querySelectorAll('script')) { const src = s.getAttribute('src'), m = src ? null : /^\/\* (\S+) \*\/\n/.exec(s.textContent.slice(0, 120)), f = src || (m && m[1]); if (!f || !WANT.test(f) || s.dataset.nap) continue; if (src && location.protocol === 'file:') throw new Error('หน้า dev ที่เปิดจากไฟล์ อ่านโค้ดส่งให้ช่างไม่ได้ ทำบนเธรดหลักแทน'); L.push([f, src ? await fetch(s.src).then(r => { if (!r.ok) throw new Error(f); return r.text(); }) : s.textContent]); } return L;
   }
@@ -98,6 +100,7 @@
   async function askPlate(b, i, j, pr) {
     const k = i + ',' + j, s = b.s; if (b.asked.has(k)) return b.asked.get(k).p; const e = { at: now(), done: false }; b.asked.set(k, e); e.p = send('plate', { id: b.id, s, cx: i, cy: j, pr }).then(d => { e.done = true; b.asked.delete(k); if (shelf.get(b.id) !== b || b.s !== s) return; addPieces(d.art, s, d.pieces); put(b, k, d.full, d.floor); B.stats.plates++; }, () => { e.done = true; b.asked.delete(k); }); return e.p;
   }
+  B.sky = (id, s, cx, cy, want) => (B.on ? send('sky', { id, s, cx, cy, want, pr: 2 }).then(d => d.out) : null);
   B.thumb = (id, k, cx, cy) => send('thumb', { id, s: k, cx, cy, pr: 6 }).then(d => d.cv);
   function put(b, k, full, floor) { const g = R.map === (b.guts && b.guts.map) || (R.map && R.map.id === b.id) ? R : b.guts; if (!g || !g.chunks) return; g.chunks.set(k, full); g.floors.set(k, floor); }
   const lacks = (M2, k) => { const c = M2.get(k); return !c || c.soft; };
@@ -154,7 +157,7 @@
       const ms = Z.L.sort((a, b) => a - b)[Z.L.length >> 1] * 1000, q = r.quality, L = r.levels(), span = Z.sum, max = L[Math.min(q, L.length - 1)][0] > 1 ? 23 : 29, last = Z.from; Z.L = []; Z.sum = 0; Z.from = null; const to = (n, keep) => { r.setQuality(n); Z.hold = now() + 1500; Z.good = 0; Z.from = keep; };
       if (last && last.q < q && ms > last.ms * 0.92 && last.ms < 90 && L[last.q][0] <= 1) { Z.no[q] = now() + 45000; return to(last.q); }      // ลดแล้วไม่ช่วย: ตัวช้าไม่ใช่การลงสี กลับไปคมเหมือนเดิม
       if (last && last.q > q && ms > max) { Z.tries++; return to(last.q); } if (ms > max && q + 1 < L.length && !(Z.no[Math.min(L.length - 1, q + 1)] > now())) return to(Math.min(L.length - 1, q + (ms > 90 ? 3 : ms > 50 ? 2 : 1)), { q, ms });
-      Z.good = ms < 19 ? Z.good + span : 0; if (q && Z.good > 10 * (1 + 3 * Z.tries)) return to(q - 1, { q, ms });
+      Z.good = ms < 19 ? Z.good + span : 0; if (q > (r.noLive ? 1 : 0) && Z.good > 10 * (1 + 3 * Z.tries)) return to(q - 1, { q, ms });
     };
     // ขนาดภาพเปลี่ยน (หมุนจอ ลดความละเอียด): คลังชิ้นภาพของขนาดใหม่ใช้ร่วมกันทั้งโซน
     r.reset = keep => { reset(keep); if (!mine()) return; const k = r.map.dungeon + '|' + r.s; if (arts.has(k)) r.sprites = arts.get(k); else arts.set(k, r.sprites); const b = shelf.get(r.map.id); if (b) { b.s = r.s; b.asked.clear(); } for (const q of shelf.values()) if (q !== b && q.guts && q.s !== r.s) shelf.delete(q.id); folkAt = -9; };
