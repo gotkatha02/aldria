@@ -21,7 +21,9 @@
       wall: { fill: '#a89a90', moss: '#8f9a56', blade: '#c3bd68' },
       // น้ำแร่ขุ่นเขียวนม   ธารน้ำใสของทุ่ง
       water: { fill: '#5fb0b4', deep: '#3f8c9c', light: '#a6dcd4', lip: '#8f7a68', shore: '#8f8a50', foam: '#f4fffa', stone: C.stone, detail: (p, x, y, r, q) => { if (r < 0.2) p.ell(x, y, 6.4, 3, LEAF[Math.floor(q * 5)], 1.6, 'rgba(60,20,20,.4)', r * 30); } },
-      spa: { fill: '#9fd8c8', deep: '#7cc0b2', light: '#d8f4e6', lip: '#9a8a80', bank: 14, shore: '#a09a78', foam: '#ffffff', stone: C.stone, fringe: null, detail: (p, x, y, r, q) => { if (r < 0.09) p.ell(x, y, 6, 2.8, LEAF[Math.floor(q * 5)], 1.6, 'rgba(60,20,20,.35)', r * 60); else if (r < 0.3) p.ell(x, y, 10 + q * 12, 4 + q * 4, 'rgba(255,255,255,.3)', 0); } },
+      spa: { fill: '#b4e2d2', deep: '#93cfc0', light: '#e6f9ee', lip: '#9a8a80', bank: 14, shore: '#a09a78', foam: '#ffffff', stone: C.stone, fringe: null, detail: (p, x, y, r, q) => { if (r < 0.09) p.ell(x, y, 6, 2.8, LEAF[Math.floor(q * 5)], 1.6, 'rgba(60,20,20,.35)', r * 60); else if (r < 0.3) p.ell(x, y, 10 + q * 12, 4 + q * 4, 'rgba(255,255,255,.3)', 0); } },
+      // หุบลึกมีธารอยู่ก้นเหว
+      gorge: { fill: '#4f8f9a', deep: '#2f5f78', light: '#7fc0c0', lip: '#7a6468', bank: 84, shore: '#8f8a50', foam: '#dff6f0', stone: C.stone },
       stairs: { fill: '#c0b2a4' }, bridge: { fill: '#c24a38' }, brown: { fill: '#9a6a4c' }, stone: '#a89a90',
     },
     sprites: Z.S,

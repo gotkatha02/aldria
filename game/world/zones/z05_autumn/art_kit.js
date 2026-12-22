@@ -2,7 +2,7 @@
 (function (root) {
   const A = root.AldriaMaps, W = root.AldriaWorld, Z = W.z05, { iso } = A, { mix, fade, tone, ink, ramp } = W, C = Z.C, cast = (r, h, a) => (p, x, y) => p.cast(x, y, r, h, a), LEAF = [C.maple, C.orange, C.gold, C.wine, C.rust];
   // ใบเมเปิล 5 แฉก
-  const leaf = Z.leaf = (p, x, y, s, c, a, lw) => p.at(x, y, s, q => q.path('M0 -10L2.4 -4.4L7.6 -7L5.6 -1.4L10 1.4L4.6 3L3.4 7.4L0 4.6L-3.4 7.4L-4.6 3L-10 1.4L-5.6 -1.4L-7.6 -7L-2.4 -4.4Z', c, lw === undefined ? 1.8 : lw, ink(c, 0.5)), a);
+  const leaf = Z.leaf = (p, x, y, s, c, a, lw) => p.at(x, y, s, q => q.path('M0 -11L2.5 -4.8L8.4 -7.6L6 -1.4L10.4 3.4L3.8 3.4L0.9 5L1.3 10.6L-1.3 10.6L-0.9 5L-3.8 3.4L-10.4 3.4L-6 -1.4L-8.4 -7.6L-2.5 -4.8Z', c, lw === undefined ? 1.8 : lw, ink(c, 0.5)), a);
   // โคมกระดาษ จุดบนคือเชือกแขวน   s ขนาด c สีกระดาษ
   const lantern = Z.lantern = (p, x, y, s, c, o) => p.at(x, y, s, q => { const long = o && o.long ? 1.35 : 1, h = 34 * long, l = ink(c, 0.62), lit = mix(c, '#fff3b8', 0.55); q.seg([[0, 0], [0, 7]], 3, '#3a2a34').path(`M-6 9Q-20 ${9 + h * 0.2} -19 ${9 + h * 0.5}Q-20 ${9 + h * 0.8} -6 ${9 + h}L6 ${9 + h}Q20 ${9 + h * 0.8} 19 ${9 + h * 0.5}Q20 ${9 + h * 0.2} 6 9Z`, c, 4.4, l).ell(-3, 9 + h * 0.5, 11, h * 0.38, lit, 0).ell(-5, 9 + h * 0.42, 5, h * 0.2, '#fffbe0', 0); for (let i = 1; i < 5; i++) { const y0 = 9 + h * i / 5, w = 17.5 - Math.abs(i - 2.5) * 2.6; q.path(`M${-w} ${y0}Q0 ${y0 + 4} ${w} ${y0}`, null, 1.7, fade(l, 0.45)); } q.path('M-9 5L9 5L8 11L-8 11Z', '#4a3038', 2.6, '#22141c').path(`M-8 ${8 + h}L8 ${8 + h}L9 ${14 + h}L-9 ${14 + h}Z`, '#4a3038', 2.6, '#22141c').seg([[0, 15 + h], [0, 25 + h]], 3, C.gold); if (o && o.mark) leaf(q, 1, 9 + h * 0.52, 0.8, o.mark, 0, 0); });
 
