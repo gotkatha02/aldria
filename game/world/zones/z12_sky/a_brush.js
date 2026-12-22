@@ -3,6 +3,9 @@
   const A = root.AldriaMaps, W = root.AldriaWorld, { tone, ink, fade } = W;
   const C = { sky: '#7fc0ee', cloud: '#f4faff', grass: '#a9dc7a', stone: '#d8c8a4', cloth: '#ee7a4a', cream: '#fff3de', wood: '#d8a86a', gold: '#ffd766', blue: '#5a9fd8' };
   const Z = W.Z12 = { C, T0: ['#a3c0e6', '#cbdff5', '#e9f3fd', '#f8fcff', '#ffffff'], CL: '#86a9d2' };
+  // คลังภาพของโซนนี้ ส่งให้ W.zone ใน art.js ที่เดียว ไม่ลงคลังกลาง ชื่อจึงไม่ทับโซนอื่น
+  // ชุดกลางตัดกรอบภาพตามส่วนนิ่ง ถ้ามี live ต้องแต้มจุดจางที่มุมกรอบไว้ ไม่งั้นส่วนที่ขยับหายเมื่อฐานอยู่นอกจอ
+  Z.S = {}; Z.add = o => { for (const k in o) { const d = o[k]; Z.S[k] = !d.live ? d : Object.assign({}, d, { draw(p, m, n) { const g = p.g, [a, b, c, e] = d.box; g.fillStyle = 'rgba(255,255,255,.012)'; g.fillRect(a + 1, b + 1, 3, 3); g.fillRect(c - 4, e - 4, 3, 3); d.draw(p, m, n); } }); } };
   // เมฆปุย: B = ก้อน [x, y, rx, ry]
   Z.cloud = (p, B, lw) => p.crown(B, Z.T0, { leaf: 1e9, lw: lw === undefined ? 3.6 : lw, line: Z.CL });
   // รูปปิดลงแสง: ทาสี ตัดขอบ เรียก fn วาดเงากับไฮไลต์ข้างใน แล้วตีเส้น
