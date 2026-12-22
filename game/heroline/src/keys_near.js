@@ -2,8 +2,8 @@
 (function (root) {
   const K = root.AldriaHeroLine.KEYS;
   // ---- ตัวช่วยเขียนท่า
-  // ช่องเสริม ส่งผ่าน st เพราะระบบร้อยเส้นโค้งให้ค่าตัวเลขใน st เอง:  bs เอียงลำตัวไปขวา  bt เอียงสะโพก  br เอียงคอ  bn เงยหน้า  fr fl เท้าขวา/ซ้ายไปหน้า  fw กางเท้า
-  const rig = p => { const s = p.st || {}, v = p.v; v[4] += s.bt || 0; v[7] += s.bs || 0; v[10] += s.br || 0; v[9] += s.bn || 0; v[19] += s.fr || 0; v[24] += s.fl || 0; v[18] += s.fw || 0; v[23] += s.fw || 0; };
+  // ช่องเสริม ส่งผ่าน st เพราะระบบร้อยเส้นโค้งให้ค่าตัวเลขใน st เอง:  bs เอียงลำตัวไปขวา  bt เอียงสะโพก  br เอียงคอ  bn เงยหน้า   เท้าขวา r / ซ้าย l: fr fl ไปหน้า  hr hl ยกสูง  pr pl งอปลายเท้า  fw กางสองข้าง
+  const RIG = { bt: [4], bs: [7], br: [10], bn: [9], fr: [19], fl: [24], hr: [20], hl: [25], pr: [21], pl: [26], fw: [18, 23] }, rig = p => { for (const n in RIG) if (p.st && p.st[n]) for (const i of RIG[n]) p.v[i] += p.st[n]; };
   const D2 = Math.PI / 180, S = a => Math.sin(a * D2), C = a => Math.cos(a * D2), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], sph = (a, e) => [S(a) * C(e), C(a) * C(e), S(e)], mix = (a, b, k) => a + (b - a) * k, r1 = v => Math.round(v * 10) / 10, near = (a, b) => b + ((((a - b) % 360) + 540) % 360) - 180;
   // กรอบอาวุธ = [ทิศที่ชี้, ทิศคม]  <->  [az, el, e]
   const frame = (a, e, q) => { const d = sph(a, e), s = [C(a), -S(a), 0], n = cross(s, d); return [d, s.map((v, i) => v * S(q) - n[i] * C(q))]; }, angle = (d, v, a0) => { const a = near(Math.atan2(d[0], d[1]) / D2, a0), s = [C(a), -S(a), 0], n = cross(s, d); return [r1(a), r1(Math.asin(Math.max(-1, Math.min(1, d[2]))) / D2), v ? r1(Math.atan2(dot(v, s), -dot(v, n)) / D2) : 0]; };
@@ -16,11 +16,12 @@
   // แทรกคีย์กลางทางตอนเหวี่ยงเร็ว (s ls) ทิศและคมหมุนบนทรงกลม ปลายอาวุธจึงวิ่งเป็นวง ไม่หักมุม   เวลารวมและจังหวะโดนเท่าเดิมทุกบิต
   const turn = (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(sph(a[0], a[1]), sph(b[0], b[1]))))) / D2, BASE = { lean: 9, z: -6.6, y: 0, x: 0, air: 0, turn: 0 };
   const spin = (A, B, k) => { const c = A.map((a, i) => cross(a, B[i])).concat([cross(cross(...A), cross(...B))]).reduce((p, q) => p.map((v, i) => v + q[i])), l = Math.hypot(...c) || 1, n = c.map(v => v / l), t = Math.atan2(l / 2, (dot(A[0], B[0]) + dot(A[1], B[1]) + dot(cross(...A), cross(...B)) - 1) / 2) / D2 * k; return A.map(a => { const x = cross(n, a), d = dot(n, a); return a.map((v, i) => v * C(t) + x[i] * S(t) + n[i] * d * (1 - C(t))); }); };
-  const between = (A, B, k) => {
-    const o = {}; for (const n in B) { const a = A[n] === undefined ? BASE[n] : A[n]; if (/^(fx|t|cape|feet)$/.test(n)) continue; if (n === 'st') { o.st = Object.assign({}, B.st); for (const q in B.st) if (typeof B.st[q] === 'number') o.st[q] = mix((A.st || {})[q] || 0, B.st[q], k); } else o[n] = typeof a === 'number' && typeof B[n] === 'number' && !/^(s|ls|e|le)$/.test(n) ? mix(a, B[n], k) : B[n]; } if (A.feet) o.feet = A.feet; else delete o.feet; for (const q in A.st) if (typeof A.st[q] === 'number' && (!o.st || o.st[q] === undefined)) (o.st = o.st || {})[q] = mix(A.st[q], 0, k);
+  const between = (A, B, k, kb) => {
+    const o = {}; for (const n in B) { const a = A[n] === undefined ? BASE[n] : A[n]; if (/^(fx|t|cape|feet)$/.test(n)) continue; if (n === 'st') { o.st = Object.assign({}, B.st); for (const q in B.st) if (typeof B.st[q] === 'number') o.st[q] = mix((A.st || {})[q] || 0, B.st[q], kb); } else o[n] = typeof a === 'number' && typeof B[n] === 'number' && !/^(s|ls|e|le)$/.test(n) ? mix(a, B[n], kb) : B[n]; } if (A.feet) o.feet = A.feet; else delete o.feet; for (const q in A.st) if (typeof A.st[q] === 'number' && (!o.st || o.st[q] === undefined)) (o.st = o.st || {})[q] = mix(A.st[q], 0, kb);
     for (const [h, d, e] of [['R', 'D', 'e'], ['L', 'LD', 'le']]) { if (Array.isArray(A[h]) && Array.isArray(B[h])) { const p = angle(spin([sph(A[h][0], A[h][1]), sph(A[h][0], A[h][1] + 90)], [sph(B[h][0], B[h][1]), sph(B[h][0], B[h][1] + 90)], k)[0], null, mix(A[h][0], B[h][0], k)); o[h] = [p[0], p[1], r1(mix(A[h][2], B[h][2], k))]; } if (A[d] && B[d]) { const g = x => x[e] !== undefined ? x[e] : e === 'le' ? -(x.e || 0) : 0, F = spin(frame(A[d][0], A[d][1], g(A)), frame(B[d][0], B[d][1], g(B)), k), p = angle(F[0], F[1], mix(A[d][0], B[d][0], k)); o[d] = [p[0], p[1]]; o[e] = p[2]; } } return o;
   };
-  const arc = K => { let S = 0, T = 0; const out = [], put = (k, to) => { const t = to - T; T += t; out.push(Object.assign({}, k, { t })); }; K.forEach((k, i) => { const p = K[i - 1], a = S, hit = k.fx ? a + Math.min(0.05, k.t) : a + k.t, w = p && (k.s === 1 || k.ls === 1) ? Math.max(turn(p.D, k.D), k.LD && p.LD ? turn(p.LD, k.LD) : 0) : 0, n = w > 105 ? 2 : w > 42 ? 1 : 0, ease = p && (p.s || p.ls) ? x => x : x => Math.pow(x, 1.25); S += k.t; for (let j = 1; j <= n; j++) put(between(p, k, ease(j / (n + 1))), a + (hit - a) * j / (n + 1)); put(k, n ? hit : S); if (n && hit < S - 1e-9) { const r = Object.assign({}, k); delete r.fx; put(r, S); } }); return out; };
+  // lead < 1 = ลำตัวหมุนนำ อาวุธตามหลัง (ของหนัก)
+  const arc = (K, lead) => { let S = 0, T = 0; const out = [], put = (k, to) => { const t = to - T; T += t; out.push(Object.assign({}, k, { t })); }; K.forEach((k, i) => { const p = K[i - 1], a = S, hit = k.fx ? a + Math.min(0.05, k.t) : a + k.t, w = p && (k.s === 1 || k.ls === 1) ? Math.max(turn(p.D, k.D), k.LD && p.LD ? turn(p.LD, k.LD) : 0) : 0, n = w > 105 ? 2 : w > 42 ? 1 : 0, ease = p && (p.s || p.ls) ? x => x : x => Math.pow(x, 1.25); S += k.t; for (let j = 1; j <= n; j++) put(between(p, k, ease(j / (n + 1)), Math.pow(j / (n + 1), lead || 1)), a + (hit - a) * j / (n + 1)); put(k, n ? hit : S); if (n && hit < S - 1e-9) { const r = Object.assign({}, k); delete r.fx; put(r, S); } }); return out; };
   // ตั้งการ์ด: ท่าเดียวหายใจเข้าออก  dy = มือขยับ  dd = ปลายอาวุธขยับ
   const guard = (k, dy, dd) => [0, 1, -1].map(q => { const o = Object.assign({ t: 0.2 }, k, { z: (k.z || -7) + q * 0.8 }), up = (a, d) => [a[0], a[1] + q * d, ...a.slice(2)]; o.R = up(k.R, dy); if (Array.isArray(k.L)) o.L = up(k.L, dy * 0.8); o.D = up(k.D, dd); if (k.LD) o.LD = up(k.LD, dd); return o; });
 
@@ -35,21 +36,21 @@
         [0.05, 84, 108, 19.6, { L: [-60, -10, 17], feet: 'pass_', lean: 8, z: -5, y: 2.4, yaw: -30, tw: -6, st: { bs: 5 } }],
         [0.06, -6, -12, 20, { L: [-116, 10, 18], feet: 'lungeR', lean: 25, z: -13, y: 4, yaw: 2, tw: 18, s: 1, fx: 'hit', st: { bs: -5 } }],
         [0.198, -24, -40, 19, { L: [-118, 32, 19], feet: 'lungeR', lean: 30, z: -18, y: 4, yaw: 9, tw: 26, st: { bs: -8 } }]
-      ])),
+      ]), 0.65),
       arc(cut(0, -10, -12, 1, [
         [0.1035, -58, -70, 16.5, { R: [-46, -38, 17], D: [-64, -20], L: [-104, -26, 16], lean: 19, z: -14, yaw: 12, tw: 28, st: { bs: -8 } }],
         [0.1265, -82, -116, 16.5, { R: [-80, 10, 16.8], D: [-110, 52], L: [-74, -40, 15], lean: 8, z: -11, y: -2, yaw: 20, tw: 38, st: { bs: -10 } }],
         [0.05, 2, -8, 20, { L: [-84, -12, 17], feet: 'lungeL', lean: 15, z: -10, y: 4, yaw: -4, tw: 6, s: 1, fx: 'hit', st: { bs: 0 } }],
         [0.06, 62, 58, 20, { L: [-100, -6, 18], feet: 'lungeL', lean: 11, z: -9, y: 5, yaw: -28, tw: -18, s: 1, st: { bs: 6 } }],
         [0.161, 92, 112, 19, { L: [-96, 0, 18.4], feet: 'lungeL', lean: 7, z: -10, y: 5, yaw: -44, tw: -32, st: { bs: 11 } }]
-      ])),
+      ]), 0.65),
       arc(cut(-16, -4, 88, -1, [
         [0.108, 70, 60, 16.5, { R: [104, -18, 17], D: [134, 20], L: [-70, -34, 16], feet: 'close', lean: 19, z: -17, yaw: -34, tw: -14, st: { bs: 7 } }],
         [0.156, 108, 122, 20, { R: [128, 46, 20], D: [136, 54], L: [-24, 34, 18.6], feet: 'air', lean: -14, z: 0, air: 13, yaw: -36, tw: -20, st: { bs: 9, bn: 4 } }],
         [0.05, 96, 114, 20.2, { R: [92, 60, 20.2], D: [118, 62], L: [-44, 10, 18], feet: 'air', lean: 4, z: -2, y: 2.4, air: 6.5, yaw: -18, tw: -4, st: { bs: 4 } }],
         [0.06, -14, -22, 20.2, { L: [-112, 24, 19], feet: 'lungeR', lean: 30, z: -17, y: 4, yaw: 2, tw: 16, s: 1, fx: 'heavy', st: { bs: -2, fw: 1.5 } }],
         [0.216, -28, -46, 19.2, { L: [-114, 44, 19.6], feet: 'lungeR', lean: 36, z: -21, y: 4, yaw: 6, tw: 20, st: { bs: -4, fw: 2 } }]
-      ]))
+      ]), 0.65)
     ],
     cast: [
       { t: 0.14, R: [60, -44, 14], D: [70, 10], L: [-24, -30, 14], lean: 18, z: -12 },
@@ -98,6 +99,43 @@
       { t: 0.6, R: [114, 24, 19.2], D: [96, 84], L: [-34, -6, 18.6], feet: 'wide', lean: 4, z: -7.4, yaw: -14, tw: 0, cape: 48 }
     ],
     hold: { a: [-38, 25], f: [-20, 17], D: [144, -12, 0], s: 0.2, b: 4, lean: 4, w: { a: [-14, 20], f: [4, 12], D: [146, -36, 0] } }
+  };
+  // กระบอง: พาดบ่าขวา หัวโผล่หลังไหล่ กำปั้นซ้ายนำ   คอมโบ: หวดเสยจากขวาไปซ้าย → ย่อแล้วเสยคางเต็มตัว → ยกเท้าง้างเหนือหัวแล้วกระทืบทุบพื้น   ลำตัวหมุนก่อน กระบองตาม
+  K.mace = {
+    size: 1.16, pose: rig,
+    ready: guard({ R: [76, 6, 15], D: [156, 31], e: 0, L: [-42, -16, 17.6], yaw: -32, tw: -6, lean: 8, z: -9, st: { bs: 5 } }, 1.4, 2.4),
+    moves: [
+      arc(cut(0, -8, -14, -1, [
+        [0.0945, 96, 128, 17.6, { L: [-30, -10, 17.8], lean: 6, z: -10, yaw: -48, tw: -20, st: { bs: 8 } }],
+        [0.1155, 120, 158, 19, { L: [-10, -4, 18.4], lean: 1, z: -13, y: -2, yaw: -60, tw: -32, st: { bs: 12 } }],
+        [0.05, 10, 16, 19.8, { L: [-92, -18, 16.4], feet: 'lungeL', lean: 15, z: -10, y: 4, yaw: 4, tw: 16, s: 1, fx: 'hit', st: { bs: 0 } }],
+        [0.06, -44, -56, 19, { L: [-116, -26, 16.6], feet: 'lungeL', lean: 12, z: -8, y: 5, yaw: 16, tw: 30, s: 1, st: { bs: -7 } }],
+        [0.14700000000000002, -60, -86, 17.8, { R: [-52, 2, 18], D: [-68, 24], L: [-124, -20, 16.6], feet: 'lungeL', lean: 8, z: -8, y: 5, yaw: 20, tw: 36, st: { bs: -10 } }]
+      ]), 0.6),
+      arc(cut(-14, 0, 80, 1, [
+        [0.126, -74, -82, 17, { L: [-70, -20, 15], lean: 21, z: -19, y: -1, yaw: 12, tw: 28, st: { bs: -8 } }],
+        [0.05, -2, 0, 20, { L: [-100, -34, 15], feet: 'lungeR', lean: 6, z: -6, y: 3, yaw: -4, tw: 4, s: 1, fx: 'hit', st: { bs: 0 } }],
+        [0.07, 64, 66, 20.2, { R: [62, 34, 20.2], L: [-104, -44, 16], feet: 'lungeR', lean: -9, z: 1, y: 4, yaw: -26, tw: -14, s: 1, st: { bs: 6, bn: 4 } }],
+        [0.1575, 88, 98, 20, { R: [128, 42, 20], D: [122, 62], L: [-96, -48, 16], feet: 'lungeR', lean: -11, z: 0, y: 4, yaw: -36, tw: -22, st: { bs: 9, bn: 4 } }]
+      ]), 0.6),
+      arc(cut(-14, -5, 88, -1, [
+        [0.11249999999999999, 92, 100, 19, { R: [122, 40, 19.4], D: [130, 58], L: [-34, 16, 18], feet: 'close', lean: -6, z: -8, yaw: -44, tw: -18, st: { bs: 8, hr: 5, fr: 4 } }],
+        [0.1625, 112, 130, 20, { R: [128, 44, 20.2], D: [142, 46], L: [-16, 30, 18.8], feet: 'close', lean: -15, z: -2, y: -1, yaw: -54, tw: -28, st: { bs: 13, hr: 11, fr: 9, pr: 12, bn: 4 } }],
+        [0.05, 98, 118, 20.2, { L: [-48, 6, 18], feet: 'pass_', lean: 5, z: -4, y: 2.4, yaw: -26, tw: -6, st: { bs: 5, hr: 7, fr: 6 } }],
+        [0.06, -16, -26, 20, { L: [-112, 24, 19], feet: 'lungeR', lean: 32, z: -18, y: 4, yaw: 4, tw: 18, s: 1, fx: 'shock', st: { bs: -3, fw: 2 } }],
+        [0.22499999999999998, -26, -42, 19.4, { L: [-114, 40, 19.6], feet: 'lungeR', lean: 37, z: -22, y: 4, yaw: 8, tw: 23, st: { bs: -5, fw: 2.5 } }]
+      ]), 0.6)
+    ],
+    cast: [
+      { t: 0.14, R: [66, -46, 14.6], D: [90, -30], L: [-24, -30, 14], lean: 18, z: -13 },
+      { t: 0.1, R: [118, 30, 19.2], D: [106, 74], e: 0, L: [-56, -4, 17.6], feet: 'wide', lean: 2, z: -4, yaw: -14, tw: 0, s: 1, cape: 34 },
+      { t: 0.34, R: [126, 45, 20], D: [112, 78], e: 0, L: [-62, 8, 18.4], feet: 'wide', lean: -7, z: -3, yaw: -16, tw: -2, fx: 'cast', cape: 48 }
+    ],
+    channel: [
+      { t: 0.6, R: [114, 20, 19], D: [104, 78], e: 0, L: [-36, -10, 18.4], feet: 'wide', lean: 5, z: -9.4, yaw: -14, tw: 0, cape: 32 },
+      { t: 0.6, R: [114, 24, 19], D: [104, 82], e: 0, L: [-36, -6, 18.4], feet: 'wide', lean: 4, z: -7.8, yaw: -14, tw: 0, cape: 48 }
+    ],
+    hold: { a: [-36, 26], f: [-18, 18], D: [146, -20, 0], s: 0.2, b: 5, lean: 4, w: { a: [16, 26], f: [128, 6], D: [160, 30, 0], s: 0.12, b: 3 } }
   };
 
 })(typeof self !== 'undefined' ? self : globalThis);
