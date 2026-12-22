@@ -144,7 +144,7 @@
   G.updateFloor = (W, dt) => {
     const p = W.player; if (!p) return;
     if (W.kind === 'dummy') { W.meter.push([W.t, W.dealt || 0]); while (W.meter.length && W.meter[0][0] < W.t - 10) W.meter.shift(); return; }
-    if (!W.map) return;
+    if (!W.map) return; if (G.pet) G.pet.tick(W, dt);                 // AldriaPets walks and fetches coins (game/pets/src/plug.js)
     if (W.fog.update(p.x, p.z)) W.seenT = W.t;
     const room = A.openSecrets(W.map, W.fog, p.x, p.z); if (room) { G.sfx('event'); if (G.say) G.say('พบห้องลับ'); }
     if (W.kind === 'town') return;
@@ -164,8 +164,9 @@
     pickUp(W, dt, p);
   };
   function pickUp(W, dt, p) {
+    if (G.pet) G.pet.pick(W);
     for (const l of W.loot) {
-      l.t += dt; if (l.taken || l.t < 0) continue;
+      l.t += dt; if (l.taken || l.t < 0 || l.pet) continue;             // l.pet: AldriaPets is on its way to it
       const d = G.dd(l.x, l.z, p.x, p.z);
       if (l.gold) {
         if (l.spilt ? d < 90 : l.t > 0.35 && d < 700) { const k = Math.min(1, dt * 7); l.x += (p.x - l.x) * k; l.z += (p.z - l.z) * k; }
