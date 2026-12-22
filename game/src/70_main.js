@@ -75,8 +75,24 @@
   const blankTotals = () => ({ kills: 0, xp: 0, gold: 0, items: [], levels: 0, t: 0 });
   function place(W) { G.W = W; if (G.stageR && W.map) { G.stageR.cam.set = false; } if (G.knight) G.knight.h.light = window.AldriaHeroes ? window.AldriaHeroes.scene(W.map ? W.map.dungeon : 0) : null; UI.show('play'); UI.hud(); G.paused = false; acc = 0; }
 
-  G.newGame = (sin, style) => {
-    G.pl = G.blankHero(sin, style); G.starterGear(G.pl, G.weaponOf(G.pl)); G.autoBuild(G.pl); G.save(); G.enterTown(true);
+  // ------------------------------------------------------------------ scenes (game/scenes): while one plays it draws the
+  // whole picture and the fight stands still. Without the module everything goes on without them
+  G.cine = null;
+  G.playScene = (id, o) => new Promise(done => {
+    const S = window.AldriaScenes, cv = document.getElementById('cv'); if (!S || !G.stageR) { done({ skipped: true }); return; }
+    let over = false; const end = e => { if (over) return; over = true; G.cine = null; document.body.classList.remove('cine'); done(e || {}); };
+    try { const s = S.play(id, Object.assign({ ctx: cv.getContext('2d'), dpr: G.stageR.dpr, reduced: G.calm ? true : undefined, onSound: n => G.sfx(n), onEnd: end }, o)); if (!over) { G.cine = s; document.body.classList.add('cine'); const b = document.getElementById('banner'); if (b) b.classList.remove('go'); } } catch (e) { console.error(e); end({ skipped: true }); }
+  });
+  const seen = (k, set) => { const pl = G.pl; if (!pl) return true; pl.seen = pl.seen || {}; const was = !!pl.seen[k]; if (set) pl.seen[k] = 1; return was; };
+  const actors = (W, e) => ({ map: W.map, renderer: G.stageR, hero: G.knight && G.knight.h, mob: e.view, heroAt: { x: W.player.x, y: W.player.z }, mobAt: { x: e.x, y: e.z } });
+  // the boss is introduced in full the first time, in a second after that
+  G.onBoss = (W, e) => { if (!e.view || W !== G.W) return; const first = !seen('boss' + e.look, true); if (G.stageR) G.stageR.cam.set = true; G.playScene('boss:' + e.look, Object.assign(actors(W, e), { first })).then(() => { W.lean = null; if (!first) return; const t = (G.MON.bosses[e.name] || {}).sin_mech; if (t && G.W === W) UI.say(t); }); };
+  // its first fall in the story: a piece of the star comes loose
+  G.onBossDead = (W, e) => { const no = W.map && W.map.dungeon; if (W !== G.W || W.pit || !e.view || !no || no <= (G.pl.cleared || 0) || e.decoy) return; setTimeout(() => { if (G.W === W && !W.over) G.playScene('dead:' + e.look, Object.assign(actors(W, e), { count: no })).then(() => { e.deadT = 99; W.lean = null; }); }, 380); };
+
+  G.newGame = async (sin, style) => {
+    G.pl = G.blankHero(sin, style); G.starterGear(G.pl, G.weaponOf(G.pl)); G.autoBuild(G.pl); G.save(); G.W = null; G.scene = null; UI.show('play'); UI.blank(); G.song('town');
+    await G.playScene('story:open', { hero: { sin, weapon: G.weaponOf(G.pl), gear: {} } }); G.enterTown(true);
   };
   G.continueGame = () => { G.pl = G.load(); if (!G.pl) { UI.create(); return; } G.enterTown(); };
   G.enterTown = first => travel('เมืองรอยดาว', '', async () => {
@@ -85,12 +101,17 @@
   });
   G.startRun = (no, difIndex) => {
     const d = G.dunInfo(no), pl = G.pl; pl.lastDungeon = no;
-    return travel(d.name, 'บาป' + d.sin + ' · Lv ' + d.lv[0] + '–' + d.lv[1], async prog => { await G.loadMobs(no, G.stageR ? G.stageR.s : 1.2, prog); const run = G.run = newRun(no, difIndex); pl.stats.runs++; G.sfx('portal'); G.song('d' + no); enterFloor(1); });
+    const go = async prog => { await G.loadMobs(no, G.stageR ? G.stageR.s : 1.2, prog); G.run = newRun(no, difIndex); pl.stats.runs++; G.song('d' + no); enterFloor(1); };
+    if (!window.AldriaScenes || seen('gate' + no, true)) return travel(d.name, 'บาป' + d.sin + ' · Lv ' + d.lv[0] + '–' + d.lv[1], async p => { await go(p); G.sfx('portal'); });
+    // the first visit: the gate's own sign while the pictures are made
+    let f = 0; G.W = null; UI.show('play'); UI.blank(); G.song('d' + no); return Promise.all([G.playScene('gate:' + no, { progress: () => f }), G.loadMobs(no, G.stageR ? G.stageR.s : 1.2, q => { f = q * 0.98; }).then(() => { f = 1; })]).then(() => go());
   };
   G.startDummy = () => travel('ลานซ้อม', '', async prog => {
     await G.loadMobs(1, G.stageR ? G.stageR.s : 1.2, prog); const run = G.run = Object.assign(newRun(1, 0), { floor: 0, dif: { hp: 1, dmg: 1 } }); place(G.makeDummyWorld(run)); banner('ลานซ้อม', 'หุ่นไม่ตายและไม่ตีกลับ ดูดาเมจจริงมุมซ้ายบน');
   });
   G.startPit = P => travel('หลุมดาวตก ระดับ ' + P, 'ฆ่าให้เต็มแถบใน 15 นาที แล้วปราบผู้เฝ้าหลุม', async () => { const run = G.run = Object.assign(newRun(1, 0), { pit: P, dif: G.pitDif(P) }); G.pl.stats.runs++; G.song('pit'); await pitFloor(run); });
+  // the end of the story, once: after the seventh boss
+  const home = async () => { if (!seen('end') && (G.pl.cleared || 0) >= 7) { seen('end', true); G.save(); G.W = null; UI.show('play'); UI.blank(); await G.playScene('story:end', { hero: G.heroFigure().h }); } return G.enterTown(); };
   const pitFloor = async run => { const W = G.makePitWorld(run); await G.loadMobs(W.map.dungeon, G.stageR ? G.stageR.s : 1.2); place(W); if (W.pitBoss) G.song('boss'); else banner('ชั้น ' + run.pitGame.floorNo, G.dunInfo(W.map.dungeon).name); };
   function enterFloor(f) {
     const run = G.run, d = G.dunInfo(run.dungeon); run.floor = f; const W = G.startFloor(run, f); place(W); if (f === 4) G.song('boss');
@@ -112,7 +133,7 @@
     t.kills += W.kills; t.xp += W.xpGained; t.gold += W.goldGained; t.items.push(...W.itemsFound); t.levels += W.levelUps || 0; t.t += W.t; if (W.sealGained) t.seal = W.sealGained;
     pl.stats.kills += W.kills; pl.stats.time = (pl.stats.time || 0) + W.t;
     run.hpCarry = W.player ? W.player.hp / W.player.maxHp : 1;
-    const town = () => G.enterTown();
+    const town = home;
     if (!o.win) {
       pl.stats.deaths++; G.save(); G.song(null);
       const btns = [G.el('button', { class: 'primary', onclick: town }, 'กลับเมือง')];
@@ -166,7 +187,7 @@
   // the build or the gear changed while a floor is on (pages opened from the pause menu)
   G.rebuilt = () => { const W = G.W; if (!W || !W.player || !G.run) return; const st = G.run.stats = G.statsOf(G.pl), p = W.player, k = p.hp / p.maxHp; G.setupFight(W, p, st); if (W.safe) p.auras.length = 0; p.hp = p.maxHp * k; G.refreshHero(); };
 
-  G.pause = on => { const box = document.getElementById('pause'); if (!G.W) return; G.paused = on; if (box) { box.hidden = !on; if (on && UI.pauseMenu) UI.pauseMenu(box); } };
+  G.pause = on => { if (G.cine) return; const box = document.getElementById('pause'); if (!G.W) return; G.paused = on; if (box) { box.hidden = !on; if (on && UI.pauseMenu) UI.pauseMenu(box); } };
 
   // ------------------------------------------------------------------ input
   const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -174,6 +195,7 @@
   const KEYMAP = { ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R', ArrowUp: 'U', KeyW: 'U', ArrowDown: 'D', KeyS: 'D' };
   window.addEventListener('keydown', e => {
     if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    if (G.cine) { G.cine.key(e.code); e.preventDefault(); return; }
     if (UI.cur !== 'play') { if (e.code === 'Escape' && UI.cur === 'town' && G.W) UI.closePage(); return; }
     if (KEYMAP[e.code]) { input.keys.add(KEYMAP[e.code]); e.preventDefault(); }
     if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'KeyK') { input.dodge = true; e.preventDefault(); }
@@ -206,6 +228,7 @@
   function setupPointer() {
     const area = document.getElementById('stickArea'), knob = document.getElementById('stick'), cv = document.getElementById('cv'); let id = null, ox = 0, oy = 0, held = false, lastGo = 0;
     const down = e => {
+      if (G.cine) { G.cine.tap(e.clientX, e.clientY); return; }
       if (e.pointerType === 'mouse') { if (e.button) return; held = true; area.setPointerCapture(e.pointerId); go(e, true); return; }
       if (e.clientX > innerWidth * 0.5 || id != null) return; id = e.pointerId; ox = e.clientX; oy = e.clientY; area.setPointerCapture(id); knob.hidden = false; knob.style.left = ox + 'px'; knob.style.top = oy + 'px'; input.stick = { x: 0, y: 0 };
     };
@@ -245,6 +268,7 @@
   function frame(now) {
     requestAnimationFrame(frame);
     const real = Math.min(0.25, (now - last) / 1000 || 0); last = now;
+    if (G.cine) { const s = G.cine; try { s.frame(Math.min(real, 0.05)); } catch (e) { console.error(e); s.finish(true); G.cine = null; document.body.classList.remove('cine'); } return; }
     if (UI.cur === 'title') { if (!G.scene) G.scene = G.titleScene(); if (G.scene) { const d = Math.min(real, 0.05); G.scene.tick(d); G.drawScene(G.scene, d, real); } return; }
     if (UI.cur !== 'play' || !G.W) return; G.scene = null;
     const W = G.W; let drawn = 0;

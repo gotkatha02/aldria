@@ -93,3 +93,6 @@
 
 .gate { display: flex; align-items: center; justify-content: space-between; gap: 16px; border: 3px solid var(--ink); border-radius: 14px; padding: 12px 16px; margin: 8px 0; text-shadow: 0 1px 3px rgba(0,0,0,.6); } .gate p { margin: 3px 0; } .gate .big { flex: none; }
 @media (max-height: 520px) { .mbox { padding-top: 12px; padding-bottom: 12px; } .mbox h3 { margin: 0 0 6px; } }
+
+/* a scene draws the whole picture: nothing on top of it */
+body.cine #hud, body.cine #banner, body.cine #stick, body.cine #bigmap { display: none; }

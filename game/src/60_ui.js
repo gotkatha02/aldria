@@ -36,13 +36,14 @@
   };
   // a knight on a small stage that swings now and then
   UI.stageKnight = (cv, look, o) => {
-    const H = window.AldriaHeroes; if (!H) return null; const k = new H.Hero(look), g = cv.getContext('2d'); k.trail = true; k.face(Math.PI * 0.42, true); let last = 0, t = 0, n = 0, on = true;
+    const H = window.AldriaHeroes; if (!H) return null; const F = new G.Knight(look), k = F.h, g = cv.getContext('2d'); k.trail = true;      // the clothes too (game/gear)
+    k.face(Math.PI * 0.42, true); let last = 0, t = 0, n = 0, on = true;
     const loop = now => {
       if (!on || !cv.isConnected) return; requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; t += dt;
       const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * d), h = Math.round(r.height * d); if (!w || !h) return; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       if (t > (o && o.every || 2.6) && !k.busy) { t = 0; n++; k.play(n % 4 === 0 ? 'cast' : 'combo' + (1 + (n - 1) % 3)); } k.update(dt); g.clearRect(0, 0, w, h); const s = h / 205; g.fillStyle = 'rgba(20,10,24,.45)'; g.beginPath(); g.ellipse(w / 2, h * 0.84, 46 * s, 20 * s, 0, 0, 7); g.fill(); k.draw(g, w / 2, h * 0.84, s);
     };
-    requestAnimationFrame(loop); return { set: q => { k.set(q); t = 9; }, stop: () => { on = false; } };
+    requestAnimationFrame(loop); return { set: q => { F.set(q); t = 9; }, stop: () => { on = false; } };
   };
   const SIN_COL = s => (window.AldriaHeroes && window.AldriaHeroes.SINS[s] ? window.AldriaHeroes.SINS[s].color : '#ff9a3c');
   UI.create = () => {
@@ -159,6 +160,7 @@
     if (s.locked) { UI.say(s.type === 'pit' ? 'ฝาหินปิดอยู่ ปราบบอสครบ 7 ดันก่อน' : 'ประตูล็อก ปราบบอสดันก่อนหน้าก่อน'); return; }
     if (s.type === 'dungeon') UI.gate(s.dungeon); else if (s.type === 'pit') UI.pitGate(); else if (s.type === 'training') G.startDummy(); else UI.town(PAGE[s.type] || 'hero');
   };
+  UI.blank = () => { $('#hud').innerHTML = ''; UI.hudRef = null; $('#bigmap').hidden = true; };
   UI.say = t => { const R = UI.hudRef; if (!R || !R.say) return; R.say.textContent = t; R.say.classList.remove('go'); void R.say.offsetWidth; R.say.classList.add('go'); };
   UI.bigMap = () => { const b = $('#bigmap'); b.hidden = !b.hidden; };
   const cls = (e, k, on) => { if (e.classList.contains(k) !== !!on) e.classList.toggle(k, !!on); };
@@ -236,7 +238,7 @@
     const right = el('div', {}, t), left = el('div', {});
     if (r.items && r.items.length) {
       const bag = el('div', { class: 'bag small' });
-      for (const it of r.items.slice().sort((a, b) => b.rar - a.rar)) bag.append(el('button', { class: 'bslot', style: '--rc:' + G.RARITY[it.rar].col, title: it.name, onclick: () => UI.modal(it.name, [UI.itemCard(it)]) }, el('img', { src: G.itemIcon(it, 56), alt: it.name })));
+      for (const it of r.items.slice().sort((a, b) => b.rar - a.rar)) bag.append(el('button', { class: 'bslot', style: '--rc:' + G.RARITY[it.rar].col, title: it.name, onclick: () => UI.modal(it.name, [UI.itemCard(it)]) }, G.itemPic(it, 56)));
       left.append(el('h3', {}, 'ของที่เก็บได้'), bag);
     } else left.append(el('p', { class: 'dim' }, 'รอบนี้ไม่ได้ของ'));
     const log = r.log || (G.run && G.run.totals && G.run.totals.log);

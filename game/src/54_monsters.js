@@ -497,7 +497,7 @@
   G.monSkill = (W, e, sk, d) => (String(sk.key).startsWith('boss:') ? bossSkill(W, e, sk, d) : baseSkill(W, e, sk, d));
 
   G.bossDown = (W, e) => {
-    W.slowAura = 0; W.breath = null; W.safeSpots = null; if (W.player) W.player.pull = null; W.cages = [];
+    W.slowAura = 0; W.breath = null; W.safeSpots = null; if (W.player) W.player.pull = null; W.cages = []; if (G.onBossDead) G.onBossDead(W, e);
     for (const w of W.warns) if (w.src === e) w.fired = true;
     for (const k of W.ents) if (k !== e && !k.dead && k.minion) G.dropDead(W, k);
     G.shake(W, 16);

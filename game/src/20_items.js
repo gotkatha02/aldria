@@ -13,10 +13,10 @@
   G.shieldOn = pl => !!(pl.inv && pl.inv.equip[SL.s]);
   const rngOf = r => { let s = Math.floor((r || G.rng)() * 4294967296) >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   // one item put straight into its slot
-  G.wear = (pl, o) => { const it = sys.put(pl.inv, sys.makeItem(rngOf(o.rng), o)); if (o.aff) it.aff = o.aff; if (o.pow !== undefined) it.pow = o.pow; sys.equip(pl.inv, it.id); return it; };
+  G.wear = (pl, o) => { const it = sys.put(pl.inv, sys.makeItem(rngOf(o.rng), o)); if (o.start) it.start = 1; if (o.aff) it.aff = o.aff; if (o.pow !== undefined) it.pow = o.pow; sys.equip(pl.inv, it.id); return it; };
   const lineOf = w => sys.D.armourLine[w];
   // plain clothes and a weapon for a new hero (the planner assumes worn armour)
-  G.starterGear = (pl, weapon) => { for (const slot of [SL.w, SL.h, SL.t, SL.b]) G.wear(pl, { slot, type: slot === SL.w ? weapon : slot === SL.h ? null : lineOf(weapon), lv: 1, rar: 0 }); if (sys.usesShield(weapon)) G.wear(pl, { slot: SL.s, type: null, lv: 1, rar: 0 }); };
+  G.starterGear = (pl, weapon) => { for (const slot of [SL.w, SL.h, SL.t, SL.b]) G.wear(pl, { start: 1, slot, type: slot === SL.w ? weapon : slot === SL.h ? null : lineOf(weapon), lv: 1, rar: 0 }); if (sys.usesShield(weapon)) G.wear(pl, { slot: SL.s, type: null, lv: 1, rar: 0 }); };
   // the gear the design's typical player wears at a level (the sample build's affixes at typical quality and its powers)
   G.typicalGear = (pl) => {
     const L = pl.level, p = G.presetOf(pl), st = G.E.presetAt(p, L), q = G.E.qTypical(L), w = G.weaponOf(pl);
@@ -33,15 +33,44 @@
   // wear the best piece of every slot (score: damage × toughness, the same as the green arrows)
   G.autoEquip = pl => { let n = 0; for (const s of sys.SLOTS) { let best = null, bv = 0.004; for (const it of pl.inv.bag.filter(x => x.slot === s)) { const c = G.compareItem(pl, it); if (c.ok && c.score > bv) { bv = c.score; best = it; } } if (best && sys.equip(pl.inv, best.id).ok) n++; } if (n && G.refreshHero) G.refreshHero(); return n; };
 
+  // put a ninja kit on. It must come with a weapon its main skill works with: the one in hand, else the best in the bag, else
+  // a pair of daggers of the hero's level as a gift. Returns what happened to the weapon
+  G.setKit = (pl, key) => {
+    pl.kit = key || null; pl.autoBuild = true; const k = G.kitOf(pl), out = { swapped: null, gift: null };
+    if (k && pl.inv) {
+      const T = G.kitWeapons(k, pl);
+      if (!T.includes(G.weaponOf(pl))) {
+        const S = pl.inv, own = S.bag.filter(it => it.slot === SL.w && T.includes(it.type)).sort((a, b) => b.lv + b.rar * 6 - a.lv - a.rar * 6)[0], type = T.includes('มีดคู่') ? 'มีดคู่' : T[0];
+        if (own) { sys.equip(S, own.id); out.swapped = own; } else if (type) out.gift = G.wear(pl, { slot: SL.w, type, lv: G.clamp(pl.level, 1, 99), rar: 1 });
+      }
+    }
+    G.autoBuild(pl); return out;
+  };
+
   // ------------------------------------------------------------------ small pictures: the shared icon set when it is there
   // (order 7: AldriaItemIcons.draw(ctx, item, size)), else a simple one per slot
   const ICON = {}, GROUP = {}; for (const g of G.D.weapons) for (const t of g.types) GROUP[t] = g.group;
-  G.itemIcon = (it, size) => {
-    size = size || 56; const key = [it.slot, it.type, it.rar, it.set || '', it.name, size].join('|'); if (ICON[key]) return ICON[key];
+  // the same piece the knight wears (game/gear), so the picture in the bag is what shows on the body. Making one takes a
+  // moment, so a simple picture stands in and the real ones follow a few at a time
+  const realIcon = (it, size) => {
+    const A = window.AldriaGear; if (!A || !A.icon) return null;
+    try { const q = A.look(it), cv = A.icon(q.slot, q, size * 2, { weapon: it.slot === SL.w ? it.type : 'ดาบ' }), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; for (let i = 3; i < d.length; i += 28) if (d[i]) return cv; } catch (e) { /* no picture for it yet */ } return null;
+  };
+  const keyOf = (it, size) => [it.slot, it.type, it.rar, it.set || '', it.name, it.d || Math.ceil(it.lv / 14), it.plus, it.pow ? it.pow[0] : '', size].join('|'), JOBS = [], WAIT = {}; let busy = false;
+  const work = () => { const t = performance.now(); while (JOBS.length && performance.now() - t < 9) JOBS.shift()(); if (JOBS.length) setTimeout(work, 14); else busy = false; };
+  G.itemIcon = (it, size, then) => {
+    size = size || 56; const key = keyOf(it, size); if (ICON[key]) return ICON[key];
+    if (WAIT[key]) { if (then) WAIT[key].push(then); } else { WAIT[key] = then ? [then] : []; JOBS.push(() => { ICON[key] = drawIcon(it, size, realIcon(it, size)); for (const f of WAIT[key]) f(ICON[key]); delete WAIT[key]; }); if (!busy) { busy = true; setTimeout(work, 0); } }
+    return PLAIN[key] || (PLAIN[key] = drawIcon(it, size, null));
+  };
+  G.itemPic = (it, size) => { const img = G.el('img', { alt: it.name || '' }); img.src = G.itemIcon(it, size, src => { img.src = src; }); return img; };
+  const PLAIN = {};
+  function drawIcon(it, size, real) {
     const c = document.createElement('canvas'); c.width = c.height = size * 2; const x = c.getContext('2d'); x.scale(2, 2);
-    if (window.AldriaItemIcons) { window.AldriaItemIcons.draw(x, it, size); return (ICON[key] = c.toDataURL()); }
+    if (window.AldriaItemIcons) { window.AldriaItemIcons.draw(x, it, size); return c.toDataURL(); }
     const col = G.RARITY[it.rar].col, g = x.createRadialGradient(size / 2, size / 2, 2, size / 2, size / 2, size * 0.7);
     g.addColorStop(0, G.rgba(col, 0.38)); g.addColorStop(1, G.rgba(col, 0.05)); x.fillStyle = g; x.beginPath(); x.roundRect(1, 1, size - 2, size - 2, 8); x.fill(); x.strokeStyle = G.rgba(col, 0.9); x.lineWidth = 2; x.stroke();
+    if (real) { x.drawImage(real, 3, 3, size - 6, size - 6); return c.toDataURL(); }
     x.translate(size / 2, size / 2); x.scale(size / 56, size / 56); x.lineJoin = x.lineCap = 'round'; x.strokeStyle = '#33232d'; x.lineWidth = 2.8;
     const P = (pts, f) => { x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); x.fillStyle = f; x.fill(); x.stroke(); }, O = (a, b, r, q, f) => { x.beginPath(); x.ellipse(a, b, r, q, 0, 0, G.TAU); x.fillStyle = f; x.fill(); x.stroke(); };
     if (it.slot === SL.w) weaponIcon(x, it.type, P, O);
@@ -50,8 +79,8 @@
     else if (it.slot === SL.t) { P([[-8, -18], [8, -18], [19, -10], [14, 0], [10, -4], [10, 18], [-10, 18], [-10, -4], [-14, 0], [-19, -10]], '#c25a4a'); P([[-10, 6], [10, 6], [10, 11], [-10, 11]], '#e8c060'); }
     else if (it.slot === SL.b) { P([[-12, -18], [12, -18], [13, 8], [3, 8], [0, -4], [-3, 8], [-13, 8]], '#6b6480'); P([[-16, 8], [-3, 8], [-3, 17], [-16, 17]], '#5a3a2a'); P([[3, 8], [16, 8], [16, 17], [3, 17]], '#5a3a2a'); }
     else P([[0, -20], [17, -13], [14, 8], [0, 21], [-14, 8], [-17, -13]], '#7a8fa8');
-    return (ICON[key] = c.toDataURL());
-  };
+    return c.toDataURL();
+  }
   function weaponIcon(x, t, P, O) {
     const g = GROUP[t], steel = '#e6ebf2', wood = '#a8743e', gold = '#e0b040'; x.rotate(Math.PI / 4);
     const pole = (a, b, w) => P([[-w, a], [w, a], [w, b], [-w, b]], wood), blade = (w, top, base) => { P([[-w, base], [-w, top + w * 1.6], [0, top], [w, top + w * 1.6], [w, base]], steel); P([[-w - 6, base], [w + 6, base], [w + 6, base + 4], [-w - 6, base + 4]], gold); pole(base + 4, base + 13, 2.4); };

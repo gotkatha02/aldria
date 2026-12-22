@@ -42,8 +42,8 @@
     const m = map.monsters[0]; W.bossDef = G.monInfo(m.name); W.asleep = []; m.level = W.monLevel;
     G.later(W, 0.7, () => {
       const b = G.spawnMon(W, m.name, W.monLevel, { x: m.x, z: m.y, kind: 'boss', m }); b.atkT = 1.6; for (const s of b.skills) s.cdT = Math.max(s.cdT, 2);
-      if (G.banner) G.banner(b.name, (G.MON.bosses[b.name] || {}).sin_mech || '', 'boss');
-      G.shake(W, 10); G.sfx('boss_d' + (map.dungeon || 1));
+      if (G.onBoss) G.onBoss(W, b); else if (G.banner) G.banner(b.name, (G.MON.bosses[b.name] || {}).sin_mech || '', 'boss');      // the intro scene of game/scenes, or a plain banner
+      G.shake(W, 10);
     });
   }
 
@@ -210,6 +210,7 @@
   G.dropAt = (W, x, z, kinds, L) => {
     if (!W.pl || !W.pl.inv) return []; const items = []; let gold = 0;
     for (const k of kinds) { const r = dropsOf(W, k, L); gold += r.gold; items.push(...r.items); for (const s in r.tokens) if (r.tokens[s]) { W.pl.inv.tokens[s] += r.tokens[s]; W.sealGained = [s, r.tokens[s]]; } }
+    if (W.map && W.map.dungeon >= 1) for (const it of items) it.d = W.map.dungeon;                 // where it dropped: its looks (game/gear)
     if (W.pl.sin === 'โลภ') gold *= 1.05; gold = Math.round(gold);
     const at = i => { const a = W.rng() * G.TAU, d = 14 + W.rng() * 30 + i * 8; return G.freeSpot(W, x + Math.cos(a) * d, z + Math.sin(a) * d, 12, { x, z }); };
     const n = gold > 0 ? Math.min(8, 1 + Math.floor(gold / 18)) : 0; for (let i = 0; i < n; i++) { const q = at(i); W.loot.push({ x: q.x, z: q.z, t: -W.rng() * 0.1, gold: Math.max(1, Math.round(gold / n)) }); }
@@ -223,7 +224,7 @@
       const slot = sys.SLOTS[i % (sys.usesShield(w) ? 6 : 5)], worn = S.equip[slot], it = sys.makeItem(() => G.rng(), { slot, type: slot === sys.SLOT.w ? w : slot === sys.SLOT.h || slot === sys.SLOT.s ? null : line, lv: G.clamp(pl.level, 1, 99), rar: 3 });
       const c = G.compareItem(pl, it), v = (c.ok ? c.score : -1) - (worn && worn.rar >= 3 ? 0.25 : 0); if (v > bs) { bs = v; best = it; }
     }
-    return best ? sys.put(S, best) : null;
+    if (best) best.d = no; return best ? sys.put(S, best) : null;
   };
   G.rollLoot = (W, e) => { if (e.golden) G.dropAt(W, e.x, e.z, ['elite', 'elite'], e.L); else G.dropAt(W, e.x, e.z, [e.kind], e.L); };
 })();

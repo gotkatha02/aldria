@@ -8,9 +8,11 @@
   const CLIP = { attack1: 'combo1', attack2: 'combo2', attack3: 'combo3', cast: 'cast', hurt: 'hurt' };
   class Knight {
     constructor(o, tint) {
-      this.h = new (H().Hero)(o); this.h.trail = false; this.anim = 'idle'; this.tint = tint || null; if (tint) { this.h.lite = true; this.h.light = tint; } this.T = {};
+      const { worn, ...look } = o; this.h = new (H().Hero)(look); this.wear(worn); this.h.trail = false; this.anim = 'idle'; this.tint = tint || null; if (tint) { this.h.lite = true; this.h.light = tint; } this.T = {};
     }
-    set(o) { this.h.set(o); this.T = {}; this.key = null; return this; }
+    set(o) { const { worn, ...look } = o; this.h.set(look); this.wear(worn); this.T = {}; this.key = null; return this; }
+    // the looks of the worn items (game/gear): the set they dropped from, upgrades, powers, dyes
+    wear(worn) { this.worn = worn || null; if (window.AldriaGear) window.AldriaGear.wear(this.h, worn && Object.keys(worn).length ? worn : null); }
     // natural length and the moments a swing lands, for timing the damage
     info(name) { const c = CLIP[name]; return this.T[name] || (this.T[name] = c ? { dur: this.h.natural(c), hits: this.h.hitTimes(c, this.h.natural(c)).map(q => q.t) } : { dur: 1, hits: [] }); }
     play(name, o) { this.anim = name; if (name === 'run') this.h.play('run', { speed: 240 * ((o && o.rate) || 1) }); else if (name === 'idle_gd') this.h.play('ready'); else this.h.play(CLIP[name] || 'idle'); }
@@ -34,7 +36,7 @@
       if (!e) for (const [di, da] of NEAR) { e = KEPT.get(id + ((i + di + n) % n) + '|' + ((a + da + DIRS) % DIRS)); if (e) break; } if (!e) e = this.keep(id, c, n, i, a, k); if (!e) return false;
       const q = A.UNIT * s / k; g.drawImage(e.cv, sx + e.x * q, sy + e.y * q, e.cv.width * q, e.cv.height * q); return true;
     }
-    shelf(k) { if (!this.key) this.key = JSON.stringify([this.h.look, this.tint]); return this.key + k.toFixed(2) + (this.h.light ? this.h.light.color : '') + '|'; }
+    shelf(k) { if (!this.key) this.key = JSON.stringify([this.h.look, this.worn, this.tint]); return this.key + k.toFixed(2) + (this.h.light ? this.h.light.color : '') + '|'; }
     keep(id, c, n, i, a, k) {
       const h = this.h, d = h.dir, t = c.t; let r; h.dir = a / DIRS * G.TAU; c.t = (i + 0.5) / n * c.T; try { r = H().renderer(h.force).render(h.build(h.raw(c, c.t), true), h.pal, k, h.amb()); } catch (x) { return null; } finally { h.dir = d; c.t = t; }
       const cv = document.createElement('canvas'); cv.width = Math.max(1, r.w); cv.height = Math.max(1, r.h); cv.getContext('2d').drawImage(r.cv, r.sx, r.sy, r.w, r.h, 0, 0, r.w, r.h); const e = { cv, x: r.x, y: r.y }; if (KEPT.size > 900) KEPT.delete(KEPT.keys().next().value); KEPT.set(id + i + '|' + a, e); return e;
@@ -50,12 +52,12 @@
   const NEAR = [[1, 0], [-1, 0], [2, 0], [-2, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [3, 0], [-3, 0]]; let since = 0; const spare = n => ++since >= n && ((since = 0), true);
   const KEPT = new Map(); G.Knight = Knight;
 
-  // what the hero looks like: the sin's knight, the weapon in hand, and clothes by what is worn: heavy plate is a
-  // knight's, light leather a samurai's, a hunter's coat a cowboy's; robes and plain clothes keep the sin's own outfit
-  const REALM = { 'เกราะหนัก': 'อัศวิน', 'หนังเบา': 'ซามูไร', 'พราน': 'คาวบอย' };
+  // what the hero looks like: the sin's knight, the weapon in hand, and the looks of whatever is worn (game/gear). The
+  // plain clothes a hero starts in keep the sin's own outfit
   G.lookOfHero = pl => {
-    const S = pl.inv, eq = S ? S.equip : {}, SL = G.sys.SLOT, part = s => { const it = eq[s]; return it && it.rar > 0 ? REALM[it.type] || null : null; }, top = part(SL.t), hat = eq[SL.h];
-    return { sin: pl.sin, weapon: G.weaponOf(pl), gear: { helmet: hat && hat.rar > 0 ? top || ['อัศวิน', 'ซามูไร', 'คาวบอย'][hat.id % 3] : null, top, bottom: part(SL.b), shield: eq[SL.s] ? 'อัศวิน' : null } };
+    const S = pl.inv, eq = S ? S.equip : {}, SL = G.sys.SLOT, A = window.AldriaGear, worn = A && S ? A.from(S) : null;
+    if (worn) for (const s of [SL.h, SL.t, SL.b]) if (eq[s] && eq[s].start && !(S.wardrobe && S.wardrobe.worn && S.wardrobe.worn[A.SLOT_TH[s]])) delete worn[A.SLOT_TH[s]];
+    return { sin: pl.sin, weapon: G.weaponOf(pl), gear: { helmet: null, top: null, bottom: null, shield: eq[SL.s] ? 'อัศวิน' : null }, worn };
   };
   G.makeKnight = pl => new Knight(G.lookOfHero(pl));
 

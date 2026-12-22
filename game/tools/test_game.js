@@ -15,6 +15,20 @@ head('ดาเมจจริงเทียบเครื่องคิด (
   const inside = R.filter(x => x >= 0.9 && x <= 1.1).length; ok(inside / R.length >= 0.9, 'อยู่ในช่วง 0.9–1.1 แค่ ' + inside + '/' + R.length); console.log(`  ${Math.min(...R)}–${Math.max(...R)} เท่า เฉลี่ย ${avg(R).toFixed(2)} อยู่ในช่วง 0.9–1.1 ${inside}/${R.length}`);
 }
 
+head('ทุกแบบเริ่มต้น × ชุดนินจา 5 ชุด: สกิลหลักต้องทำดาเมจ'); {
+  let gifts = 0, swaps = 0, low = 9e9;
+  const start = p => { const pl = G.blankHero(p.sin, p.title); G.starterGear(pl, G.weaponOf(pl)); G.autoBuild(pl); return pl; }, isMain = n => /spam|channel/.test((G.GEM.get(n) || {}).role);
+  for (const p of G.D.presets) for (const k of G.NINJA.kits) for (const L of [1, 40]) {
+    const pl = G.pl = L > 1 ? G.testHero(p.sin, L, p.title) : start(p), r = G.setKit(pl, k.key), who = `${p.sin} ${p.weapon} Lv ${L} ชุด${k.name}`; gifts += !!r.gift; swaps += !!r.swapped; const main = pl.gems.find(isMain), d = G.dpsCheck(null, 0, 14);
+    ok(G.kitWeapons(k, pl).includes(G.weaponOf(pl)), who + ': ถือ' + G.weaponOf(pl) + 'ที่ใช้กับสกิลหลักไม่ได้'); ok(main && d.by[main] > 0 && d.game > 0, who + ': สกิลหลัก ' + main + ' ทำดาเมจ ' + (d.by[main] || 0)); ok(!G.statsOf(pl).stand, who + ': ต้องยืมท่าตีธรรมดา'); if (d.ratio < low) low = d.ratio;
+  }
+  // own weapon in the bag first, a gift only when there is none; the old weapon stays in the bag
+  { const pl = G.pl = start(G.D.presets.find(p => p.weapon === 'ธนู') || G.D.presets[0]), own = G.sys.put(pl.inv, G.sys.makeItem(G.makeRng(7), { slot: G.sys.SLOT.w, type: 'มีดคู่', lv: 1, rar: 2 })), n = pl.inv.bag.length, r = G.setKit(pl, G.NINJA.kits[0].key); ok(r.swapped && r.swapped.id === own.id && pl.inv.bag.length === n, 'มีมีดคู่ในกระเป๋าแล้วต้องหยิบชิ้นนั้น'); }
+  // another weapon put on later: the hero still strikes, and the skill page is told which skills are off
+  for (const p of G.D.presets) for (const type of ['ธนู', 'ดาบ', 'คทา']) { const pl = G.pl = G.testHero(p.sin, 30, p.title); G.wear(pl, { slot: G.sys.SLOT.w, type, lv: 30, rar: 1 }); const st = G.statsOf(pl), d = G.dpsCheck(null, 0, 10), off = pl.gems.filter(g => g && isMain(g) && !G.fits(pl, g)); ok(d.game > 0, `${p.sin} ${p.weapon} เปลี่ยนไปถือ${type}: ตีไม่เข้า`); ok(off.every(g => st.rest.includes(g)), `${p.sin} ถือ${type}: หน้าสกิลไม่ได้เตือนเรื่อง ${off}`); }
+  console.log(`  แถมอาวุธ ${gifts} ครั้ง สลับจากกระเป๋า ${swaps} ครั้ง`);
+}
+
 head('บอตเล่นครบ 7 ดัน (3 ชั้นกับบอส) แบบเก็บ 80% ของฝูง'); {
   G.botClear = 0.8; const T = {}, rows = [];
   for (let no = 1; no <= 7; no++) for (let i = 0; i < 14; i++) {

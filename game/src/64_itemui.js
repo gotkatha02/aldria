@@ -14,7 +14,7 @@
   const purse = S => el('p', { class: 'purse' }, ...[['ทอง', S.gold]].concat(Object.entries(G.MATS).map(([k, n]) => [n, S.mats[k] || 0])).map(([n, v]) => el('span', {}, n + ' ', el('b', {}, G.fmt(v)))));
   UI.itemCard = (it, opt) => {
     opt = opt || {}; const d = sys.describe(it), c = G.RARITY[it.rar].col;
-    const card = el('div', { class: 'icard', style: '--rc:' + c }, el('div', { class: 'ihead' }, el('img', { src: G.itemIcon(it, 56), alt: '' }), el('div', {}, el('b', { style: 'color:' + c }, d.title), el('div', { class: 'dim small' }, d.rarity + ' · ' + d.sub + (d.quality == null ? '' : ' · คุณภาพ ' + d.quality + '%')))),
+    const card = el('div', { class: 'icard', style: '--rc:' + c }, el('div', { class: 'ihead' }, G.itemPic(it, 56), el('div', {}, el('b', { style: 'color:' + c }, d.title), el('div', { class: 'dim small' }, d.rarity + ' · ' + d.sub + (d.quality == null ? '' : ' · คุณภาพ ' + d.quality + '%')))),
       el('div', { class: 'base' }, summed(d.base).join(' · ')), ...d.affixes.map(a => el('div', { class: 'aff' + (a.greater ? ' star' : '') }, (a.greater ? '★ ' : '') + a.text + (a.boost ? ' (ตีบวก +' + a.boost * 25 + '%)' : ''), el('span', { class: 'q' }, ' ' + a.quality + '%'))));
     if (d.power) card.append(el('div', { class: 'pow' }, el('b', {}, d.power.name + ' ' + d.power.tier), el('div', {}, d.power.text)));
     if (d.set) card.append(el('div', { class: 'set' }, el('b', {}, d.set.name), el('div', {}, '2 ชิ้น: ' + d.set.two), el('div', {}, '3 ชิ้น: ' + d.set.three)));
@@ -24,7 +24,7 @@
     const c = cmp(pl, it); if (!c.ok) return el('div', { class: 'cmp down' }, c.msg); const f = (v, n) => el('span', { class: v > 0.004 ? 'up' : v < -0.004 ? 'down' : 'same' }, n + ' ' + (v > 0.004 ? '▲ +' : v < -0.004 ? '▼ ' : '') + (v * 100).toFixed(1) + '%');
     return el('div', { class: 'cmp' }, 'ถ้าใส่แทน: ', f(c.dps, 'ดาเมจ'), ' · ', f(c.ehp, 'ความถึก'), c.lostGems.length ? el('div', { class: 'down' }, 'ใช้ไม่ได้กับอาวุธนี้: ' + c.lostGems.join(', ') + (pl.autoBuild !== false ? ' (เกมจะจัดสกิลใหม่ให้)' : '')) : null, c.dropsShield ? el('div', { class: 'dim' }, 'ถืออาวุธนี้แล้วใช้โล่ไม่ได้') : null);
   };
-  const cell = (it, on, click, arrow) => el('button', { class: 'bslot' + (on ? ' on' : ''), style: '--rc:' + G.RARITY[it.rar].col, title: it.name, onclick: click }, el('img', { src: G.itemIcon(it, 56), alt: it.name }), arrow === 'up' ? el('b', { class: 'arrow' }, '▲') : null, it.lock ? el('b', { class: 'lock' }, '🔒') : null, el('span', { class: 'lv' }, it.plus ? '+' + it.plus : it.lv));
+  const cell = (it, on, click, arrow) => el('button', { class: 'bslot' + (on ? ' on' : ''), style: '--rc:' + G.RARITY[it.rar].col, title: it.name, onclick: click }, G.itemPic(it, 56), arrow === 'up' ? el('b', { class: 'arrow' }, '▲') : null, it.lock ? el('b', { class: 'lock' }, '🔒') : null, el('span', { class: 'lv' }, it.plus ? '+' + it.plus : it.lv));
   const costText = (S, c) => Object.entries(c).map(([k, v]) => (k === 'gold' ? 'ทอง ' + G.fmt(v) : k === 'token' ? 'ตรา' + v.sin + ' ' + v.n : G.MATS[k] + ' ' + v)).join(' · ');
   const poor = (S, c) => sys.missing(S, c).length > 0;
 
