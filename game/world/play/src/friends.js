@@ -60,6 +60,7 @@
   });
   X.signs.push((g, W, at) => { if (!link) return; look(W); const s = G.stageR.s, w = G.stageR.cv.width, h = G.stageR.cv.height; for (const n of W.map.npcs) if (n.mark) { const q = n.now || n, [x, y] = at(q.x, q.y); if (x > -60 && y > -60 && x < w + 60 && y < h + 280 * s) page.head(g, x, y, s, n.mark, time + n.id); } });
   X.ticks.push((W, real) => { time += Math.min(0.1, real); if (!link) return; const off = UI.cur !== 'play' || !W.map.world || !!hud.screen || P.isOpen(); const lord = !!(W.boss && !W.boss.dead); if (lord !== stage.classList.contains('wlord')) stage.classList.toggle('wlord', lord); if (page.root.hidden !== off) page.root.hidden = off; if (off) return; if (!G.paused) link.update(Math.min(0.1, real)); page.tick(real); });
+  const beat = UI.hudTick; UI.hudTick = real => { beat(real); if (page && !page.root.hidden && !on()) page.root.hidden = true; };      // ลานซ้อมกับดัน: ไม่มีป้ายภารกิจทับจอ
   // แตะป้ายติดตาม หรือ "ไปที่หมาย" ในสมุด: เดินไปหาที่หมายเอง
   function go(id) {
     const W = on(), next = lead(); if (!W || G.paused) return; if (next && next.id === id && next.state === 'low') { sfx('ui_tap'); if (next.map === W.world.id) UI.say('สู้มอนแถวนี้ได้เลย', next.title); else { X.walkTo({ map: next.map, to: () => null }); UI.say('กำลังเดินไป' + nameOf(next.map), 'ขยับคันโยกเมื่อไรก็หยุด'); } return; }
