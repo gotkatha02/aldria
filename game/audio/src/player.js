@@ -4,14 +4,15 @@
   const K = root.AldriaAudioKit, { dsp: D, ins: I, sfx: S, seq: Q, songs: G, rules: R } = K, { db, clamp } = D;
   const LOOK = 1.1, TICK = 150, MUSIC_REF = 3, MAXSR = 48000;           // เตรียมโน้ตล่วงหน้ากี่วิ (เกมกระตุกไม่เกินนี้เพลงไม่สะดุด), รอบเช็ก ms, ชดเชยความดังเพลง dB
   let ctx = null, N = {}, vol = { music: .6, sfx: 1 }, muted = false, want = null, cur = null, old = [], manual = null, room = null, timer = 0, lite = false, hush = 0, seq = 0, ear = null, loading = null, offline = false;
+  const onTick = [];                                                    // ส่วนเสริม (game/audio/world) ขอเดินตามรอบเช็ก
   const gate = new R.Gate(), heat = new R.Heat(), live = new Map(), t = () => ctx ? ctx.currentTime : 0, alive = () => !!ctx && (offline || ctx.state === 'running'), warnOnce = {};
 
   // ---------- โรงปั้นเสียง ----------
   const store = new Map(), jobs = [], lens = {}; let worker = null, busy = 0;
-  const make = k => { const [kind, a, b, c] = k.split('|'), sr = Math.min(MAXSR, ctx.sampleRate); if (kind === 'i') return I.sample(a, +b, sr); if (kind === 's') return { ch: [S.render(a, +b, sr, c ? { dur: +c } : {})], sr }; return { ch: D.space(ctx.sampleRate, JSON.parse(a)), sr: ctx.sampleRate }; };
+  const make = k => { const [kind, a, b, c] = k.split('|'), sr = Math.min(MAXSR, ctx.sampleRate); if (kind === 'i' || kind === 'b') return I.sample(a, +b, sr); if (kind === 's') return { ch: [S.render(a, +b, sr, c ? { dur: +c } : {})], sr }; return { ch: D.space(ctx.sampleRate, JSON.parse(a)), sr: ctx.sampleRate }; };
   function startWorker() {
     try {
-      const src = `self.window=undefined;${['dsp', 'ins', 'sfx'].map(k => `(${K[k].mod})(self);`).join('\n')}\nconst {dsp:D,ins:I,sfx:S}=self.AldriaAudioKit;let ctx={sampleRate:48000};const MAXSR=${MAXSR},make=${make};onmessage=e=>{ctx.sampleRate=e.data.sr;try{const r=make(e.data.k);postMessage({k:e.data.k,r},r.ch.map(c=>c.buffer))}catch(x){postMessage({k:e.data.k,err:String(x)})}}`;
+      const src = `self.window=undefined;${['dsp', 'ins', 'sfx'].map(k => K[k].mod).concat(K.extra || []).map(f => `(${f})(self);`).join('\n')}\nconst {dsp:D,ins:I,sfx:S}=self.AldriaAudioKit;let ctx={sampleRate:48000};const MAXSR=${MAXSR},make=${make};onmessage=e=>{ctx.sampleRate=e.data.sr;try{const r=make(e.data.k);postMessage({k:e.data.k,r},r.ch.map(c=>c.buffer))}catch(x){postMessage({k:e.data.k,err:String(x)})}}`;
       worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); worker.onmessage = e => { busy = 0; e.data.err ? fail(e.data) : done(e.data.k, e.data.r); pump(); }; worker.onerror = e => { e.preventDefault && e.preventDefault(); worker = null; if (busy) { busy = 0; const j = store.get(last); if (j && !j.ok) jobs.push(j); } pump(); };
     } catch (e) { worker = null; }
   }
@@ -45,13 +46,15 @@
   const instKeys = T => { const s = new Map(); T.tracks.forEach((tr, i) => { for (const q of tr.notes) { const k = `i|${tr.ins}|${I.rootOf(tr.ins, q.m)}`; if (!s.has(k)) s.set(k, 8 - i * .02 - (tr.on > .5 ? 2 : 0)); } }); return s; };
   async function play(name, fade) {
     loading = name; const id = ++seq, T = score(name), soon = T.tracks.filter(tr => tr.on < .5); keep(name); const first = [...instKeys(T).keys()].filter(k => soon.some(tr => tr.ins === k.split('|')[1])).map(k => need(k, 8).p);
-    await Promise.all(first); if (id !== seq || !want || want !== name) return; loading = null; const boss = name.startsWith('boss'), out = gain(0, N.duck), rm = setRoom(T.song.space), hushW = gain(1, rm.in), send = gain(db(MUSIC_REF) * vol.music, hushW), wet = gain(1, send);
+    await Promise.all(first); if (id !== seq || !want || want !== name) return; loading = null; const boss = name.startsWith('boss') || T.song.boss, out = gain(0, N.duck), rm = setRoom(T.song.space); if (fade == null) fade = T.song.fade; const from = resume(name, T), hushW = gain(1, rm.in), send = gain(db(MUSIC_REF) * vol.music, hushW), wet = gain(1, send);
     const dl = ctx.createDelay(3), fb = gain(T.song.echo.fb), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; dl.delayTime.value = Math.min(2.9, T.song.echo.t * T.spb); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(out); lp.connect(gain(.3, wet));
-    const tracks = T.tracks.map(tr => { const g = gain(0), p = panner(tr.pan, out); g.connect(p); if (tr.rev) (p === out ? g : p).connect(gain(tr.rev, wet)); if (tr.ech) (p === out ? g : p).connect(gain(tr.ech, dl)); return { tr, g, lv: -1, next: null, off: 0 }; });
-    if (cur) retire(cur, fade == null ? (boss ? .5 : 1.4) : fade); cur = { name, T, out, wet, send, hushW, tracks, dl, t0: t() + .15, gain: db(T.song.gain || 0) }; ease(out.gain, cur.gain, boss ? .05 : (fade == null ? .5 : fade / 3), cur.t0 - .05); tick();
+    const tracks = T.tracks.map(tr => { const g = gain(0), p = panner(tr.pan, out); g.connect(p); if (tr.rev) (p === out ? g : p).connect(gain(tr.rev, wet)); if (tr.ech) (p === out ? g : p).connect(gain(tr.ech, dl)); return { tr, g, lv: -1, next: from || null, off: 0 }; });
+    if (cur) retire(cur, fade == null ? (boss ? .5 : 1.4) : fade); cur = { name, T, out, wet, send, hushW, tracks, dl, t0: t() + .15 - from * T.spb, on: t() + .15, gain: db(T.song.gain || 0) }; ease(out.gain, cur.gain, boss ? .05 : (fade == null ? .5 : fade / 3), cur.on - .05); tick();
     const next = name === 'pit' ? R.bossSong(0) : /^d\d$/.test(name) ? R.bossSong(+name[1]) : null; if (next && !offline) keep(next, 1);                          // เพลงบอสพร้อมก่อนถึงห้องบอส
   }
-  function retire(s, sec) { ease(s.out.gain, 0, sec / 3); ease(s.wet.gain, 0, sec / 3); s.end = t() + sec * 1.6 + .2; old.push(s); }
+  // เพลงที่ตั้ง resume ไว้ (เพลงโลกเปิด) กลับมาเล่นต่อจากต้นวลีที่ค้างไว้ ถ้าออกไปไม่เกิน 4 นาที เข้าเมืองซ้ำจึงไม่ได้ยินท่อนแรกซ้ำๆ
+  const left = {}; function resume(name, T) { const p = left[name]; if (!T.song.resume || !p || t() - p.t > 240) return 0; const u = T.bar * 4; return Math.floor(p.s / u) * u; }
+  function retire(s, sec) { const T = s.T; if (T.song.resume) left[s.name] = { t: t(), s: Math.max(0, (t() - s.t0) / T.spb) }; ease(s.out.gain, 0, sec / 3); ease(s.wet.gain, 0, sec / 3); s.end = t() + sec * 1.6 + .2; old.push(s); }
   function note(s, k, ev, now) {
     const { tr } = k, { q } = ev, j = store.get(`i|${tr.ins}|${I.rootOf(tr.ins, q.m)}`); if (!j || !j.ok) return; const at = Math.max(now, s.t0 + ev.t * s.T.spb + (q.dt || 0)), src = ctx.createBufferSource(), g = ctx.createGain(), rate = Math.pow(2, (q.m - j.root) / 12) * (q.k || 1), hold = q.n * s.T.spb, long = j.loop || q.n * s.T.spb < j.buf.duration / rate;
     src.buffer = j.buf; if (q.sl != null) { src.playbackRate.setValueAtTime(rate * Math.pow(2, (q.sl - q.m) / 12), at); src.playbackRate.exponentialRampToValueAtTime(rate, at + Math.min(.11, hold / 2)); } else src.playbackRate.value = rate;
@@ -70,7 +73,8 @@
   }
   const intensity = () => manual != null ? manual : R.intensityOf(cur ? cur.name : want, heat.at(t()));
   function tick() {
-    if (!alive()) return; const now = t(); if (want && loading !== want && (!cur || cur.name !== want)) play(want); if (cur) { const I0 = intensity(); cur.I = cur.I == null ? I0 : cur.I + (I0 - cur.I) * (I0 > cur.I ? .35 : .12); if (Math.abs(I0 - cur.I) < .01) cur.I = I0; run(cur, cur.I); const e = cur.gain * db(-1.5 + 3 * cur.I); if (Math.abs(e - (cur.e || 0)) > .01) { cur.e = e; if (now > cur.t0 + .6) ease(cur.out.gain, e, .4); } }
+    if (!alive()) return; const now = t(); if (want && loading !== want && (!cur || cur.name !== want)) play(want); if (cur) { const I0 = intensity(); cur.I = cur.I == null ? I0 : cur.I + (I0 - cur.I) * (I0 > cur.I ? .35 : .12); if (Math.abs(I0 - cur.I) < .01) cur.I = I0; run(cur, cur.I); const e = cur.gain * db(-1.5 + 3 * cur.I); if (Math.abs(e - (cur.e || 0)) > .01) { cur.e = e; if (now > cur.on + Math.max(.6, cur.T.song.fade || 0)) ease(cur.out.gain, e, .4); } }
+    for (const f of onTick) f(now);
     if (old.length) { old.forEach(s => { if (now > s.end && !s.dead) { s.dead = true; s.tracks.forEach(k => { if (k.bed) k.bed.stop(); k.g.disconnect(); }); s.out.disconnect(); s.wet.disconnect(); s.send.disconnect(); s.hushW.disconnect(); s.dl.disconnect(); } }); old = old.filter(s => !s.dead); }
     pace(now);
   }
@@ -95,7 +99,7 @@
   }
   function halt(id) { const v = live.get(id); if (!v) return; const n = t(); v.g.gain.cancelScheduledValues(n); v.g.gain.setTargetAtTime(0, n, .012); v.src.stop(n + .07); live.delete(id); }
   // เตรียมเสียงเอฟเฟกต์ไว้ก่อน (ทำเบื้องหลัง เสียงที่ใช้บ่อยมาก่อน)
-  function preload(names) { if (!ctx) return Promise.resolve(); const songs = (names || []).filter(n => G.SONGS[n]).flatMap(n => keep(n, 2)); return Promise.all(songs.concat((names || Object.keys(R.TABLE)).map(n => R.TABLE[S.ALIAS[n] || n]).filter(Boolean).flatMap(d => Array.from({ length: d.n }, (_, i) => (DURS[d.name] || [0]).map(q => need(`s|${d.name}|${i}${q ? '|' + q : ''}`, 3 - i * .4 + (d.g === 'hit' || d.g === 'swing' || d.g === 'ui' || d.g === 'player' ? 1 : 0) + d.pr * .05).p)).flat()))); }
+  function preload(names) { if (!ctx) return Promise.resolve(); const songs = (names || []).filter(n => G.SONGS[n]).flatMap(n => keep(n, 2)); return Promise.all(songs.concat((names || Object.keys(R.TABLE).filter(n => !R.TABLE[n].lazy)).map(n => R.TABLE[S.ALIAS[n] || n]).filter(Boolean).flatMap(d => Array.from({ length: d.n }, (_, i) => (DURS[d.name] || [0]).map(q => need(`s|${d.name}|${i}${q ? '|' + q : ''}`, 3 - i * .4 + (d.g === 'hit' || d.g === 'swing' || d.g === 'ui' || d.g === 'player' ? 1 : 0) + d.pr * .05).p)).flat()))); }
 
   // ---------- ปลุกเสียง หยุดเมื่อสลับแอป ----------
   const hidden = () => typeof document !== 'undefined' && document.hidden, wake = () => { if (!ctx || hidden() || ctx.state === 'running' || ctx.state === 'closed') return Promise.resolve(ctx && ctx.state === 'running'); return ctx.resume().then(() => true, () => false); };
@@ -124,6 +128,8 @@
     songs: G.SONGS, sounds: R.TABLE, weapon: R.weapon, element: R.element, swingOf: R.swingOf, hitOf: R.hitOf, dropOf: R.dropOf, bossSong: R.bossSong,
     // สถานะสำหรับหน้าทดลองและดีบัก
     state() { if (ctx && !ear) { ear = ctx.createAnalyser(); ear.fftSize = 2048; N.out.connect(ear); ear.d = new Float32Array(2048); } let p = 0; if (ear) { ear.getFloatTimeDomainData(ear.d); for (const x of ear.d) p = Math.max(p, Math.abs(x)); } const s = cur ? ((t() - cur.t0) / cur.T.spb % cur.T.steps + cur.T.steps) % cur.T.steps : 0; return { on: !!ctx && ctx.state === 'running', song: cur ? cur.name : null, want, loading: want !== (cur ? cur.name : null), wait: jobs.length + busy, intensity: cur ? cur.I || 0 : 0, auto: manual == null, voices: live.size, peak: p, reduce: N.lim ? N.lim.reduction : 0, at: cur ? s / cur.T.steps : 0, part: cur ? (cur.T.parts.find(x => s >= x.s && s < x.s + x.n) || {}).k : null, tracks: cur ? cur.tracks.map(k => ({ ins: k.tr.ins, on: k.lv > .003 })) : [], lite, muted }; },
+    // ให้ส่วนเสริมต่อสายเพิ่ม: game/audio/world/src/live.js
+    _in: { need, store, keep: n => keep(n, 1), get I() { return cur && !loading ? cur.I || 0 : 0; }, get playing() { return cur && !loading ? cur.name : null; }, ease, gain, panner, alive, onTick, get ctx() { return ctx; }, get N() { return N; }, get want() { return want; }, get muted() { return muted || vol.sfx <= 0; } },
     // ใช้ในเทสต์: ต่อกับ OfflineAudioContext แล้วเรียก tick เอง
     _test: { attach: build, play, tick, store, need, get ctx() { return ctx; }, get cur() { return cur; }, live, gate, heat },
   };

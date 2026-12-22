@@ -356,7 +356,7 @@
   }
 
   UI.tabTree = (body, pl) => {
-    pl0 = pl; cancelAnimationFrame(raf); raf = 0; pts.clear(); drag = fling = glide = null; S.hover = null; glass = oldGlass = null; if (S.who !== pl.sin + pl.look) { S.who = pl.sin + pl.look; S.undo = []; S.sel = null; S.cam = null; S.seen = false; }
+    pl0 = pl; cancelAnimationFrame(raf); raf = 0; pts.clear(); drag = fling = glide = null; S.hover = null; glass = oldGlass = null; if (S.who !== pl.sin + pl.created) { S.who = pl.sin + pl.created; S.undo = []; S.sel = null; S.cam = null; S.seen = false; }
     cv = el('canvas', { class: 'tv-cv', tabindex: '0', role: 'application', 'aria-label': 'ต้นไม้แพสซีฟ ใช้ลูกศรเลื่อน เครื่องหมายบวกลบซูม' }); cx = cv.getContext('2d'); hud = el('div', { class: 'tv-hud' }); card = el('div', { class: 'tv-card' });
     const tool = (ic, label, fn) => el('button', { class: 'round', 'aria-label': label, title: label, onclick: fn }, ic);
     const tools = el('div', { class: 'tv-tools' }, tool('+', 'ซูมเข้า', () => S.zoom(1.45)), tool('−', 'ซูมออก', () => S.zoom(1 / 1.45)), tool(G.iconEl('area', '#fff0d2'), 'ดูทั้งบาน', () => flyTo(0, 0, fitS())), tool(G.iconEl(G.SIN[pl.sin].ic, '#fff0d2'), 'ไปที่แต้มของฉัน', () => { const v = homeView(pl); flyTo(v.x, v.y, v.s); }),

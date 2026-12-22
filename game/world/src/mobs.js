@@ -1,0 +1,12 @@
+// mobs.js — มอนของโลกเปิด: ข้อมูลอยู่ในไฟล์โซนละไฟล์ (game/world/mobs/zNN.js) ภาพใช้ปากกาชุดเดียวกับ game/mobs (AldriaMobs.def)
+//   AldriaWorld.mobs(5, [{ name: 'กระรอกลูกสน', kind: 'normal', role: 'ฝูง', element: 'ลม', melee: true, skills: ['swoop'], lv: [29, 31], note: '...' }, ...]);
+//   kind: normal = ทั่วไป, elite = ตัวซุ่ม/ตัวแข็ง, miniboss = เจ้าถิ่น (บอสสนาม โซนละ 1 ตัว)   ค่าพลังคิดจากเลเวลกับ role ด้วยสูตรเดียวกับ design/monsters/monsters.json
+(function (root) {
+  const W = root.AldriaWorld = root.AldriaWorld || {}, M = root.AldriaMobs = root.AldriaMobs || {}; W.MOBS = W.MOBS || {};
+  // ท่า 22 แบบที่เกมเล่นได้แล้ว: key: [ชื่อ, เวลาเตือน, รูปพื้นที่]
+  W.SKILLS = { split: ['แตกร่าง', 0, '-'], charge: ['พุ่งชน', 0.8, 'เส้นยาว'], slam: ['ทุบพื้น', 0.8, 'วงเล็ก'], swoop: ['โฉบ', 0.5, 'เป้าเดียว'], curse: ['คำสาป', 0.6, 'เป้าเดียว'], poison_pool: ['บ่อพิษ', 0.5, 'วงกลาง'], spores: ['โปรยผง', 0.6, 'วงกลาง'], burrow: ['มุดดิน', 1.5, 'วงเล็ก'], screech: ['คลื่นเสียง', 1, 'กรวย'], fire_trail: ['ทางไฟ', 0, 'แนวทางเดิน'], shield: ['ตั้งโล่', 3, 'วงเล็ก'], bomb: ['วางระเบิด', 1.2, 'วงเล็ก'], thread: ['ด้ายดึง', 0.6, 'เส้นยาว 3 เส้น'], hollow: ['ร่างกลวง', 1.5, 'เป้าเดียว'], fan: ['ยิงพัด', 0.4, 'พัด 3 นัด'], wave: ['คลื่นน้ำ', 0.6, 'เส้นยาว'], jump: ['กระโดดทุบ', 0.9, 'วงเล็ก'], summon: ['เรียกลูกฝูง', 1, '-'], heal: ['ซ่อมพวก', 1, 'วงกลาง'], meteor: ['ดาวตก', 1, '3 วงเล็ก'], whirl: ['ลมหมุน', 0.5, 'วงเล็ก'], ink: ['หมึกจารึก', 0.8, 'เป้าเดียว'] };
+  W.ROLES = { 'ฝูง': [0.6, 0.7, 6, 10], 'ทั่วไป': [1, 1, 3, 5], 'ถึก': [1.8, 1.3, 1, 2], 'ยิงไกล': [0.7, 0.9, 2, 3], 'บิน': [0.7, 0.9, 3, 5], 'ระเบิด': [0.5, 0.6, 3, 6], 'สนับสนุน': [0.9, 0.6, 1, 2] };      // เลือด ดาเมจ ฝูงน้อยสุด ฝูงมากสุด
+  W.mobs = (zone, L) => { W.MOBS[zone] = L; M.DATA = M.DATA || []; for (const m of L) { m.zone = zone; if (!W.ROLES[m.role]) throw new Error(m.name + ': ไม่รู้จัก role ' + m.role); for (const k of m.skills) if (!W.SKILLS[k]) throw new Error(m.name + ': ไม่รู้จักท่า ' + k); if (!M.DATA.some(d => d.name === m.name)) M.DATA.push({ name: m.name, dungeon: 'zone' + zone, kind: m.kind, role: m.role, element: m.element, melee: m.melee !== false, skills: m.skills.map(k => ({ key: k, name: W.SKILLS[k][0], card: W.SKILLS[k][0], tele: W.SKILLS[k][1], area: W.SKILLS[k][2] })) }); } return L; };
+  W.mob = name => { for (const z in W.MOBS) { const m = W.MOBS[z].find(m => m.name === name); if (m) return m; } return null; };
+  if (typeof module !== 'undefined' && module.exports) module.exports = W;
+})(typeof self !== 'undefined' ? self : globalThis);

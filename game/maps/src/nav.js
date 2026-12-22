@@ -63,7 +63,7 @@
 
   // หมอก: 0 ยังไม่เห็น 1 เห็นแล้ว  แสงไหลตามพื้น (ผ่านรั้วกับน้ำได้) ไม่ทะลุกำแพง
   class Fog {
-    constructor(map) { this.map = map; this.seen = new Uint8Array(map.w * map.h); this.last = -1; this.version = 0; this.mark = new Int32Array(map.w * map.h); this.tok = 0; this.shut = new Uint8Array(map.w * map.h); for (const r of map.secrets) if (!r.open) for (const c of r.door) this.shut[c] = 1; }
+    constructor(map) { this.map = map; this.seen = new Uint8Array(map.w * map.h); this.last = -1; this.version = 0; this.mark = new Int32Array(map.w * map.h); this.tok = 0; this.shut = new Uint8Array(map.w * map.h); for (const r of map.secrets) if (!r.open) for (const c of r.door) this.shut[c] = 1; if (map.safe || map.open) this.all(); }
     open(r) { for (const c of r.door) this.shut[c] = 0; this.last = -1; }
     all() { this.seen.fill(1); this.version++; }
     update(x, y, radius) {      // คืน true ถ้ามีช่องใหม่
@@ -77,6 +77,8 @@
     sees(x, y) { const c = cellAt(this.map, x, y); return c >= 0 && this.seen[c] === 1; }
   }
 
+  // จุดที่ผู้เล่นยืนอยู่และยังใช้ได้ (ในเมือง: ร้านหรือประตู ในดัน: หีบ ศาล เหตุการณ์) หรือ null
+  function spotAt(map, x, y) { let best = null, bd = 1e18; for (const s of map.spots) { const d = (s.x - x) * (s.x - x) + (s.y - y) * (s.y - y), r = s.r || CONFIG.SPOT_REACH; if (d <= r * r && d < bd && !s.state) { bd = d; best = s; } } return best; }
   // เปิดห้องลับเมื่อเข้าใกล้ คืนห้องที่เพิ่งเปิด หรือ null
   function openSecrets(map, fog, x, y) { const g = toGrid(x, y), R = CONFIG.SECRET_OPEN / S; for (const r of map.secrets) if (!r.open) for (const c of r.door) { const du = (c % map.w) + 0.5 - g.u, dv = Math.floor(c / map.w) + 0.5 - g.v; if (du * du + dv * dv < R * R) { r.open = true; if (fog) fog.open(r); return r; } } return null; }
   // ดัน 6: เสาโดนลมหายใจลาวา คืนจำนวนครั้งที่เหลือ (0 = พังแล้ว เดินผ่านได้)
@@ -86,6 +88,6 @@
   // ดัน 7: อยู่ใต้ระฆังใบไหน (-1 = ไม่ได้อยู่)
   const underBell = (map, x, y) => (map.mechanics.bells || []).findIndex(b => (b.x - x) * (b.x - x) + (b.y - y) * (b.y - y) <= b.radius * b.radius);
 
-  const api = { cellAt, walkable, move, sweep, lineClear, distField, flowDir, findPath, Fog, openSecrets, hitPillar, behindCover, underBell };
+  const api = { spotAt, cellAt, walkable, move, sweep, lineClear, distField, flowDir, findPath, Fog, openSecrets, hitPillar, behindCover, underBell };
   if (node) module.exports = api; else root.AldriaMaps = Object.assign(root.AldriaMaps || {}, api);
 })(typeof self !== 'undefined' ? self : this);

@@ -37,14 +37,19 @@
     G.floatText(W, e.x, e.z, e.h + 14, 'ตัดท่า!', '#ffe9a8', e.boss ? 24 : 17); G.log(W, 'cut', 'ตัดท่า ' + e.name);
     return true;
   };
-  const push = (e, fromX, k) => { if (e.heavy) return; const dir = Math.sign(e.x - (fromX == null ? e.x - 1 : fromX)) || 1; e.kx = (e.kx || 0) + dir * 260 * (k || 1); };
+  // thrown away from a point on the floor (without fromZ: from the hero when it is the hero's x, else sideways)
+  const push = (e, fromX, k, fromZ) => {
+    if (e.heavy) return; const p = G.W && G.W.player; if (fromZ == null && p && fromX === p.x) fromZ = p.z;
+    const a = fromX == null ? 0 : fromZ == null ? (e.x < fromX ? Math.PI : 0) : Math.atan2(e.z - fromZ, e.x - fromX), v = 190 * (k || 1);
+    e.kx = (e.kx || 0) + Math.cos(a) * v; e.kz = (e.kz || 0) + Math.sin(a) * v;
+  };
   G.pushEnemy = push;
   // statuses of a skill: [status, value, chance] rows from the design data
   G.applyStatus = (W, e, rows, fromX, o) => {
     for (const [s, v, ch] of rows || []) {
       if (ch < 1 && W.rng() >= ch) continue;
       if (KEY[s]) G.control(W, e, s, v, o);
-      else if (s === 'ผลัก') push(e, fromX);
+      else if (s === 'ผลัก') push(e, fromX, (o && o.push) || 1, o && o.fromZ);
       else if (s === 'ช้าลง') G.slow(e, v / 100, 3);
       else if (s === 'ตาบอด') G.blind(e, v / 100, 3);
       else if (s === 'ยั่วยุ') { e.taunt = W.t + v; e.tg = W.player; }
@@ -83,7 +88,7 @@
     const D = (p.dps || p.st.dps) * r.dps_s, o = { el: r.element, gem: r.name, noCrit: true, reaction: true, fromX: p.x };
     const s = W.stat && (W.stat.rx[r.name] = W.stat.rx[r.name] || { n: 0, hits: 0 }); if (s) s.n++;
     if (W.t - (W.rxTextT || -9) > 0.22) { W.rxTextT = W.t; W.nums.push({ x: e.x, z: e.z, y: e.h + 26, t: 0, life: 1.0, text: r.name + '!', col: G.RX_COL[r.pair[1]], col2: G.RX_COL[r.pair[0]], size: 26, vy: 34, big: true, pair: r.pair }); }
-    G.sfx(r.key === 'conduct' ? 'zap' : r.key === 'ice' ? 'ice' : 'boom', 0.12);
+    G.sfxAt(W, r.key === 'conduct' ? 'hit_bolt' : r.key === 'ice' ? 'hit_ice' : 'boom', e);
     G.rxVfx(W, e, r);
     let sum = 0, nh = 0; const hit = q => { if (s) s.hits++; nh++; sum += G.hitEnemy(W, q, D, o); };
     if (r.key === 'firestorm') { for (const q of G.enemiesIn(W, q => G.inCircle(q, e.x, e.z, r.radius))) hit(q); G.shake(W, 4); }
@@ -106,7 +111,7 @@
   G.rxVfx = (W, e, r) => {
     const n = (W.rxFx = (W.rxFx || []).filter(t => t > W.t)).length;
     if (G.Vfx && G.Vfx.ok && n < 3 && G.Vfx.gems[VID[r.key]]) {
-      W.rxFx.push(W.t + 0.5); const o = { x: e.x - 40, z: e.z, tx: e.x, tz: e.z, target: e, lead: 0, r: r.radius ? Math.min(170, r.radius) : 100, dur: r.key === 'mist' ? 2.2 : 0, scale: 0.9 };
+      W.rxFx.push(W.t + 0.5); const p = W.player, a = p ? G.angTo(p, e) : 0, o = { x: e.x - Math.cos(a) * 40, z: e.z - Math.sin(a) * 40, tx: e.x, tz: e.z, angle: a, target: e, lead: 0, r: r.radius ? Math.min(170, r.radius) : 100, dur: r.key === 'mist' ? 2.2 : 0, scale: 0.9 };
       G.Vfx.cast(W, { id: VID[r.key] }, o); if (r.key === 'lava') G.Vfx.cast(W, { id: 'r07' }, o);
       return;
     }

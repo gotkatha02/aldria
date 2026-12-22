@@ -3,7 +3,8 @@
 (function (root) {
   const A = root.AldriaMobs, { ATOMS, STYLES, DEFS } = A;
   const LINE_PX = 3.6, SIZE = { normal: 1.2, elite: 1.2, miniboss: 1.5, boss: 2.5 }, ELITE = '#ffcf4a', BAKED = { normal: 1, elite: 1 }, LOOP = { idle: 1.6, walk: 0.62 }, HURT = 0.22;
-  const byName = new Map(A.DATA.map(d => [d.name, d]));
+  // มอนโลกเปิดลงทะเบียนเพิ่มทีหลังได้ (game/world/src/mobs.js) จึงดูจาก A.DATA สดเมื่อยังไม่รู้จักชื่อ
+  const seen = new Map(A.DATA.map(d => [d.name, d])), byName = { get(n) { let d = seen.get(n); if (!d && (d = A.DATA.find(q => q.name === n))) seen.set(n, d); return d; } };
   // กรอบภาพของแต่ละช่วงท่า วัดไว้ล่วงหน้าโดย tools/build_boxes.py (ไม่มี = ใช้กรอบกว้างเผื่อไว้)
   const box = (D, atom, style) => (A.BOXES && A.BOXES[D.name] && A.BOXES[D.name][atom + '|' + style]) || [-D.w - 100, -D.h - 100, D.w + 100, 60];
 
