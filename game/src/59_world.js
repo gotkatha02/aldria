@@ -244,7 +244,7 @@
       const g = q.g, m = W.map.monsters[g.first], far = dd(g.x, g.y, p.x, p.z);
       if (g.dead) { if (!(w.boss[m.name] > now()) && !sees(W, g.hx, g.hy)) raise(W, q); continue; }
       if (!q.on) { if (far < 900 && G.walkDist(W, g.x, g.y) < 720) rouse(W, q); continue; }
-      const e = q.ents[0]; if (e.dead) { fell(W, q, e); continue; } g.x = e.x; g.y = e.z; const c = A.toGrid(e.x, e.z); g.u = c.u; g.v = c.v;
+      const e = q.ents[0]; if (!e) { raise(W, q); continue; } if (e.dead) { fell(W, q, e); continue; } g.x = e.x; g.y = e.z; const c = A.toGrid(e.x, e.z); g.u = c.u; g.v = c.v;
       if (dd(e.x, e.z, p.x, p.z) > 1500 && W.t - (e.lastHit || -99) > 5) { q.on = false; W.ents = W.ents.filter(o => o !== e); home(W, q); W.boss = null; }
     }
   }

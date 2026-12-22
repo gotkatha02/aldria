@@ -3,7 +3,7 @@
 'use strict';
 const { G, X, K } = require('./world'); G.botSkill = 0.7; G.botReact = 0.25; const N = +(process.argv[2] || 3), [z0, z1] = String(process.argv[3] || '1-7').split('-').map(Number), up = +(process.argv[4] || 0), only = process.argv[5];
 function fight(sin, st, z) {
-  const id = 'z' + String(z).padStart(2, '0') + '_f2'; G.W = null; G.pl = G.testHero(sin, K.MAPS[id].lv[1] + up, st.title); delete G.pl.world; const W = X.enter(id, { heal: true }), q = W.lords[0].g, m = W.map.monsters[q.first], p = W.player; if (!m) return null;
+  const id = 'z' + String(z).padStart(2, '0') + '_f2'; if (G.W && !G.W.gone) X.leave(G.W); G.W = null; G.pl = G.testHero(sin, K.MAPS[id].lv[1] + up, st.title); delete G.pl.world; const W = X.enter(id, { heal: true }), q = W.lords[0].g, m = W.map.monsters[q.first], p = W.player; if (!m) return null;
   for (const a of W.asleep) { a.g.dead = true; a.g.upAt = 1e12; } p.x = q.x - 330; p.z = q.y; let t0 = null, low = 1, hp0 = 1; X.bot = { aim: { x: q.x, y: q.y } };
   for (let t = 0; t < 700; t += 1 / 60) { G.step(); if (W.boss && t0 == null) { t0 = t; W.hurtBy = {}; } if (W.boss) low = Math.min(low, W.boss.hp / W.boss.maxHp); if (p.maxHp) hp0 = Math.min(hp0, p.hp / p.maxHp); if (p.dead || W.over || (W.boss && W.boss.dead) || q.dead) { X.bot = {}; const win = !p.dead && !(W.over && !W.over.win); return { win, sec: t - (t0 || 0), low, hp0, by: W.hurtBy || {}, max: p.maxHp }; } } X.bot = {}; return { win: false, sec: 700, low, hp0, by: W.hurtBy || {}, max: p.maxHp };
 }
