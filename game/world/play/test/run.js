@@ -38,6 +38,10 @@ test('ป้ายบอกทางไม่พาผ่านทุ่งท�
   for (const z of K.ZONES) { if (!z.n) continue; hero(z.lv[0]); for (const id of z.maps) for (const from of [X.C.CAPITAL, X.townOf(1)]) { const L = X.wayTo(from, id); if (!ok(L, `ไม่มีทาง ${from} → ${id}`)) continue; for (const q of L.map((v, i) => (i + 1 < L.length ? L[i + 1].from : id))) { const I = K.MAPS[q]; ok(I.kind !== 'field' || I.lv[0] <= Math.max(z.lv[0], K.MAPS[id].lv[0]) + 3, `Lv ${z.lv[0]} จาก ${from} ไป ${id} ถูกพาผ่าน ${q} Lv ${I.lv[0]}`); } } }
 });
 
+test('เดินไปหาคนที่มีภารกิจหรือให้บริการ ถึงแล้วปุ่มเป็นของคนนั้น', () => {
+  hero(60); for (const id of Object.keys(K.MAPS)) { const W = X.enter(id, { heal: true }), p = W.player, m = W.map; for (const n of m.npcs) { if (!n.quester && n.role === 'talk') continue; const L = A.findPath(m, m.spawn.x, m.spawn.y, n.x, n.y), e = L[L.length - 1]; if (!ok(e, `${id} ไม่มีทางไปหา ${n.name}`)) continue; const q = A.move(m, e.x, e.y, 0, 0, 22); p.x = q.x; p.z = q.y; const s = G.spotHere(W); ok(s && X.whoAt(W, s) === n, `${id} ไปหา ${n.name} แล้วปุ่มเป็นของ ${s ? s.name : 'ไม่มีใคร'}`); } } hero(1);
+});
+
 test('มอน: หลับ ตื่น กลับบ้าน เกิดใหม่นอกจอเท่านั้น', () => {
   hero(6); let W = X.enter('z01_f2', {}); ok(!W.ents.some(e => e.team === 'm'), 'เพิ่งเข้าแมพ มอนต้องยังหลับ'); const q = W.asleep.find(o => o.g.kind !== 'elite' && G.dd(o.g.x, o.g.y, W.player.x, W.player.z) > 2200); put(W, q.g.x + 380, q.g.y); W.player.iframe = 99; run(0.5); ok(q.on, 'เข้าใกล้แล้วต้องตื่น'); const home = [q.g.hx, q.g.hy];
   for (const e of q.ents) { e.hp = 1; G.hitEnemy(W, e, 1e9, { raw: true }); } run(0.6); ok(q.g.dead, 'ตายหมดฝูงต้องนับ'); const wait = q.g.respawn || 25; put(W, home[0] + 200, home[1]); W.player.iframe = 1e9; for (const o of W.asleep) if (o !== q) o.g.dead = true, o.g.upAt = 1e12; run(wait + 6); ok(q.g.dead, 'ห้ามเกิดใหม่ในจอ'); put(W, W.map.spawn.x, W.map.spawn.y); let far = G.dd(home[0], home[1], W.player.x, W.player.z) > 1500; run(1); ok(!far || !q.g.dead, 'นอกจอแล้วต้องเกิดใหม่'); ok(!far || q.g.hx === home[0], 'ต้องเกิดที่เดิม');
