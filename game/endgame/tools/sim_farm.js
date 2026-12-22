@@ -11,14 +11,15 @@ if (process.send) {
 } else (async () => {
   const { fork } = require('child_process'), os = require('os'), X = require('../src/rules.js'), save = require('./balance'), med = a => { a = a.slice().sort((x, y) => x - y); const n = a.length; return n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2; }, mean = L => L.reduce((a, b) => a + b, 0) / L.length;
   const pool = jobs => new Promise(res => { let n = 0; const out = []; for (let w = 0; w < os.cpus().length; w++) { const c = fork(__filename); c.on('message', m => { if (m !== 'ready' && out.push(m) === jobs.length) res(out); c.send(n < jobs.length ? jobs[n++] : null); }); } });
-  const FIT = process.argv.includes('--fit'), N = JSON.parse(JSON.stringify(FIT ? X.B.NORM0 : X.B.NORM)), N0 = X.B.NORM0, GOAL = { bt: 75, fk: 1.4, bk: 0.9 }, clamp = (v, a, b) => Math.max(a, Math.min(b, v)); let T;
+  const FIT = process.argv.includes('--fit'), N = JSON.parse(JSON.stringify(FIT ? X.B.NORM0 : X.B.NORM)), N0 = X.B.NORM0, GOAL = { bt: 75, fk: 1.4, bk: 0.9 }, clamp = (v, a, b) => Math.max(a, Math.min(b, v)); let T; const BEST = {};
   for (let pass = 0; pass < (FIT ? 6 : 1); pass++) {
-    const jobs = []; for (let no = 1; no <= 7; no++) for (let i = 0; i < 14; i++) for (let s = 0; s < (FIT ? 1 : 2); s++) jobs.push({ no, i, seed: 40 + i + s * 50, norm: N }); const R = await pool(jobs); T = {};
+    const jobs = []; for (let no = 1; no <= 7; no++) for (let i = 0; i < 14; i++) for (let s = 0; s < (FIT ? 1 : 2); s++) jobs.push({ no, i, seed: 40 + i + s * 50, norm: N }); const R = (await pool(jobs)).sort((a, b) => a.no - b.no || a.i - b.i || a.t - b.t); T = {};
     for (let no = 1; no <= 7; no++) { const L = R.filter(r => r.no === no); T[no] = { min: mean(L.map(r => r.t)) / 60, lo: Math.min(...L.map(r => r.t)) / 60, hi: Math.max(...L.map(r => r.t)) / 60, win: L.filter(r => r.win).length, n: L.length, lost: mean(L.map(r => r.lost)), ft: med(L.map(r => r.ft)), fk: med(L.map(r => r.fk)), bt: med(L.map(r => r.bt)), bk: med(L.map(r => r.bk)) }; const t = T[no];
       console.log(pass, no, t.min.toFixed(1) + 'น.', t.lo.toFixed(1) + '–' + t.hi.toFixed(1), 'ผ่าน ' + t.win + '/' + t.n, 'แพ้ ' + t.lost.toFixed(2), 'ชั้น', Math.round(t.ft) + 'วิ', t.fk.toFixed(2), 'บอส', Math.round(t.bt) + 'วิ', t.bk.toFixed(2));
-      if (FIT && pass < 5) { const g = (v, t2, a) => clamp(Math.pow(t2 / Math.max(0.05, v), a), 0.7, 1.4), r3 = v => Math.round(v * 1000) / 1000; N[no].boss = [r3(N[no].boss[0] * g(t.bt, GOAL.bt, 0.8)), r3(clamp(N[no].boss[1] * g(t.bk, GOAL.bk, 0.5), 0.5, N0[no].boss[1]))]; for (const k of ['normal', 'elite', 'miniboss']) N[no][k] = [N[no][k][0], r3(clamp(N[no][k][1] * g(t.fk, GOAL.fk, 0.5), 0.4, 5))]; } }
+      if (FIT) { const L2 = (v, g) => Math.abs(Math.log(Math.max(0.1, v) / g)), sc = L2(t.bt, GOAL.bt) + 0.3 * L2(t.fk, GOAL.fk) + 4 * t.lost; if (!BEST[no] || sc < BEST[no].sc) BEST[no] = { sc, n: JSON.parse(JSON.stringify(N[no])) }; }      // เก็บรอบที่ลงตัวสุดของแต่ละดัน แพ้น้อยสำคัญสุด
+      if (FIT && pass < 5) { const g = (v, t2, a) => clamp(Math.pow(t2 / Math.max(0.05, v), a), 0.7, 1.4), r3 = v => Math.round(v * 1000) / 1000; N[no].boss = [r3(N[no].boss[0] * g(t.bt, GOAL.bt, 0.8)), r3(clamp(N[no].boss[1] * (t.lost > 0.1 ? 0.85 : g(t.bk, GOAL.bk, 0.5)), 0.5, N0[no].boss[1]))]; for (const k of ['normal', 'elite', 'miniboss']) N[no][k] = [N[no][k][0], r3(clamp(N[no][k][1] * g(t.fk, GOAL.fk, 0.5), 0.4, 5))]; } }
   }
-  if (FIT) save({ NORM: N });
+  if (FIT) save({ NORM: Object.fromEntries(Object.entries(BEST).map(([no, b]) => [no, b.n])) });
   if (process.argv.includes('--write')) fs.writeFileSync(path.join(__dirname, '../../../design/endgame/farm_report.md'), `# ดันฟาร์มเปล่า: เวลาและความยาก
 
 สร้างจาก \`node game/endgame/tools/sim_farm.js --write\` บอตเล่นเกมจริง 14 บิ้ว Lv 99 ของทั่วไป ความยากปกติ ไม่มีกุญแจ ไม่มีเรื่องประจำรอบ เก็บ 80% ของฝูง เห็นวงเตือน 3 ใน 4 วงและขยับช้าไป 0.25 วิ บิ้วละ 2 รอบต่อดัน seed ตายตัว

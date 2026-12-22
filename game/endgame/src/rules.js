@@ -82,7 +82,8 @@
   // ตำนานที่ดรอปในดันฟาร์มใช้พลังของดันนั้นเสมอ
   function ownPower(sys, r, dungeon, it) { if (it.rar !== 3) return it; const L = D.POWERS[dungeon].filter(p => sys.powerPool(it.slot).some(q => q.name === p)); if (L.length) it.pow = [pick(r, L), it.pow ? it.pow[1] : sys.tierAt(it.lv)]; it.d = dungeon; return it; }
   // ตำนานเลเวล 90 ขึ้นไปที่ดรอปนอกดันฟาร์มกลายเป็นอีพิค แถมแก่นตำนาน 1: ของชั้นนั้นได้จากดันฟาร์มที่เดียว
-  function outside(it) { if (it.rar !== 3 || it.lv < R.OPEN) return 0; it.rar = 2; it.pow = null; it.aff = it.aff.slice(0, 2); return 1; }
+  const plain = it => { if (it.rar !== 3) return 0; it.rar = 2; it.pow = null; it.aff = it.aff.slice(0, 2); return 1; };
+  const outside = it => (it.lv < R.OPEN ? 0 : plain(it));
   const held = (sys, S, slot) => { const all = sys.typesFor(slot), mine = slot === sys.SLOT.w ? S.player.weapon : sys.D.armourLine[S.player.weapon]; return [all, mine]; };
   const typeFor = (sys, S, r, slot) => { const [all, mine] = held(sys, S, slot); return all.length === 1 ? null : r() < sys.C.HELD_TYPE_SHARE ? mine : pick(r, all.filter(t => t !== mine)); };
   const setOf = (sys, d) => sys.D.sets.find(s => s.sin === D.SIN[d]);
@@ -142,6 +143,6 @@
   }
 
   const api = { D, B, R, MODS: D.MODS, TWISTS: D.TWISTS, RELICS: D.RELICS, POWERS: D.POWERS, GUARDS: DEFS, mod: id => MOD.get(id), twist: id => TWIST.get(id), relic: id => RELIC.get(id), hash, rngOf, rewardOf, clash, rollKey, swapMod, swapCost, join, applyMods, dailyOf, twistsOf, blank, open, isOpen, slotsOf, setRelic, addKey, begin,
-    dungeonOfPower, ownPower, outside, rates, rollBoss, finish, choose, dupes, worth, melt, starCost, raise, starPower, guardian, beatGuard };
+    dungeonOfPower, ownPower, plain, outside, rates, rollBoss, finish, choose, dupes, worth, melt, starCost, raise, starPower, guardian, beatGuard };
   if (node) module.exports = api; else root.AldriaEndgame = api;
 })(typeof self !== 'undefined' ? self : globalThis);

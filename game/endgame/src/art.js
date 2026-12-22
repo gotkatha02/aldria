@@ -48,8 +48,9 @@
         q.ball(0, 0, 34, 34, GOLD, 4.2); q.ball(0, 0, 27, 27, v > 0 ? '#fff3dc' : '#8a6a34', 3.4);
         if (v > 0) {
           if (!q.halo) for (let i = 0; i < 12; i++) { const b = i * 0.5236; q.dot(Math.cos(b) * 22.5, Math.sin(b) * 22.5, i % 3 ? 1.5 : 2.6, '#6a4a2a', 0); }
+          { const t = -a; q.path(`M0 2L${Math.cos(t) * 19} ${2 + Math.sin(t) * 19}`, null, 3, '#b9a07a'); q.path(`M0 2L${Math.cos(t * 2 + 2) * 12} ${2 + Math.sin(t * 2 + 2) * 12}`, null, 4, '#b9a07a'); }
           eyes(q, 4, -4, 9.5, 1.15, P, { c: '#ffffff', pupil: '#5a3fc0', lid: '#e9d3a8', cool: true }); mouth(q, 5, 9, 6.5, P.mouth);
-          const t = -a * 0.5; q.path(`M0 0L${Math.cos(t) * 15} ${Math.sin(t) * 15}`, null, 3, '#5a3f94'); if (P.phase > 1) q.path('M-24 -8L-12 -3L-16 6L-6 12', null, 3, '#5a3fc0'); if (P.phase > 2) q.path('M20 -16L12 -9L18 0', null, 3, '#5a3fc0');
+          if (P.phase > 1) q.path('M-24 -8L-12 -3L-16 6L-6 12', null, 3, '#5a3fc0'); if (P.phase > 2) q.path('M20 -16L12 -9L18 0', null, 3, '#5a3fc0');
         } else { q.dot(0, 0, 10, '#b9822e', 3.2); q.path('M0 -10L0 -20M-9 5L-17 10M9 5L17 10', null, 4, LINE); }
         q.path('M-10 -36Q0 -56 12 -37', null, 7).path('M-10 -36Q0 -56 12 -37', null, 3, GOLD); q.mark('mouth', 14, 8).mark('top', 0, -50);
       }, P.head + P.lean * 0.4);

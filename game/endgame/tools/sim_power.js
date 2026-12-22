@@ -37,7 +37,7 @@ base.forEach((b, bi) => {
   const pl = cp(b.pl), S = pl.inv; for (const k of sys.SLOTS) if (S.equip[k]) up(0, 0.75, 0)(S.equip[k]); X.open(pl); S.gold = 0; let seed = 0; const r = X.rngOf(X.hash('power', bi)), build = { score: it => { const c = G.compareItem(pl, it); return c.ok ? c.score : -1; } };
   const dif = n => (n < 10 ? 0 : n < 30 ? 2 : n < 60 ? 3 : n < 120 ? 4 : 5);
   for (let n = 1; n <= 210; n++) {
-    const no = 1 + (n - 1) % 7, sin = X.D.SIN[no], di = dif(n), M = (kind, k) => sys.kill(S, { kind, level: 99, difficulty: di, sin }, k); M('normal', 470); M('elite', 7); M('miniboss', 1); const run = { seed: 1 }; X.applyMods(run, [], { farm: true, dif: di }); Object.assign(run.eg, { no, key: null, seed: seed++, t: 300 }); M('boss', 1);
+    const no = 1 + (n - 1) % 7, sin = X.D.SIN[no], di = dif(n), M = (kind, k) => sys.kill(S, { kind, level: 99, difficulty: di, sin }, k); M('normal', 470); M('elite', 7); M('miniboss', 1); const run = { seed: 1 }; X.applyMods(run, [], { farm: true, dif: di }); Object.assign(run.eg, { no, key: null, seed: seed++, t: 300 }); M('boss', 1); for (const it of S.bag) if (it.rar === 4) it.junk = 1; else X.plain(it); S.bag = S.bag.filter(it => !it.junk);
     const l = X.rollBoss(sys, S, run.eg, r); for (const it of l.items) sys.put(S, it); X.finish(pl, run.eg, l, 1); const Q = pl.endgame.d[no];
     if (Q.picks) { const slot = sys.SLOTS.filter(k => S.equip[k])[n % 5], it = S.equip[slot], own = it.pow && X.POWERS[no].includes(it.pow[0]) ? it.pow[0] : null; if (own) X.choose(sys, pl, no, { kind: 'legend', slot, type: it.type, power: own }); }
     // ใส่ของที่ดีกว่า (เทียบที่ตีบวกเท่ากัน) แล้วย่อยที่เหลือ ตีบวกชิ้นที่ต่ำสุดก่อน อาวุธมาก่อน
@@ -64,7 +64,7 @@ put(`\n## สรุป\n
 - เป้าคือเสีย HP เท่าความยากปกติ: ฝูง ${pct(T[0].lost)} บอส ${pct(T[1].lost)}
 - ของที่ฟาร์มได้จริงหลัง 210 รอบให้ดาเมจราว ×${row(last).dps.toFixed(2)} แต่ HP แทบไม่เพิ่ม (ตีบวกเพิ่มค่าพื้นฐานของอาวุธมาก แต่เกราะเพิ่ม DEF นิดเดียว) ทรมาน IV จึงยังเสีย ฝูง ${pct(a[0].lost)} บอส ${pct(a[1].lost)} **ไม่ผ่านแบบสบาย ต้องหลบเก่งเกือบตลอด**
 - ของตีบวก +10 ที่มี ★ ทุกชิ้นผ่านฝูงได้ แต่บอสยังเสียเกินเป้า และหาครบยากมาก ช่องว่างจริงคือความทนทาน ไม่ใช่ดาเมจ
-- ดาวบาปเต็ม 70 ขั้น (ดาเมจ +${(70 * X.R.STAR.dmg * 100).toFixed(0)}% HP +${(70 * X.R.STAR.hp * 100).toFixed(0)}%) พากลับมาที่ ฝูง ${pct(b.d[4][0].lost)} บอส ${pct(b.d[4][1].lost)} เท่าเป้าพอดี จึงใช้ตัวเลขนี้
+- ดาวบาปเต็ม 70 ขั้น (ดาเมจ +${(70 * X.R.STAR.dmg * 100).toFixed(0)}% HP +${(70 * X.R.STAR.hp * 100).toFixed(0)}%) พากลับมาที่ ฝูง ${pct(b.d[4][0].lost)} บอส ${pct(b.d[4][1].lost)} ใกล้เป้า จึงใช้ตัวเลขนี้
 - ตัวจำลองฟาร์มไม่ได้เปลี่ยนค่าสุ่มหรือสลักพลัง ผู้เล่นที่ทำสองอย่างนี้จะไปถึงเร็วกว่าตาราง`);
 console.log('\nเป้า ฝูง', pct(T[0].lost), 'บอส', pct(T[1].lost), '| ไม่มีดาว', pct(a[0].lost), pct(a[1].lost), '| ดาวเต็ม', pct(b.d[4][0].lost), pct(b.d[4][1].lost)); console.log(JSON.stringify(NORM));
 if (process.argv.includes('--fit')) for (const dmg of [0, 0.001, 0.002, 0.003]) for (const hp of [0.002, 0.004, 0.006, 0.008, 0.01, 0.012]) { const r = need(dmg, hp).d[4]; console.log(dmg, hp, pct(r[0].lost), pct(r[1].lost), r[1].live); }

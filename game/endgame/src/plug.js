@@ -28,7 +28,8 @@
     // ---------------- ของดรอป: ในดันฟาร์มตำนานใช้พลังของดันนั้น นอกดันฟาร์มไม่มีตำนานเลเวล 90 ขึ้นไป
     drops(W, r) {
       const run = W.run || {}, f = fxOf(W), rng = () => W.rng(); if (f && f.gold) r.gold = Math.round(r.gold * f.gold);
-      if (run.eg && run.eg.farm) for (const it of r.items) X.ownPower(G.sys, rng, run.dungeon, it); else if (X.isOpen(W.pl) && !run.test) { let core = 0; for (const it of r.items) core += X.outside(it); if (core) W.pl.inv.mats.core += core; } return r;
+      // บอสดันฟาร์มใช้อัตราบนหน้าประตูอย่างเดียว (eg.prize) ของดรอปบอสแบบเดิมจึงเหลือแค่อีพิค
+      if (run.eg && run.eg.farm) { if (W.egBossLoot) r.items = r.items.filter(it => it.rar !== 4).map(it => (X.plain(it), it)); for (const it of r.items) X.ownPower(G.sys, rng, run.dungeon, it); } else if (X.isOpen(W.pl) && !run.test) { let core = 0; for (const it of r.items) if (it.rar === 4) { const sin = G.sys.D.sets.find(s => s.name === it.set).sin; r.tokens[sin] = (r.tokens[sin] || 0) + G.sys.C.SALVAGE_SET_TOKENS; } else core += X.outside(it); r.items = r.items.filter(it => it.rar !== 4); if (core) W.pl.inv.mats.core += core; } return r;
     },
   };
 
@@ -66,6 +67,7 @@
     if (e.stray && f.strayCoin) { X.open(W.pl).d[e.stray].coins++; (E.coins = E.coins || {})[e.stray] = ((E.coins || {})[e.stray] || 0) + 1; G.floatText(W, e.x, e.z, e.h, 'เหรียญ' + G.dunInfo(e.stray).name + ' +1', '#ffd23a', 20); }
     if (e.boss && E.farm && !e.minion && W.kind === 'boss' && !E.loot) eg.prize(W, e);
   };
+  const loot0 = G.rollLoot; G.rollLoot = (W, e) => { W.egBossLoot = !!e.boss; try { loot0(W, e); } finally { W.egBossLoot = false; } };
   // บอสดันฟาร์มล้ม: ของเฉพาะดันตกพื้นรอบตัว
   eg.prize = (W, e) => {
     const E = W.run.eg, l = E.loot = X.rollBoss(G.sys, W.pl.inv, E, () => W.rng()); E.gain = X.finish(W.pl, E, l, eg.topKey(W.pl)); let i = 0;
