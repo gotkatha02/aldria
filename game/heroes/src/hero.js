@@ -115,12 +115,15 @@
     // ปลายอาวุธเทียบเท้า หน่วยโลกเดียวกับแมพ (จอ: sx + x, sy + y*0.5 - z)  side 'l' = มืออีกข้าง
     tip(side) { const P = this.pose(), M = this.rot(P), s = this.solve(P), L = this.frames(P, s, M), f = L[side ? 1 : 0], h = s.hands[side ? (this.w.main === 'r' ? 'l' : 'r') : this.w.main][0]; return this.world(f && this.grab > 0.4 ? this.end(f) : M.F ? add(mv(M.F, h), M.up) : h, M); }
 
+    // ทรงอาวุธ: ของตัวเองตามชื่อไอเท็ม (game/weapons ส่งมาทาง dress) หรือทรงพื้นของชนิดนั้น  i = มือที่ 0 หรือ 1
+    get own() { const o = this.layers.gear && this.layers.gear.shape; return o && o.id === this.w.id ? o : null; }
+    shape(g, st, i) { const o = this.own; if (o) o.draw(g, st, i, this); else H.SHAPE[this.w.id](g, st); }
     // still = ภาพนิ่ง ไม่ใช้ผ้าจำลอง (ตัววาดสำรอง)
     build(P, still) {
       const L = this.look, w = this.w, M = this.rot(P), s = this.solve(P, still), c = this.clip, G = s.gear, v = q => mv(s.U, q); if (!still && this.cloth && !this.lite) { this.cloth.fit(s, M); s.cloth = this.cloth; s.sway = this.cloth.sway(M); }
       const map = n => { M.map = n && this.maps && this.maps[n] || null; M.tag = n || ''; }; s.maps = this.maps; H.body(M, s); const strike = this.keys(c.name) && c.t > c.T * 0.25 && c.t < c.T * 0.8, look = c.name === 'down' || c.name === 'hurt' || this.blink < 0 ? 'shut' : strike || c.name === 'dodge' ? 'shout' : ''; H.head(M, s, look); H.hair(M, s, L.hair, G.helmet); if (G.helmet) { map('helmet'); H.helmet(M, s, G.helmet); map(); }
       const g = still ? (this.armed ? 1 : 0) : this.grab; if (this.shielded && !(g < 0.5 && (c.name === 'sit' || c.name === 'down'))) { const k = H.smooth((g - 0.3) / 0.55), n1 = unit(v([-0.45, 1, 0.1])), n = unit(add(mix3(v([0, -1, 0.05]), n1, k), v([-0.9 * Math.sin(Math.PI * k), 0, 0]))), a = add(s.hip, v([0, w.carry === 'back' ? -12.5 : -9, 15.5])), b = add(s.hands.l[0], mul(n1, 3.2)); map('shield'); H.shield(M, add(mix3(a, b, k), v([-11 * Math.sin(Math.PI * k), 0, 0])), n, G.shield, mix3(v([0, 0, 1]), [0, 0, 1], k)); map(); }
-      map('weapon'); H.sheath(M, w, s); const F = M.F, fr = this.frames(P, s, M, still); M.F = null; for (const f of fr) H.SHAPE[w.id](H.gripAt(M, f.o, f.ax), f.st); M.F = F;
+      map('weapon'); if (!this.own || this.own.sheath) H.sheath(M, w, s); const F = M.F, fr = this.frames(P, s, M, still); M.F = null; fr.forEach((f, i) => this.shape(H.gripAt(M, f.o, f.ax), f.st, i)); M.F = F;
       for (const n in this.layers) for (const a of this.layers[n].adds || []) { map(a.as || a.slot); M.tag = a.tag || a.slot; const on = a.slot === 'weapon'; if (on) M.F = null; a.fn(M, s, this, on ? fr.map(f => ({ g: H.gripAt(M, f.o, f.ax), st: f.st })) : null); M.F = F; } map(); return M;
     }
     amb() { const l = this.light; if (!l) return [0, 0, 0, 0]; const n = parseInt(l.color.slice(1), 16); return [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255, l.amount === undefined ? 0.09 : l.amount]; }

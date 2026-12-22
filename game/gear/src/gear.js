@@ -77,22 +77,22 @@
   // ใส่ครบเซ็ตบอส 3 ชิ้น เสื้อกับกางเกงเปลี่ยนเป็นของบอสด้วย (full)
   const complete = w => { const a = ['helmet', 'weapon', 'accessory'].map(s => w[s] && w[s].set); return a[0] && a[0] === a[1] && a[1] === a[2] && SETS[a[0]] && SETS[a[0]].full || null; };
   // items: ช่อง -> ชื่อชุด หรือ { set, plus, power, dye }   คืนชุดที่ประกอบแล้ว ส่งให้ hero.dress()
-  function outfit(items) {
-    const w = {}, gear = {}, paint = {}, adds = [], full = {}; for (const s of SLOTS) w[s] = norm(items && items[s]); const F = complete(w); let star = 0; const stars = SLOTS.filter(s => w[s] && w[s].plus >= 10).length;
+  function outfit(items, kind) {
+    let shape = null; const w = {}, gear = {}, paint = {}, adds = [], full = {}; for (const s of SLOTS) w[s] = norm(items && items[s]); const F = complete(w); let star = 0; const stars = SLOTS.filter(s => w[s] && w[s].plus >= 10).length;
     for (const s of SLOTS) {
-      const it = w[s]; if (!it) continue; const P0 = F && F[s] && !it.keep ? F[s] : SETS[it.set] && SETS[it.set][s], boss = !!(SETS[it.set] && SETS[it.set].full), wd = boss ? null : wordOf(it), P = P0 && !boss ? named(s === 'shield' && it.shape && G.SHIELDS && G.SHIELDS[it.shape] ? shaped(P0, it.shape) : P0, it, s) : P0; if (it.set && !SETS[it.set]) throw new Error('ไม่รู้จักชุด ' + it.set);
-      if (P) { if (P.kind !== undefined) gear[s] = P.kind; paint[s] = colours(P, it); if (P.add) adds.push({ slot: s, fn: (M, q, h, g) => P.add(kit(M, q, h, g, it)) }); }
+      const it = w[s]; if (!it) continue; const P0 = F && F[s] && !it.keep ? F[s] : SETS[it.set] && SETS[it.set][s], boss = !!(SETS[it.set] && SETS[it.set].full), own = s === 'weapon' && globalThis.AldriaWeapons ? globalThis.AldriaWeapons.wear(it.kind || kind, { name: boss ? undefined : it.name, set: boss ? it.set : undefined, rar: it.rar, plus: it.plus }) : null, wd = boss || own ? null : wordOf(it), P = own ? own : P0 && !boss ? named(s === 'shield' && it.shape && G.SHIELDS && G.SHIELDS[it.shape] ? shaped(P0, it.shape) : P0, it, s) : P0; if (it.set && !SETS[it.set]) throw new Error('ไม่รู้จักชุด ' + it.set);
+      if (P) { if (P.kind !== undefined) gear[s] = P.kind; if (own) shape = own; paint[s] = colours(P, own && it.rar >= 1 ? { plus: 3, dye: it.dye } : it); if (P.add) adds.push({ slot: s, fn: (M, q, h, g) => P.add(kit(M, q, h, g, it)) }); }
       if (wd && PLACE[s] && (it.rar >= 2 || s === 'accessory')) { const c = 'word_' + s; paint[c] = colours({ paint: wd.paint }, { plus: it.rar >= 1 ? 3 : 0 }); adds.push({ slot: s === 'weapon' ? 'weapon' : c, as: c, tag: s, fn: (M, q, h, g) => PLACE[s](kit(M, q, h, g, it), wd.deco) }); }
       if (it.plus >= 5 && PLUS[s]) { const c = 'plus_' + s, q = P && P.paint && P.paint.GOLD; paint[c] = q ? Object.assign({}, TRIM, { A: mixc(TRIM.A, q, 0.45) }) : TRIM; adds.push({ slot: s === 'weapon' ? 'weapon' : 'plus', as: c, tag: s, fn: (M, q, h, g) => PLUS[s](kit(M, q, h, g, it), it.plus) }); }
       if (it.plus >= 10) { paint.plus = TRIM; const i = star++; adds.push({ slot: 'plus', fn: (M, q, h) => orbit(kit(M, q, h, null, it), i, stars) }); }
       if (it.power) { const W = POWERS[it.power]; if (!W) throw new Error('ไม่รู้จักพลัง ' + it.power); if (W[s]) { const c = 'power_' + s; paint[c] = W.paint; adds.push({ slot: s === 'weapon' ? 'weapon' : c, as: c, tag: s, fn: (M, q, h, g) => W[s](kit(M, q, h, g, it)) }); } }
     }
     if (F && F.fx) { paint.fx = F.fx.paint; adds.push({ slot: 'fx', tag: 'fx', fn: (M, q, h) => { if (!h.forIcon) F.fx.add(kit(M, q, h, null, w.accessory)); } }); }
-    return { gear, paint, adds };
+    return shape ? { gear, paint, adds, shape } : { gear, paint, adds };
   }
   // โล่ทรงตามชื่อ: ใช้สีของทรงผสมวัสดุของดัน
   const shaped = (P, n) => { const q = G.SHIELDS[n], a = P.paint, main = a.STEEL || a.WOOD || a.CLOTH, paint = Object.assign({}, q.paint); for (const m of q.main || ['A']) paint[m] = mixc(paint[m], main, 0.42); if (a.GOLD) paint.GOLD = mixc(paint.GOLD || a.GOLD, a.GOLD, 0.6); return { kind: n, paint, dye: { metal: q.main || ['A'] } }; };
-  const wear = (hero, items) => { const o = items ? outfit(items) : null; hero.worn = items || null; return hero.dress(o); };
+  const wear = (hero, items) => { const o = items ? outfit(items, hero.w.th) : null; hero.worn = items || null; return hero.dress(o); };
 
   // ---------------- ต่อกับ game/items: AldriaGear.wear(hero, AldriaGear.from(S))   it.d = เลขดันที่ดรอป (ยังไม่มีก็เดาจากเลเวลของชิ้น)
   // ชิ้นที่มีหน้าตาของตัวเองตามชื่อ (หมวกของใบ 20) ลงทะเบียนเป็น SETS['หมวก/ชื่อหมวก']   ตู้เสื้อผ้า (ใบ 19) เขียน S.wardrobe.worn[ช่อง] = { set, dye, hide }
@@ -100,7 +100,7 @@
   const BOSS = { 'เซ็ตนายอำเภอหลับใหล': 'หมีนายอำเภอ', 'เซ็ตหมูป่าตะกละ': 'หมูป่าตะกละ', 'เซ็ตคางคกมือปืนทอง': 'คางคกทองคำ', 'เซ็ตจิ้งจอกในหมอก': 'จิ้งจอกในหมอก', 'เซ็ตอัศวินงูเชิดหุ่น': 'งูเชิดหุ่น', 'เซ็ตกระทิงลาวา': 'กระทิงลาวา', 'เซ็ตราชสีห์ดาวตก': 'ราชสีห์ดาวตก' };
   function look(it) {
     const slot = SLOT_TH[it.slot], d = it.d || Math.max(1, Math.min(7, Math.ceil(it.lv / 14))), p = it.pow && it.pow[0], own = it.slot + '/' + it.name, area = AREA[d - 1], line = area + '/' + it.type, o = { slot, set: it.set ? BOSS[it.set] : SETS[own] ? own : (slot === 'top' || slot === 'bottom') && SETS[line] ? line : area, plus: it.plus || 0, power: p && POWERS[p] && POWERS[p][slot] ? p : undefined };
-    if (!it.set && !SETS[own]) { o.name = it.name; o.rar = it.rar; if (slot === 'shield' && G.SHIELDS && G.SHIELDS[it.name]) o.shape = it.name; } return o;
+    if (!it.set && !SETS[own]) { o.name = it.name; o.rar = it.rar; if (slot === 'shield' && G.SHIELDS && G.SHIELDS[it.name]) o.shape = it.name; } if (slot === 'weapon' && it.type) o.kind = it.type; return o;
   }
   const from = S => { const w = {}, o = S.wardrobe && S.wardrobe.worn || {}; for (const k in S.equip) if (S.equip[k]) { const q = look(S.equip[k]), c = o[q.slot] || {}; if (c.hide) continue; if (c.set) { q.set = c.set; q.keep = true; delete q.name; delete q.rar; delete q.shape; } if (c.dye) q.dye = c.dye; w[q.slot] = q; } return w; };
 
@@ -111,7 +111,7 @@
     const P = h.pose(), out = new H.Model(), F = M => { const t = H.TAGS[slot]; for (let i = 0; i < M.n; i++) if (M.b[i * 32 + 23] === t) { out.b.set(M.b.subarray(i * 32, i * 32 + 32), out.n * 32); out.n++; } };
     if (slot === 'shield' || slot === 'weapon') {      // วางเอียงหันหน้าเข้าจอ ไม่ใช่ท่าที่สะพายอยู่
       const M = new H.Model(), A = h.layers.gear.adds; M.map = h.maps && h.maps[slot] || null; M.tag = slot; if (slot === 'shield') H.shield(M, [0, 0, 0], [-0.22, -1, 0.3], h.look.gear.shield || 'knight', [0.1, 0, 1]);
-      else { const wide = { knuckle: 4.6, claw: 4.6, thread: 3.4, pistol: 6 }[h.w.id] || 9; h.play('ready', { blend: 0 }); const R = h.pose(), fr = h.frames(R, h.solve(R, true), h.rot(R), true).map((f, i) => { const d = i ? [-0.62, 0.05, 0.78] : [0.62, 0.05, 0.78]; return { g: H.gripTo(M, [i ? wide : fr2(h) ? -wide : 0, i * 3, i * (9 - wide) * 0.8], d, [0.1, -1, 0.35]), st: f.st }; }); for (const f of fr) H.SHAPE[h.w.id](f.g, f.st); for (const a of A) if (a.slot === 'weapon') { M.map = h.maps[a.as || a.slot] || null; a.fn(M, h.solve(R, true), h, fr); } }
+      else { const wide = { knuckle: 4.6, claw: 4.6, thread: 3.4, pistol: 6 }[h.w.id] || 9; h.play('ready', { blend: 0 }); const R = h.pose(), fr = h.frames(R, h.solve(R, true), h.rot(R), true).map((f, i) => { const d = i ? [-0.62, 0.05, 0.78] : [0.62, 0.05, 0.78]; return { g: H.gripTo(M, [i ? wide : fr2(h) ? -wide : 0, i * 3, i * (9 - wide) * 0.8], d, [0.1, -1, 0.35]), st: f.st }; }); fr.forEach((f, i) => h.shape(f.g, f.st, i)); for (const a of A) if (a.slot === 'weapon') { M.map = h.maps[a.as || a.slot] || null; a.fn(M, h.solve(R, true), h, fr); } }
       F(M);
     } else F(h.build(P, true)); return { M: out, pal: h.pal };
   }
