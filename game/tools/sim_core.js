@@ -45,7 +45,7 @@ G.simRun = (W, secs, o) => {
     if (o.bot) G._readInput(); else { G.input.mx = G.input.mz = 0; }
     G.tickFight(1 / 60); W.nums.length = 0;
     if (W.over || (o.until && o.until(W))) break;
-    if (p.ch < 10) W.stat.chakra.dry += 1 / 60;
+    if (p.num.pools.chakra.on && p.ch < 10) W.stat.chakra.dry += 1 / 60;
   }
   G.botOn = false; return W;
 };

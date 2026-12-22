@@ -52,6 +52,7 @@ PWR = {p['name']: p for p in POWER_L}
 SETS = {s['name']: s for s in SET_L}
 FIGHT, DMAIN, MAXSP, REGEN, BASE_CRIT = SB.FIGHT, SB.DMAIN, SB.MAXSP, SB.REGEN, SB.BASE_CRIT
 LEVEL = 96
+CHAKRA = B.CHAKRA                                     # the bar of the ninja gems (design/ninja/ninja.json)
 DMG_ROLES = ('spam', 'burst', 'dot', 'channel', 'trap', 'control', 'util', 'move')
 CASTER = ('คทา', 'ออร์บ', 'คัมภีร์', 'ตะเกียง', 'กระดิ่งวิญญาณ', 'เครื่องดนตรี', 'คบเพลิง')
 FAIL = []
@@ -470,6 +471,10 @@ class FullSim:
         self.maxsp = MAXSP * (1 + M.sp) * (1 - res)
         self.sp = self.maxsp
         self.regen = MAXSP * (1 + M.sp) * REGEN * (1 + M.regen)
+        # the second bar: ninja gems pay chakra. SP bonuses of items, tree and runes do nothing for it
+        self.maxch = CHAKRA['max'] - sum(g.get('chakra_reserve', 0) for g in self.g if g['name'] not in M.hpcost and not M.blood)
+        self.ch = self.maxch
+        self.chregen = CHAKRA['regen'] + CHAKRA['regen_per_level'] * LEVEL
         self.cd = {g['name']: 0.0 for g in self.g}
         self.buffs, self.minions = [], []
         self.dmg = 0.0
@@ -526,6 +531,8 @@ class FullSim:
     def cost(self, g):
         if self.M.blood or g['name'] in self.M.hpcost:
             return 0
+        if g.get('ninja_school'):
+            return min(self.maxch, g.get('chakra_cost', 0) * self.M.costm[g['name']])
         c = g.get('sp_cost')
         return c['L20'] * self.M.costm[g['name']] * max(0.5, 1 - self.M.cost) if c else 0
 
@@ -556,6 +563,7 @@ class FullSim:
         for k in self.cd:
             self.cd[k] = max(0.0, self.cd[k] - dt * (1 + f.get('cdr', 0)))
         self.sp = min(self.maxsp, self.sp + self.regen * dt)
+        self.ch = min(self.maxch, self.ch + self.chregen * dt)
         self.t += dt
 
     def hit(self, g, amount, key=None):
@@ -590,11 +598,22 @@ class FullSim:
         return False
 
     def ready(self, g):
-        return self.cd[g['name']] <= 0 and (self.unlimited or self.sp >= self.cost(g))
+        return self.cd[g['name']] <= 0 and self.has(g)
+
+    def has(self, g):
+        return self.unlimited or (self.ch if g.get('ninja_school') else self.sp) >= self.cost(g)
+
+    def pay(self, g, share=1.0):
+        c = self.cost(g) * share
+        if g.get('ninja_school'):
+            self.ch -= c
+            self.rec[g['name']]['ch'] += c
+        else:
+            self.sp -= c
+            self.rec[g['name']]['sp'] += c
 
     def use(self, g, cd):
-        self.sp -= self.cost(g)
-        self.rec[g['name']]['sp'] += self.cost(g)
+        self.pay(g)
         self.rec[g['name']]['uses'] += 1
         self.cd[g['name']] = cd * self.M.cdm[g['name']]
 
@@ -682,12 +701,11 @@ class FullSim:
                         self.hit(pg, dps * dt, key='aura:' + pg['name'])
                     self.advance(dt)
                     continue
-            if main and (self.unlimited or self.sp >= self.cost(main)):
+            if main and self.has(main):
                 e = spec(main)
                 if main['role'] == 'channel':
                     dt = 0.25
-                    self.sp -= self.cost(main) * dt
-                    self.rec[main['name']]['sp'] += self.cost(main) * dt
+                    self.pay(main, dt)
                     self.rec[main['name']]['uses'] += dt
                     self.hit(main, SB.spam_dps(main) * dt * self.speed(main, f))
                 else:
@@ -695,6 +713,7 @@ class FullSim:
                     self.use(main, 0)
                     self.hit(main, SB.spam_dps(main) * e['t'])
                 self.main_uses += 1
+                self.ch += CHAKRA['main_attack_per_s'] * dt     # hits of the main skill fill the chakra bar
                 if M.charge and self.main_uses % 4 == 0:
                     self.charges = min(3, self.charges + 1)
                 if M.cdr_hit:

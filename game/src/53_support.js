@@ -1,11 +1,13 @@
 // 53_support.js — skills that deal no damage themselves, working for real in a fight: buffs, curses, shields, heals,
-// stealth, substitution, auras; and the chakra bar that pays for every skill.
+// stealth, substitution, auras; and the two energy bars. A gem with a ninja school is paid with chakra, every other
+// gem with SP; the blood keystone and the blood rune pay either of them with HP.
 // The planner counts these as averages. A fight switches them on and off instead, and keeps the average the same:
 // a buff worth R on the sheet with uptime u multiplies damage by 1 + (R - 1) / u while it lasts, and everything is
 // divided by R, so using it on cooldown gives the sheet's number and forgetting it gives less.
 'use strict';
 (function () {
-  const N = G.NINJA, CH = N.chakra;
+  const N = G.NINJA, CH = N.chakra, SP = N.sp;
+  const spMax = L => SP.base + SP.per_level * L;
   const LIVE = new Set(['buff', 'curse', 'shield', 'heal', 'util', 'move', 'control']);
   const one = (m, k) => (m && m.has(k) ? m.get(k) : 1);
   G.isSupport = g => !!g && !g.damage && LIVE.has(g.role);
@@ -18,8 +20,14 @@
     let K0 = 1;
     for (const g of gems) {
       const lv = Math.max(1, E.gemLevelAt(g, L)), eff = one(M.eff, g.name) * one(M.aura_eff, g.name);
-      const blood = M.blood || M.hpcost.has(g.name), base = (g.chakra || 0) * one(M.costm, g.name) * Math.max(0.5, 1 - M.cost);
-      const k = kit[g.name] = { g, cd: Math.max(0.8, (g.cooldown_s || 4) * one(M.cdm, g.name) * (1 - st.cdr)), dur: g.duration_s || 6, cost: blood ? 0 : base, hpCost: blood ? base * CH.hp_pct_per_chakra / 100 : 0, m: 1, fx: {} };
+      const blood = M.blood || M.hpcost.has(g.name), pool = g.school ? 'chakra' : 'sp', c = g.sp_cost;
+      // rune prices raise both kinds of cost; "less SP" of items and tree helps SP gems only. A main skill pays SP by the second
+      const base = pool === 'chakra' ? (g.chakra || 0) * one(M.costm, g.name)
+        : g.role === 'spam' || g.role === 'channel' ? ((r.spend && r.spend[g.name]) || 0) / E.C.MAXSP * spMax(L)
+        : c ? (c.L1 + (c.L20 - c.L1) * (lv - 1) / 19) * one(M.costm, g.name) * Math.max(0.5, 1 - M.cost) : 0;
+      // paid with HP: chakra by share of HP (ninja.json), SP by the text of the keystone (1 SP = 1 HP) or of the rune
+      const k = kit[g.name] = { g, pool, cd: Math.max(0.8, (g.cooldown_s || 4) * one(M.cdm, g.name) * (1 - st.cdr)), dur: g.duration_s || 6, cost: blood ? 0 : base,
+        hpCost: !blood ? 0 : pool === 'chakra' ? base * CH.hp_pct_per_chakra / 100 : base * bloodRate(cfg, g, M) / Math.max(1, st.maxHp), m: 1, fx: {} };
       for (const f of g.effects || []) k.fx[f.label] = (f.L1 + (f.L20 - f.L1) * (lv - 1) / 19) / 100 * eff;
       if (liveNames.has(g.name) && (g.role === 'buff' || g.role === 'curse')) {
         const q = E.evaluate(Object.assign({}, cfg, { mute: [g.name] }));
@@ -36,15 +44,20 @@
     const keep = cfg.gems.filter(n => !liveNames.has(n)), def = E.fullDefence(Object.assign({}, cfg, { gems: keep }), L, E.defence(cfg, L));
     def.def_ *= st.gear.def; def.max_hp *= st.gear.hp;
     const auras = gems.filter(g => g.role === 'aura');
-    const reserve = M.blood ? 0 : auras.reduce((a, g) => a + (M.hpcost.has(g.name) ? 0 : g.chakra_reserve || 0), 0);
-    const max = CH.max * (1 + Math.max(0, M.sp || 0));
+    const held = key => (M.blood ? 0 : auras.reduce((a, g) => a + (M.hpcost.has(g.name) ? 0 : g[key] || 0), 0));
+    // SP bonuses of items, tree and runes belong to the SP bar only
+    const ch = bar(CH.max, held('chakra_reserve'), CH.regen + CH.regen_per_level * L), spm = spMax(L) * (1 + Math.max(0, M.sp || 0));
+    const sp = bar(spm, spm * held('reserve') / 100, spm * SP.regen_share * (1 + (M.regen || 0)));
+    sp.on = true; ch.on = gems.some(g => g.school);            // the SP bar is always there, the chakra bar comes with the first ninja gem
     const av = (lab) => auras.reduce((a, g) => a + (kit[g.name].fx[lab] || 0), 0);
-    return { kit, K0, def, dps: st.dps, max, reserve: Math.min(reserve, max * 0.6), usable: max - Math.min(reserve, max * 0.6),
-      regen: (CH.regen + CH.regen_per_level * L) * (1 + (M.regen || 0)), auras, move: av('ความเร็วเคลื่อนที่ %'), thorns: av('สะท้อนดาเมจประชิด %'), slowNear: av('ศัตรูรอบตัวช้าลง %'),
+    return { kit, K0, def, dps: st.dps, pools: { sp, chakra: ch }, basic: st.dps * 1.25 / Math.max(1e-9, r.st_u),
+      max: ch.max, reserve: ch.reserve, usable: ch.usable, regen: ch.regen, auras, move: av('ความเร็วเคลื่อนที่ %'), thorns: av('สะท้อนดาเมจประชิด %'), slowNear: av('ศัตรูรอบตัวช้าลง %'),
       procs: auras.filter(g => (st.frac[g.name] || 0) > 0.001) };
   };
   const want = g => ({ 'ระเบิดพิษ': ['พิษ'], 'ผลิบานโลหิต': ['เลือดไหล'], 'ผลึกระเบิด': ['ช้าลง', 'แช่แข็ง'] }[g.name] || []);
-  G.costOf = (p, g) => { const k = p.num.kit[g.name]; return k ? Math.min(k.cost, p.num.usable) : 0; };
+  const bar = (max, reserve, regen) => { reserve = Math.min(reserve, max * 0.9); return { max, reserve, usable: max - reserve, regen, on: false }; };
+  const bloodRate = (cfg, g, M) => { if (M.blood) return 1; const q = ((cfg.runes || {})[g.name] || []).find(x => x[0] === 'รูนเลือด'), t = q && G.E.RUNE.get(q[0]).tiers[q[1]]; return (t && t.params.hp) || 2; };
+  G.costOf = (p, g) => { const k = p.num.kit[g.name]; return k ? Math.min(k.cost, p.num.pools[k.pool].usable) : 0; };
   // which rules of a damage skill hold on this target right now
   G.ruleMult = (W, p, g, e) => {
     const k = p.num.kit[g.name], sp = g.s.sp; if (!k || !sp.length) return 1;
@@ -59,14 +72,76 @@
     return m;
   };
 
-  // ------------------------------------------------------------------ chakra
+  // ------------------------------------------------------------------ energy: p.sp and p.ch
+  const KEY = { sp: 'sp', chakra: 'ch' }, NAME = G.ENERGY = { sp: 'SP', chakra: 'จักระ' };
+  G.poolOf = g => (g.school ? 'chakra' : 'sp');
+  G.energyNow = (p, pool) => p[KEY[pool]];
+  G.canPay = (p, g) => p[KEY[G.poolOf(g)]] >= G.costOf(p, g) - 0.01;
   G.gainChakra = (p, v) => { p.ch = Math.min(p.num.usable, p.ch + v); };
+  G.gainSP = (p, v) => { p.sp = Math.min(p.num.pools.sp.usable, p.sp + v); };
   G.payFor = (W, p, g) => {
-    const k = p.num.kit[g.name], c = G.costOf(p, g);
-    if (p.ch < c - 0.01) return false;
-    p.ch -= c; if (W.stat) W.stat.chakra.spent += c;
+    const k = p.num.kit[g.name], c = G.costOf(p, g), pool = G.poolOf(g);
+    if (!G.canPay(p, g)) return false;
+    p[KEY[pool]] = Math.max(0, p[KEY[pool]] - c); if (W.stat) statOf(W, pool).spent += c;
     if (k && k.hpCost > 0) p.hp = Math.max(1, p.hp - p.maxHp * k.hpCost);
     return true;
+  };
+
+  const statOf = (W, pool) => W.stat[pool] || (W.stat[pool] = { spent: 0, dry: 0 });
+  // for the screen: the bars to draw (SP always, chakra with the first ninja gem) and what a skill costs, in words
+  G.energyBars = p => ['sp', 'chakra'].filter(k => p.num.pools[k].on).map(k => {
+    const q = p.num.pools[k];
+    return { key: k, name: NAME[k], now: p[KEY[k]], max: q.max, usable: q.usable, reserve: q.reserve, regen: q.regen, flash: p[k + 'Flash'] == null ? -9 : p[k + 'Flash'] };
+  });
+  G.costText = (g, L) => {
+    if (g.school) return g.chakra_reserve ? 'จองจักระ ' + g.chakra_reserve : g.chakra ? 'จักระ ' + g.chakra : 'ไม่เสียจักระ';
+    if (g.reserve) return 'จอง SP ' + g.reserve + '%';
+    const c = g.sp_cost; if (!c) return 'จ่ายด้วย HP';
+    const per = g.role === 'channel' ? ' ต่อวิ' : '';
+    return 'SP ' + (L ? Math.round(c.L1 + (c.L20 - c.L1) * (Math.max(1, G.E.gemLevelAt(g, L)) - 1) / 19) : c.L1 + '→' + c.L20) + per;
+  };
+  G.costNow = (p, g) => { const k = p.num.kit[g.name], c = Math.round(G.costOf(p, g)); return k && k.hpCost > 0 ? { pool: 'hp', cost: Math.max(1, Math.round(k.hpCost * p.maxHp)), text: 'HP' } : { pool: G.poolOf(g), cost: c, text: c ? NAME[G.poolOf(g)] + ' ' + c : '' }; };
+
+  // the main skill of a normal gem is paid too, by the second, and leaves enough for a skill about to be ready; without
+  // SP the same swing lands as a plain hit (100% ATK every 0.8 s). A ninja main skill is free and fills the chakra bar.
+  const useGem = G.useGem;
+  G.useGem = (W, p, g, tgt, dmg, isMain) => {
+    if (isMain && !g.school && p.num.kit[g.name]) {
+      const k = p.num.kit[g.name], iv = G.mainInterval(p, g), c = k.cost * iv; let keep = 0;
+      if (c > 0 && p.auto) for (const s of p.actives) if (!s.school && !(p.cds[s.name] > 1)) keep = Math.max(keep, G.costOf(p, s));
+      if (p.sp - c < Math.min(keep, p.num.pools.sp.usable * 0.5)) { dmg = Math.min(dmg, p.num.basic * iv); const s = statOf(W, 'sp'); s.dry += iv; }
+      else { p.sp -= c; statOf(W, 'sp').spent += c; if (k.hpCost > 0) p.hp = Math.max(1, p.hp - p.maxHp * k.hpCost * iv); }
+    }
+    return useGem(W, p, g, tgt, dmg, isMain);
+  };
+  // says which bar ran out
+  const cast = G.cast;
+  G.cast = (W, p, g, tgt, manual) => {
+    const pool = G.poolOf(g), idle = !(p.cds[g.name] > 0) && !(p.gcd > 0) && !(p.silence > 0);
+    if (manual && idle && !G.canPay(p, g) && !(g.s.sp.includes('needs_minion') && !W.helpers.length && !W.allies.some(a => !a.dead))) {
+      G.floatText(W, p.x, p.z, p.h + 18, NAME[pool] + 'ไม่พอ', '#7ac8ff', 16); p[pool + 'Flash'] = W.t; if (pool === 'chakra') p.chFlash = W.t;
+      return false;
+    }
+    const done = cast(W, p, g, tgt, manual);
+    if (done && pool === 'sp') { const l = W.log[W.log.length - 1]; if (l && l.kind === 'cast') l.text = l.text.replace('จักระ', 'SP'); }
+    return done;
+  };
+  // the auto-player picks the most useful skill it can pay for, and saves each bar for its own urgent skill
+  G.autoCast = (W, p) => {
+    let best = null; const save = { sp: 0, chakra: 0 };
+    for (const g of p.actives) {
+      const wait = p.cds[g.name]; if (wait > (g.ult ? 5 : 0)) continue;
+      const c = G.wantCast(W, p, g), k = p.num.kit[g.name], pool = G.poolOf(g);
+      if (k.fx['ฟื้น SP % ทันที'] != null) c.s = p.sp < p.num.pools.sp.usable * 0.45 && G.nearestEnemy(W, p.x, p.z, 620) ? 78 : 0;
+      if (c.s <= 0) continue;
+      const cost = G.costOf(p, g);
+      if (wait > 0 || !G.canPay(p, g)) { if (c.s >= 80) save[pool] = Math.max(save[pool], cost); continue; }   // worth waiting for
+      if (!best || c.s > best.s) best = { s: c.s, g, tgt: c.tgt, cost, pool };
+    }
+    if (!best) return;
+    const hold = save[best.pool], slack = p.num.pools[best.pool].max * 0.22;
+    if (hold && best.s < 80 && G.energyNow(p, best.pool) - best.cost < hold - slack) return;
+    G.cast(W, p, best.g, best.tgt, false);
   };
 
   // ------------------------------------------------------------------ heals and shields
@@ -112,8 +187,8 @@
     if (has('โล่ดูดซับ % HP')) G.shieldPlayer(W, g.name, p.maxHp * f['โล่ดูดซับ % HP'], dur, { boom: g.name === 'เกราะน้ำแข็ง' ? '#9ae8ff' : g.name === 'โล่โลหิต' ? '#ff5a6a' : null, chill: g.name === 'เกราะน้ำแข็ง', rock: g.name === 'กำแพงศิลา' });
     if (has('ไม่เสียเลือดจากการโดนตีครั้งแรก')) { fx.sub = true; keep = true; }
     if (has('ฟื้นด้วย HP %')) { fx.revive = f['ฟื้นด้วย HP %']; keep = true; }
-    if (has('ฟื้น SP % ทันที')) G.gainChakra(p, p.num.max * f['ฟื้น SP % ทันที']);
-    if (has('ฟื้น SP เร็วขึ้น %')) { fx.chRegen = f['ฟื้น SP เร็วขึ้น %']; keep = true; }
+    if (has('ฟื้น SP % ทันที')) G.gainSP(p, p.num.pools.sp.max * f['ฟื้น SP % ทันที']);
+    if (has('ฟื้น SP เร็วขึ้น %')) { fx.spRegen = f['ฟื้น SP เร็วขึ้น %']; keep = true; }
     if (has('ดาเมจครั้งแรกจากเงา %')) { fx.stealth = true; p.first = { m: 1 + f['ดาเมจครั้งแรกจากเงา %'], until: now + dur }; keep = true; }
     if (g.name === 'อำพรางกาย') fx.stealth = true;
     const reg = f['ฟื้น HP % ต่อวิ'] != null ? f['ฟื้น HP % ต่อวิ'] : f['ฟื้น HP % ต่อวิ ใกล้โคม'];
@@ -151,16 +226,17 @@
     p.buffs = p.buffs.filter(b => b.until > now);
     for (const s of p.shields) if (s.until <= now) burstShield(W, s);
     p.shields = p.shields.filter(s => s.until > now && s.hp > 0.01);
-    let K = p.num.K0, less = 1, def = 1, move = 1 + p.num.move, regen = 0, leech = 0, chr = 1, stealth = false;
+    let K = p.num.K0, less = 1, def = 1, move = 1 + p.num.move, regen = 0, leech = 0, spr = 1, stealth = false;
     for (const b of p.buffs) {
       if (b.at && G.dd(p.x, p.z, b.at.x, b.at.z) > b.at.r) continue;
       K *= b.m; if (b.less) less *= 1 - b.less; if (b.def) def *= 1 + b.def; if (b.move) move *= 1 + b.move;
-      if (b.regen) regen += b.regen; if (b.leech) leech += b.leech; if (b.drain) regen -= b.drain; if (b.chRegen) chr += b.chRegen;
+      if (b.regen) regen += b.regen; if (b.leech) leech += b.leech; if (b.drain) regen -= b.drain; if (b.spRegen) spr += b.spRegen;
       if (b.stealth) stealth = true;
     }
     p.K = K; p.lessK = less; p.defK = def; p.moveK = move; p.stealth = stealth; p.leechX = leech;
     if (regen > 0) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * regen * dt); else if (regen < 0) p.hp = Math.max(1, p.hp + p.maxHp * regen * dt);
-    G.gainChakra(p, p.num.regen * chr * dt);
+    if (p.sp == null) p.sp = p.num.pools.sp.usable;
+    G.gainChakra(p, p.num.regen * dt); G.gainSP(p, p.num.pools.sp.regen * spr * dt);
     if (p.num.slowNear > 0) for (const e of G.enemiesIn(W, e => G.inCircle(e, p.x, p.z, 260))) if (!(e.st.slow > 0.2)) G.slow(e, p.num.slowNear, 0.5);
   };
   G.breakStealth = p => { if (!p.stealth) return; p.buffs = p.buffs.filter(b => !(b.stealth && !b.at && b.name === 'ซ่อนตัว')); };

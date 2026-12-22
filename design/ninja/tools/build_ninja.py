@@ -5,7 +5,7 @@ gear: runes, passive tree, ascendancy and items by greedy choice, 60 s against o
 
 Writes design/ninja/kits.json (one preset per kit and sin, the planner's preset format) and fails when a kit's best
 sin leaves the +-25% band of the sample builds. This is the sheet only: it knows nothing of elemental reactions, of
-clones that sweep and draw attacks, or of chakra. The narrow check is game/tools/sim_fight.js --sins (real fights).
+clones that sweep and draw attacks. The narrow check is game/tools/sim_fight.js --sins (real fights).
 
 usage (repo root):  python3 design/ninja/tools/build_ninja.py
 """
@@ -29,20 +29,6 @@ NO_BLOOD = {i for i, n in enumerate(SBD.NODES) if any(m[0] == 'blood_pact' for m
 for _u in range(len(SBD.ADJ)):
     SBD.ADJ[_u] = [v for v in SBD.ADJ[_u] if v not in NO_BLOOD]
 SBD.AVOID_RUNES = set(SBD.AVOID_RUNES) | {'รูนเลือด'}
-
-
-# the game pays with chakra (ninja.json, game/src/53_support.js), not with SP, so the choice of runes and nodes must
-# not worry about SP; whether a kit can afford its skills is measured in real fights (game/tools/sim_fight.js)
-_mods = SBD.make_mods
-
-
-def make_mods(*a, **k):
-    M = _mods(*a, **k)
-    M.blood = True             # only switches the SP costs of the simulation off
-    return M
-
-
-SBD.make_mods = make_mods
 
 
 def kit_gems(k):

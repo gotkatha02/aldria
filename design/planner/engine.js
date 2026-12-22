@@ -430,7 +430,7 @@
     }
 
     // ------------------------------------------------------------ fight simulation (sim_builds.FullSim)
-    const FIGHT = C.FIGHT, DMAIN = C.DMAIN, MAXSP = C.MAXSP, REGEN = C.REGEN, BASE_CRIT = C.BASE_CRIT;
+    const CHAKRA = C.CHAKRA, FIGHT = C.FIGHT, DMAIN = C.DMAIN, MAXSP = C.MAXSP, REGEN = C.REGEN, BASE_CRIT = C.BASE_CRIT;
     const EFFECTS = C.EFFECTS;
     const STATUS_WANT = { 'ระเบิดพิษ': ['พิษ'], 'ผลิบานโลหิต': ['เลือดไหล'], 'ผลึกระเบิด': ['ช้าลง', 'แช่แข็ง'] };
     const next6 = g => g.effects.some(f => f.label.startsWith('ดาเมจ 6 นัด'));
@@ -445,6 +445,11 @@
         this.maxsp = MAXSP * (1 + M.sp) * (1 - res);
         this.sp = this.maxsp;
         this.regen = MAXSP * (1 + M.sp) * REGEN * (1 + M.regen);
+        // the second bar: ninja gems pay chakra. SP bonuses of items, tree and runes do nothing for it
+        let hold = 0;
+        for (const g of this.g) if (!M.hpcost.has(g.name) && !M.blood) hold += g.chakra_reserve || 0;
+        this.maxch = CHAKRA.max - hold; this.ch = this.maxch; this.chregen = CHAKRA.regen + CHAKRA.regen_per_level * C.LEVEL;
+        this.spent = new Map();                       // energy of each gem over the fight
         this.cd = new Map(this.g.map(g => [g.name, 0.0]));
         this.buffs = []; this.minions = [];
         this.dmg = 0.0; this.starved = 0.0; this.charges = 0; this.main_uses = 0;
@@ -490,6 +495,7 @@
       cost(g) {
         const M = this.M;
         if (M.blood || M.hpcost.has(g.name)) return 0;
+        if (g.school) return Math.min(this.maxch, (g.chakra || 0) * M.one(M.costm, g.name));
         const c = g.sp_cost;
         return c ? c.L20 * M.one(M.costm, g.name) * Math.max(0.5, 1 - M.cost) : 0;
       }
@@ -511,6 +517,7 @@
         this.minions = this.minions.filter(m => m[0] > this.t + dt);
         for (const [k, v] of this.cd) this.cd.set(k, Math.max(0.0, v - dt * (1 + (f.cdr || 0))));
         this.sp = Math.min(this.maxsp, this.sp + this.regen * dt);
+        this.ch = Math.min(this.maxch, this.ch + this.chregen * dt);
         this.t += dt;
       }
       hit(g, amount, key) {
@@ -532,8 +539,14 @@
         }
         return false;
       }
-      ready(g) { return this.cd.get(g.name) <= 0 && (this.unlimited || this.sp >= this.cost(g)); }
-      use(g, cd) { this.sp -= this.cost(g); this.cd.set(g.name, cd * this.M.one(this.M.cdm, g.name)); }
+      has(g) { return this.unlimited || (g.school ? this.ch : this.sp) >= this.cost(g); }
+      pay(g, share) {
+        const c = this.cost(g) * (share == null ? 1 : share);
+        if (g.school) this.ch -= c; else this.sp -= c;
+        this.spent.set(g.name, (this.spent.get(g.name) || 0) + c);
+      }
+      ready(g) { return this.cd.get(g.name) <= 0 && this.has(g); }
+      use(g, cd) { this.pay(g); this.cd.set(g.name, cd * this.M.one(this.M.cdm, g.name)); }
       run() {
         const M = this.M, x = this.pack ? 1 : 0;
         const spam = this.g.filter(g => (g.role === 'spam' || g.role === 'channel') && !g.s.sp.includes('spam_dot'));
@@ -606,12 +619,12 @@
               continue;
             }
           }
-          if (main && (this.unlimited || this.sp >= this.cost(main))) {
+          if (main && this.has(main)) {
             const e = main.s;
             let dt;
             if (main.role === 'channel') {
               dt = 0.25;
-              this.sp -= this.cost(main) * dt;
+              this.pay(main, dt);
               this.hit(main, main.spam * dt * this.speed(main, f));
             } else {
               dt = e.t * M.one(M.time, main.name) / this.speed(main, f);
@@ -619,6 +632,7 @@
               this.hit(main, main.spam * e.t);
             }
             this.main_uses += 1;
+            this.ch += CHAKRA.main_attack_per_s * dt;      // hits of the main skill fill the chakra bar
             if (M.charge && this.main_uses % 4 === 0) this.charges = Math.min(3, this.charges + 1);
             if (M.cdr_hit) {
               const cut = Math.min(M.cdr_hit, dt);
@@ -650,7 +664,8 @@
       build.main = base.main ? base.main.name : null;
       const M = makeMods(build, cfg);
       const run = (pack, unlimited) => { const s = new FullSim(build.gems, pack, unlimited, M); const r = s.run(); return [r, s]; };
-      const [[[st_u], simU], [[pk_u]], [[st_b, s1], simSt], [[pk_b, s2], simPk]] = [run(false, true), run(true, true), run(false, false), run(true, false)];
+      const [[[st_u], simU], [[pk_u], simV], [[st_b, s1], simSt], [[pk_b, s2], simPk]] = [run(false, true), run(true, true), run(false, false), run(true, false)];
+      const perSec = sim => Object.fromEntries([...sim.spent].map(([k, v]) => [k, v / FIGHT]));
       const share = sim => {
         const out = {};
         for (const [k, v] of sim.rec) {
@@ -660,7 +675,9 @@
         return out;
       };
       return { main: build.main, st_u, pk_u, st_b, pk_b, starve: Math.max(s1, s2), M,
-               share_st: share(simSt), share_pk: share(simPk), share_u: share(simU), notes: M.notes };
+               share_st: share(simSt), share_pk: share(simPk), share_u: share(simU),
+               // SP or chakra per second each gem asks for when used on cooldown (level 96 numbers)
+               spend: Object.assign(perSec(simV), perSec(simU)), notes: M.notes };
     }
 
     // ------------------------------------------------------------ defence (build_monsters.defence with explicit items)
