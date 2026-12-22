@@ -26,7 +26,7 @@ penny: ไปหาแจ็คที่นั่นนะคะ เขาไป
 
 zone 1
 use tawin
-who jack | แจ็ค ล้อเกวียน | แจ็ค | แจ็ค | 70 70 | npc_shop
+who jack | แจ็ค ล้อเกวียน | แจ็ค | แจ็ค | 62 63 | npc_shop
 place oldmill | z01_f1 | 138 44 | ซากกังหันล้ม
 place burrow | z01_f2 | 46 106 | ปากโพรงตุ่น
 item thread | ด้ายดาวสีตีสี่ | rope #8fa8e8

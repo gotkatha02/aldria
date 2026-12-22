@@ -2,7 +2,7 @@
 line city
 zone 0
 use flora boat guard1 guard2 music
-place quay | z00_city | 119 80 | ท่าเรือในคลอง
+place quay | z00_city | 58 108 | ท่าเรือในคลอง
 place nave | z00_city | 30 45 | หน้าโบสถ์กระจกสี
 place fence | z01_f2 | 126 108 | รั้วไร่ร้างชายแดน
 item lunch | กล่องข้าวปริศนา | box #d9a860

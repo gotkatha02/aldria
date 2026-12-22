@@ -1,7 +1,7 @@
 # บทที่ 12 เกาะลอยฟ้า
 zone 12
 use herd wind owl
-who jack | แจ็ค ล้อเกวียน | แจ็ค | แจ็ค | 72 60 | npc_shop
+who jack | แจ็ค ล้อเกวียน | แจ็ค | แจ็ค | 65 54 | npc_shop
 place isle | z12_f1 | 80 60 | เกาะขั้นที่ห้า
 place upfall | z12_f2 | 84 81 | น้ำตกกลับหัว
 item thread | ด้ายดาวสีสองทุ่มกว่า | rope #6a62c0

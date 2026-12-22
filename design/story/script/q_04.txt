@@ -1,7 +1,7 @@
 # บทที่ 4 ทะเลทรายนาฬิกาทราย
 zone 4
 use seer clock
-who jack | แจ็ค ล้อเกวียน | แจ็ค | แจ็ค | 58 64 | npc_shop
+who jack | แจ็ค ล้อเกวียน | แจ็ค | แจ็ค | 56 78 | npc_shop
 place glass | z04_f1 | 108 58 | โครงนาฬิกาทรายยักษ์
 place tower | z04_town | 56 34 | หน้าหอนาฬิกาทราย
 place pillow | z04_f2 | 112 72 | หมอนหินของสฟิงซ์

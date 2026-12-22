@@ -1,7 +1,7 @@
 # บทที่ 14 ที่ราบกระดูกมังกร
 zone 14
 use hist pup chief
-who jack | แจ็ค ล้อเกวียน | แจ็ค | แจ็ค | 58 56 | npc_shop
+who jack | แจ็ค ล้อเกวียน | แจ็ค | แจ็ค | 57 63 | npc_shop
 place spine | z14_f1 | 84 60 | สันหลังมังกร
 place rise | z14_f2 | 90 92 | ที่มังกรกระดูกหลับ
 item thread | ด้ายดาวสีทุ่มกว่า | rope #9a72cc

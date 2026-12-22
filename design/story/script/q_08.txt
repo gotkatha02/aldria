@@ -1,8 +1,8 @@
 # บทที่ 8 หุบผาเครื่องจักร (บาสตงมาดูราง)
 zone 8
 use chief eng inv
-who jack | แจ็ค ล้อเกวียน | แจ็ค | แจ็ค | 68 66 | npc_shop
-who baston | ครูฝึกบาสตง | บาสตง | บาสตง | 78 70 | npc_training
+who jack | แจ็ค ล้อเกวียน | แจ็ค | แจ็ค | 73 61 | npc_shop
+who baston | ครูฝึกบาสตง | บาสตง | บาสตง | 75 73 | npc_training
 place bridge | z08_f1 | 90 64 | สะพานรถไฟข้ามเหว
 place tunnel | z08_f1 | 44 40 | ปากอุโมงค์
 item thread | ด้ายดาวสีห้าทุ่มกว่า | rope #4654a8

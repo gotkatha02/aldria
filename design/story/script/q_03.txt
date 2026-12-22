@@ -1,11 +1,11 @@
 # บทที่ 3 ชายฝั่งเปลือกหอย
 zone 3
 use bell cats
-who jack | แจ็ค ล้อเกวียน | แจ็ค | แจ็ค | 70 64 | npc_shop
+who jack | แจ็ค ล้อเกวียน | แจ็ค | แจ็ค | 69 63 | npc_shop
 place wreck | z03_f1 | 118 80 | ซากเรือเกยหาด
 place cove | z03_f2 | 90 92 | อ่าวโจรสลัด
 place pier | z03_town | 92 58 | ปลายท่าไม้
-place conch | z03_town | 84 46 | หอยสังข์ยักษ์
+place conch | z03_town | 65 54 | หอยสังข์ยักษ์
 item page | หน้าสมุดเวรยาม | paper #fff1d2
 item fish | ปลาทูตกพื้น | fish #6fa8c8
 item ball | กระสุนผูกโบว์ | ball #5a6474

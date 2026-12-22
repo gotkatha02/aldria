@@ -2,7 +2,7 @@
 zone 5
 use soak ronin
 who jack | แจ็ค ล้อเกวียน | แจ็ค | แจ็ค | 56 72 | npc_shop
-who goro | โกโร ช่างตีเหล็ก | โกโร | โกโร | 44 66 | npc_smithy
+who goro | โกโร ช่างตีเหล็ก | โกโร | โกโร ช่างตีเหล็ก | 49 65 | npc_smithy
 place fall | z05_f1 | 124 62 | น้ำตกใหญ่
 place maple | z05_f2 | 112 56 | ใต้เมเปิลพันปี
 item thread | ด้ายดาวสีตีหนึ่งกว่า | rope #5f74c0

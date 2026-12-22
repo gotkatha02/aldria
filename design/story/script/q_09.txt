@@ -1,7 +1,7 @@
 # บทที่ 9 ป่าดงดิบต้นไม้ยักษ์
 zone 9
 use sloth scared rope
-who jack | แจ็ค ล้อเกวียน | แจ็ค | แจ็ค | 50 64 | npc_shop
+who jack | แจ็ค ล้อเกวียน | แจ็ค | แจ็ค | 35 60 | npc_shop
 place ants | z09_f1 | 50 96 | รังมดใหญ่
 place tree | z09_f1 | 88 70 | ต้นไม้ยักษ์กลางดง
 item thread | ด้ายดาวสีห้าทุ่ม | rope #4250a4

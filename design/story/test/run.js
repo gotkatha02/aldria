@@ -67,4 +67,15 @@ const get = f => { const p = path.join(ROOT, f); if (fs.existsSync(p)) return fs
   console.log(`เล่นจบ ${mine.length} ภารกิจของใบนี้ และ ${before.length} ภารกิจของใบ 57 ในตัวเล่นเดียวกัน`);
 })();
 
+// ---------- 8 แมพจริงของโลกเปิดที่รวมแล้ว: จุดของเราทุกจุดเดินถึง ยืนได้โดยไม่ต้องขยับไกล และจับคู่คนไม่ผิดตัว
+(function walk() {
+  const dir = path.join(ROOT, 'game/world/zones'), Z = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /^z\d\d/.test(f)) : [], w = f => require(path.join(ROOT, 'game/world', f)); if (!Z.length) return console.log('ยังไม่มีแมพของโซนในเครื่อง ข้ามการตรวจจุดบนแมพ');
+  for (const f of ['src/atlas.js', 'src/mobs.js', 'mobs/roster.js', 'src/build.js', 'quests/src/data.js', 'quests/src/rules.js', 'quests/src/field.js', 'quests/src/game.js']) w(f); for (const z of Z) for (const f of fs.readdirSync(path.join(dir, z)).filter(f => /^map.*\.js$/.test(f))) w(`zones/${z}/${f}`);
+  const W = globalThis.AldriaWorld, M = globalThis.AldriaMaps || require(path.join(ROOT, 'game/maps/src')), A = globalThis.AldriaQuests; API.install(A); const E = A.create({}), mine = Q.order.main.concat(Q.order.end, Q.order.city), BLANK = []; let maps = 0, points = 0, met = 0;
+  for (const id in W.MAPS) { if (!W.has(id)) { BLANK.push(id); continue; } maps++; const m = W.load(id), cell = (x, y) => { const p = m.at(x, y), g = M.toGrid(p.x, p.y); return m.dist[Math.floor(g.v) * m.w + Math.floor(g.u)]; }, F = A.field(E, { S: () => ({}), tell() {}, free: (k, x, y) => cell(x, y) >= 0 }), at = (name, q, far) => { const g = F.land(id, q[0], q[1]), d = Math.hypot(g[0] - q[0], g[1] - q[1]); points++; ok(cell(g[0], g[1]) >= 0 && d < far, `${id} ${name} อยู่ในที่เดินไม่ถึง (ต้องขยับ ${d.toFixed(1)} ก้าว)`); };
+    const seen = {}, who = new Set(mine.flatMap(q => [E.BY[q].who, ...E.BY[q].steps.map(s => s.who)].filter(Boolean).map(k => E.pid(E.BY[q], k)))); for (const q of mine) for (const s of E.BY[q].steps) for (const k of s.at || []) { const p = E.place(E.BY[q], k); if (p.map === id && !seen[k]) { seen[k] = 1; at(p.name, p.at, 8); } }
+    for (const b of E.bind(m)) if (who.has(b.id)) { const [z, k] = b.id.split('.'), own = Q.zones[+z.slice(1)].people[k], city = API.CITY.find(n => own && n === own.name); at(b.id, b.at, 12); if (b.npc) { met++; ok(!city || b.npc.name === city, `${b.id} ไปจับคู่กับ ${b.npc.name}`); } } }
+  console.log(`แมพจริง ${maps} แมพ จุดและคน ${points} จุดเดินถึงหมด ตรงกับคนบนแมพ ${met} คน` + (BLANK.length ? ' · ยังไม่รวม: ' + BLANK.join(' ') : ''));
+})();
+
 console.log(bad.length ? bad.slice(0, 50).join('\n') + (bad.length > 50 ? `\n… อีก ${bad.length - 50}` : '') : 'ไม่มีข้อผิด'); console.log(`ผ่าน ${pass} จาก ${pass + bad.length}`); process.exit(bad.length ? 1 : 0);
