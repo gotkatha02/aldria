@@ -9,7 +9,7 @@
   const HAIRS = ['spiky', 'part', 'knot', 'long', 'pony', 'bob'], ALIAS = { 'คาทาร์': 'claw', 'คาตานะ': 'sword', 'โนดาจิ': 'gsword' };
   const weaponId = n => { const w = H.DATA.weapons.find(q => q.id === n || q.th === n); return w ? w.id : ALIAS[n]; };
   const LIGHT = [null, '#b98d55', '#6f8a63', '#a8834f', '#7d6a6a', '#6f6a92', '#8a5a5e', '#4c559c'];       // สีบรรยากาศของดัน 1-7
-  const UNIT = 1.38;                                                 // พิกเซลโลกต่อหน่วยตัวละคร: ยืนสูง 120 เท่ากับ PLAYER_HEIGHT ของแมพ
+  const UNIT = 1.42;                                                 // พิกเซลโลกต่อหน่วยตัวละคร: ยืนสูง 120 เท่ากับ PLAYER_HEIGHT ของแมพ
   const LOOPS = { idle: 1.6, ready: 0.9, walk: 0.73, run: 0.57, channel: 1.2, sit: 1.8 }, ONCE = { dodge: 0.45, hurt: 0.4, down: 0.8 }, STRIDE = { walk: 40 * UNIT, run: 72 * UNIT };
   const COMBAT = 4, clipDefaults = ['idle', 'ready', 'walk', 'run', 'dodge', 'combo1', 'combo2', 'combo3', 'cast', 'channel', 'hurt', 'down', 'sit'];
 
@@ -28,7 +28,7 @@
     hitTimes(name, dur) { const K = this.keys(name), N = this.natural(name), r = (dur || N) / N, o = []; let t = 0; for (const k of K || []) { if (k.fx) o.push({ t: (t + Math.min(0.05, k.t)) * r, kind: k.fx }); t += k.t; } return o; }
     play(name, o) {
       o = o || {}; if (!clipDefaults.includes(name)) throw new Error('ไม่มีท่า ' + name); const c = this.clip, loop = !!LOOPS[name]; if (/combo|cast|channel|ready/.test(name)) this.combat = COMBAT; if (loop && c && c.name === name) { if (o.speed !== undefined) c.speed = o.speed; if (o.dur) c.T = o.dur; return c.T; }
-      const N = this.natural(name), T = o.dur || N, prev = this.pose(), b = o.blend !== undefined ? o.blend : name === 'dodge' ? 0.05 : /combo/.test(name) ? Math.min(0.07, T * 0.18) : name === 'hurt' ? 0.04 : 0.11; this.from = prev.depth > 2 ? null : { P: prev, t: 0, T: b };
+      const N = this.natural(name), T = o.dur || N, prev = this.pose(), b = o.blend !== undefined ? o.blend : name === 'dodge' ? 0.05 : /combo/.test(name) ? Math.min(0.07, T * 0.18) : name === 'hurt' ? 0.04 : 0.11; this.from = prev.depth > 2 || !(b > 0) ? null : { P: prev, t: 0, T: b };
       const m = /^combo([23])$/.exec(name), chain = m && c.name === 'combo' + (m[1] - 1) ? this.w.moves[m[1] - 2] : null; this.clip = { name, t: 0, T, N, loop, speed: o.speed, next: o.next, from: chain && chain[chain.length - 1], ev: this.hitTimes(name, T), i: 0 }; return T;
     }
     on(n, f) { (this.ev[n] = this.ev[n] || []).push(f); return this; }

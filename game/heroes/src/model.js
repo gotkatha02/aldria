@@ -18,7 +18,7 @@
     reset(face, fall, roll) {
       this.n = 0; this.g = 0; this.head = false; this.R = [C(face), S(face), 0, -S(face), C(face), 0, 0, 0, 1]; this.F = null; this.up = [0, 0, 0];
       if (fall) { this.F = rx(-fall); this.up = [0, Math.abs(S(fall)) * 40, Math.max(0, S(Math.abs(fall))) * 5]; }
-      if (roll) { const c = [0, 4, 19]; this.F = rx(-roll); this.up = sub(c, mv(this.F, c)); }              // กลิ้งรอบกลางตัว
+      if (roll) { const c = [0, 4, 19]; this.F = rx(-roll); this.up = add(sub(c, mv(this.F, c)), [0, 0, 7 * Math.abs(S(roll / 2))]); }              // กลิ้งรอบกลางตัว
       return this;
     }
     w(p) { return mv(this.R, this.F ? mv(this.F, p) : p); }
