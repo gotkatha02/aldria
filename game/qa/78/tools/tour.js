@@ -1,0 +1,78 @@
+// tour.js — เล่นตั้งแต่ตัวใหม่ Lv 1 แบบผู้เล่นทั่วไปใน node: รับภารกิจทุกอันที่รับได้ ทำเรื่องหลักก่อน เดินเอง คุยเอง สู้เอง ใส่ของที่ดรอป ขายของ ซื้อของ ตีบวก ล้มแล้วตื่นที่เมือง
+//   node game/qa/78/tools/tour.js โทสะ 0 50 [ไฟล์ผล.json]      บาป แนวทางที่ (0 หรือ 1) เลเวลที่หยุด
+//   วัด: เวลาในเกมต่อโซน เลเวลตอนเริ่มทำเรื่องของโซน เวลาที่ต้องวนฟาร์มรอเลเวล ทอง ล้มกี่ครั้ง สู้เจ้าถิ่นกี่รอบ นานแค่ไหน ภารกิจที่ทำไม่จบ
+'use strict';
+const { G, X, Q, link, S, K, A } = require('./world'), F = link.F, fs = require('fs'), DT = 1 / 60, dd = G.dd;
+G.botSkill = 0.7; G.botReact = 0.25;      // เห็นวงเตือน 7 ใน 10 ครั้ง ช้าราวเสี้ยววินาที แบบที่ใบ 60 ใช้
+class Stuck extends Error {}
+function play(sin, style, o = {}) {
+  const st = G.stylesOf(sin)[style || 0], pl = G.blankHero(sin, st.title), R = { sin, style: st.title, weapon: st.weapon, zones: {}, quests: {}, bad: [], deaths: [], bosses: {}, grind: {}, lv: [], T: 0, walk: 0 }; G.W = null; G.pl = pl; G.starterGear(pl, G.weaponOf(pl)); G.autoBuild(pl); G.run = null; G.tell('open', { fresh: true });
+  const Z = z => R.zones[z] = R.zones[z] || { from: pl.level, at: R.T, grind: 0, deaths: 0, gold0: pl.inv.gold }, say = t => { if (o.log) console.log(String(Math.round(R.T / 60)).padStart(4) + ' นาที Lv ' + pl.level + ' ทอง ' + Math.round(pl.inv.gold) + ' ' + (G.W ? G.W.world.id : '') + ' | ' + t); };
+  let zone = 0, bagAt = 0, lastLv = 1; const note = t => { R.bad.push({ t: Math.round(R.T / 60), lv: pl.level, map: G.W && G.W.world.id, what: t }); say('!! ' + t); };
+  // หนึ่งก้าวของเกม   ล้มแล้วตื่นที่เมืองล่าสุดเหมือนในเกมจริง
+  const tick = () => {
+    const W = G.W; if (W.over || W.player.dead && W.fell) { const w = X.wakeAt(pl); R.deaths.push({ t: Math.round(R.T / 60), lv: pl.level, map: W.world.id, by: W.lastBlow && (W.lastBlow.name || W.lastBlow), lost: W.over && W.over.lost }); R.zones[zone] && R.zones[zone].deaths++; say('ล้ม โดย ' + JSON.stringify(W.lastBlow || {}).slice(0, 80)); X.leave(W); X.enter(w.id, w); R.T += 8; died = true; return; }
+    G.step(); link.update(DT); R.T += DT; if (pl.level !== lastLv) { lastLv = pl.level; R.lv.push([pl.level, Math.round(R.T / 60), Math.round(pl.inv.gold)]); dress(); }
+    if (R.T - bagAt > 90 && !(G.W.ents || []).some(e => e.team === 'm' && !e.dead)) { bagAt = R.T; dress(); }
+  }; let died = false;
+  const seen = new Set(); function dress() { const bag = pl.inv.bag.filter(it => !seen.has(it.id)); if (!bag.length) return; for (const it of pl.inv.bag) seen.add(it.id); G.autoEquip(pl); }
+  const wait = s => { for (let i = 0; i < s * 60; i++) tick(); };
+  // เดินไปจุดในแมพนี้ (พิกัดเกม) จนใกล้กว่า r   คืน false ถ้าไปไม่ถึงใน max วินาที
+  function to(x, z, r, max) { const id = G.W.world.id, t0 = R.T; X.bot = { aim: { x, y: z } }; while (dd(G.W.player.x, G.W.player.z, x, z) > r) { tick(); if (died || G.W.world.id !== id) return false; if (R.T - t0 > (max || 240)) return false; } X.bot = {}; return true; }
+  function toMap(id) { for (let n = 0; n < 60; n++) { const at = G.W.world.id; if (at === id) return true; died = false; const way = X.wayTo(at, id); if (!way) throw new Stuck('ไม่มีทางไป ' + id); const g = G.W.map.warps.find(w => w.key === way[0].key); X.bot = { aim: { x: g.x, y: g.y } }; const t0 = R.T; while (G.W.world.id === at && !died) { tick(); if (R.T - t0 > 420) throw new Stuck('เดินจาก ' + at + ' ไป ' + g.to + ' ไม่ถึงใน 7 นาที'); } X.bot = {}; zone = K.MAPS[G.W.world.id].zone; } throw new Stuck('วนไปไม่ถึง ' + id); }
+  const personAt = who => { const n = G.W.map.npcs.find(v => v.quester === who); return n && (n.now || n); };
+  // เดินไปหาคน แล้วคุยเรื่องของภารกิจ id ให้เดินหน้า
+  function talk(who, id) {
+    for (let k = 0; k < 8; k++) { died = false; toMap(Q.PEOPLE[who].map); const n = personAt(who); if (!n) throw new Stuck('ไม่มี ' + who + ' ในแมพ ' + Q.PEOPLE[who].map); if (to(n.x, n.z || n.y, 100, 240)) { const s = G.spotHere(G.W), w = s && X.whoAt(G.W, s); if (!w || w.quester !== who) { if (k < 3) { to(n.x, n.z || n.y, 45, 20); const s2 = G.spotHere(G.W), w2 = s2 && X.whoAt(G.W, s2); if (w2 && w2.quester === who) return speak(who, id); note('ยืนข้าง ' + who + ' แล้วปุ่มเป็นของ ' + (s2 ? s2.type + ' ' + (s2.name || '') : 'ไม่มี')); } } return speak(who, id); } if (!died) throw new Stuck('เดินไม่ถึง ' + who); } throw new Stuck('ล้มระหว่างทางไป ' + who + ' 8 ครั้ง');
+  }
+  function speak(who, id) { const t = Q.topics(S(), who).find(q => q.id === id); if (!t) return false; const st = Q.state(S(), id), o1 = Q.openTopic(S(), who, id); R.T += 6 + 2.4 * ((o1 && o1.lines) || []).length; if (o1 && o1.then === 'ask') { const c = Q.step(S(), id); for (let i = 0; i < c.options.length; i++) { const i0 = Q.own(S()).on[id].i; link.act(id, i); const on = Q.own(S()).on[id]; if (!on || on.i > i0) return true; } return false; } if (o1 && (o1.then === 'none')) return false; const r = link.act(id); if (r.reward) { R.quests[id] = { lv: pl.level, t: Math.round(R.T / 60) }; say('จบ ' + id + ' ' + Q.BY[id].title); } else if (st === 'new') { R.taken = R.taken || {}; R.taken[id] = pl.level; } return r.ok; }
+  // ล่ามอนชื่อ name จนเงื่อนไขครบ
+  function hunt(name, done, max) {
+    const m = K.mob(name), z = 'z' + String(m.zone).padStart(2, '0') + '_', maps = m.kind === 'miniboss' ? [z + 'f2'] : m.at.split(' ').map(f => z + f), t0 = R.T; let mi = maps.includes(G.W.world.id) ? maps.indexOf(G.W.world.id) : 0;
+    while (!done()) {
+      if (R.T - t0 > (max || 2400)) throw new Stuck('ล่า ' + name + ' นานเกิน ' + Math.round((max || 2400) / 60) + ' นาที'); died = false; toMap(maps[mi]); const W = G.W, p = W.player; let best = null, bd = 1e9;
+      for (const q of W.asleep.concat(W.lords)) { if (q.g.dead) continue; let has = false; for (let i = q.g.first; i < q.g.first + q.g.count; i++) if (W.map.monsters[i].name === name && !W.map.monsters[i].dead) has = true; if (!has) continue; const d = dd(q.g.x, q.g.y, p.x, p.z); if (d < bd) { bd = d; best = q; } }
+      if (!best) { if (maps.length > 1) { mi = (mi + 1) % maps.length; toMap(maps[mi]); } else wait(5); continue; }
+      const t1 = R.T; X.bot = { aim: { x: best.g.x, y: best.g.y } }; while (!best.g.dead && !done() && !died && G.W === W) { X.bot = { aim: { x: best.g.x, y: best.g.y } }; tick(); if (R.T - t1 > (m.kind === 'miniboss' ? 900 : 150)) { best.g.dead = true; best.g.upAt = X.clock + 60; if (!best.skip) { best.skip = 1; note('ไปถึงฝูง ' + name + ' ที่ ' + W.world.id + ' ไม่ได้หรือฆ่าไม่หมดใน ' + Math.round(R.T - t1) + ' วิ'); } } } X.bot = {}; for (let i = 0; i < 90 && !died; i++) tick();
+    }
+  }
+  function boss(name, id) {
+    const B = R.bosses[name] = R.bosses[name] || { tries: 0, lv: pl.level, times: [] }, before = (X.save(pl).lords || {})[name] || 0; let tries = 0;
+    while (((X.save(pl).lords || {})[name] || 0) <= before) { if (tries++ > 9) throw new Stuck('แพ้เจ้าถิ่น ' + name + ' 10 ครั้ง'); B.tries++; died = false; const left = (X.lordList(pl).find(q => q.name === name) || {}).left || 0; if (left > 0) { G.skip(left + 1); R.T += Math.min(left, 900); } toMap(lordMap(name)); let start = 0; const W = G.W, q = W.lords[0]; if (!q) throw new Stuck('ไม่มีเจ้าถิ่นใน ' + W.world.id); let low = 1; while (!died && G.W === W && ((X.save(pl).lords || {})[name] || 0) <= before) { X.bot = { aim: { x: q.g.x, y: q.g.y } }; tick(); if (W.boss && !start) start = R.T; if (W.boss) low = Math.min(low, W.boss.hp / W.boss.maxHp); if (start && R.T - start > 1200) throw new Stuck('สู้เจ้าถิ่น ' + name + ' เกิน 20 นาที'); if (!start && R.T > R.zones[zone].at + 1e7) break; } X.bot = {}; B.times.push(Math.round(R.T - (start || R.T))); B.lv = pl.level; B.low = +low.toFixed(2); say((died ? 'แพ้ ' : 'ชนะ ') + name + ' ' + B.times[B.times.length - 1] + ' วิ เหลือเลือดบอส ' + low.toFixed(2)); if (died) prep(); } }
+  const lordMap = name => 'z' + String(K.mob(name).zone).padStart(2, '0') + '_f2';
+  // ทำขั้นปัจจุบันของภารกิจจนผ่าน
+  function step(id) {
+    const v = Q.view(S(), id), c = v.step, i0 = v.at, moved = () => { const on = Q.own(S()).on[id]; return !on || on.i !== i0 || on.fail; }; if (v.state === 'ready' || v.state === 'fail') return talk(v.who, id); if (!c) return false; const who = c.who && Q.pid(Q.BY[id], c.who);
+    if (c.k === 'talk' || c.k === 'ask') return talk(who, id); if (c.k === 'give') { if (c.part && (Q.own(S()).parts[c.part] || 0) < c.n) hunt(Q.PART[c.part].mob, () => (Q.own(S()).parts[c.part] || 0) >= c.n); return talk(who, id); }
+    if (c.k === 'find') { for (let n = 0; n < 40 && !moved(); n++) { const L = F.items(id), here = L.filter(q => q.map === G.W.world.id), g = here[0] || L[0]; if (!g) break; died = false; toMap(g.map); const p = G.W.player, w = F.items(id).filter(q => q.map === g.map).map(q => Object.assign(G.W.map.at(q.x, q.y), { d: 0 })).sort((a, b) => dd(a.x, a.y, p.x, p.z) - dd(b.x, b.y, p.x, p.z))[0]; if (!w) continue; if (!to(w.x, w.y, 40, 240) && !died) throw new Stuck('เดินไปเก็บของ ' + g.name + ' ที่ ' + g.map + ' (' + g.x.toFixed(1) + ',' + g.y.toFixed(1) + ') ไม่ถึง'); wait(0.4); } return moved(); }
+    if (c.k === 'view' || c.k === 'escort') { for (let n = 0; n < 12 && !moved(); n++) { const g = F.goals(id)[0]; died = false; toMap(g.map); const w = G.W.map.at(g.x, g.y); if (!to(w.x, w.y, c.k === 'view' ? 90 : 150, 300)) { if (died) continue; throw new Stuck('เดินไป ' + g.name + ' ที่ ' + g.map + ' ไม่ถึง'); } wait(c.k === 'view' ? 1.6 : 4); } return moved(); }
+    if (c.k === 'kill') { hunt(c.mob, moved); return true; } if (c.k === 'part') { hunt(c.mob || Q.PART[c.part].mob, moved); return true; } if (c.k === 'boss') { prep(); boss(c.mob, id); return moved(); }
+    if (c.k === 'gather' || c.k === 'chest') { const maps = c.map ? [c.map] : K.ZONES[Q.BY[id].zone].maps.filter(m => K.MAPS[m].kind === 'field'); if (!maps.length) maps.push('z01_f1', 'z01_f2'); const tried = new Set(); for (let n = 0; n < 60 && !moved(); n++) { died = false; const mp = maps[n % maps.length]; toMap(mp); const L = G.W.map.spots.filter(s => s.gather && !s.state && (c.k === 'chest' ? s.gather === 'chest' : s.gather === c.kind)), p = G.W.player; if (!L.length) { G.skip(600); R.T += 60; X.regrow(G.W); continue; } const s = L.sort((a, b) => dd(a.x, a.y, p.x, p.z) - dd(b.x, b.y, p.x, p.z))[0]; if (to(s.x, s.y, 80, 240)) { const u = X.use(G.W); if (!u || !u.got) tried.add(s.id); wait(2); } } return moved(); }
+    if (c.k === 'skill') { toMap(c.map); for (let i = 0; i < (c.n || 1) + 1 && !moved(); i++) { if (G.W.safe) G.tell('skill', { gem: G.W.player.mainGem, name: '', manual: true }); wait(1); } return moved(); }
+    if (c.k === 'upgrade') { const m = K.ZONES[Q.BY[id].zone].maps[Q.BY[id].zone ? 1 : 0]; toMap(m); const s = G.W.map.spots.find(q => q.type === 'smithy'); to(s.x, s.y, 90, 240); const it = Object.values(pl.inv.equip).filter(Boolean).sort((a, b) => a.plus - b.plus)[0], r = G.sys.upgrade(pl.inv, it.id, it.aff.length ? 0 : undefined); if (!r.ok) throw new Stuck('ตีบวกไม่ได้: ' + r.msg); G.tell('upgrade', { item: it }); return moved(); }
+    if (c.k === 'go') { toMap(c.map); return moved(); } throw new Stuck('ไม่รู้จักขั้น ' + c.k);
+  }
+  // ก่อนสู้เจ้าถิ่นหรือผ่านเมือง: ใส่ของดีสุด ขายที่เหลือ ซื้อของที่ดีกว่า ตีบวกอาวุธกับเกราะ
+  function prep() {
+    const I = pl.inv; G.autoEquip(pl); const junk = I.bag.filter(it => !it.lock && it.rar < 3).map(it => it.id); if (junk.length) { const r = G.sellItems(pl, junk); R.sold = (R.sold || 0) + r.gold; } const z = zone || 1;
+    for (let n = 0; n < 6; n++) { let best = null, bv = 0.03; for (const q of X.goods(pl, z)) { if (!q.item || q.sold || q.price > I.gold * 0.7) continue; const c = G.compareItem(pl, q.item); if (c.ok && c.score > bv) { bv = c.score; best = q; } } if (!best) break; const r = X.buyGood(pl, z, best.id); if (!r.ok) break; R.spent = (R.spent || 0) + best.price; G.autoEquip(pl); }
+    for (let n = 0; n < 30; n++) { const L = Object.values(I.equip).filter(it => it && it.plus < Math.min(7, 2 + pl.level / 8)).sort((a, b) => (a.slot === G.sys.SLOT.w ? -2 : 0) + a.plus - (b.slot === G.sys.SLOT.w ? -2 : 0) - b.plus); let ok = false; for (const it of L) { const r = G.sys.upgrade(I, it.id, it.aff.length ? 0 : undefined); if (r.ok) { ok = true; R.ups = (R.ups || 0) + 1; G.tell('upgrade', { item: it }); break; } } if (!ok) break; } if (G.W && G.W.player) { const run = G.W.run; run.stats = G.statsOf(pl); }
+  }
+  // วนฟาร์มรอเลเวล: ทุ่งที่เลเวลใกล้ตัวที่สุดที่เดินถึงแล้ว
+  function grind(lv, why) {
+    const t0 = R.T, from = pl.level; const F1 = Object.keys(K.MAPS).filter(id => K.MAPS[id].kind === 'field' && X.save(pl).seen[id] || /z01_f1/.test(id)).sort((a, b) => Math.abs((K.MAPS[a].lv[0] + K.MAPS[a].lv[1]) / 2 - pl.level) - Math.abs((K.MAPS[b].lv[0] + K.MAPS[b].lv[1]) / 2 - pl.level)), id = F1[0]; say('ฟาร์มรอ Lv ' + lv + ' ที่ ' + id + ' (' + why + ')');
+    while (pl.level < lv) { died = false; toMap(id); const W = G.W; X.bot = { hunt: true, aim: null }; for (let i = 0; i < 60 * 30 && !died && G.W === W && pl.level < lv; i++) tick(); X.bot = {}; if (R.T - t0 > 3 * 3600) throw new Stuck('ฟาร์ม 3 ชั่วโมงยังไม่ถึง Lv ' + lv); } R.grind[from + '-' + lv + ' ' + id] = Math.round((R.T - t0) / 60); if (R.zones[zone]) R.zones[zone].grind += (R.T - t0) / 60;
+  }
+  const max = o.to || 50, LIST = Q.LIST.filter(q => q.zone <= (o.zone || 7) && q.lv <= max && !/^late/.test(q.id) && q.kind !== 'end'), open = q => { const s = Q.state(S(), q.id); return s === 'new' || s === 'on' || s === 'ready' || s === 'fail'; }, skip = new Set();
+  X.enter('z00_city', { gate: 's', heal: true }); Z(0); const rank = q => (Q.state(S(), q.id) === 'ready' ? -3 : 0) + (q.zone && q.zone * 14 - 14 + 0) + (q.line === 'main' ? 0 : q.kind === 'story' ? 1 : 2) + (q.zone === zone ? -4 : 0);
+  try {
+    for (let n = 0; n < 700; n++) {
+      const L = LIST.filter(q => !skip.has(q.id) && open(q)), left = LIST.filter(q => !skip.has(q.id) && Q.state(S(), q.id) !== 'done'); if (!left.length) break; if (!L.length) { const nx = left.filter(q => Q.state(S(), q.id) === 'low').sort((a, b) => a.lv - b.lv)[0]; if (!nx) { note('ภารกิจที่เหลือล็อกหมด: ' + left.map(q => q.id + ':' + Q.state(S(), q.id)).join(' ')); break; } if (nx.lv > max) break; prep(); grind(nx.lv, 'ภารกิจถัดไป ' + nx.id); continue; }
+      const q = L.sort((a, b) => rank(a) - rank(b) || a.lv - b.lv)[0]; if (!R.zones[q.zone]) { Z(q.zone); say('เริ่มโซน ' + q.zone); } try { const s0 = JSON.stringify([Q.state(S(), q.id), Q.own(S()).on[q.id]]), st = Q.state(S(), q.id); if (st === 'new') talk(Q.pid(q, q.who), q.id); else step(q.id); if (JSON.stringify([Q.state(S(), q.id), Q.own(S()).on[q.id]]) === s0) { q.idle = (q.idle || 0) + 1; if (q.idle > 5) { note('ภารกิจ ' + q.id + ' ไม่ขยับที่ขั้น ' + JSON.stringify(Q.view(S(), q.id).text)); skip.add(q.id); } } else q.idle = 0; } catch (e) { if (!(e instanceof Stuck)) throw e; note(q.id + ' ' + q.title + ': ' + e.message); skip.add(q.id); X.bot = {}; }
+      if (K.MAPS[G.W.world.id].kind !== 'field' && R.T - (R.shopAt || -999) > 600) { R.shopAt = R.T; prep(); X.save(pl).town = G.W.world.id; }
+    }
+  } catch (e) { note('พัง: ' + (e.stack || e).slice(0, 400)); }
+  R.end = { lv: pl.level, gold: Math.round(pl.inv.gold), min: Math.round(R.T / 60), done: Object.keys(R.quests).length, of: LIST.length, left: LIST.filter(q => Q.state(S(), q.id) !== 'done').map(q => q.id + ':' + Q.state(S(), q.id)) }; delete R.T; return R;
+}
+module.exports = { play };
+if (require.main === module) { const [sin, style, lv, out] = process.argv.slice(2); const t = Date.now(), R = play(sin || 'โทสะ', +(style || 0), { to: +(lv || 50), log: !process.env.QUIET }); console.log(JSON.stringify(R.end)); console.log('ใช้', Math.round((Date.now() - t) / 1000), 'วิ'); if (out) fs.writeFileSync(out, JSON.stringify(R)); }
