@@ -74,14 +74,12 @@ AldriaGear.icon('helmet', { set: 'แม่มดหม้อยา', tint: 2 },
 
 ชุดทั้งหมดใส่ผ่านระบบกลาง `AldriaGear` ใน `game/gear` ที่เดียว ส่วนนี้คือของที่ใช้ตัดชุด ดูตัวอย่างจริงใน `src/outfits.js`
 
-`kind` ที่ใช้ได้: `cowboy` `samurai` `knight` และ `light` (รัดตัว) `gown` (ชุดยาว) `ranger` (ผ้าคลุมไหล่) ของใบ 18 และ
+`kind` ที่ใช้ได้: `cowboy` `samurai` `knight` `light` (รัดตัว) `robe` (ชุดยาว) `ranger` (ผ้าคลุมไหล่) และ
 
 | kind | หน้าตา | วัสดุที่ลงสี |
 |---|---|---|
-| `robe` | ชุดยาวแขนกว้าง ผ้าคลุมไหล่ ชายพลิ้ว | CLOTH CAPE GOLD WHITE GEM LEATHER PANTS GLOVE |
 | `ninja` | ชุดพันตัว ฮู้ด ผ้าพันแขนขา ผ้าพันคอสองหาง | CLOTH CAPE PANTS WHITE STEEL GOLD LEATHER GLOVE |
 | `coat` | โค้ตยาวเปิดหน้า | LEATHER CAPE CLOTH GOLD PANTS GLOVE |
-| `hunter` | ผ้าคลุมไหล่ ฮู้ดพับหลัง สายสะพาย กระเป๋า | CAPE CLOTH LEATHER GOLD WHITE PANTS GLOVE |
 | `bare` | ไม่วาดอะไร ให้ `make` ของชิ้นนั้นวาดเอง | |
 
 หมวก: `kind` ชื่ออื่นที่ไม่มีโครงบอกว่าบังผมแค่ไหน `null` เห็นผมหมด · `'x'` ซ่อนปอยที่จะทะลุหมวก · `'hood'` เหลือแค่หน้าม้า · `'full'` ไม่เห็นผม
@@ -137,7 +135,7 @@ SETS['ชื่อชุด'].top = { paint: { CLOTH: '#4d6483', GOLD: '#c9a35a'
 | ที่อยู่ | คืออะไร | แตะ DOM |
 |---|---|---|
 | `src/data.js` | ท่าอาวุธ 30 แบบ (สร้างโดย `tools/export_data.py` ห้ามแก้มือ) | ไม่ |
-| `src/model.js` | กระดูก ตัว หน้า ผม 6 ทรง โครงชุด 10 แบบ ลายผ้า ผ้าจำลอง และช่างตัดเสื้อ | ไม่ |
+| `src/model.js` | กระดูก ตัว หน้า ผม 6 ทรง โครงชุด 8 แบบ ลายผ้า ผ้าจำลอง และช่างตัดเสื้อ | ไม่ |
 | `src/weapons.js` | รูปทรงอาวุธ ที่เก็บตอนไม่สู้ และที่วางบนพื้น | ไม่ |
 | `src/moves.js` | ท่าทั้งหมดเป็นฟังก์ชันของเวลา | ไม่ |
 | `src/render.js` | ตัววาด WebGL2 และตัวสำรอง (JavaScript ล้วน) สีและความหนาเส้นอยู่ที่นี่ | ใช่ |

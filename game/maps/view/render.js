@@ -13,7 +13,7 @@
   const SPOT_ART = { dungeon: 'gate' };      // จุดในเมืองที่มีภาพของตัวเอง ที่เหลือภาพคือสิ่งก่อสร้างกับคน
 
   class MapRenderer {
-    constructor(canvas) { this.cv = canvas; this.g = canvas.getContext('2d', { alpha: false }); this.pen = new A.Pen(this.g); this.dark = mk(1, 1); this.dg = this.dark.getContext('2d'); this.time = 0; this.cam = { x: 0, y: 0 }; this.glows = {}; this.marks = new Map(); this.dpr = 1; this.zoom = 1; this.quality = 1; this.auto = true; this.win = { t: 0, n: 0 }; this.trial = null; this.good = this.miss = 0; this.deny = {}; this.ok = []; this.last = 0; this.real = 0; }
+    constructor(canvas) { this.cv = canvas; this.g = canvas.getContext('2d', { alpha: false }); this.pen = new A.Pen(this.g); this.dark = mk(1, 1); this.dg = this.dark.getContext('2d'); this.time = 0; this.cam = { x: 0, y: 0 }; this.glows = {}; this.marks = new Map(); this.dpr = 1; this.zoom = 1; this.quality = 1; this.auto = true; this.win = { t: 0, n: 0 }; this.trial = null; this.good = this.miss = 0; this.deny = {}; this.ok = []; this.last = this.real = this.rest = 0; }
 
     // ---------- ขนาดจอและระดับภาพ ----------
     // ระดับ 0 = สดทั้งจอ, 1 = แผ่นอบ (เริ่มที่นี่), 2 ขึ้นไป = แผ่นอบและลดความละเอียด
@@ -24,11 +24,11 @@
       const s = Math.max(1, Math.round(zoom * d * CHUNK)) / CHUNK, same = s === this.s && live === this.live; if (s !== this.s) { this.mobs = new A.Mobs(s, this.mobs); this.marks.clear(); } this.s = s; this.zoom = s / d; this.live = live; if (!same && this.map) this.reset(true);      // ปัดให้แผ่นพื้นลงพิกเซลพอดี ภาพจึงคมและไม่มีรอยต่อ
     }
     // เลือกระดับเอง ดูเวลาเฉลี่ยต่อเฟรมทุก 0.8 วิ (ไม่นับเฟรมที่อบแผ่น)
-    //   ลด: ละเอียดเกินจอ (มากกว่า 1) แล้วช้ากว่า 45 fps ลดเลย   เหลือเท่าจอแล้วช้ากว่า 33 fps ภาพจะเริ่มเบลอ จึงแค่ลอง ถ้าเร็วขึ้นไม่ถึง 12% กลับที่เดิมและจำไว้ใน deny
+    //   ลด: ละเอียดเกินจอ (มากกว่า 1) แล้วช้ากว่า 45 fps ลดเลย   เหลือเท่าจอแล้วช้ากว่า 37 fps ภาพจะเริ่มเบลอ จึงแค่ลอง ถ้าเร็วขึ้นไม่ถึง 12% กลับที่เดิมและจำไว้ใน deny
     //   เพิ่ม: นิ่งมา 6 วิ (ช้าอยู่รอ 11 วิ) กลับไประดับที่เคยไหว (ok) หรือลองเพิ่มหนึ่งระดับ สะดุดชั่วคราวจึงไม่ทำให้เบลอค้าง   ไม่ไหวแล้วรอนานขึ้น 4 เท่า ไหวไม่ถึง 16 วิรอนานขึ้น 2 เท่า (miss) ภาพจึงไม่สลับไปมา
     pace(dt) {
       if (!this.auto || !this.w) return; if (this.baked) { this.baked = 0; return; } const W = this.win; W.t += Math.min(dt, 0.1); W.n++; if (W.t < 0.8 || W.n < 8) return;
-      const ms = W.t / W.n, q = this.quality, L = this.levels(), T = this.trial, { deny, ok } = this, max = L[q][0] > 1 ? 0.022 : 0.030; this.win = { t: 0, n: 0 }; this.trial = null; ok[q] = ms <= max;
+      const ms = W.t / W.n, q = this.quality, L = this.levels(), T = this.trial, { deny, ok } = this, max = L[q][0] > 1 ? 0.022 : 0.027; this.win = { t: 0, n: 0 }; this.trial = null; ok[q] = ms <= max;
       if (T && T.from < q && !T.keep && ms > T.ms * 0.88) { deny[q] = T.ms; return this.setQuality(T.from); }
       if (T && T.from > q && ms > max * 0.86 && ms > T.ms * 1.12) { ok[q] = false; this.miss += 2; this.rose = false; return this.setQuality(T.from); } if (T && T.from > q && ms > max) deny[T.from] = ms;
       this.good += ms < 0.026 ? 2 : 1; let to = q; if (ms > max) { to = Math.min(L.length - 1, q + 1); if (ms > 0.055) while (to + 1 < L.length && L[to + 1][0] >= 1) to++; if (ms < deny[to] * 1.25) to = q; }
@@ -246,11 +246,12 @@
     box(B) { const { s, ox, oy, view: V } = this; if (!B || this.live) return null; B = { x0: Math.max(B.x0, V.x0), y0: Math.max(B.y0, V.y0), x1: Math.min(B.x1, V.x1), y1: Math.min(B.y1, V.y1) }; if (B.x1 <= B.x0 || B.y1 <= B.y0) return null; B.X = Math.floor(B.x0 * s) + ox; B.Y = Math.floor(B.y0 * s) + oy; B.w = Math.ceil(B.x1 * s) + ox - B.X; B.h = Math.ceil(B.y1 * s) + oy - B.Y; return B; }
     // วาดเฉพาะในกรอบ (out = เฉพาะนอกกรอบ)
     within(B, fn, out) { const { g, cv } = this; g.save(); g.beginPath(); g.rect(B.X, B.Y, B.w, B.h); if (out) g.rect(0, 0, cv.width, cv.height); g.clip('evenodd'); fn(); g.restore(); }
-    // งานล่วงหน้า ทุก 4 เฟรมทำอย่างเดียว: ภาพที่ขยายมาวาดใหม่ให้คม หรืออบแผ่นรอบจอ (พื้นก่อน ของนิ่งรอบหน้า) เดินไปถึงแล้วจะได้ไม่กระตุก
+    // งานล่วงหน้า ครั้งละอย่าง: ภาพที่ขยายมาวาดใหม่ให้คม หรืออบแผ่นรอบจอ (พื้นก่อน ของนิ่งรอบหน้า) เดินไปถึงแล้วจะได้ไม่กระตุก
+    //   ทำแล้วพักอย่างน้อย 60 ms   งานที่แค่ทำให้คมพัก 4 เท่าของเวลาที่ใช้ เครื่องช้าจึงไม่กระตุกติดกัน
     ahead(V) {
-      if ((this.tick = (this.tick || 0) + 1) % 4) return; if (this.sprites.sharpen() || this.mobs.sharpen()) { this.baked = 1; return; }
+      const t = performance.now(), rest = k => { this.rest = performance.now() + Math.max(60, (performance.now() - t) * k); }; if (t < this.rest) return; if (this.sprites.sharpen() || this.mobs.sharpen()) { this.baked = 1; return rest(4); }
       const name = this.live ? 'floors' : 'chunks', x0 = Math.floor(V.x0 / CHUNK) - 1, x1 = Math.floor(V.x1 / CHUNK) + 1, y0 = Math.floor(V.y0 / CHUNK) - 1, y1 = Math.floor(V.y1 / CHUNK) + 1; this.cap = Math.max(this.cap, (x1 - x0 + 1) * (y1 - y0 + 1) + 2);
-      const L = []; for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) L.push([cx, cy, cx + ',' + cy]); const M = this[name], q = L.find(q => !M.has(q[2])) || L.find(q => M.get(q[2]).soft); if (!q || (!M.has(q[2]) && this.have(name, q[2]))) return; const f = this.have('floors', q[2]); this.make(!this.live && f && !f.soft ? name : 'floors', q[2], q[0], q[1]);
+      const L = []; for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) L.push([cx, cy, cx + ',' + cy]); const M = this[name], q = L.find(q => !M.has(q[2])) || L.find(q => M.get(q[2]).soft); if (!q || (!M.has(q[2]) && this.have(name, q[2]))) return; const f = this.have('floors', q[2]), sharp = M.has(q[2]); this.make(!this.live && f && !f.soft ? name : 'floors', q[2], q[0], q[1]); rest(sharp ? 4 : 1);
     }
 
     // แผ่นมืด: แสงรอบตัว + หมอก + ส่วนที่ยังไม่สำรวจ วาดที่ความละเอียด 1/4 แล้วขยาย

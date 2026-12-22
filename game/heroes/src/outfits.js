@@ -521,9 +521,9 @@
   }, q.own);
   // ตราของชุดบนอาวุธชนิดที่ใช้ทรงเดิม วางสองหน้าที่โกร่ง  f(ที่(x, y), ข้าง, ขนาด) x ตามด้าม y ไปทางคม
   const crest = (z0, f) => (g, q, k) => { const [l, e] = q.g, z = q.z * z0; for (const s of [1, -1]) f((x, y, o) => [l + x * z, e + y * z, s * (q.w + (o || 0) * z)], s, z, g, k); };
-  const THAI = Object.fromEntries(H.DATA.weapons.map(w => [w.id, w.th])), KIT = globalThis.AldriaWeapons = globalThis.AldriaWeapons || {}, SKIN_OF = KIT.boss = KIT.boss || {};
-  // parts(c) = ชิ้นส่วนของชุดนี้ในสี c   ลงทะเบียนสีหลักเป็น ชื่อชุด และสีเพิ่มเป็น ชื่อชุด~1 ชื่อชุด~2
-  const forge = (name, list, parts) => list.forEach((c, i) => { const art = armoury(parts(c)); for (const id in art) SKIN_OF[THAI[id] + '/' + name + (i ? '~' + i : '')] = { pen: art[id] }; });
+  const THAI = Object.fromEntries(H.DATA.weapons.map(w => [w.id, w.th])), KIT = globalThis.AldriaWeapons = globalThis.AldriaWeapons || {}, SKIN_OF = KIT.one = KIT.one || {};
+  // parts(c) = ชิ้นส่วนของชุดนี้ในสี c   ลงทะเบียนสีหลักเป็น เซ็ต/ชื่อชุด และสีเพิ่มเป็น เซ็ต/ชื่อชุด~1 เซ็ต/ชื่อชุด~2
+  const forge = (name, list, parts) => list.forEach((c, i) => { const art = armoury(parts(c)); for (const id in art) SKIN_OF[THAI[id] + '/เซ็ต/' + name + (i ? '~' + i : '')] = { pen: art[id] }; });
 
   // ================= จอมทัพ: มาครบทั้งทรงผม ชุด และอาวุธยักษ์ที่มีรูปทรงของตัวเอง =================
   const both = f => { f(1); f(-1); }, wave = Math.sin;
