@@ -31,12 +31,13 @@ head('ทุกแบบเริ่มต้น × ชุดนินจา 5 �
 
 head('บอตเล่นครบ 7 ดัน (3 ชั้นกับบอส) แบบเก็บ 80% ของฝูง'); {
   // the automatic player makes mistakes: of all 98 runs three may end at a boss, of the 14 of the short test none
+  // (a run that lost twice at the boss is counted as lost, its length says nothing)
   const lost = [], done = (c, t) => (ALL ? (c || lost.push(t), true) : ok(c, t));
   G.botClear = 0.8; const T = {}, rows = [], ev = {}; let wins = 0, kills = 0; const ear = G.listen((what, d) => { ev[what] = (ev[what] || 0) + 1; if (what === 'clear') ok(d.dungeon >= 1 && d.sin && d.hero && d.time > 60, 'เหตุการณ์ clear ข้อมูลไม่ครบ ' + JSON.stringify(d)); if (what === 'death') ok(d.by.length > 0, 'เหตุการณ์ death ไม่บอกว่าโดนอะไร'); });
   for (let no = 1; no <= 7; no++) for (let i = 0; i < 14; i++) {
     if (!ALL && i % 7 !== no - 1) continue; const p = G.D.presets[i], d = G.dunInfo(no), lv = Math.round(d.lv[0] + (d.lv[1] - d.lv[0]) * 0.3); G.pl = G.testHero(p.sin, lv, p.title); const hero = G.pl, L = G.playRun(no, { max: 1500, retry: true }), end = L[L.length - 1], m = avg([L.reduce((a, r) => a + r.t, 0) / 60]);
     wins += end.win && end.floor === 4 ? 1 : 0; kills += L.reduce((a, r) => a + r.kills, 0);
-    done(end.win && end.floor === 4, `ดัน ${no} ${p.sin} ${p.weapon} Lv ${lv}: ไม่จบ ชั้น ${end.floor} เพราะ ${end.last || JSON.stringify(end.over)}`); ok(L.every(r => r.idle < 3), `ดัน ${no} ${p.weapon}: ยืนนิ่งนานเกินไป`); ok(m > 6 && m < 30, `ดัน ${no} ${p.weapon}: ${m.toFixed(1)} นาที`);
+    done(end.win && end.floor === 4, `ดัน ${no} ${p.sin} ${p.weapon} Lv ${lv}: ไม่จบ ชั้น ${end.floor} เพราะ ${end.last || JSON.stringify(end.over)}`); ok(L.every(r => r.idle < 3), `ดัน ${no} ${p.weapon}: ยืนนิ่งนานเกินไป`); if (end.win) ok(m > 6 && m < 30, `ดัน ${no} ${p.weapon}: ${m.toFixed(1)} นาที`);
     ok(hero.inv.bag.every(it => !G.sys.checkItem(it).length), `ดัน ${no}: ของในกระเป๋าผิดกติกา`); ok(hero.level > lv, `ดัน ${no}: เลเวลไม่ขึ้น`); (T[no] = T[no] || []).push(m); rows.push(L.reduce((a, r) => a + r.stuck, 0));
   }
   for (const no in T) { ok(avg(T[no]) >= 9 && avg(T[no]) <= (T[no].length < 5 ? 23 : 19), `ดัน ${no} เฉลี่ย ${avg(T[no]).toFixed(1)} นาที`); console.log(`  ดัน ${no} รอบละ ${avg(T[no]).toFixed(1)} นาที (${Math.min(...T[no]).toFixed(1)}–${Math.max(...T[no]).toFixed(1)})`); } console.log('  ติดกำแพงแล้วต้องขยับหลบ ' + rows.reduce((a, b) => a + b, 0) + ' ครั้ง ใน ' + rows.length + ' รอบ'); G.botClear = 1;

@@ -79,7 +79,7 @@
   UI.blank = () => { hud.hide(); hud.clear(); R = null; pages(false); train(null); };
   UI.say = (a, b) => hud.say(a, b); UI.bigMap = () => hud.bigMap();
 
-  const pic = (it, px) => () => { const c = G.itemPic(it, px); c.style.cssText = ''; return c; };      // the screen gives it its size
+  const pic = (it, px) => () => G.itemPic(it, px);
   // what was picked up, at the side: things with their picture, the ones better than what is worn with an arrow
   G.listen((what, d) => {
     if (what === 'loot') for (const it of d.items || []) { let up = false; try { up = G.compareItem(G.pl, it).arrow === 'up'; } catch (e) { /* no arrow */ } hud.loot({ name: it.name, rar: it.rar, icon: pic(it, 44), better: up }); }

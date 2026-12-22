@@ -48,5 +48,5 @@
   };
 
   // a picture of an item (game/items/icons.js): the frame at once, the thing itself a moment later, so nothing waits for it
-  G.itemPic = (it, size) => { const c = G.el('canvas', { role: 'img', 'aria-label': it.name || '' }), d = Math.min(2, window.devicePixelRatio || 1); c.width = c.height = Math.round((size || 56) * d); c.style.width = c.style.height = (size || 56) + 'px'; window.AldriaItemIcons.paint(c, it); return c; };
+  G.itemPic = (it, size) => { const c = G.el('canvas', { role: 'img', 'aria-label': it.name || '' }), d = Math.min(2, window.devicePixelRatio || 1); c.width = c.height = Math.round((size || 56) * d); window.AldriaItemIcons.paint(c, it); return c; };
 })();
