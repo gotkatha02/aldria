@@ -108,11 +108,12 @@
   let thin = 0; const slim = () => { const n = G.thrift ? 1 : 0; if (n === thin || !hud.ink || !hud.L) return; thin = n; hud.ink.size(hud.w, hud.h, hud.L.scale, n ? 1 : hud.dpr); };
 
   // ------------------------------------------------------------ ทุกเฟรม
-  let saved = 0, lord = null; const tick = UI.hudTick; UI.hudTick = real => {
-    tick(real); const W = on(); if (!W || W.over) return; const p = W.player, t = performance.now(); B.tick(W); slim();
+  // เซฟทุก 10 วินาทีตอนเครื่องว่าง ทั้งในโลกเปิด ในดัน และในหลุม: เครื่องดับกลางชั้น ของที่เก็บมาแล้วไม่หาย
+  const live = () => G.W && G.W.player && !G.W.over && !G.paused && !G.cine; let saved = 0, lord = null; const tick = UI.hudTick; UI.hudTick = real => {
+    tick(real); const t = performance.now(); if (t - saved > 10000 && live()) { saved = t; idle(() => { if (live()) G.save(); }); } const W = on(); if (!W || W.over) return; const p = W.player; B.tick(W); slim();
     if (W.boss !== lord) { lord = W.boss; if (lord && lord.lord) P.lord(lord); }
     if (W.met && W.t > 3.3 && !G.paused && !going) for (const n of W.map.npcs) { if (n.role === 'talk' || !n.hello || W.met.has(n) || Math.abs(n.x - p.x) > 230 || Math.abs(n.y - p.z) > 260) continue; W.met.add(n); X.speak(n, n.hello, 3.4, { small: true }); break; }      // คนให้บริการทักเมื่อเดินเข้ามาครั้งแรก
-    if (t - saved > 10000) { saved = t; idle(() => { if (on() && !G.paused) G.save(); }); } for (const f of X.ticks) try { f(W, real); } catch (e) { console.warn(e); }
+    for (const f of X.ticks) try { f(W, real); } catch (e) { console.warn(e); }
   };
 
   // ที่ยืนล่าสุดของตัวที่เล่นอยู่ จดแยกไว้ให้หน้าแรกเตรียมแมพล่วงหน้าได้โดยไม่ต้องเปิดเซฟ
