@@ -22,7 +22,8 @@ R20 = B.GEM_MAX_REQ
 DMAIN = B.D0 * B.eff(R20)          # main-skill single-target DPS per power at gem level 20
 MAXSP = B.max_sp(R20)
 REGEN = 0.025
-CHAKRA_REGEN = B.CHAKRA['regen'] + B.CHAKRA['regen_per_level'] * R20
+# own regen, and the hits of the main attack: in the game it swings on while skills are cast
+CHAKRA_REGEN = B.CHAKRA['regen'] + B.CHAKRA['regen_per_level'] * R20 + B.CHAKRA['main_attack_per_s']
 BASE_CRIT = 0.05
 FIGHT = 60.0
 
@@ -373,7 +374,6 @@ class Sim:
                     dt = e['t'] / self.speed(main, f)
                     self.pay(main)
                     self.hit(main, spam_dps(main) * e['t'])
-                self.ch += B.CHAKRA['main_attack_per_s'] * dt            # hits of the main skill fill the chakra bar
                 for pg, dps in procs:
                     self.hit(pg, dps * dt)
                 self.advance(dt)

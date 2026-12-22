@@ -448,7 +448,9 @@
         // the second bar: ninja gems pay chakra. SP bonuses of items, tree and runes do nothing for it
         let hold = 0;
         for (const g of this.g) if (!M.hpcost.has(g.name) && !M.blood) hold += g.chakra_reserve || 0;
-        this.maxch = CHAKRA.max - hold; this.ch = this.maxch; this.chregen = CHAKRA.regen + CHAKRA.regen_per_level * C.LEVEL;
+        this.maxch = CHAKRA.max - hold; this.ch = this.maxch;
+        // own regen, and the hits of the main attack: in the game it swings on while skills are cast
+        this.chregen = CHAKRA.regen + CHAKRA.regen_per_level * C.LEVEL + CHAKRA.main_attack_per_s;
         this.spent = new Map();                       // energy of each gem over the fight
         this.cd = new Map(this.g.map(g => [g.name, 0.0]));
         this.buffs = []; this.minions = [];
@@ -632,7 +634,6 @@
               this.hit(main, main.spam * e.t);
             }
             this.main_uses += 1;
-            this.ch += CHAKRA.main_attack_per_s * dt;      // hits of the main skill fill the chakra bar
             if (M.charge && this.main_uses % 4 === 0) this.charges = Math.min(3, this.charges + 1);
             if (M.cdr_hit) {
               const cut = Math.min(M.cdr_hit, dt);

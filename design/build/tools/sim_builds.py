@@ -474,7 +474,8 @@ class FullSim:
         # the second bar: ninja gems pay chakra. SP bonuses of items, tree and runes do nothing for it
         self.maxch = CHAKRA['max'] - sum(g.get('chakra_reserve', 0) for g in self.g if g['name'] not in M.hpcost and not M.blood)
         self.ch = self.maxch
-        self.chregen = CHAKRA['regen'] + CHAKRA['regen_per_level'] * LEVEL
+        # own regen, and the hits of the main attack: in the game it swings on while skills are cast
+        self.chregen = CHAKRA['regen'] + CHAKRA['regen_per_level'] * LEVEL + CHAKRA['main_attack_per_s']
         self.cd = {g['name']: 0.0 for g in self.g}
         self.buffs, self.minions = [], []
         self.dmg = 0.0
@@ -713,7 +714,6 @@ class FullSim:
                     self.use(main, 0)
                     self.hit(main, SB.spam_dps(main) * e['t'])
                 self.main_uses += 1
-                self.ch += CHAKRA['main_attack_per_s'] * dt     # hits of the main skill fill the chakra bar
                 if M.charge and self.main_uses % 4 == 0:
                     self.charges = min(3, self.charges + 1)
                 if M.cdr_hit:

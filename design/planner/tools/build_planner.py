@@ -164,7 +164,7 @@ def build_data():
         consts=dict(LEVEL=SBD.LEVEL, CHAKRA=SBD.CHAKRA, DMAIN=SBD.DMAIN, MAXSP=SBD.MAXSP, REGEN=SBD.REGEN, BASE_CRIT=SBD.BASE_CRIT, FIGHT=SBD.FIGHT,
                     D0=B.D0, REF_T=B.REF_T, GEM_MAX_REQ=B.GEM_MAX_REQ, FORM_UPTIME=SBD.FORM_UPTIME,
                     DEF_REDUCTION=BR.DEF_REDUCTION, BUILD_SHARE=BR.BUILD_SHARE, CD_SHARE=BR.CD_SHARE,
-                    PIERCING=list(BR.PIERCING), LEVEL=SBD.LEVEL, CASTER=list(SBD.CASTER),
+                    PIERCING=list(BR.PIERCING), CASTER=list(SBD.CASTER),
                     EFFECTS=clean(SB.EFFECTS), CLEAR=SBD.CLEAR, AVOID_RUNES=sorted(SBD.AVOID_RUNES),
                     TIER_LEVELS=clean(BI.TIER_LEVELS), OFFENCE_SHARE=SBD.OFFENCE_SHARE, CLONE_BONUS=B.CLONE_BONUS),
         weapons=weapons, power=power, gems=gems, runes=[rune_out(r) for r in SBD.RUNES], tree=tree, ascs=ascs,
