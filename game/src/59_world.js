@@ -102,8 +102,8 @@
     map.tuned = true; const I = infoOf(map.id) || {}; map.zone = map.zone == null ? I.zone || 0 : map.zone; map.lv = map.lv || I.lv || [1, 1]; map.lords = [];
     for (const m of map.monsters) { m.hx = m.x; m.hy = m.y; } map.own = map.monsters.length;
     for (const g of map.groups) { g.hx = g.x; g.hy = g.y; g.wake = g.kind === 'elite' ? C.AMBUSH : C.WAKE; if (g.field) map.lords.push(g); }
-    for (const w of map.warps) { const q = infoOf(w.to); w.open = has(w.to); w.lv = w.lv || (q && q.lv) || [1, 1]; w.title = w.title || w.name || (q && q.name) || w.to; w.town = !!q && q.kind === 'town'; }
-    for (const s of map.spots) label(map, s); if (map.id === C.CAPITAL) guide(map);
+    for (const w of map.warps) { const q = infoOf(w.to); w.open = has(w.to); w.lv = w.lv || (q && q.lv) || [1, 1]; w.title = w.title || w.name || (q && q.name) || w.to; w.town = !!q && q.kind === 'town'; if (!w.open) w.sprite = 'warp_shut'; }
+    for (const s of map.spots) { if (s.type === 'chest') { s.type = 'gather'; s.gather = 'chest'; } label(map, s); } if (map.id === C.CAPITAL) guide(map);      // a chest is a thing to gather: the renderer would draw a second one at the place to stand
   }
   // the words on the button; gates of dungeons say when they open
   function label(map, s) {
@@ -115,8 +115,9 @@
   // somebody at the south gate of the capital who shows a new knight the way
   function guide(map) {
     const g = map.warps.find(w => w.key === C.FIRST_GATE); if (!g || map.npcs.some(n => n.guide)) return; let at = null;
-    for (const [x, y] of [[-2.6, -3], [2.6, -3], [-3.4, -5], [3.4, -5], [0, -6]]) { const p = { x: g.x + x * S, y: g.y + y * S }; if (A.walkable(map, p.x, p.y)) { at = p; break; } } if (!at) return;
-    map.npcs.push(Object.assign({ id: map.npcs.length, role: 'talk', guide: true, art: 'way_guide', name: 'ทหารยามโบ เฝ้าประตูใต้', hello: 'ทุ่งกังหันลมอยู่หลังประตูนี้เลย มอนข้างนอกยังตัวเล็ก เริ่มจากกระต่ายหูทิวลิปก่อนก็ได้', spot: -1 }, at, A.toGrid(at.x, at.y)));
+    for (const [x, y] of map.world ? [[-2.6, -3.4], [2.6, -3.4], [-3.4, -5], [3.4, -5], [0, -6]] : [[1.7, -5.4], [-1.7, -5.4], [0, -6]]) { const p = { x: g.x + x * S, y: g.y + y * S }; if (A.walkable(map, p.x, p.y)) { at = p; break; } } if (!at) return;
+    const who = 'ทหารยามโบ เฝ้าประตูใต้'; let spot = -1; if (!map.world) { spot = map.spots.length; map.spots.push(Object.assign({ id: spot, type: 'talk', name: who, r: 1 }, at)); }      // the renderer of the old town takes a name from a spot
+    map.npcs.push(Object.assign({ id: map.npcs.length, role: 'talk', guide: true, art: 'way_guide', name: who, hello: 'ทุ่งกังหันลมอยู่หลังประตูนี้เลย มอนข้างนอกยังตัวเล็ก เริ่มจากกระต่ายหูทิวลิปก่อนก็ได้', spot }, at, A.toGrid(at.x, at.y)));
   }
 
   // ------------------------------------------------------------------ the old round town as the capital, until order 34 brings the new one:
@@ -136,7 +137,7 @@
     const prop = (k, u, v, n) => m.props.push(Object.assign({ k, n: n || 0 }, at(u, v))); for (const [k, u, v] of [['lamp', 12.6, 15.4], ['lamp', 15.4, 12.6], ['lamp', 21.6, 24.4], ['lamp', 24.4, 21.6], ['banner', 25.2, 28.4], ['banner', 28.4, 25.2], ['flowers', 17, 21.6], ['flowers', 21.6, 17], ['bench', 17.4, 23.6], ['barrels', 30.4, 16.6], ['crates', 19.4, 12.2], ['flowers', 22.6, 16.4], ['banner', -26.4, 21.6], ['banner', -22.4, 24.8], ['banner', 21.6, -26.4], ['banner', 24.8, -22.4], ['banner', -26.6, -23.4], ['banner', -23.4, -26.6]]) prop(k, c + u, c + v);
     const put = (role, name, who, hello, su, sv, nu, nv) => { const s = Object.assign({ id: m.spots.length, type: role, name, r: 125 }, at(c + su, c + sv)); m.spots.push(s); m.npcs.push(Object.assign({ id: m.npcs.length, role, name: who, hello, spot: s.id, art: 'npc_' + role }, at(c + nu, c + nv))); };
     put('comet', 'สถานีดาวหาง', 'พนักงานสถานีดาวหาง', 'ดาวหางไปได้ทุกเมืองที่คุณเคยเดินไปถึงแล้ว', 16, 23.4, 15.4, 24.6); put('inn', 'โรงแรมดาวตก', 'ป้านวล เจ้าของโรงแรม', 'คืนนี้ห้องว่าง ผ้าห่มอุ่นๆ รออยู่', 27, 18, 28.4, 17.4); put('board', 'กระดานภารกิจ', 'เสมียนกระดาน', 'มีงานใหม่เมื่อไรจะติดไว้ตรงนี้', 18.4, 15.8, 19.6, 15.4);
-    Object.assign(m, { id: C.CAPITAL, zone: 0, name: K.MAPS[C.CAPITAL].name, lv: [1, 1], w, h: w, cells, kind, city: true, org: { x: 0, y: 0 }, size: [w * 1.42, w * 1.42], rooms: [] });
+    Object.assign(m, { id: C.CAPITAL, zone: 0, name: K.MAPS[C.CAPITAL].name, lv: [1, 1], w, h: w, cells, kind, city: true, org: { x: -w * A.K, y: 0 }, size: [w * 2 * A.K / S, w * 2 * A.K / S], rooms: [] });
     m.warps = Object.keys(GATE).map((k, i) => { const x = K.MAPS[C.CAPITAL].exits[k] || {}; return Object.assign({ id: i, key: k, to: x.to, at: x.at, name: x.name, lv: x.lv }, at(GATE[k][0], GATE[k][1])); });
     const st = Math.floor(m.spawn.v) * w + Math.floor(m.spawn.u), dist = new Int32Array(N).fill(-1), Q = [st]; dist[st] = 0; let n = 0; const on = new Uint8Array(N); for (let q = 0; q < N; q++) if (walk(q)) { on[q] = 1; n++; }
     for (let i = 0; i < Q.length; i++) for (const e of [Q[i] - 1, Q[i] + 1, Q[i] - w, Q[i] + w]) if (on[e] && dist[e] < 0) { dist[e] = dist[Q[i]] + 1; Q.push(e); } return Object.assign(m, { spawnCell: st, exitCell: st, walk: on, walkNoSecret: on, secretMask: new Uint8Array(N), dist, maxDist: dist.reduce((a, b) => Math.max(a, b), 0), walkable: n });
@@ -243,7 +244,7 @@
   const spotHere = G.spotHere;
   G.spotHere = W => {
     if (!W || !W.world) return spotHere(W); const p = W.player, map = W.map; if (!p || p.dead) return null; let best = null, bd = 1e9;
-    for (const s of map.spots) { if (s.state) continue; const d = dd(s.x, s.y, p.x, p.z), r = s.r || (map.safe ? 125 : 100); if (d <= r && d < bd) { bd = d; best = s; } }
+    for (const s of map.spots) { if (s.state || s.type === 'talk') continue; const d = dd(s.x, s.y, p.x, p.z), r = s.r || (map.safe ? 125 : 100); if (d <= r && d < bd) { bd = d; best = s; } }
     for (const n of map.npcs) { if (n.role !== 'talk' || !n.hello) continue; const at = n.now || n, d = dd(at.x, at.y, p.x, p.z) + 24; if (d < 150 && d < bd) { bd = d; best = n.talk || (n.talk = { id: 'npc' + n.id, type: 'talk', npc: n, name: n.name || '', label: 'คุยกับ' + (n.name || 'คนนี้').split(' ')[0] }); } }
     return best;
   };
@@ -306,6 +307,6 @@
   G.tell = (what, d) => { const W = G.W; if (W && W.world && (what === 'kill' || what === 'death' || what === 'loot')) { d = Object.assign({ map: W.world.id, zone: W.world.zone }, d); if (what === 'kill') W.monLevel = d.level; } if (what === 'level' && NEWS[d.level] && G.say) G.say('เลเวล ' + d.level + ': ' + NEWS[d.level]); tell(what, d); };
 
   // the seam between the rules and the screen: a gate, by itself, is crossed at once (node); the page fades first
-  const W0 = G.world = { C, K, crown, has, load, enter, leave, use, step, steps, fromSteps, infoOf, townOf, zoneOf, lookOf, monOf, numbers, gateNear, tooHigh, doorstep, stations, fare, ride, lordList, lordMap, wakeAt, resume, save, remember, calm, label, oldCity, clock: 0, now: () => Date.now(),
+  const W0 = G.world = { C, K, crown, has, load, enter, arrival: placeOf, leave, use, step, steps, fromSteps, infoOf, townOf, zoneOf, lookOf, monOf, numbers, gateNear, tooHigh, doorstep, stations, fare, ride, lordList, lordMap, wakeAt, resume, save, remember, calm, label, oldCity, clock: 0, now: () => Date.now(),
     cross: (W, g) => enter(g.to, { gate: g.at, from: W.world.id }), onUse: null, onFall: null, marks: [] };
 })();

@@ -25,6 +25,7 @@
         const pack = (q, top) => { const o = { x0: q.x0, y0: q.y0, lights: q.lights, waves: q.waves, lamps: q.lamps, cv: give(q.cv), top: top && q.top ? give(q.top) : null }; tr.push(o.cv); if (o.top) tr.push(o.top); return o; };
         const full = pack(c, true), floor = pack(f, false); r.chunks.delete(k); r.floors.delete(k); return [{ full, floor, art: r.map.dungeon, pieces: pieces(a, tr) }, tr];
       },
+      mini(j) { const mp = build(j.id), sp = art(mp.dungeon, j.s).sp, m = W.miniature(mp, 6, (k, n, z) => { const q = sp.get(k, n, z); return q ? W.hueOf(q.img, q.X, q.Y) : null; }), cv = give(m.cv); return [{ img: { cv, P: m.P, x: m.x, y: m.y } }, [cv]]; },
       // คน ประตู ของที่ขยับ ของแมพนี้
       folk(j) {
         const r = view(j.id, j.s), m = r.map, a = art(m.dungeon, j.s), tr = [], get = (k, n, q) => { try { a.sp.get(k, n, q); } catch (e) { /* ชิ้นที่วาดไม่ได้ ปล่อยให้หน้าเกมรายงานเอง */ } };
@@ -112,7 +113,7 @@
       if (B.on) { await Promise.all(L.map(q => lacks(have(), q[0] + ',' + q[1]) ? askPlate(b, q[0], q[1], lazy ? 3 : 0).then(more) : more()).concat(send('folk', { id, s: b.s, pr: lazy ? 3.5 : 0.5 }).then(d => { addPieces(d.art, b.s, d.pieces); more(); }, () => 0))); }
       // ไม่มีช่าง หรือช่างทำแผ่นไหนไม่ได้: ทำเองทีละแผ่น คั่นเฟรม
       for (const q of L) { const k = q[0] + ',' + q[1]; if (!lacks(have(), k)) continue; if (R.map !== map) { const r = B.hand || (B.hand = new A.MapRenderer(document.createElement('canvas'))); Object.assign(r, { auto: false, s: b.s, live: false, zoom: b.s, w: 0, cap: 99 }, b.guts, { sprites: spriteOf(map.dungeon, b.s) }); r.make('chunks', k, q[0], q[1]); } B.stats.main++; more(); await frame(); }
-      const mob = B.mobs(map); if (!lazy || b.rush) await Promise.race([mob, new Promise(r => setTimeout(r, lazy ? 200 : 2500))]); if (X.mini) X.mini(map); step(1); return map;
+      const mob = B.mobs(map); if (!lazy || b.rush) await Promise.race([mob, new Promise(r => setTimeout(r, lazy ? 200 : 2500))]); if (X.miniBase && !X.hasMini(map)) { let img = null; if (B.on) try { img = (await send('mini', { id, s: b.s, pr: lazy ? 4 : 0.6 })).img; } catch (e) { /* วาดเอง */ } X.miniBase(map, img); } step(1); return map;
     })().finally(() => { b.job = null; });
   };
   // พร้อมเดินเข้าเลยไหม
@@ -132,7 +133,7 @@
     // แผ่นที่ยังไม่มา รอช่างได้ครู่หนึ่ง นานกว่านั้นวาดเอง
     r.plate = (cx, cy, full) => { if (!mine() || !B.on) return plate(cx, cy, full); const k = cx + ',' + cy, hit = r.have(full ? 'chunks' : 'floors', k); if (hit) return hit; const b = boxOf(r.map.id), e = b.asked.get(k); if (!r.fresh33) { if (!e) { askPlate(b, cx, cy, 0); return null; } if (now() - e.at < 700) return null; B.stats.late++; } return plate(cx, cy, full); };
     r.ahead = V => { if (!mine() || !B.on) return ahead(V); if (r.mobs && now() > (r.rest || 0) && r.mobs.sharpen()) r.rest = now() + 200; };
-    const draw = r.draw.bind(r); r.draw = o => { if (mine()) { r.fresh33 = r.fill || !r.was || Math.abs(o.x - r.cam.x) + Math.abs(o.y * 0.5 - 30 - r.cam.y) > 900; if (r.chunks && r.chunks.size > 34) trim({ guts: r }, 28); } draw(o); };
+    const draw = r.draw.bind(r); r.draw = o => { if (mine()) { if (o.actors && G.W && G.W.map === r.map && X.thingsOf) o.actors.push(...X.thingsOf(G.W)); r.fresh33 = r.fill || !r.was || Math.abs(o.x - r.cam.x) + Math.abs(o.y * 0.5 - 30 - r.cam.y) > 900; if (r.chunks && r.chunks.size > 34) trim({ guts: r }, 28); } draw(o); };
   };
   // เหลือเฉพาะแผ่นใกล้กล้อง
   function trim(b, n) { const g = b.guts, c = R.cam, far = q => Math.max(Math.abs(q.x0 + CH / 2 - c.x), Math.abs(q.y0 + CH / 2 - c.y)); for (const M2 of [g.chunks, g.floors]) { const L = [...M2].sort((a, q) => far(a[1]) - far(q[1])); for (const [k] of L.slice(n || 14)) M2.delete(k); } }
