@@ -143,7 +143,7 @@
   };
 
   // ground zones: lasting areas (poison pools, fire trails, the player's own fields)
-  G.addZone = (W, z) => { z.t = 0; z.tick = z.tick || 0.5; z.acc = 0; W.zones.push(z); return z; };
+  G.addZone = (W, z) => { z.t = 0; z.tick = z.tick || 0.5; z.acc = z.acc || 0; W.zones.push(z); return z; };
 
   // ------------------------------------------------------------------ small effects
   G.fx = (W, f) => { f.t = 0; if (G.fxMute && f.kind !== 'spark') return f; W.fx.push(f); return f; };

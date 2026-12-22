@@ -22,7 +22,8 @@
     tip() { return this.h.tip(); }
     // the drawing keeps its own clock: the fight steps 60 times a second, a frame is drawn less often on a slow phone
     update(dt, vx, vz) { this.pend = (this.pend || 0) + dt; this.v = vx == null ? null : [vx, vz]; }
-    flush() { const d = this.pend; if (!d) return; this.pend = 0; if (this.v) this.h.update(d, this.v[0], this.v[1]); else this.h.update(d); }
+    flush() { const d = this.pend; if (!d) return; this.pend = 0; if (!this.tint) this.h.lite = !!G.thrift;            // no cloth to work out when kept pictures are shown
+      if (this.v) this.h.update(d, this.v[0], this.v[1]); else this.h.update(d); }
     draw(g, sx, sy, s) { this.flush(); if (!G.thrift || !this.kept(g, sx, sy, s)) this.h.draw(g, sx, sy, s); }
     // on a slow device (58_draw.js sets G.thrift) a knight comes from pictures made once: 12 a second, 8 directions. A
     // picture that is missing is made when there is time for it; until then a neighbour stands in

@@ -165,14 +165,14 @@
   const txt = (e, t) => { if (e.textContent !== t) e.textContent = t; };
   UI.hudTick = () => {
     const W = G.W, p = W && W.player, R = UI.hudRef; if (!p || !R || !R.hp || !R.hp.isConnected) return;
-    const now = performance.now(); if (now - R.at < 45) return; R.at = now;                 // about 20 times a second
+    const now = performance.now(); if (now - R.at < (G.thrift ? 110 : 45)) return; R.at = now;                 // about 20 times a second, 9 on a slow device
     const hpF = G.clamp(p.hp / p.maxHp, 0, 1), sh = G.shieldOf(p), shF = Math.min(1, sh / p.maxHp);
     R.hpI.style.width = (hpF * 100).toFixed(1) + '%';
     R.sh.style.left = (Math.min(hpF, 1 - shF) * 100).toFixed(1) + '%'; R.sh.style.width = (shF * 100).toFixed(1) + '%';
     txt(R.hpT, G.fmt(Math.max(0, p.hp)) + ' / ' + G.fmt(p.maxHp) + (sh > 1 ? '  +โล่ ' + G.fmt(sh) : '')); cls(R.hp, 'low', hpF < 0.25 && !R.town);
     if (hpF < 0.25 && !p.dead && !R.town && now - (R.beat || 0) > 1000) { R.beat = now; G.sfx('low_hp'); }
     const S = G.pl.inv; txt(R.gold, 'ทอง ' + G.fmt(S.gold)); txt(R.bag, 'กระเป๋า ' + S.bag.length);
-    middle(W, p, R); if (now - (R.mapAt || 0) > 90) { R.mapAt = now; G.drawMini(W, R.map); const big = $('#bigmap'); if (!big.hidden) { const w = Math.round(innerWidth * Math.min(2, devicePixelRatio || 1)), h = Math.round(innerHeight * Math.min(2, devicePixelRatio || 1)); if (big.width !== w || big.height !== h) { big.width = w; big.height = h; } G.drawMini(W, big, true); } }
+    middle(W, p, R); if (now - (R.mapAt || 0) > (G.thrift ? 240 : 90)) { R.mapAt = now; G.drawMini(W, R.map); const big = $('#bigmap'); if (!big.hidden) { const w = Math.round(innerWidth * Math.min(2, devicePixelRatio || 1)), h = Math.round(innerHeight * Math.min(2, devicePixelRatio || 1)); if (big.width !== w || big.height !== h) { big.width = w; big.height = h; } G.drawMini(W, big, true); } }
     if (R.town) { R.xp.style.width = (G.pl.xp / G.xpNeed(G.pl.level) * 100).toFixed(1) + '%'; return; }
     if (R.mains && R.using !== p.using) { R.using = p.using; R.mains.forEach((m, i) => cls(m, 'on', R.mainG[i] === p.using)); }
     if (R.blood) { R.chI.style.width = '100%'; txt(R.chT, 'สกิลจ่ายด้วย HP'); }
@@ -181,14 +181,14 @@
     R.xp.style.width = (G.pl.xp / G.xpNeed(G.pl.level) * 100).toFixed(1) + '%'; txt(R.lv, String(G.pl.level));
     p.actives.forEach((g, i) => {
       const q = R.btns[i]; if (!q) return;
-      const left = p.cds[g.name] || 0, f = Math.round(G.clamp(left / G.periodOf(p, g), 0, 1) * 100), dry = p.ch < G.costOf(p, g) - 0.01, open = left <= 0 && !dry && !(p.silence > 0);
+      const left = p.cds[g.name] || 0, f = Math.round(G.clamp(left / G.periodOf(p, g), 0, 1) * (G.thrift ? 25 : 100)) * (G.thrift ? 4 : 1), dry = p.ch < G.costOf(p, g) - 0.01, open = left <= 0 && !dry && !(p.silence > 0);
       if (q.f !== f) { q.f = f; q.cd.style.setProperty('--f', f + '%'); }
       txt(q.sec, left > 0.95 ? String(Math.ceil(left)) : '');
       let hot = ''; const rx = open && G.rxOf(p, g)[0];
       if (rx) { const reach = G.reachOf(g), e = G.enemiesIn(W, e => G.dd(p.x, p.z, e.x, e.z) - e.r <= reach && G.wouldReact(e, rx))[0]; if (e) hot = G.wouldReact(e, rx).name; }
       cls(q.b, 'dry', dry); cls(q.b, 'open', open); cls(q.b, 'hot', hot); if (hot) txt(q.go, hot + '!');
     });
-    R.dodge.style.setProperty('--f', Math.round(p.dodgeCd * 100) + '%');
+    const df = Math.round(p.dodgeCd * 20) * 5; if (df !== R.df) { R.df = df; R.dodge.style.setProperty('--f', df + '%'); }
     if (R.meter) { const a = W.meter[0], b = W.meter[W.meter.length - 1], v = a && b && b[0] - a[0] > 0.5 ? (b[1] - a[1]) / (b[0] - a[0]) : 0, rx = W._rxl || (W._rxl = G.reactionsOf(p.st.cfg.gems)); R.meter.innerHTML = 'ดาเมจต่อวิ <b>' + G.fmt(v) + '</b><small>หน้าสกิลบอก เป้าเดียว ' + G.fmt(p.st.dps) + ' · ฝูง ' + G.fmt(p.st.dpsPack) + (rx.length ? '<br>คอมโบธาตุ: ' + rx.map(r => r.name).join(' ') : '') + '</small>'; }
     // what is working on the hero, with the seconds left
     const L = p.buffs.map(b => [b.name, b.gem, b.until - W.t]);

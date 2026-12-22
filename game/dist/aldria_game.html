@@ -7649,7 +7649,7 @@ G.fmt = v => {
   if (a >= 1e9) return (v / 1e9).toFixed(a >= 1e10 ? 0 : 1) + 'B';
   if (a >= 1e6) return (v / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M';
   if (a >= 1e4) return (v / 1e3).toFixed(a >= 1e5 ? 0 : 1) + 'k';
-  if (a >= 100) return Math.round(v).toLocaleString('en-US');
+  if (a >= 100) { const n = String(Math.round(a)); return (v < 0 ? '-' : '') + (n.length > 3 ? n.slice(0, -3) + ',' + n.slice(-3) : n); }
   if (a >= 10 || Number.isInteger(v)) return v.toFixed(0);
   return v.toFixed(a >= 1 ? 1 : 2);
 };
@@ -9187,7 +9187,7 @@ fit();
   };
 
   // ground zones: lasting areas (poison pools, fire trails, the player's own fields)
-  G.addZone = (W, z) => { z.t = 0; z.tick = z.tick || 0.5; z.acc = 0; W.zones.push(z); return z; };
+  G.addZone = (W, z) => { z.t = 0; z.tick = z.tick || 0.5; z.acc = z.acc || 0; W.zones.push(z); return z; };
 
   // ------------------------------------------------------------------ small effects
   G.fx = (W, f) => { f.t = 0; if (G.fxMute && f.kind !== 'spark') return f; W.fx.push(f); return f; };
@@ -9682,7 +9682,7 @@ fit();
   // ------------------------------------------------------------------ casting: chakra, cooldown, one skill at a time
   // a lasting field goes where the crowd is heading (towards the hero), not where it stands now
   const fieldSpot = (W, p, g, tgt) => {
-    if (!tgt || tgt.boss || !(g.role === 'dot' || (g.dot && !g.damage)) || NINJA_DO[g.name] || MOVES[g.name]) return tgt;
+    if (!tgt || !W.map || tgt.boss || !(g.role === 'dot' || (g.dot && !g.damage)) || NINJA_DO[g.name] || MOVES[g.name]) return tgt;
     const r = (SHAPE_R[g.ctx && g.ctx.shape] || 170) * 0.9, L = G.enemiesIn(W, e => G.dd(p.x, p.z, e.x, e.z) < 720).map(e => { const d = G.dd(p.x, p.z, e.x, e.z), k = Math.max(0, 1 - Math.min(e.speed * 1.3, Math.max(0, d - 70)) / Math.max(1, d)); return [p.x + (e.x - p.x) * k, p.z + (e.z - p.z) * k]; });
     let best = null, bn = -1; for (const f of [0.75, 0.5, 0.25, 0]) { const x = p.x + (tgt.x - p.x) * f, z = p.z + (tgt.z - p.z) * f; let n = 0; for (const q of L) if (Math.hypot(q[0] - x, q[1] - z) < r) n++; if (n > bn) { bn = n; best = [x, z]; } }
     return { x: best[0], z: best[1], r: 10, h: 80, id: -1, dead: false, st: {}, spot: true };
@@ -9695,7 +9695,7 @@ fit();
     if (!G.payFor(W, p, g)) { if (manual) { G.floatText(W, p.x, p.z, p.h + 18, 'จักระไม่พอ', '#7ac8ff', 16); p.chFlash = W.t; } return false; }
     tgt = fieldSpot(W, p, g, tgt); p.cds[g.name] = G.periodOf(p, g); p.gcd = 0.35; if (p.hold) delete p.hold[g.name];
     if (tgt) G.turn(p, G.angTo(p, tgt));
-    if (W.stat) W.stat.casts[g.name] = (W.stat.casts[g.name] || 0) + 1; if (g.damage && !(fracOf(p.st, g.name) > 0) && !G.isSupport(g)) p.atkT += 0.4;      // skills the sheet leaves out take their time from the main attack
+    if (W.stat) W.stat.casts[g.name] = (W.stat.casts[g.name] || 0) + 1; if (g.damage && !(fracOf(p.st, g.name) > 0) && !G.isSupport(g)) p.atkT += 0.35;      // skills the sheet leaves out take their time from the main attack
     G.log(W, 'cast', 'ใช้ ' + g.name + (G.costOf(p, g) > 0.5 ? ' จักระ −' + Math.round(G.costOf(p, g)) : ''));
     const support = G.isSupport(g), summon = g.role === 'summon', at = support || summon ? 0.12 : castAnim(W, p, g);
     const dmg = support || summon ? 0 : skillDmg(p, g) * firstBlow(W, p);
@@ -9870,7 +9870,7 @@ fit();
     if (dot) {                                          // a lasting field at the target: same total spread over its time
       const dur = Math.max(2, g.duration_s || 4), r = (SHAPE_R[shape] || 170) * AREA;
       const ticks = dur / 0.5;
-      G.addZone(W, { team: 'p', x: tx, z: tz, r, life: dur, tick: 0.5, clings: 1.6, dmg: dmg / ticks, el, col, rxs, cc: (g.ccv || []).filter(c => c[0] === 'ช้าลง' || c[0] === 'ตาบอด'), gem: g.name, vfx: G.fxMute, crowd: n => wide(W, p, g, n), mult: e => G.ruleMult(W, p, g, e) });
+      G.addZone(W, { team: 'p', x: tx, z: tz, r, life: dur, tick: 0.5, acc: 0.25, clings: 1.6, dmg: dmg / ticks, el, col, rxs, cc: (g.ccv || []).filter(c => c[0] === 'ช้าลง' || c[0] === 'ตาบอด'), gem: g.name, vfx: G.fxMute, crowd: n => wide(W, p, g, n), mult: e => G.ruleMult(W, p, g, e) });
       G.ring(W, tx, tz, r, col, 0.4, 8);
       return;
     }
@@ -11156,7 +11156,8 @@ fit();
     tip() { return this.h.tip(); }
     // the drawing keeps its own clock: the fight steps 60 times a second, a frame is drawn less often on a slow phone
     update(dt, vx, vz) { this.pend = (this.pend || 0) + dt; this.v = vx == null ? null : [vx, vz]; }
-    flush() { const d = this.pend; if (!d) return; this.pend = 0; if (this.v) this.h.update(d, this.v[0], this.v[1]); else this.h.update(d); }
+    flush() { const d = this.pend; if (!d) return; this.pend = 0; if (!this.tint) this.h.lite = !!G.thrift;            // no cloth to work out when kept pictures are shown
+      if (this.v) this.h.update(d, this.v[0], this.v[1]); else this.h.update(d); }
     draw(g, sx, sy, s) { this.flush(); if (!G.thrift || !this.kept(g, sx, sy, s)) this.h.draw(g, sx, sy, s); }
     // on a slow device (58_draw.js sets G.thrift) a knight comes from pictures made once: 12 a second, 8 directions. A
     // picture that is missing is made when there is time for it; until then a neighbour stands in
@@ -11776,14 +11777,14 @@ fit();
   const txt = (e, t) => { if (e.textContent !== t) e.textContent = t; };
   UI.hudTick = () => {
     const W = G.W, p = W && W.player, R = UI.hudRef; if (!p || !R || !R.hp || !R.hp.isConnected) return;
-    const now = performance.now(); if (now - R.at < 45) return; R.at = now;                 // about 20 times a second
+    const now = performance.now(); if (now - R.at < (G.thrift ? 110 : 45)) return; R.at = now;                 // about 20 times a second, 9 on a slow device
     const hpF = G.clamp(p.hp / p.maxHp, 0, 1), sh = G.shieldOf(p), shF = Math.min(1, sh / p.maxHp);
     R.hpI.style.width = (hpF * 100).toFixed(1) + '%';
     R.sh.style.left = (Math.min(hpF, 1 - shF) * 100).toFixed(1) + '%'; R.sh.style.width = (shF * 100).toFixed(1) + '%';
     txt(R.hpT, G.fmt(Math.max(0, p.hp)) + ' / ' + G.fmt(p.maxHp) + (sh > 1 ? '  +โล่ ' + G.fmt(sh) : '')); cls(R.hp, 'low', hpF < 0.25 && !R.town);
     if (hpF < 0.25 && !p.dead && !R.town && now - (R.beat || 0) > 1000) { R.beat = now; G.sfx('low_hp'); }
     const S = G.pl.inv; txt(R.gold, 'ทอง ' + G.fmt(S.gold)); txt(R.bag, 'กระเป๋า ' + S.bag.length);
-    middle(W, p, R); if (now - (R.mapAt || 0) > 90) { R.mapAt = now; G.drawMini(W, R.map); const big = $('#bigmap'); if (!big.hidden) { const w = Math.round(innerWidth * Math.min(2, devicePixelRatio || 1)), h = Math.round(innerHeight * Math.min(2, devicePixelRatio || 1)); if (big.width !== w || big.height !== h) { big.width = w; big.height = h; } G.drawMini(W, big, true); } }
+    middle(W, p, R); if (now - (R.mapAt || 0) > (G.thrift ? 240 : 90)) { R.mapAt = now; G.drawMini(W, R.map); const big = $('#bigmap'); if (!big.hidden) { const w = Math.round(innerWidth * Math.min(2, devicePixelRatio || 1)), h = Math.round(innerHeight * Math.min(2, devicePixelRatio || 1)); if (big.width !== w || big.height !== h) { big.width = w; big.height = h; } G.drawMini(W, big, true); } }
     if (R.town) { R.xp.style.width = (G.pl.xp / G.xpNeed(G.pl.level) * 100).toFixed(1) + '%'; return; }
     if (R.mains && R.using !== p.using) { R.using = p.using; R.mains.forEach((m, i) => cls(m, 'on', R.mainG[i] === p.using)); }
     if (R.blood) { R.chI.style.width = '100%'; txt(R.chT, 'สกิลจ่ายด้วย HP'); }
@@ -11792,14 +11793,14 @@ fit();
     R.xp.style.width = (G.pl.xp / G.xpNeed(G.pl.level) * 100).toFixed(1) + '%'; txt(R.lv, String(G.pl.level));
     p.actives.forEach((g, i) => {
       const q = R.btns[i]; if (!q) return;
-      const left = p.cds[g.name] || 0, f = Math.round(G.clamp(left / G.periodOf(p, g), 0, 1) * 100), dry = p.ch < G.costOf(p, g) - 0.01, open = left <= 0 && !dry && !(p.silence > 0);
+      const left = p.cds[g.name] || 0, f = Math.round(G.clamp(left / G.periodOf(p, g), 0, 1) * (G.thrift ? 25 : 100)) * (G.thrift ? 4 : 1), dry = p.ch < G.costOf(p, g) - 0.01, open = left <= 0 && !dry && !(p.silence > 0);
       if (q.f !== f) { q.f = f; q.cd.style.setProperty('--f', f + '%'); }
       txt(q.sec, left > 0.95 ? String(Math.ceil(left)) : '');
       let hot = ''; const rx = open && G.rxOf(p, g)[0];
       if (rx) { const reach = G.reachOf(g), e = G.enemiesIn(W, e => G.dd(p.x, p.z, e.x, e.z) - e.r <= reach && G.wouldReact(e, rx))[0]; if (e) hot = G.wouldReact(e, rx).name; }
       cls(q.b, 'dry', dry); cls(q.b, 'open', open); cls(q.b, 'hot', hot); if (hot) txt(q.go, hot + '!');
     });
-    R.dodge.style.setProperty('--f', Math.round(p.dodgeCd * 100) + '%');
+    const df = Math.round(p.dodgeCd * 20) * 5; if (df !== R.df) { R.df = df; R.dodge.style.setProperty('--f', df + '%'); }
     if (R.meter) { const a = W.meter[0], b = W.meter[W.meter.length - 1], v = a && b && b[0] - a[0] > 0.5 ? (b[1] - a[1]) / (b[0] - a[0]) : 0, rx = W._rxl || (W._rxl = G.reactionsOf(p.st.cfg.gems)); R.meter.innerHTML = 'ดาเมจต่อวิ <b>' + G.fmt(v) + '</b><small>หน้าสกิลบอก เป้าเดียว ' + G.fmt(p.st.dps) + ' · ฝูง ' + G.fmt(p.st.dpsPack) + (rx.length ? '<br>คอมโบธาตุ: ' + rx.map(r => r.name).join(' ') : '') + '</small>'; }
     // what is working on the hero, with the seconds left
     const L = p.buffs.map(b => [b.name, b.gem, b.until - W.t]);
@@ -13250,7 +13251,7 @@ fit();
     }
     // 3. fight: the nearest awake enemy, at the reach of the main attack; ranged heroes step back when it gets close
     if (!mv) {
-      const boss = W.boss && !W.boss.dead && W.boss.los !== false && !W.boss.untargetable ? W.boss : null; let e = G.nearestEnemy(W, p.x, p.z, 720) || boss;
+      const boss = W.boss && !W.boss.dead && W.boss.los !== false && !W.boss.untargetable ? W.boss : null; let e = G.nearestEnemy(W, p.x, p.z, 720, q => !W.map || G.dd(q.x, q.z, p.x, p.z) < 300 || G.walkDist(W, q.x, q.z) < 1400) || boss;      // not those across a wall or water, a long way round
       const it = !e || G.dd(e.x, e.z, p.x, p.z) > 420 ? errand(W, p) : null; if (it && it.spot && G.spotHere(W) === it.spot) { G.useSpot(W); }
       if (!e && !it) { let bd = 1e9; for (const q of W.ents) if (q.team === 'm' && !q.dead && !(q.wait > 0) && !q.untargetable && !q.hidden) { const d = W.map ? G.walkDist(W, q.x, q.z) : G.dd(q.x, q.z, p.x, p.z); if (d < bd) { bd = d; e = q; } } if (e && bd === Infinity) e = null; }
       if (it) mv = go(W, p, it.x, it.z);

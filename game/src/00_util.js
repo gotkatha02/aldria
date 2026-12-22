@@ -46,7 +46,7 @@ G.fmt = v => {
   if (a >= 1e9) return (v / 1e9).toFixed(a >= 1e10 ? 0 : 1) + 'B';
   if (a >= 1e6) return (v / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M';
   if (a >= 1e4) return (v / 1e3).toFixed(a >= 1e5 ? 0 : 1) + 'k';
-  if (a >= 100) return Math.round(v).toLocaleString('en-US');
+  if (a >= 100) { const n = String(Math.round(a)); return (v < 0 ? '-' : '') + (n.length > 3 ? n.slice(0, -3) + ',' + n.slice(-3) : n); }
   if (a >= 10 || Number.isInteger(v)) return v.toFixed(0);
   return v.toFixed(a >= 1 ? 1 : 2);
 };
