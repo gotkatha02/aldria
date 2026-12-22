@@ -71,9 +71,11 @@
   // ของเสริมของอีพิค (1 ดวง) กับตำนาน (2 ดวง): ประกายวิ่งจากโกร่งไปปลาย ไม่ขึ้นในไอคอน และไม่ใส่ถ้าชิ้นนั้นใช้เต็มงบแล้ว
   const GLINT = '!#fff6c8', glint = (p, most) => { const k = p.k, n = k.ext && k.time && !k.icon ? k.rar - 1 : 0; for (let i = 0; i < n && most + 2 * i + 2 <= 45; i++) { const u = p.lp(2.6, i / 2), x = 7 + (k.ext[1] - 9) * u, y = (i ? -1 : 1) * 3.4, r = 0.5 + 0.5 * Math.sin(u * Math.PI); p.e(GLINT, x, y, 2.3 * r + 0.3, 0.9 * r, 0, 1); p.e(GLINT, x, y, 0.9 * r, 2.3 * r + 0.3, 0, 1); } };
   const inked = (o, F, kind, name) => { let q = null; const get = () => q || (q = plan(o.pen, F, kind, name)); return { get paint() { return get().paint; }, get dye() { return o.dye || get().dye; }, get most() { return get().most; }, sheath: !!o.sheath, draw(g, st, k) { const P = get(), s = P.slot, pen = new Pen(g, st, k, c => { const m = s[full(c, F)]; return m === undefined ? 4 : m; }); o.pen(pen); glint(pen, P.most); } }; };
+  // อาวุธเซ็ตบอส: ใบ 26 ใช้ bossArt  ใบ 27 ลงทะเบียนเป็น only(ชนิด, 'เซ็ต/ชุด')  ใบ 28 ใช้ชื่ออาวุธในเซ็ต
+  const SET_NAME = { หมีนายอำเภอ: 'อาวุธนายอำเภอ', หมูป่าตะกละ: 'อาวุธเขี้ยวหมูป่า', คางคกทองคำ: 'อาวุธคางคกทอง', จิ้งจอกในหมอก: 'อาวุธหางจิ้งจอก', งูเชิดหุ่น: 'อาวุธงูเชิด', กระทิงลาวา: 'อาวุธเขากระทิง', ราชสีห์ดาวตก: 'อาวุธดาวตก' };
   W.find = (kind, name, o) => {
     const set = o && o.set || '', key = kind + '/' + (set ? '' : name) + '/' + set; if (memo.has(key)) return memo.get(key); let r = null;
-    if (set) { const b = W.boss[kind + '/' + set]; r = b ? inked(b, {}, kind, set) : null; }
+    if (set) { const b = W.boss[kind + '/' + set] || W.one[kind + '/เซ็ต/' + set] || W.one[kind + '/' + SET_NAME[set]]; r = !b ? null : b.pen ? inked(b, {}, kind, set) : { paint: b.paint || {}, draw: b.draw, dye: b.dye, sheath: !!b.sheath }; }
     else { const f = W.familyOf(kind, name), one = W.one[kind + '/' + name], d = one || (W.head[kind] || {})[f]; if (d) { const F = W.fam[d.fam || f] || {}; r = d.pen ? inked(d, F, kind, name) : { paint: d.paint || F, draw: d.draw, dye: d.dye, sheath: !!d.sheath }; } } memo.set(key, r); return r;
   };
   // ให้ gear.js: อาวุธหนึ่งชิ้นพร้อมวาด  it = { name, set, rar, plus }  คืน { id, draw(g, st, มือ, hero), paint, dye, sheath } หรือ null
