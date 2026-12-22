@@ -21,8 +21,9 @@
   };
 
   // skills the hero casts: everything in the slots but the main attack and the auras
-  // two gems need things this prototype does not have yet (traps that lie and wait, a puppet that stands on the field)
-  G.NO_USE = new Set(['จุดระเบิดกับดัก', 'สลับร่างหุ่น']);
+  // gems without an effect in the game (none now: traps lie and wait, the war puppet stands on the field: game/minions)
+  G.NO_USE = new Set();
+  const MI = G.lib('AldriaMinions', '../minions/src').game;
   G.castable = g => !!g && !['spam', 'channel', 'aura'].includes(g.role) && !G.NO_USE.has(g.name);
   // skills that move the hero: dash through, leap onto, step behind, kick away; d = how far, safe = untouchable meanwhile
   const MOVES = {
@@ -231,6 +232,7 @@
   G.cast = (W, p, g, tgt, manual) => {
     if (p.cds[g.name] > 0 || p.gcd > 0 || p.silence > 0) return false;
     if (g.s.sp.includes('needs_minion') && !W.helpers.length && !W.allies.some(a => !a.dead)) { if (manual) G.floatText(W, p.x, p.z, p.h + 18, 'ต้องมีมินเนียนก่อน', '#ffb0a0', 16); return false; }
+    if (MI.refuse(G, W, p, g, manual)) return false;
     if (!G.payFor(W, p, g)) { if (manual) { G.floatText(W, p.x, p.z, p.h + 18, 'จักระไม่พอ', '#7ac8ff', 16); p.chFlash = W.t; } return false; }
     tgt = fieldSpot(W, p, g, tgt); p.cds[g.name] = G.periodOf(p, g); p.gcd = 0.35; if (p.hold) delete p.hold[g.name];
     if (tgt) G.turn(p, G.angTo(p, tgt));
@@ -238,10 +240,11 @@
     G.tell('skill', { gem: g, name: g.name, manual: !!manual }); G.log(W, 'cast', 'ใช้ ' + g.name + (G.costOf(p, g) > 0.5 ? ' จักระ −' + Math.round(G.costOf(p, g)) : ''));
     const support = G.isSupport(g), summon = g.role === 'summon', at = support || summon ? 0.12 : castAnim(W, p, g);
     const dmg = support || summon ? 0 : skillDmg(p, g) * firstBlow(W, p);
-    if (!summon || !g.s.clones) G.gemVfx(W, p, g, tgt, { lead: at });
+    const trap = g.role === 'trap'; if (!trap && (!summon || !g.s.clones)) G.gemVfx(W, p, g, tgt, { lead: at });
     G.later(W, at, () => {
       if (p.dead || W.over) return;
       if (summon) G.summon(W, p, g);
+      else if (trap) MI.place(G, W, p, g, tgt && !tgt.dead ? tgt : G.nearestEnemy(W, p.x, p.z, 600), dmg);      // it waits for a foe to step on it
       else if (support) { if (!SUPPORT_DO[g.name] || !SUPPORT_DO[g.name](W, p, g)) G.castSupport(W, p, g, tgt && !tgt.dead ? tgt : G.nearestEnemy(W, p.x, p.z, 700)); }
       else G.useGem(W, p, g, tgt && !tgt.dead ? tgt : G.nearestEnemy(W, p.x, p.z, 1e9), dmg, false);
     });
@@ -277,6 +280,7 @@
   const count = (W, x, z, r) => { let n = 0; for (const e of W.ents) if (e.team === 'm' && !e.dead && !e.hidden && G.inCircle(e, x, z, r)) n++; return n; };
   const weight = e => (e.boss || e.trainer ? 1e4 : e.kind === 'miniboss' ? 1e3 : e.kind === 'elite' ? 1e2 : 1) + e.hp / Math.max(1, e.maxHp);
   G.wantCast = (W, p, g, manual) => {
+    const own = MI.want(G, W, p, g); if (own) return own;
     const reach = reachOf(g), list = G.enemiesIn(W, e => G.dd(p.x, p.z, e.x, e.z) - e.r <= reach), hpF = p.hp / p.maxHp, sh = g.ctx && g.ctx.shape, sp = g.s.sp, rx = G.rxOf(p, g)[0];
     const near = list.length, big = list.slice().sort((a, b) => weight(b) - weight(a))[0] || null, isBig = !!big && (big.kind !== 'normal' || !!big.trainer);
     let tgt = G.nearestEnemy(W, p.x, p.z, manual ? 1e9 : reach), s = 0; const slot = p.actives.indexOf(g);
@@ -351,30 +355,10 @@
     G.Vfx.cast(W, g, c);
   };
 
-  // summons without a body of their own yet: a spirit per gem orbits the hero and strikes the nearest enemy once a second
-  G.summon = (W, p, g) => {
-    if (g.s.clones) { G.spawnClones(W, p, g); return; }
-    W.helpers = W.helpers.filter(h => h.gem !== g);
-    W.helpers.push({ gem: g, a: W.helpers.length * 2.1, t: 0.4, until: W.t + (g.duration_s || 60) });
-  };
-  G.updateHelpers = (W, dt) => {
-    const p = W.player;
-    W.helpers = W.helpers.filter(h => h.until > W.t);
-    for (const h of W.helpers) {
-      h.a += dt * 2; h.t -= dt;
-      h.x = p.x + Math.cos(h.a) * 70; h.z = p.z + Math.sin(h.a) * 70; h.y = 78 + Math.sin(h.a * 2) * 10;
-      if (h.t <= 0) {
-        const e = G.nearestEnemy(W, h.x, h.z, 420);
-        h.t = 1.0;
-        if (e) {
-          G.bolt(W, [[h.x, h.z, h.y], [e.x, e.z, e.h * 0.5]], G.elCol(h.gem.element), 0.18);
-          const one = p.dps * fracOf(p.st, h.gem.name), o = { el: h.gem.element, rx: G.rxOf(p, h.gem)[0], gem: h.gem.name }; G.hitEnemy(W, e, one, o);
-          // the sheet counts them for more against a pack: what is over one target's share lands on the foes beside it
-          const more = Math.min(one, ((p.packShare[h.gem.name] || 0) * p.st.dpsPack - one) / 3); if (more > 0) for (const q of G.enemiesIn(W, q => q !== e && G.inCircle(q, e.x, e.z, 150)).slice(0, 3)) G.hitEnemy(W, q, more, Object.assign({}, o, { rx: null, noCrit: true }));
-        }
-      }
-    }
-  };
+  // summons: bodies that walk, fly and strike for themselves (game/minions/src/game.js); W.helpers holds one group per gem.
+  // The gem's share of the build's damage stays the same, however many bodies carry it
+  G.summon = (W, p, g) => { if (g.s.clones) G.spawnClones(W, p, g); else MI.summon(G, W, p, g); };
+  G.updateHelpers = (W, dt) => MI.update(G, W, dt);
 
   // ------------------------------------------------------------------ one use of a gem: its shape and effect
   G.useGem = (W, p, g, tgt, dmg, isMain) => {
@@ -402,6 +386,7 @@
     };
     if (tgt && !(isMain && g === p.packGem) && !MOVES[g.name] && !NINJA_DO[g.name] && !(g.role === 'dot' || (g.dot && !g.damage))) dmg *= wide(W, p, g, hitsOf(W, p, g, tgt));
     const hitAll = list => { let n = 0; for (const e of list) { hit(e, dmg); n++; } return n; };
+    if (g.name === 'สั่งขย้ำ') MI.pounce(W, tgt);
     if (MOVES[g.name]) { moveHit({ W, p, g, tgt, dmg, o, hit, el, col, r: (SHAPE_R[shape] || 130) * AREA }, MOVES[g.name]); return; }
     const own = NINJA_DO[g.name];
     if (own) { own({ W, p, g, tgt, dmg, o, hit, el, col, tx, tz, r: (SHAPE_R[shape] || 120) * AREA }); return; }
@@ -499,6 +484,8 @@
   };
   // two support skills that point somewhere (53_support.js knows only left and right)
   const SUPPORT_DO = {
+    'จุดระเบิดกับดัก': (W, p, g) => MI.detonate(G, W, p, g),
+    'สลับร่างหุ่น': (W, p) => MI.swap(G, W, p),
     'กำแพงน้ำแข็ง': (W, p) => { for (const e of G.enemiesIn(W, e => G.inCone(e, p.x, p.z, p.dir, 320, 0.8))) { G.control(W, e, 'ตรึง', 2); G.markEl(W, e, 'น้ำ'); } return true; },
     'ก้าวกระโดด': (W, p) => { const t = G.nearestEnemy(W, p.x, p.z, 220), a = t ? G.angTo(t, p) : p.dir; p.dvx = Math.cos(a) * 380 / 0.34; p.dvz = Math.sin(a) * 380 / 0.34; p.dodgeT = 0.34; p.rolled = new Set(); p.iframe = Math.max(p.iframe, 0.42); p.hop = { t0: W.t, d: 0.34, h: 60 }; return true; },
   };

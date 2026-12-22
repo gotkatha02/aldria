@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><title>Aldria · สัตว์เลี้ยง 28 ตัว</title>
+<meta name="claude:search" content="Playable test of the 28 Aldria pets: walk a knight through the seven dungeons and the town while a pet follows, fetches coins and reacts, and pick pets and colours.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap">
+<style>
+/*PETS_CSS*/
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}body{margin:0;background:#1a1020;color:#fff1d2;font:400 15px/1.5 Mitr,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+#stage{position:relative;height:min(58dvh,560px);min-height:230px}#game{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
+#bar{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 12px;background:#120b17}#bar button,#bar select{font:inherit;font-weight:500;color:#fff1d2;background:#46324f;border:2px solid #6b5075;border-radius:12px;min-height:44px;padding:4px 12px;white-space:nowrap;cursor:pointer;flex:none;touch-action:manipulation}
+#info{position:absolute;left:12px;top:8px;margin:0;font-weight:500;text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none}main{max-width:1100px;margin:auto;padding:12px}
+</style></head><body>
+<div id="stage"><canvas id="game"></canvas><p id="info"></p></div>
+<div id="bar"><select id="map" aria-label="ไปที่"></select><button data-e="coins">โปรยเหรียญ</button><button data-e="legend">ของตำนานตก</button><button data-e="win">ชนะบอส</button><button data-e="low">ใกล้ตาย</button><button data-e="death">ตาย</button><button data-e="habit">ทำท่าประจำตัว</button></div>
+<main id="pick"></main>
+<!--SCRIPTS-->
+</body></html>
