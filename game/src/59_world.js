@@ -197,7 +197,7 @@
     const free = map.groups.filter(g => !g.field); W.asleep = free.map(g => ({ g, on: false })); W.lords = map.lords.map(g => ({ g, on: false })); if (window.AldriaGather) window.AldriaGather.enter(map); for (const s of map.spots) label(map, s); regrow(W);
     for (const q of W.lords) { const m = map.monsters[q.g.first]; if (w.boss[m.name] > now()) { q.g.dead = m.dead = true; q.g.upAt = 0; } else if (q.g.dead) raise(W, q); }
     const p = G.makePlayer(W, pl, run.stats, run.anim), at = placeOf(map, o); p.x = at.x; p.z = at.z; G.turn(p, at.dir == null ? Math.PI / 2 : at.dir); if (o.heal) p.hp = p.maxHp; else if (old) carry(old, W); else if (o.hp) p.hp = Math.max(1, p.maxHp * o.hp); p.iframe = Math.max(p.iframe, W.safe ? 0 : 1.4);
-    if (W.safe) { p.auras.length = 0; W.events = []; w.town = id; } W.field = A.distField(map, p.x, p.z, { max: 1700 }); G.W = W; sip(W, pl); const first = !w.seen[id]; w.seen[id] = 1; remember(W);
+    if (W.safe) { p.auras.length = 0; W.events = []; w.town = id; } W.inGate = K.gateAt(map, p.x, p.z); W.field = A.distField(map, p.x, p.z, { max: 1700 }); G.W = W; sip(W, pl); const first = !w.seen[id]; w.seen[id] = 1; remember(W);
     if (W.safe) G.tell('town', { id }); G.tell('map', { id, zone: map.zone, town: !!map.safe, from: o.from || null, first, name: map.name, lv: map.lv }); return W;
   }
   // wounds, energy, cooldowns and what is working on the hero come along
@@ -262,7 +262,7 @@
   // ------------------------------------------------------------------ gates
   // the gate the hero stands in is told once; he must step out before it works again
   function gates(W, dt) {
-    const p = W.player, g = K.gateAt(W.map, p.x, p.z); if (!g) { W.hold = Math.max(0, W.hold - dt); W.inGate = null; return; } if (W.hold > 0 || W.inGate === g || p.dead) return; W.inGate = g;
+    const p = W.player, g = K.gateAt(W.map, p.x, p.z); W.hold = Math.max(0, W.hold - dt); if (!g) { W.inGate = null; return; } if (W.hold > 0 || W.inGate === g || p.dead) return; W.inGate = g;
     if (!has(g.to)) { G.tell('gateShut', { to: g.to, name: g.title, lv: g.lv }); return; } W0.cross(W, g);
   }
   const warp = (W, g) => G.tell('warp', { from: W.world.id, to: g.to, gate: g.key, zone: (infoOf(g.to) || {}).zone });

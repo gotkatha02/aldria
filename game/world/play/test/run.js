@@ -38,6 +38,10 @@ test('ป้ายบอกทางไม่พาผ่านทุ่งท�
   for (const z of K.ZONES) { if (!z.n) continue; hero(z.lv[0]); for (const id of z.maps) for (const from of [X.C.CAPITAL, X.townOf(1)]) { const L = X.wayTo(from, id); if (!ok(L, `ไม่มีทาง ${from} → ${id}`)) continue; for (const q of L.map((v, i) => (i + 1 < L.length ? L[i + 1].from : id))) { const I = K.MAPS[q]; ok(I.kind !== 'field' || I.lv[0] <= Math.max(z.lv[0], K.MAPS[id].lv[0]) + 3, `Lv ${z.lv[0]} จาก ${from} ไป ${id} ถูกพาผ่าน ${q} Lv ${I.lv[0]}`); } } }
 });
 
+test('ออกจากประตูแล้วหันกลับเข้าทันที ประตูยังพากลับ', () => {
+  for (const [map, k] of [['z01_f1', 'w'], ['z02_f1', 'e'], ['z01_town', 'w']]) { hero(20); const W = X.enter(map, { gate: k }), g = W.map.warps.find(q => q.key === k); calmDown(W); X.bot = { aim: { x: g.x, y: g.y } }; run(6, () => G.W !== W); X.bot = {}; ok(G.W.world.id === g.to, `${map}.${k} หันกลับแล้วประตูไม่ทำงาน`); }
+});
+
 test('เดินไปหาคนที่มีภารกิจหรือให้บริการ ถึงแล้วปุ่มเป็นของคนนั้น', () => {
   hero(60); for (const id of Object.keys(K.MAPS)) { const W = X.enter(id, { heal: true }), p = W.player, m = W.map; for (const n of m.npcs) { if (!n.quester && n.role === 'talk') continue; const L = A.findPath(m, m.spawn.x, m.spawn.y, n.x, n.y), e = L[L.length - 1]; if (!ok(e, `${id} ไม่มีทางไปหา ${n.name}`)) continue; const q = A.move(m, e.x, e.y, 0, 0, 22); p.x = q.x; p.z = q.y; const s = G.spotHere(W); ok(s && X.whoAt(W, s) === n, `${id} ไปหา ${n.name} แล้วปุ่มเป็นของ ${s ? s.name : 'ไม่มีใคร'}`); } } hero(1);
 });
