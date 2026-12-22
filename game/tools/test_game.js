@@ -4,7 +4,7 @@
 //   node game/tools/test_game.js          about a minute and a half: each of the 14 styles plays one dungeon
 //   node game/tools/test_game.js --all    every style in every dungeon (about 6 minutes)
 'use strict';
-const path = require('path'), { spawnSync } = require('child_process'), G = require('./headless.js'), ALL = process.argv.includes('--all'), t0 = Date.now();
+const path = require('path'), { spawnSync } = require('child_process'), G = require('./headless.js'), ALL = process.argv.includes('--all');
 let bad = 0, n = 0; const ok = (c, t) => { n++; if (!c) { bad++; console.log('  ไม่ผ่าน: ' + t); } return c; }, head = t => console.log('· ' + t);
 const avg = L => L.reduce((a, b) => a + b, 0) / Math.max(1, L.length);
 
@@ -30,13 +30,16 @@ head('ทุกแบบเริ่มต้น × ชุดนินจา 5 �
 }
 
 head('บอตเล่นครบ 7 ดัน (3 ชั้นกับบอส) แบบเก็บ 80% ของฝูง'); {
-  G.botClear = 0.8; const T = {}, rows = [];
+  G.botClear = 0.8; const T = {}, rows = [], ev = {}; let wins = 0, kills = 0; const ear = G.listen((what, d) => { ev[what] = (ev[what] || 0) + 1; if (what === 'clear') ok(d.dungeon >= 1 && d.sin && d.hero && d.time > 60, 'เหตุการณ์ clear ข้อมูลไม่ครบ ' + JSON.stringify(d)); if (what === 'death') ok(d.by.length > 0, 'เหตุการณ์ death ไม่บอกว่าโดนอะไร'); });
   for (let no = 1; no <= 7; no++) for (let i = 0; i < 14; i++) {
     if (!ALL && i % 7 !== no - 1) continue; const p = G.D.presets[i], d = G.dunInfo(no), lv = Math.round(d.lv[0] + (d.lv[1] - d.lv[0]) * 0.3); G.pl = G.testHero(p.sin, lv, p.title); const hero = G.pl, L = G.playRun(no, { max: 1500, retry: true }), end = L[L.length - 1], m = avg([L.reduce((a, r) => a + r.t, 0) / 60]);
+    wins += end.win && end.floor === 4 ? 1 : 0; kills += L.reduce((a, r) => a + r.kills, 0);
     ok(end.win && end.floor === 4, `ดัน ${no} ${p.sin} ${p.weapon} Lv ${lv}: ไม่จบ ชั้น ${end.floor} เพราะ ${end.last || JSON.stringify(end.over)}`); ok(L.every(r => r.idle < 3), `ดัน ${no} ${p.weapon}: ยืนนิ่งนานเกินไป`); ok(m > 6 && m < 30, `ดัน ${no} ${p.weapon}: ${m.toFixed(1)} นาที`);
     ok(hero.inv.bag.every(it => !G.sys.checkItem(it).length), `ดัน ${no}: ของในกระเป๋าผิดกติกา`); ok(hero.level > lv, `ดัน ${no}: เลเวลไม่ขึ้น`); (T[no] = T[no] || []).push(m); rows.push(L.reduce((a, r) => a + r.stuck, 0));
   }
   for (const no in T) { ok(avg(T[no]) >= 9 && avg(T[no]) <= (T[no].length < 5 ? 23 : 19), `ดัน ${no} เฉลี่ย ${avg(T[no]).toFixed(1)} นาที`); console.log(`  ดัน ${no} รอบละ ${avg(T[no]).toFixed(1)} นาที (${Math.min(...T[no]).toFixed(1)}–${Math.max(...T[no]).toFixed(1)})`); } console.log('  ติดกำแพงแล้วต้องขยับหลบ ' + rows.reduce((a, b) => a + b, 0) + ' ครั้ง ใน ' + rows.length + ' รอบ'); G.botClear = 1;
+  G.ears.splice(G.ears.indexOf(ear), 1); ok(ev.clear === wins && Math.abs(ev.kill - kills) <= kills * 0.05 && ev.floor >= wins * 4 && ev.loot > 0 && ev.skill > 0 && ev.level > 0, 'เหตุการณ์ที่บอกใบอื่นไม่ครบ ' + JSON.stringify(ev) + ' จบ ' + wins + ' ฆ่า ' + kills);
+  console.log('  เหตุการณ์ที่ใบอื่นฟังได้: ' + Object.entries(ev).map(([a, b]) => a + ' ' + b).join(' · '));
 }
 
 head('หลุมดาวตก'); { const p = G.D.presets[3]; G.pl = G.testHero(p.sin, 99, p.title); const L = G.playPit(1, {}), e = L[L.length - 1]; ok(e.win && e.guard, 'ระดับ 1 ไม่ผ่าน: ' + JSON.stringify([e.over, e.pit])); console.log(`  ระดับ 1: ${L.length} ชั้น ใช้ ${(e.pit / 60).toFixed(1)} นาที จาก 15`); }
@@ -52,4 +55,4 @@ head('เซฟ'); {
   G.store.set('aldria_save', Object.assign({}, was, { inv: { gold: 'x', bag: [1, null, was.inv.bag[0]], equip: {} } })); const mended = G.load(); ok(mended && mended.inv.bag.length === 1, 'เซฟเสีย: ต้องเก็บของที่ยังดีไว้');
 }
 
-console.log(`\n${n} ข้อ ${bad ? 'ไม่ผ่าน ' + bad : 'ผ่านหมด'} · ${((Date.now() - t0) / 1000).toFixed(0)} วิ`); process.exit(bad ? 1 : 0);
+console.log(`\n${n} ข้อ ${bad ? 'ไม่ผ่าน ' + bad : 'ผ่านหมด'} · ${process.uptime().toFixed(0)} วิ`); process.exit(bad ? 1 : 0);
