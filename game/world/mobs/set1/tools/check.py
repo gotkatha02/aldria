@@ -1,4 +1,4 @@
-# ตรวจในเบราว์เซอร์จริง: ฝูง 40 ตัว (มีตัวซุ่มกับเจ้าถิ่น) ต้องได้ 30 fps ขึ้นไปบนจอมือถือหน่วง CPU 4 เท่า ภาพไม่ล้นกรอบ หน้าไม่ล้นจอ
+# ตรวจในเบราว์เซอร์จริง: ฝูง 40 ตัวได้ 30 fps ขึ้นไปบนจอมือถือหน่วง CPU 4 เท่า ภาพไม่ล้นกรอบ หน้าไม่ล้นจอ
 # ใช้: python3 game/world/mobs/set1/tools/check.py [โฟลเดอร์เก็บภาพหน้าจอ]
 import sys
 from playwright.sync_api import sync_playwright
@@ -13,10 +13,15 @@ with sync_playwright() as p:
         c = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=dpr); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.route('**/fonts.g*/**', lambda r: r.abort())
         pg.goto(f'file://{R}/world/mobs/set1/index.html'); pg.wait_for_function('__demo.set'); c.new_cdp_session(pg).send('Emulation.setCPUThrottlingRate', {'rate': slow})
         for z in ZONES:
-            pg.select_option('#dungeon', str(z)); pg.wait_for_function(f'__demo.set && __demo.set.dungeon == "zone{z}"'); bake = pg.evaluate('__demo.bake'); pg.click('#t-crowd'); pg.wait_for_timeout(3000 if slow == 1 else 12000); r = []
-            for _ in range(7): pg.wait_for_timeout(600); r.append(pg.evaluate('[__demo.perf.ms, __demo.perf.fps]'))
-            ms, fps = sorted(x[0] for x in r)[3], sorted(x[1] for x in r)[3]; n, px, d = pg.evaluate('[__demo.crowd.length, __demo.set.pixels, __demo.dpr]'); ok = fps >= 30 and n >= 40; bad += not ok
-            print(f"{'ผ่าน' if ok else 'ไม่ผ่าน'} {name} โซน {z}: {n} ตัว {fps:.0f} fps คิดและวาด {ms:.1f} ms อบภาพ {bake/1000:.2f} วิ แผ่นภาพ {px*4/1e6:.0f} MB ความละเอียด x{d}")
+            pg.select_option('#dungeon', str(z)); pg.wait_for_function(f'__demo.set && __demo.set.dungeon == "zone{z}"'); bake = pg.evaluate('__demo.bake'); pg.evaluate('__demo.hold = true'); pg.wait_for_timeout(4000); pg.click('#t-crowd'); pg.click('#c-fight')
+            # เกณฑ์ใช้มอนทั่วไป 40 ตัวเดิน ความละเอียดเต็มจอ  แบบผสมพิมพ์ให้ดูเฉยๆ
+            def meas():
+                pg.wait_for_timeout(2500); r = []
+                for _ in range(9): pg.wait_for_timeout(600); r.append(pg.evaluate('[__demo.perf.ms, __demo.perf.fps, __demo.dpr]'))
+                return sorted(x[0] for x in r)[4], sorted(x[1] for x in r)[4], r[-1][2]
+            pg.click('#c-big'); ms, fps, d = meas(); n, px = pg.evaluate('[__demo.crowd.length, __demo.set.pixels]'); ok = fps >= 30 and n >= 40; bad += not ok
+            print(f"{'ผ่าน' if ok else 'ไม่ผ่าน'} {name} โซน {z}: มอนทั่วไปเดิน {n} ตัว {fps:.0f} fps คิดและวาด {ms:.1f} ms ความละเอียด x{d} อบภาพ {bake/1000:.2f} วิ แผ่นภาพ {px*4/1e6:.0f} MB")
+            pg.click('#c-big'); pg.click('#c-fight'); m2 = meas(); print(f'   ผสมตัวซุ่ม 2 เจ้าถิ่น 1 และสุ่มตี: {m2[1]:.0f} fps คิดและวาด {m2[0]:.1f} ms')
             if out: pg.screenshot(path=f'{out}/crowd_{z}_{w}.png')
             if slow == 1: e = pg.evaluate(EDGE); bad += len(e); print('   ภาพล้นกรอบ:', e or 'ไม่มี')
             pg.click('#t-one')

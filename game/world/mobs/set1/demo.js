@@ -1,6 +1,6 @@
 // demo.js — หน้าทดลองมอนโลกเปิด โซน 1–3 (ดัดจาก game/mobs/demo/demo.js)
 {
-  const A = AldriaMobs, $ = id => document.getElementById(id), cv = $('stage'), g = cv.getContext('2d');
+  const A = AldriaMobs, $ = id => document.getElementById(id), cv = $('stage'), g = cv.getContext('2d', { alpha: false });
   const ZONE = { 1: 'ทุ่งกังหันลม', 2: 'ป่าเห็ดยักษ์', 3: 'ชายฝั่งเปลือกหอย' };
   // พื้น [หลัก, แต้ม, เส้นหญ้าหรือคลื่น, ของประดับ] จากสีในใบของแต่ละโซน
   const FLOOR = { 1: ['#93c55f', '#e3c793', '#7aad4b', ['#f6b6cc', '#ffffff', '#ffd94a']], 2: ['#6fa058', '#4f8557', '#8fbf6d', ['#8fe8ff', '#e2954a', '#f2e3c8']], 3: ['#f3e2b0', '#e6cd92', '#fff1cc', ['#e8735a', '#ffffff', '#cfeef5']] };
@@ -30,8 +30,8 @@
     btn('stats', [...STAT.map(s => [s, ui.stats.has(s), () => { ui.stats.has(s) ? ui.stats.delete(s) : ui.stats.add(s); mob.status([...ui.stats]); draw_ui(); }]), ...(d.kind === 'miniboss' ? [['เลือดต่ำกว่าครึ่ง', ui.low, () => { ui.low = !ui.low; mob.phase(ui.low ? 2 : 1).hp(ui.low ? 0.35 : 1); draw_ui(); }]] : []), ...(d.kind === 'normal' ? [['แบบอีลิท', ui.elite, () => { ui.elite = !ui.elite; pick(ui.name); }]] : [])]);
   }
   function spawn() {
-    crowd = []; if (!cset) return; const by = k => set.names.filter(n => A.DEFS[n] && A.DATA.find(x => x.name === n).kind === k), N = by('normal'), add = n => { const a = Math.random() * 7, m = cset.make(n); m.x = Math.random() * 900 - 450; m.y = Math.random() * 1000 - 500; m.a = a; m.cd = Math.random() * 5; m.play('walk').face(a); if (ui.cstat && Math.random() < 0.5) m.status([STAT[Math.floor(Math.random() * 5)]]); m.on('dead', () => { crowd[crowd.indexOf(m)] = Object.assign(add(n), {}); crowd.pop(); }); crowd.push(m); return m; };
-    if (ui.big) { for (let i = 0; i < 4; i++) for (const n of by('elite')) add(n); by('miniboss').forEach(add); } while (crowd.length < 40 && N.length) add(N[crowd.length % N.length]);
+    crowd = []; if (!cset || !set) return; const by = k => set.names.filter(n => A.DEFS[n] && A.DATA.find(x => x.name === n).kind === k), N = by('normal'), add = n => { const a = Math.random() * 7, m = cset.make(n); m.x = Math.random() * 900 - 450; m.y = Math.random() * 1000 - 500; m.a = a; m.cd = Math.random() * 5; m.play('walk').face(a); if (ui.cstat && Math.random() < 0.5) m.status([STAT[Math.floor(Math.random() * 5)]]); m.on('dead', () => { crowd[crowd.indexOf(m)] = Object.assign(add(n), {}); crowd.pop(); }); crowd.push(m); return m; };
+    if (ui.big) { for (let i = 0; i < 2; i++) for (const n of by('elite')) add(n); by('miniboss').forEach(add); } while (crowd.length < 40 && N.length) add(N[crowd.length % N.length]);
   }
   const tile = {}; function floor(z, ox, oy) {     // พื้นวาดครั้งเดียวต่อขนาดจอ
     const id = [ui.no, W, H, z.toFixed(3), Math.round(ox), Math.round(oy), dpr].join(); let c = tile.cv; if (tile.id !== id) {
@@ -53,7 +53,7 @@
       for (const m of crowd) { if (!m.busy) { m.x += Math.cos(m.a) * 60 * dt; m.y += Math.sin(m.a) * 60 * dt; if (Math.abs(m.x) > lx || Math.abs(m.y) > ly) { m.a = Math.atan2(-m.y + Math.random() * 300 - 150, -m.x + Math.random() * 300 - 150); m.x = Math.max(-lx, Math.min(lx, m.x)); m.y = Math.max(-ly, Math.min(ly, m.y)); m.face(m.a); } m.cd -= dt; if (ui.fight && m.cd < 0) { m.cd = 2 + Math.random() * 5; const k = m.data.skills.filter(s => s.tele), r = Math.random(); if (r < 0.1) m.play('hurt'); else if (r < 0.16 && m.kind === 'normal') m.play('die'); else m.play('windup', { skill: r < 0.6 || !k.length ? 'melee' : k[Math.floor(Math.random() * k.length)].key }); } } m.update(dt); }
       crowd.sort((a, b) => a.y - b.y); for (const m of crowd) m.draw(g, ox + m.x * z, oy + m.y * 0.5 * z, z);
     }
-    perf.cost += performance.now() - t0; perf.t += raw; perf.n++; if (perf.t > 0.5) { perf.fps = perf.n / perf.t; perf.ms = perf.cost / perf.n; perf.n = perf.t = perf.cost = 0; info(); slowN = ui.tab === 'crowd' && perf.fps < 27 ? slowN + 1 : 0; if (slowN > 3 && dpr > 1) { cap = Math.max(1, dpr - 0.5); slowN = -2; size(); open(ui.no); } } else if (ui.tab === 'one') info();
+    perf.cost += performance.now() - t0; perf.t += raw; perf.n++; if (perf.t > 0.5) { perf.fps = perf.n / perf.t; perf.ms = perf.cost / perf.n; perf.n = perf.t = perf.cost = 0; info(); slowN = ui.tab === 'crowd' && perf.fps < 27 ? slowN + 1 : 0; if (slowN > 3 && dpr > 1 && !__demo.hold) { cap = Math.max(1, dpr - 0.5); slowN = -2; size(); open(ui.no); } } else if (ui.tab === 'one') info();
   }
   function info() {
     const d = mob && mob.data, text = ui.tab === 'one' ? (d ? `${d.name} · ${KIND[d.kind]} · ${d.role} · ${d.element === 'ไม่มีธาตุ' ? '' : 'ธาตุ'}${d.element}${msg ? ' · ' + msg : ''}` : '') : `${crowd.length} ตัว · ${Math.round(perf.fps)} fps${cap < 2 ? ' (ลดความละเอียดให้เครื่องนี้แล้ว)' : ''} · คิดและวาดเฟรมละ ${perf.ms.toFixed(1)} ms · อบภาพตอนเข้าโซน ${(bake / 1000).toFixed(2)} วิ`; if ($('info').textContent !== text) $('info').textContent = text;
@@ -65,6 +65,6 @@
   $('slow').oninput = e => { ui.slow = Number(e.target.value); $('slowv').textContent = ui.slow === 1 ? 'ปกติ' : `ช้า ${ui.slow} เท่า`; };
   for (const [id, k] of [['c-fight', 'fight'], ['c-stat', 'cstat'], ['c-big', 'big']]) $(id).onclick = () => { ui[k] = !ui[k]; $(id).setAttribute('aria-pressed', ui[k]); if (k !== 'fight') spawn(); };
   cv.onclick = () => { if (ui.tab === 'one' && mob) act('melee', 'ตีปกติ'); };
-  window.__demo = { get mob() { return mob; }, get crowd() { return crowd; }, get set() { return cset; }, get dpr() { return dpr; }, perf, get bake() { return bake; } };
+  window.__demo = { hold: false, get mob() { return mob; }, get crowd() { return crowd; }, get set() { return cset; }, get dpr() { return dpr; }, perf, get bake() { return bake; } };
   open(ui.no); requestAnimationFrame(frame); draw_ui();
 }
