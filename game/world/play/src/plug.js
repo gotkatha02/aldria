@@ -67,7 +67,7 @@
     if (s.type === 'dungeon') { UI.gate(s.dungeon); return; } if (s.type === 'pit') { UI.pitGate(); return; } if (s.type === 'training') { G.startDummy(); return; }
     if (s.type === 'stash') { G.sfx('ui_open'); G.paused = true; G.savePage(['stash', 'build', 'backup'], 'stash', () => { G.paused = false; }); return; }
     if (s.type === 'inn') { X.sleep(W, s, n); return; }
-    if (PAGE[s.type]) { G.sfx('ui_open'); UI.town(PAGE[s.type]); return; } if (n && n.hello) X.speak(n, n.hello); else UI.say(s.name || nameOf(W.world.id));
+    if (PAGE[s.type]) { G.sfx('ui_open'); P.sellTab(false); UI.town(PAGE[s.type]); return; } if (n && n.hello) X.speak(n, n.hello); else UI.say(s.name || nameOf(W.world.id));
   };
   X.sleep = async (W, s, n) => { G.paused = true; await X.close(); const b = P.late('หลับปุ๋ย', 'zZz'); b(1); G.sfx('heal'); await wait(G.calm ? 250 : 750); P.lateOff(); X.open(); G.paused = false; UI.hud(); G.save(); UI.say('ฟื้นเต็มแล้ว', 'ถ้าล้ม จะตื่นที่' + (s.name && s.name.length < 24 && !n ? s.name : 'โรงแรมนี้')); };
 
