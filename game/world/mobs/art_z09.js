@@ -114,6 +114,17 @@
     } });
 
   // ------------------------------------------------------------ เจ้าถิ่น: โกเลมรากไทรพันปี ลูกนกบนไหล่เชียร์อยู่ พอเลือดต่ำใส่เปลือกไข่เป็นหมวกเหล็ก
+  // เจ้าถิ่นวาดสดราว 200 เส้นต่อเฟรม หนักบนมือถือ จึงวาดลงแผ่นพักราว 16 ครั้งต่อวินาที แล้วแปะซ้ำ  ท่าเปลี่ยนเมื่อไรวาดใหม่ทันที  box = กรอบภาพ
+  const live = (box, draw) => { const memo = new WeakMap(); return (p, P, v) => {
+    const g = p.g, cv = g.canvas; if (typeof OffscreenCanvas === 'undefined' || !cv || typeof cv.width !== 'number' || p.halo) return draw(p, P, v);
+    const T = g.getTransform(), s = Math.ceil(Math.max(Math.hypot(T.a, T.b) / P.sx, Math.hypot(T.c, T.d) / P.sy) * 16 - 0.01) / 16, now = performance.now(), w = Math.ceil((box[2] - box[0]) * s), h = Math.ceil((box[3] - box[1]) * s);
+    const key = [P.style, v, P.dead, P.hurt, P.eye < 0.5, P.phase, Math.round(P.hp * 20), p.tint, p.k, w].join('|'), pose = [P.hF[0], P.hF[1], P.hB[0], P.hB[1], P.wr * 30, P.lean * 60, P.head * 60, P.mouth * 20, P.angry * 20, (P.hit || 0) * 20, S(P.step * TAU) * 6, C(P.step * TAU) * 6]; let m = memo.get(p);
+    if (!m || m.key !== key || now - m.t > 62 || pose.some((x, i) => Math.abs(x - m.pose[i]) > 3)) {
+      if (!m || m.w !== w || m.h !== h) { const c = new OffscreenCanvas(w, h); memo.set(p, m = { w, h, c, q: new A.Pen(c.getContext('2d')) }); }
+      const q = m.q; q.g.setTransform(1, 0, 0, 1, 0, 0); q.g.clearRect(0, 0, w, h); q.g.setTransform(s, 0, 0, s, -box[0] * s, -box[1] * s); q.lw = p.lw; q.k = p.k; q.tint = p.tint; q.begin(); draw(q, P, v); m.key = key; m.pose = pose; m.t = now;
+    }
+    g.drawImage(m.c, box[0], box[1], w / s, h / s); Object.assign(p.marks, m.q.marks);
+  }; };
   const clock = p => p.tint && p.tint === A.FX.TINT.freeze ? 0 : (typeof performance === 'undefined' ? 0 : performance.now()) / 1000;
   const lowOf = P => Math.max(P.phase >= 2 ? 1 : 0, Math.min(1, Math.max(0, (0.55 - P.hp) * 10)));
   style('z09_pillar', 'slam', { hF: [12, -38], hB: [-14, -30], wr: -0.1, lean: -0.16, sy: 1.08, sx: 0.96, z: 4 }, { hF: [26, 10], hB: [6, 16], wr: 1.95, lean: 0.24, sy: 0.88, sx: 1.1 });
@@ -151,12 +162,12 @@
     wpn: (p, P, v) => {                                                                        // แขนเสาหิน
       p.cel('M-13 6L-13 -46L13 -46L13 6Z', hot('#dcdcc8', P, 0.5), { dark: '#a0a38e', x: -7, y: 0, lw: 4.4 }).path('M-5 0L-5 -40M4 0L4 -40', null, 3, '#a9ab95'); p.cel('M-19 -60L19 -60L15 -45L-15 -45Z', hot('#e8e8d6', P, 0.6), { dark: '#a0a38e', x: -5, y: -2, lw: 4.2 }); p.path('M-20 -61L20 -61', null, 10).path('M-20 -61L20 -61', null, 5.4, hot('#e8e8d6', P, 0.6)); p.cel('M-17 8L17 8L14 -4L-14 -4Z', '#c3c5b0', { x: -4, lw: 4 }); roots(p, ['M-15 2Q14 -8 -4 -22Q-18 -30 12 -40'], 6.5); p.path('M10 -30q10 -4 14 3q-8 5 -14 -3z', LEAF, 2.8); p.path('M-12 -52l6 5l-2 4', null, 2.6, '#8f927f').mark('tip', 0, -64); } });
   def('โกเลมรากไทรพันปี', { w: 78, h: 152, gait: 'heavy', walk: 1.25, idle: 2.8, melee: 'z09_sweep', die: 'crumble', glow: '#4fe08a', bits: R1, rest: { hF: [12, 22], hB: [-10, 28], wr: 2.75 }, moves: { slam: 'z09_pillar', summon: 'z09_call' }, colors: { slam: '#d8d6b0', burrow: '#b58a5c', summon: '#a8f07a' },
-    draw(p, P, v) {
+    draw: live([-130, -235, 185, 55], (p, P, v) => {
       if (P.style === 'burrow' && P.wr !== undefined) P = Object.assign({}, P, { wr: Math.max(P.wr, -0.2) });
       golem(p, P, v); const t = clock(p), low = lowOf(P), jolt = (P.hit || 0) * -8;
       // รังนกบนไหล่ซ้าย เอียงตามตัว
       p.at(0, -31, 1, q => q.at(-49, -68 + jolt, 1, r => { chick(r, -11, -7, 1.1, t, low, 0); chick(r, 9, -5, 1.1, t, low, 1.6); r.cel('M-23 -8Q0 2 23 -8Q22 11 8 14L-8 14Q-22 11 -23 -8Z', '#d9ab62', { dark: '#a5763a', x: -4, y: -3, lw: 4 }).path('M-20 -2l12 6M-6 0l14 5M8 2l12 -5M-14 8l12 2M4 9l12 -3M-24 -9l-6 -4M23 -8l7 -5M-20 5l-6 2', null, 2.8, '#8f6230'); }), P.lean);
-    } });
+    }) });
 })(typeof self !== 'undefined' ? self : globalThis);
 
 // กรอบภาพ สร้างโดย set3/tools/boxes.js ห้ามแก้มือ

@@ -90,6 +90,7 @@
 
   // ------------------------------------------------------------ ช่างเชื่อมไร้หัว: กะพริบตาทีไรหน้ากากเปิดพรึ่บ ข้างในไม่มีใคร มีแค่ประกายไฟดวงเล็ก
   style('z08_weld', 'heal', { hF: [20, -36], hB: [-20, -20], wr: 0.1, lean: -0.08, head: -0.2, sy: 1.04 }, { hF: [30, 8], hB: [-14, 6], wr: 1.9, lean: 0.2, head: 0.1 });
+  style('z08_jab', 'melee', { hF: [16, -26], hB: [-16, 4], wr: 0.15, lean: -0.16 }, { hF: [28, 5], hB: [-14, 10], wr: 1.7, lean: 0.24 });
   style('z08_trail', 'trail', { hF: [-8, 24], wr: -1.9, lean: 0.1 }, { hF: [-20, 30], hB: [18, 2], wr: -2.2, lean: 0.26 });
   const torch = (p, P) => { p.cel('M-5 14L5 14L6 -8L-6 -8Z', IRON2, { x: -3, y: 0, lw: 3.4 }); two(p, 'M0 -6L0 -24Q0 -32 9 -34', 5, BRASS); const f = Math.abs(S(P.step * 18.85)), r = 5 + 3 * f + 8 * P.angry; soft(p, 0.4, () => p.dot(13, -36, r * 1.8, '#8fe6ff', 0)); spark(p, 13, -36, r + 5, P.step * 9 + P.angry * 3, '#8fe6ff'); p.dot(13, -36, r * 0.42, '#ffffff', 0).mark('tip', 14, -37); };
   const welder = human({ hip: 27, neck: [0, -72], sh: [30, -62], aw: 14, lw: 16, gap: 14, legs: '#4d5c80', boot: IRON2, arm: '#6c80ab', hand: '#f2be4e', headH: 58, bend: 9, reach: 1.1, mx: 20, my: -16,
@@ -106,16 +107,27 @@
           if (v > 0) { m.path('M-10 -29L21 -29L20 -11L-9 -11Z', '#17303c', 3.4); soft(m, 0.35, () => m.path('M-10 -29L21 -29L20 -11L-9 -11Z', '#8fe6ff', 0)); eyes(m, 6, -20, 7.5, 1.05, P, { glow: P.dead ? '#8a8698' : P.angry > 0.4 ? '#ffe27a' : '#c9f6ff' }); m.path('M-2 -3l12 0M-1 1.5l10 0', null, 2.6, '#2a2734'); m.path('M-14 -34Q-6 -40 4 -40', null, 3.4, '#8f8ba2'); } else m.path('M-19 -24Q0 -16 21 -24', null, 6, '#a5673a').path('M-6 -8L10 -8', null, 3, IRON2); }, open ? -0.5 : 0);
       }, 0.05 * f);
     }, wpn: torch });
-  def('ช่างเชื่อมไร้หัว', { w: 50, h: 126, gait: 'heavy', walk: 0.95, idle: 2.4, melee: 'melee', meleeColor: '#8fe6ff', die: 'crumble', glow: '#8fe6ff', bits: '#6c80ab', moves: { heal: 'z08_weld', fire_trail: 'z08_trail' }, colors: { heal: '#7df0c0' }, rest: { hF: [10, 18], wr: 0.7, hB: [-8, 22] }, draw: welder });
+  def('ช่างเชื่อมไร้หัว', { w: 50, h: 126, gait: 'heavy', walk: 0.95, idle: 2.4, melee: 'z08_jab', meleeColor: '#8fe6ff', die: 'crumble', glow: '#8fe6ff', bits: '#6c80ab', moves: { heal: 'z08_weld', fire_trail: 'z08_trail' }, colors: { heal: '#7df0c0' }, rest: { hF: [10, 18], wr: 0.7, hB: [-8, 22] }, draw: welder });
 
   // ------------------------------------------------------------ เจ้าถิ่น: คาบูส ปูกินเหล็ก มีหนูผู้โดยสารโบกมืออยู่ในตู้รถไฟบนหลัง
+  // เจ้าถิ่นวาดสดราว 200 เส้นต่อเฟรม หนักบนมือถือ จึงวาดลงแผ่นพักราว 16 ครั้งต่อวินาที แล้วแปะซ้ำ  ท่าเปลี่ยนเมื่อไรวาดใหม่ทันที  box = กรอบภาพ
+  const live = (box, draw) => { const memo = new WeakMap(); return (p, P, v) => {
+    const g = p.g, cv = g.canvas; if (typeof OffscreenCanvas === 'undefined' || !cv || typeof cv.width !== 'number' || p.halo) return draw(p, P, v);
+    const T = g.getTransform(), s = Math.ceil(Math.max(Math.hypot(T.a, T.b) / P.sx, Math.hypot(T.c, T.d) / P.sy) * 16 - 0.01) / 16, now = performance.now(), w = Math.ceil((box[2] - box[0]) * s), h = Math.ceil((box[3] - box[1]) * s);
+    const key = [P.style, v, P.dead, P.hurt, P.eye < 0.5, P.phase, Math.round(P.hp * 20), p.tint, p.k, w].join('|'), pose = [P.hF[0], P.hF[1], P.hB[0], P.hB[1], P.wr * 30, P.lean * 60, P.head * 60, P.mouth * 20, P.angry * 20, (P.hit || 0) * 20, S(P.step * TAU) * 6, C(P.step * TAU) * 6]; let m = memo.get(p);
+    if (!m || m.key !== key || now - m.t > 62 || pose.some((x, i) => Math.abs(x - m.pose[i]) > 3)) {
+      if (!m || m.w !== w || m.h !== h) { const c = new OffscreenCanvas(w, h); memo.set(p, m = { w, h, c, q: new A.Pen(c.getContext('2d')) }); }
+      const q = m.q; q.g.setTransform(1, 0, 0, 1, 0, 0); q.g.clearRect(0, 0, w, h); q.g.setTransform(s, 0, 0, s, -box[0] * s, -box[1] * s); q.lw = p.lw; q.k = p.k; q.tint = p.tint; q.begin(); draw(q, P, v); m.key = key; m.pose = pose; m.t = now;
+    }
+    g.drawImage(m.c, box[0], box[1], w / s, h / s); Object.assign(p.marks, m.q.marks);
+  }; };
   const clock = p => p.tint && p.tint === A.FX.TINT.freeze ? 0 : (typeof performance === 'undefined' ? 0 : performance.now()) / 1000;
   style('z08_stomp', 'slam', { hF: [16, -34], hB: [-16, -34], sy: 1.08, sx: 0.97, z: 8, lean: 0, wr: -0.5 }, { hF: [18, 24], hB: [-18, 24], wr: 1.5, sy: 0.84, sx: 1.12, lean: 0 });
   style('z08_crabrun', 'charge', { hF: [-6, 12], hB: [6, 12], rot: -0.06, dx: -17, sy: 0.86, sx: 1.05, lean: 0, wr: 0.9 }, { hF: [24, -2], hB: [-14, -8], rot: 0.05, dx: 18, sx: 1.07, sy: 0.96, lean: 0, wr: 1.7 });
   style('z08_drop', 'place', { hB: [-6, -40], hF: [12, 8], wr: 0.4, lean: 0, rot: -0.04 }, { hB: [34, 20], hF: [14, 0], wr: 0.6, lean: 0, rot: 0.05 }, { fw: 'fuse' });
   style('z08_scoop', 'melee', { hF: [-2, -30], hB: [-10, 4], wr: -1.1, rot: -0.05, dx: -8, lean: 0 }, { hF: [28, 12], hB: [-14, 0], wr: 1.6, rot: 0.05, dx: 10, lean: 0 });
   def('คาบูส ปูกินเหล็ก', { w: 88, h: 130, gait: 'crawl', walk: 0.8, idle: 2.2, melee: 'z08_scoop', die: 'crumble', glow: FIRE, bits: '#4f9a8c', rest: { hF: [12, 4], hB: [-12, 4] }, moves: { slam: 'z08_stomp', charge: 'z08_crabrun', bomb: 'z08_drop' }, colors: { slam: '#f0cf8a', charge: '#ffc070', bomb: '#ff5a3c' },
-    draw(p, P, v) {
+    draw: live([-165, -225, 165, 30], (p, P, v) => {
       const t = clock(p), a = P.step * TAU, s = P.stride, low = Math.max(P.phase >= 2 ? 1 : 0, Math.min(1, Math.max(0, (0.55 - P.hp) * 10))), mad = Math.max(P.angry, low), rk = 0.5 + 0.5 * S(t * 7), T1 = '#4f9a8c', T2 = '#357267', carrying = P.style === 'z08_drop' && !(P.hit > 0.55), bobY = S(a * 2) * 2 * s;
       // ขาไฮดรอลิก 3 คู่
       const legs = far => { for (const e of [-1, 1]) for (let i = 0; i < 3; i++) { if ((i === 0) !== far) continue; const ph = a + i * 2.1 + (e > 0 ? 0 : 1.6), x0 = e * (30 + i * 12), kx = e * (56 + i * 16), ky = -58 + i * 9 - Math.max(0, C(ph)) * 6 * s, fx = e * (54 + i * 21) + S(ph) * 11 * s, fy = 4 - (far ? 14 : i === 1 ? 3 : -1) - Math.max(0, C(ph)) * 12 * s, c = far ? IRON2 : IRON; p.path(`M${x0} -36L${kx} ${ky}`, null, 17).path(`M${x0} -36L${kx} ${ky}`, null, 11, c); if (!far) p.path(`M${x0 + e * 4} -30L${kx - e * 4} ${ky + 10}`, null, 7).path(`M${x0 + e * 4} -30L${kx - e * 4} ${ky + 10}`, null, 3, '#d5d1e2'); p.poly([[kx - 7, ky], [kx + 7, ky], [fx + 3, fy], [fx - 3, fy]], c, 4); p.dot(kx, ky, 7.5, BRASS, 3.6).dot(kx, ky, 2.4, '#8f6a2c', 0); } };
@@ -149,7 +161,7 @@
       legs(true); if (v < 0) { scraps(false); bucket(); magnet(); scraps(true); }
       hull(); legs(false); carriage(); if (v > 0) { face(); scraps(false); bucket(); magnet(); scraps(true); } else { p.path('M-30 -30L30 -30', null, 4, '#8a8698').dot(-20, -30, 3, IRON2, 0).dot(20, -30, 3, IRON2, 0); }
       const drop = P.style === 'z08_drop'; p.mark('tip', drop ? HB[0] : HF[0] + 14, drop ? HB[1] - 30 : HF[1] + 6).mark('hand', drop ? HB[0] : HF[0], drop ? HB[1] - 20 : HF[1]).mark('mouth', 10, -22).mark('top', drop ? HB[0] * 0.8 + 6 : 0, drop ? HB[1] - 72 : -134);
-    } });
+    }) });
 })(typeof self !== 'undefined' ? self : globalThis);
 
 // กรอบภาพ สร้างโดย set3/tools/boxes.js ห้ามแก้มือ
@@ -157,5 +169,5 @@
   "หนูเฟืองจิ๋ว": {"idle|":[-50,-87,41,10],"walk|":[-50,-88,41,10],"hurt|":[-50,-85,41,10],"die|":[-50,-85,41,10],"wind|bite":[-50,-89,41,10],"strike|bite":[-50,-89,41,10],"recover|bite":[-50,-89,41,10],"wind|bomb":[-50,-86,41,10],"strike|bomb":[-50,-85,41,10],"recover|bomb":[-50,-86,41,10]},
   "กาน้ำชาบินได้": {"idle|":[-55,-81,56,9],"walk|":[-53,-82,63,11],"hurt|":[-55,-79,56,9],"die|":[-55,-79,56,9],"wind|z08_pour":[-55,-88,56,9],"strike|z08_pour":[-55,-85,56,9],"recover|z08_pour":[-55,-89,56,9]},
   "หัวรถจักรหัวร้อน": {"idle|":[-59,-127,56,10],"walk|":[-59,-127,56,10],"hurt|":[-59,-116,56,12],"die|":[-59,-116,56,11],"wind|bite":[-59,-129,56,11],"strike|bite":[-59,-129,56,12],"recover|bite":[-59,-129,56,12],"wind|z08_ram":[-59,-133,56,10],"strike|z08_ram":[-59,-141,56,10],"recover|z08_ram":[-59,-129,56,10]},
-  "ช่างเชื่อมไร้หัว": {"idle|":[-59,-148,95,15],"walk|":[-64,-134,105,17],"hurt|":[-72,-132,89,15],"die|":[-62,-122,102,15],"wind|melee":[-59,-137,89,15],"strike|melee":[-59,-140,110,22],"recover|melee":[-59,-135,112,22],"wind|z08_weld":[-76,-171,92,15],"strike|z08_weld":[-76,-171,122,21],"recover|z08_weld":[-60,-134,118,21],"wind|z08_trail":[-59,-137,89,15],"strike|z08_trail":[-57,-137,61,15],"recover|z08_trail":[-59,-134,89,15]}
+  "ช่างเชื่อมไร้หัว": {"idle|":[-59,-148,95,15],"walk|":[-64,-134,105,17],"hurt|":[-72,-132,89,15],"die|":[-62,-122,102,15],"wind|z08_jab":[-72,-163,90,15],"strike|z08_jab":[-72,-163,122,16],"recover|z08_jab":[-59,-135,122,16],"wind|z08_weld":[-76,-171,92,15],"strike|z08_weld":[-76,-171,122,21],"recover|z08_weld":[-60,-134,118,21],"wind|z08_trail":[-59,-137,89,15],"strike|z08_trail":[-57,-137,61,15],"recover|z08_trail":[-59,-134,89,15]}
 }); })((typeof self !== 'undefined' ? self : globalThis).AldriaMobs);

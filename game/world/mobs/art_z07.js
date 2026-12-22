@@ -109,13 +109,24 @@
 
   // ------------------------------------------------------------ เจ้าถิ่น: แมมมอธแสงเหนือ มีเพนกวินจิ๋วนั่งตกปลาอยู่บนหลัง
   const CALM = ['#8af5c8', '#4fdcb6', '#38b0c0', '#5a86dc', '#8b6ce4', '#6a4cc0'], RAGE = ['#fff0c0', '#ff9ec8', '#f062b8', '#b04ae0', '#7434cc', '#4a249c'];
+  // เจ้าถิ่นวาดสดราว 200 เส้นต่อเฟรม หนักบนมือถือ จึงวาดลงแผ่นพักราว 16 ครั้งต่อวินาที แล้วแปะซ้ำ  ท่าเปลี่ยนเมื่อไรวาดใหม่ทันที  box = กรอบภาพ
+  const live = (box, draw) => { const memo = new WeakMap(); return (p, P, v) => {
+    const g = p.g, cv = g.canvas; if (typeof OffscreenCanvas === 'undefined' || !cv || typeof cv.width !== 'number' || p.halo) return draw(p, P, v);
+    const T = g.getTransform(), s = Math.ceil(Math.max(Math.hypot(T.a, T.b) / P.sx, Math.hypot(T.c, T.d) / P.sy) * 16 - 0.01) / 16, now = performance.now(), w = Math.ceil((box[2] - box[0]) * s), h = Math.ceil((box[3] - box[1]) * s);
+    const key = [P.style, v, P.dead, P.hurt, P.eye < 0.5, P.phase, Math.round(P.hp * 20), p.tint, p.k, w].join('|'), pose = [P.hF[0], P.hF[1], P.hB[0], P.hB[1], P.wr * 30, P.lean * 60, P.head * 60, P.mouth * 20, P.angry * 20, (P.hit || 0) * 20, S(P.step * TAU) * 6, C(P.step * TAU) * 6]; let m = memo.get(p);
+    if (!m || m.key !== key || now - m.t > 62 || pose.some((x, i) => Math.abs(x - m.pose[i]) > 3)) {
+      if (!m || m.w !== w || m.h !== h) { const c = new OffscreenCanvas(w, h); memo.set(p, m = { w, h, c, q: new A.Pen(c.getContext('2d')) }); }
+      const q = m.q; q.g.setTransform(1, 0, 0, 1, 0, 0); q.g.clearRect(0, 0, w, h); q.g.setTransform(s, 0, 0, s, -box[0] * s, -box[1] * s); q.lw = p.lw; q.k = p.k; q.tint = p.tint; q.begin(); draw(q, P, v); m.key = key; m.pose = pose; m.t = now;
+    }
+    g.drawImage(m.c, box[0], box[1], w / s, h / s); Object.assign(p.marks, m.q.marks);
+  }; };
   const clock = p => p.tint && p.tint === A.FX.TINT.freeze ? 0 : (typeof performance === 'undefined' ? 0 : performance.now()) / 1000;      // เจ้าถิ่นวาดสด ของที่ปลิวจึงขยับได้แม้ตอนง้าง (โดนแช่แข็งแล้วหยุด)
   style('z07_rear', 'slam', { rot: -0.3, z: 12, sx: 1, sy: 1.02, dx: -6, hF: [16, -26], head: -0.1, lean: 0 }, { rot: 0.07, z: 0, sx: 1.08, sy: 0.9, hF: [14, 14], head: 0.14, lean: 0.1 });
   style('z07_gore', 'charge', { rot: 0.05, dx: -16, sy: 0.93, sx: 1.03, hF: [-6, 14], head: 0.34, lean: 0.3 }, { rot: -0.03, dx: 18, hF: [22, 0], head: 0.06, lean: 0.36, sx: 1.06, sy: 0.97 });
   style('z07_aurora', 'sky', { hF: [4, -42], rot: -0.06, head: -0.26, lean: -0.05, sx: 1, sy: 1.04 }, { hF: [26, 10], rot: 0.05, head: 0.2, lean: 0.1 });
   style('z07_swing', 'melee', { hF: [-22, 2], rot: -0.06, dx: -8, head: -0.2, lean: 0, sx: 1, sy: 1 }, { hF: [34, -4], rot: 0.05, dx: 10, head: 0.16, lean: 0.1, sx: 1.03, sy: 0.98 });
   def('แมมมอธแสงเหนือ', { w: 82, h: 138, gait: 'heavy', walk: 1.2, idle: 2.6, melee: 'z07_swing', die: 'crumble', glow: '#7af0c0', bits: '#8af5c8', moves: { slam: 'z07_rear', charge: 'z07_gore', meteor: 'z07_aurora' }, colors: { slam: '#a8e8ff', charge: '#7af0c0', meteor: '#b08aff' },
-    draw(p, P, v) {
+    draw: live([-130, -200, 175, 46], (p, P, v) => {
       const t = clock(p), fr = Math.floor(t * 14) % 56 / 56, a = P.step * TAU, s = P.stride, low = Math.max(P.phase >= 2 ? 1 : 0, Math.min(1, Math.max(0, (0.55 - P.hp) * 10))), rage = low * 0.86, pulse = 0.5 + 0.5 * S(t * 4), bright = P.style === 'z07_aurora' ? P.angry * 0.26 : P.angry * 0.08;
       const col = CALM.map((c, i) => mixHex(mixHex(c, RAGE[i], rage), '#ffffff', bright)), ice = hot(low > 0.5 ? '#ffd6f2' : '#c4f0ff', P, 0.55), n1 = x => x.toFixed(1);
       // แถบแสงเหนือไหลในขน: คลื่น 6 ชั้น วนครบรอบทุก 4 วินาที
@@ -157,7 +168,7 @@
       leg(-46, 1.6, 1); leg(30, 4.7, 1);
       if (v > 0) { tail(); leg(-60, 4.7, 0); leg(14, 1.6, 0); body(); hill(); p.at(HX, HY, 1, head, P.head); }
       else { p.at(HX + 6, HY - 12, 0.94, head, P.head); leg(14, 1.6, 0); leg(-60, 4.7, 0); body(); hill(); tail(); }
-    } });
+    }) });
 })(typeof self !== 'undefined' ? self : globalThis);
 
 // กรอบภาพ สร้างโดย set3/tools/boxes.js ห้ามแก้มือ
