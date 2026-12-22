@@ -63,7 +63,7 @@
     W.kills += e.minion ? 0 : 1; G.sfxAt(W, e.kind === 'normal' ? 'kill' : e.boss ? 'boss_die' : 'kill_big', e); if (!e.minion) G.pitKill(W, e);
     if (e.kind !== 'normal') W.hitstop = Math.max(W.hitstop, e.boss ? 0.25 : 0.1);
     G.burst(W, e.x, e.z, e.h * 0.5, '#fff4d8', e.kind === 'normal' ? 6 : 14, 220);
-    G.onKill(W, e);
+    G.onKill(W, e); if (!e.minion && !e.decoy) { const d = W.map && W.map.dungeon >= 1 && W.map.dungeon <= 7 ? G.dunInfo(W.map.dungeon) : null; G.tell('kill', { name: e.name, kind: e.kind, sin: d && d.sin, dungeon: d ? d.no : 0, level: e.L, mods: e.mods, event: !!e.event }); }
     if (e.xp) G.gainXp(W, e.xp);
     if (!e.minion) G.rollLoot(W, e);
     if (e.mods.includes('molten')) G.addWarn(W, { shape: 'circle', x: e.x, z: e.z, r: 150, tele: 1.5, dmg: e.hit * 4, magic: true, el: 'ไฟ', col: '#ff7a2a' });
@@ -86,7 +86,7 @@
 
   G.updateMonsters = (W, dt) => {
     const p = W.player;
-    if (W.turns != null) W.turns = Math.min(TURN_MAX, W.turns + TURNS * dt);
+    if (W.turns != null) W.turns = Math.min(TURN_MAX, W.turns + TURNS * (LATE[W.map ? W.map.dungeon : 0] || 1) * dt);
     if (W.map && p && (W.fieldT = (W.fieldT || 0) - dt) <= 0) { W.fieldT = 0.22; W.field = A.distField(W.map, p.x, p.z, { max: 1700 }); }      // one map of walking distances for the whole pack
     for (const e of W.ents) {
       if (e.team !== 'm') continue;
@@ -156,7 +156,7 @@
   };
 
   // however many crowd around, ordinary monsters take turns: about as many blows a second as the design gives one full pack
-  const TURNS = 4.4, TURN_MAX = 3;
+  const TURNS = 4.4, TURN_MAX = 3, LATE = { 5: 0.9, 6: 0.65, 7: 0.85 };      // one blow takes a bigger share of the HP in the late dungeons, so they come slower
   const myTurn = (W, e) => { if (e.kind !== 'normal' || !W.player || e.tg !== W.player) return true; if ((W.turns == null ? TURN_MAX : W.turns) < 1) { e.atkT = 0.1 + W.rng() * 0.3; return false; } W.turns = (W.turns == null ? TURN_MAX : W.turns) - 1; return true; };
   G.monAttack = (W, e, d) => {
     const p = e.tg || W.player, close = e.r + p.r * 0.6;
@@ -497,7 +497,7 @@
   G.monSkill = (W, e, sk, d) => (String(sk.key).startsWith('boss:') ? bossSkill(W, e, sk, d) : baseSkill(W, e, sk, d));
 
   G.bossDown = (W, e) => {
-    W.slowAura = 0; W.breath = null; W.safeSpots = null; if (W.player) W.player.pull = null; W.cages = [];
+    W.slowAura = 0; W.breath = null; W.safeSpots = null; if (W.player) W.player.pull = null; W.cages = []; if (G.onBossDead) G.onBossDead(W, e);
     for (const w of W.warns) if (w.src === e) w.fired = true;
     for (const k of W.ents) if (k !== e && !k.dead && k.minion) G.dropDead(W, k);
     G.shake(W, 16);

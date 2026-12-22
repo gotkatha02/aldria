@@ -124,7 +124,7 @@
     if (fx) { if (tucked) W.lateMid = true; else effects(W, g, 'mid'); inView(W, g, at); }
     const hk = p.hop ? (W.t - p.hop.t0) / p.hop.d : 2, up = hk < 1 ? Math.sin(hk * Math.PI) * p.hop.h : 0, x = sx / R.s, y = sy / R.s - up, sh = p.shields[0];
     p.flash = Math.max(0, (p.flash || 0) - dt); if (p.vanish > 0) { if (p.anim.flush) p.anim.flush(); return; }                 // inside the shadow: only the cuts are seen
-    if (sh) drawShield(g, W, p, sh, x, y, false);
+    W.heroUp = up; W.heroS = s; if (sh) drawShield(g, W, p, sh, x, y, false);
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = p.stealth ? 0.42 : p.iframe > 0 && p.dodgeT > 0 ? 0.6 : p.flash > 0 ? 0.55 : 1; p.anim.draw(g, sx, sy - up * R.s, s); g.globalAlpha = 1; inView(W, g, at);
     if (sh) drawShield(g, W, p, sh, x, y, true);
     if (p.pull && W.boss) {      // the charm song: pink notes pulling the hero
@@ -191,9 +191,16 @@
     if (!e) { const cv = document.createElement('canvas'), c = cv.getContext('2d'), f = '600 ' + q + 'px ' + FONT; c.font = f; const w = Math.ceil(c.measureText(t).width + q * 0.5 + 4); cv.width = w; cv.height = Math.ceil(q * 1.9); c.font = f; word(c, t, w / 2, q * 1.35, col, q); e = { cv, y: q * 1.35 }; if (WORDS.size > 300) WORDS.delete(WORDS.keys().next().value); WORDS.set(id, e); }
     const s = R.s; g.drawImage(e.cv, x - e.cv.width / 2 / s, y - e.y / s, e.cv.width / s, e.cv.height / s);
   }
+  // the hero can always be found: behind a crowd he shines through it
+  function through(W, g) {
+    const p = W.player; if (p.dead || p.vanish > 0 || W.safe || !W.heroS) return; let n = 0;
+    for (const e of W.ents) if (!e.dead && !e.hidden && e.z > p.z && e.z - p.z < 2 * (e.h - 34) && Math.abs(e.x - p.x) < e.r * 1.15 + 16) n++;
+    W.veil = (W.veil || 0) + ((n ? Math.min(0.62, 0.34 + n * 0.09) : 0) - (W.veil || 0)) * Math.min(1, W.frameDt * 9); if (W.veil < 0.05) return;
+    const [x, y] = TS(W, p.x, p.z); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = W.veil * (p.stealth ? 0.5 : 1); p.anim.draw(g, x * R.s, (y - W.heroUp) * R.s, W.heroS); g.restore();
+  }
   function top(W, g) {
     const p = W.player, fx = G.Vfx && G.Vfx.ok; g.save(); inView(W, g); const T = G.clamp(U * 0.86, 0.9, 1.7);
-    if (W.dimT > 0) { W.dimT -= W.frameDt; g.fillStyle = 'rgba(10,4,26,' + (0.42 * Math.min(1, W.dimT * 3)).toFixed(3) + ')'; g.fillRect(0, 0, V.w, V.h); }
+    through(W, g); if (W.dimT > 0) { W.dimT -= W.frameDt; g.fillStyle = 'rgba(10,4,26,' + (0.42 * Math.min(1, W.dimT * 3)).toFixed(3) + ')'; g.fillRect(0, 0, V.w, V.h); }
     if (fx) { if (W.lateMid) effects(W, g, 'mid'); effects(W, g, 1); }
     for (const f of W.fx) drawFx(g, W, f);
     for (const zn of W.zones) if (zn.team === 's') drawSmoke(g, W, zn);

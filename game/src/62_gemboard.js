@@ -92,7 +92,6 @@
       if (g) {
         const col = G.gemCol(g), gl = c.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.06); gl.addColorStop(0, rgba(col, 0.75)); gl.addColorStop(1, rgba(col, 0.05)); c.beginPath(); c.arc(0, 0, r * 1.04, 0, TAU); c.fillStyle = gl; c.fill();
         const im = G.gemCanvas(g, r * 2.3 * dpr); c.drawImage(im, -r * 1.15, -r * 1.15, r * 2.3, r * 2.3);
-        if (!G.fits(pl, g.name)) { c.beginPath(); c.arc(0, 0, r * 1.04, 0, TAU); c.fillStyle = 'rgba(20,8,16,.66)'; c.fill(); capLabel(c, 'ใช้ไม่ได้', 0, 0, Math.max(10, r * 0.36), '#ffb0a0'); }
       } else if (open) G.icon(c, 'plus', 0, 0, r * 1.1, 'rgba(255,230,180,.6)');
       else {
         const m = c.createRadialGradient(-r * 0.4, -r * 0.5, r * 0.1, 0, 0, r * 1.1); m.addColorStop(0, '#8b7f93'); m.addColorStop(0.5, '#4d4356'); m.addColorStop(1, '#241c2c'); c.beginPath(); c.arc(0, 0, r * 1.02, 0, TAU); c.fillStyle = m; c.fill();
@@ -178,7 +177,6 @@
       el('div', { class: 'gb-sets' },
         el('button', { class: 'ninja' + (G.kitOf(pl) ? ' on' : ''), onclick: () => { S.mode = 'kits'; render(pl); } }, G.iconEl('shuriken', 'currentColor'), G.kitOf(pl) ? G.kitOf(pl).name : 'ชุดนินจา'),
         el('button', { class: 'gold', onclick: () => { keep(pl); const had = G.kitOf(pl); pl.kit = null; pl.autoBuild = true; if (had) G.autoBuild(pl); else G.applyLoadout(pl); rebuilt(pl); UI.toast('ใส่ชุดแนะนำของบาป' + pl.sin + 'แล้ว'); } }, 'ใส่ชุดแนะนำ')));
-    const idle = idleNote(pl); if (idle) top.append(idle);
     root.classList.toggle('picking', S.mode !== 'info'); side.innerHTML = ''; side.scrollTop = 0;
     (S.mode === 'gems' ? pickGem : S.mode === 'runes' ? pickRune : S.mode === 'kits' ? pickKit : info)(pl);
     // on a phone the picker covers the lower half: bring the chosen gem into the part still in view
@@ -186,29 +184,19 @@
     if (S.mode !== 'info' && getComputedStyle(side).position === 'fixed') { const b = board.getBoundingClientRect(), [, y] = slotPos(S.slot), at = b.top + town.scrollTop + b.height * (0.5 + y * 0.488); town.scrollTo({ top: Math.max(0, at - Math.min(innerHeight * 0.17, 130)), behavior: calm() ? 'auto' : 'smooth' }); }
   }
 
-  // gems in open slots that the weapon in hand cannot use: they rest, and a resting main skill hits for nothing
-  const armsText = groups => groups.map(([group, types]) => { const all = G.D.weapons.find(g => g.group === group).types; return types.length === all.length ? group : types.join(' '); }).join(', ');
-  const swapText = w => (w.it ? w.it.name + ' (' + w.it.type + ' Lv ' + w.it.lv + ') ในกระเป๋า' : w.gift + ' Lv ' + G.pl.level + ' ที่แถมให้');
-  function idleNote(pl) {
-    const un = G.unlocks(pl), names = pl.gems.slice(0, un.slots).filter(Boolean), off = names.filter(n => !G.fits(pl, n)); if (!off.length) return null;
-    const arm = G.weaponOf(pl), main = pl.gems[0] && off.includes(pl.gems[0]), w = main ? G.weaponFor(pl, [pl.gems[0]]) : null, rest = off.filter(n => n !== pl.gems[0]);
-    return el('div', { role: 'alert', style: 'flex-basis:100%;display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;padding:8px 12px;border:2px solid ' + (main ? '#ff8a7a' : '#c9a36a') + ';border-radius:10px;background:rgba(60,14,20,.72);color:#ffe6da;font-size:15px' },
-      el('span', { style: 'flex:1 1 260px' }, main ? 'สกิลหลัก ' + pl.gems[0] + ' ใช้กับ' + arm + 'ไม่ได้ ตอนนี้ตีไม่เข้า ต้องถืออาวุธ: ' + armsText(G.weaponsFor([pl.gems[0]])) : '', main && rest.length ? el('br') : null, rest.length ? 'พักอยู่เพราะใช้กับ' + arm + 'ไม่ได้: ' + rest.join(', ') : ''),
-      w && w.it ? el('button', { class: 'gold', onclick: () => { G.sys.equip(pl.inv, w.it.id); if (pl.autoBuild !== false) G.autoBuild(pl); G.refreshHero(); G.sfx('equip'); rebuilt(pl); UI.toast('ถือ' + w.it.name + 'แล้ว'); } }, 'ถือ' + w.it.name) : null,
-      main ? el('button', { onclick: () => { S.slot = 0; S.mode = 'gems'; S.pick = null; S.q = ''; render(pl); } }, 'เปลี่ยนสกิลหลัก') : null);
-  }
-  const meta = g => [g.role_th, g.element !== '-' ? 'ธาตุ' + g.element : null, g.shape_th, g.cooldown_s ? 'คูลดาวน์ ' + g.cooldown_s + ' วิ' : null, G.costText(g, G.pl && G.pl.level)].filter(Boolean).join(', ').replace('ธาตุกายภาพ', 'กายภาพ');
+  const meta = g => [g.role_th, g.element !== '-' ? 'ธาตุ' + g.element : null, g.shape_th, g.cooldown_s ? 'คูลดาวน์ ' + g.cooldown_s + ' วิ' : null, G.costText ? G.costText(g, G.pl && G.pl.level) : g.chakra ? 'จักระ ' + g.chakra : g.chakra_reserve ? 'จองจักระ ' + g.chakra_reserve : null].filter(Boolean).join(', ').replace('ธาตุกายภาพ', 'กายภาพ');
   // the elements a skill leaves and the reactions they can set off; a pair the build already has is lit
   const rxRow = (g, names) => { if (!g.rx || !g.rx.length) return null; const have = new Set(G.reactionsOf(names).map(r => r.key)), list = G.NINJA.reactions.filter(r => r.pair.some(x => g.rx.includes(x)));
     return el('div', { class: 'rxs', html: list.map(r => '<span class="' + (have.has(r.key) ? 'on' : '') + '">' + UI.rxPair(r) + '<b>' + r.name + '</b></span>').join('') }); };
   const ninjaTags = g => { const T = []; if (g.school) T.push('นินจา ' + g.school); if (g.status) T.push(g.status); if (g.ult) T.push('ท่าไม้ตาย'); return T.length ? el('div', { class: 'tags' }, T.map(t => el('span', {}, t))) : null; };
   function info(pl) {
+    const alarm = warning(pl); if (alarm) side.append(alarm);
     const i = S.slot, un = G.unlocks(pl), open = i < un.slots, g = open && pl.gems[i] ? G.GEM.get(pl.gems[i]) : null, st = G.stats;
     if (!g) {
       side.append(el('div', { class: 'gb-card' }, el('h3', {}, open ? 'ช่อง ' + (i + 1) + ' ยังว่าง' : 'ช่อง ' + (i + 1) + ' ยังปิดอยู่'), el('p', { class: 'dim' }, open ? 'เลือกเจมมาใส่ ช่องที่มีคูลดาวน์จะใช้เองตอนมีศัตรูในระยะ' : G.lockWhy(i)), open ? el('button', { class: 'gold', onclick: () => { S.mode = 'gems'; S.pick = null; render(pl); } }, 'เลือกเจม') : null));
     } else {
       const col = G.gemCol(g), f = st.frac[g.name] || 0, rs = pl.runes[g.name] || [];
-      const share = f > 0.004 ? el('div', { class: 'gb-share' }, el('span', {}, 'ทำดาเมจ ' + Math.round(f * 100) + '% ของบิ้ว'), el('u', {}, el('i', { style: `width:${Math.min(100, f * 100).toFixed(1)}%;background:${col}` }))) : el('p', { class: 'gb-note' }, G.fits(pl, g.name) ? 'เสริมให้สกิลอื่น ผลรวมอยู่ในตัวเลขดาเมจด้านบนแล้ว' : 'ใช้กับ' + G.weaponOf(pl) + 'ไม่ได้ ตอนนี้ยังไม่มีผล');
+      const share = f > 0.004 ? el('div', { class: 'gb-share' }, el('span', {}, 'ทำดาเมจ ' + Math.round(f * 100) + '% ของบิ้ว'), el('u', {}, el('i', { style: `width:${Math.min(100, f * 100).toFixed(1)}%;background:${col}` }))) : el('p', { class: 'gb-note' }, 'เสริมให้สกิลอื่น ผลรวมอยู่ในตัวเลขดาเมจด้านบนแล้ว');
       const list = el('div', { class: 'gb-runes' });
       for (let k = 0; k < 3; k++) {
         const ok = k < un.sockets, ru = ok && rs[k] ? G.RUNE.get(rs[k]) : null, ti = G.tierAt(pl.level);
@@ -221,26 +209,34 @@
         el('p', { class: 'gb-desc' }, g.desc), ninjaTags(g), rxRow(g, pl.gems.slice(0, un.slots)), g.auto ? el('p', { class: 'gb-note' }, 'ใช้เองเมื่อ: ' + g.auto) : null, G.NO_USE.has(g.name) ? el('p', { class: 'gb-note' }, 'สกิลนี้ยังไม่มีผลในเกมต้นแบบ') : null, share, list,
         el('div', { class: 'gb-acts' }, el('button', { class: 'gold', onclick: () => { S.mode = 'gems'; S.pick = null; S.q = ''; render(pl); } }, 'เปลี่ยนเจม'), i ? el('button', { onclick: () => { pl.gems[i] = null; changed(pl); } }, 'ถอดออก') : null)));
     }
-    if (S.undo) side.append(el('button', { class: 'gb-try', onclick: () => G.startDummy() }, 'ลองในห้องซ้อม'), el('button', { class: 'gb-undo', onclick: () => { Object.assign(pl, S.undo); S.undo = null; for (const id of S.held) if (pl.inv.bag.some(x => x.id === id)) G.sys.equip(pl.inv, id); G.refreshHero(); rebuilt(pl); UI.toast('คืนบิ้วเดิมแล้ว'); } }, 'คืนบิ้วก่อนหน้า'));
+    if (S.undo) side.append(el('button', { class: 'gb-try', onclick: () => G.startDummy() }, 'ลองในห้องซ้อม'), el('button', { class: 'gb-undo', onclick: () => { Object.assign(pl, S.undo); S.undo = null; if (S.wield && pl.inv.bag.some(it => it.id === S.wield)) G.sys.equip(pl.inv, S.wield); G.refreshHero(); rebuilt(pl); UI.toast('คืนบิ้วเดิมแล้ว'); } }, 'คืนบิ้วก่อนหน้า'));
     side.append(el('label', { class: 'gb-auto' }, el('input', { type: 'checkbox', id: 'autoBuild', checked: pl.autoBuild !== false ? 'checked' : null, onchange: e => { pl.autoBuild = e.target.checked; G.save(); } }), el('span', {}, 'จัดเจมและต้นไม้ให้เองทุกครั้งที่เลเวลอัป')));
   }
 
   // ------------------------------------------------------------------ ninja kits: one tap sets gems, runes, tree and
   // ascendancy; the build it replaced can be brought back until the game is closed
-  function keep(pl) { S.undo = { gems: pl.gems.slice(), runes: JSON.parse(JSON.stringify(pl.runes)), nodes: pl.nodes.slice(), asc: pl.asc, notables: (pl.notables || []).slice(), kit: pl.kit || null, autoBuild: pl.autoBuild }; const eq = pl.inv.equip, SL = G.sys.SLOT; S.held = [eq[SL.w], eq[SL.s]].filter(Boolean).map(it => it.id); }
+  function keep(pl) { const w = pl.inv.equip[G.sys.SLOT.w]; S.wield = w ? w.id : null; S.undo = { gems: pl.gems.slice(), runes: JSON.parse(JSON.stringify(pl.runes)), nodes: pl.nodes.slice(), asc: pl.asc, notables: (pl.notables || []).slice(), kit: pl.kit || null, autoBuild: pl.autoBuild }; }
   function rebuilt(pl) { while (pl.gems.length < 6) pl.gems.push(null); G.stats = G.statsOf(pl); G.save(); S.mode = 'info'; S.slot = 0; S.cache = null; S.flash = { t: performance.now(), i: 0 }; render(pl); paint(pl); }
+  const list3 = T => T.slice(0, 6).join(' ') + (T.length > 6 ? ' และอีก ' + (T.length - 6) + ' แบบ' : '');
+  // which weapons the kit's main attack works with, and what happens if the one in hand is not among them
+  function weaponsOf(pl, k) { const T = G.kitWeapons(k, pl), w = G.weaponOf(pl), ok = T.includes(w), bag = !ok && pl.inv.bag.some(it => it.slot === G.sys.SLOT.w && T.includes(it.type)); return el('p', { class: 'gb-note' + (ok ? '' : ' swap') }, 'ใช้กับ: ' + list3(T) + (ok ? '' : ' · ' + w + 'ที่ถืออยู่ใช้ไม่ได้ เกมจะ' + (bag ? 'เปลี่ยนไปถืออาวุธในกระเป๋า' : 'แถมอาวุธให้ 1 ชิ้น'))); }
+  // skills that do nothing with the weapon in hand must not fail quietly
+  function warning(pl) {
+    const st = G.stats, off = (st.rest || []).filter(n => G.GEM.get(n)); if (!off.length) return null; const w = G.weaponOf(pl), main = off.find(n => /spam|channel/.test(G.GEM.get(n).role)), T = main ? G.sys.TYPES.filter(t => G.E.gemFitsWeapon(G.GEM.get(main), t, G.sys.usesShield(t))) : [];
+    return el('div', { class: 'gb-warn' }, el('b', {}, off.join(', ') + ' ใช้กับ' + w + 'ไม่ได้'), el('span', {}, main ? (st.stand ? 'ตอนนี้ตีธรรมดาด้วย' + st.stand + 'แทน ' : '') + main + 'ใช้กับ: ' + list3(T) : 'สกิลนี้จะไม่ทำงานจนกว่าจะเปลี่ยนอาวุธ'), el('button', { onclick: () => { keep(pl); pl.kit = null; G.autoBuild(pl); G.sfx('rare'); rebuilt(pl); UI.toast('จัดสกิลที่ใช้กับ' + w + 'ให้แล้ว'); } }, 'จัดสกิลให้เข้ากับ' + w));
+  }
   const FIT = v => (v >= 0.9 ? ['', 'เข้ากับบาป', 'มาก'] : v >= 0.75 ? [' mid', 'พอใช้ได้กับบาป', ''] : [' low', 'ไม่ค่อยเข้ากับบาป', '']);
   function pickKit(pl) {
     const list = el('div', { class: 'gb-kits' }), cur = G.kitOf(pl), un = G.unlocks(pl), live = k => k.live[pl.sin] || 0;
     for (const k of G.NINJA.kits.slice().sort((a, b) => live(b) - live(a))) {
-      const w = G.weaponFor(pl, k.main.map(m => m[1])), lo = G.kitLoadout(k, pl), now = lo.gems.slice(0, un.slots), all = now.concat(k.slots.filter(n => !now.includes(n))).slice(0, 6), rx = G.reactionsOf(all), on = cur === k && pl.autoBuild !== false, f = FIT(live(k));
+      const lo = G.kitLoadout(k, pl), now = lo.gems.slice(0, un.slots), all = now.concat(k.slots.filter(n => !now.includes(n))).slice(0, 6), rx = G.reactionsOf(all), on = cur === k && pl.autoBuild !== false, f = FIT(live(k));
       list.append(el('div', { class: 'gb-kit' + (on ? ' on' : '') },
         el('div', { class: 'kh' }, el('b', {}, k.name), el('small', {}, k.school), el('span', { class: 'fit' + f[0] }, f[1] + pl.sin + f[2])),
-        el('p', {}, k.text), el('p', { class: 'gb-note' }, 'อาวุธที่ใช้ได้: ' + armsText(G.kitWeapons(k)), w ? el('b', { class: 'warn' }, ' · ' + G.weaponOf(pl) + 'ที่ถืออยู่ใช้ไม่ได้ กดใช้แล้วจะถือ' + swapText(w)) : null),
+        el('p', {}, k.text),
         el('div', { class: 'kg' }, all.map((n, i) => el('span', { class: i < now.length ? '' : 'far', title: n }, G.gemEl(G.GEM.get(n), 42), el('small', {}, n)))),
         rx.length ? el('div', { class: 'rxs', html: rx.map(r => '<span class="on">' + UI.rxPair(r) + '<b>' + r.name + '</b></span>').join('') }) : null,
-        el('p', { class: 'gb-note' }, 'วิธีเล่น: ' + k.how), el('p', { class: 'gb-note' }, 'ผลสู้จริงกับบาปนี้: แรง ' + Math.round(live(k) * 100) + '% ของบิ้วแนะนำเฉลี่ย 7 บาป'),
-        el('button', { class: 'gold', disabled: on ? 'disabled' : null, onclick: () => { keep(pl); const got = G.setKit(pl, k.key); if (got) G.refreshHero(); G.sfx('rare'); rebuilt(pl); UI.toast('ใส่ชุด' + k.name + 'แล้ว' + (got ? ' ถือ' + got.it.name + 'แทน' : '')); } }, on ? 'ใช้อยู่' : 'ใช้ชุดนี้')));
+        el('p', { class: 'gb-note' }, 'วิธีเล่น: ' + k.how), weaponsOf(pl, k), el('p', { class: 'gb-note' }, 'ผลสู้จริงกับบาปนี้: แรง ' + Math.round(live(k) * 100) + '% ของบิ้วแนะนำเฉลี่ย 7 บาป'),
+        el('button', { class: 'gold', disabled: on ? 'disabled' : null, onclick: () => { keep(pl); const r = G.setKit(pl, k.key); G.sfx('rare'); G.refreshHero(); rebuilt(pl); UI.toast('ใส่ชุด' + k.name + 'แล้ว' + (r.gift ? ' แถม' + r.gift.type + 'ให้ 1 ชิ้น' : r.swapped ? ' เปลี่ยนไปถือ' + r.swapped.type : '')); } }, on ? 'ใช้อยู่' : 'ใช้ชุดนี้')));
     }
     side.append(head(pl, 'ชุดนินจา', 'แตะครั้งเดียวได้ครบทั้งเจม รูน ต้นไม้ และแขนงบาป'), el('div', { class: 'gb-scroll' }, list, el('p', { class: 'gb-note' }, 'สายนินจาเป็นชุดสกิล ใช้ได้กับทุกบาป ช่องที่ยังล็อกจะเติมให้เองเมื่อเปิด')));
   }

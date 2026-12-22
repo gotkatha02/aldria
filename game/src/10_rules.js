@@ -63,7 +63,8 @@
   // ---------------- the stats the game uses ----------------
   G.statsOf = (pl, over) => {
     const cfg = G.cfgOf(pl, over), L = pl.level, eq = wornBy(pl, over);
-    if (!cfg.gems.length) cfg.gems = [G.anyMain(pl, cfg.weapon, eq)];
+    // a weapon that none of the worn main skills fit still strikes: a plain attack of that weapon steps in
+    const isMain = n => /spam|channel/.test((G.GEM.get(n) || {}).role), stand = cfg.gems.some(isMain) ? null : G.anyMain(pl, cfg.weapon, eq); if (stand) cfg.gems = [stand].concat(cfg.gems);
     const gear = gearOf(cfg, eq), typical = E.defence(cfg, L), soft = E.fullDefence(cfg, L, typical), real = E.fullDefence(cfg, L, gear.d); cfg.items = gear.items;
     const rep = E.report(cfg, { dungeon: pl.lastDungeon || E.dungeonForLevel(L) });
     // the numbers of a fight that never runs out of energy: the energy bars themselves are in 53_support.js
@@ -78,7 +79,7 @@
     const mains = cfg.gems.filter(n => /spam|channel/.test(G.GEM.get(n).role) && frac[n] > 0).sort((a, b) => frac[b] - frac[a]);
     return { cfg, rep, dps, dpsPack, frac, main: mains[0] || rep.r.main || cfg.gems[0], def: real, maxHp: real.max_hp, move, cdr, score: rep.cmp ? rep.cmp.score : 1, L,
              gear: { dmg: gear.ratio, def: soft.def_ > 0 ? real.def_ / soft.def_ : 1, hp: real.max_hp / soft.max_hp },
-             rest: pl.gems.filter(n => n && !cfg.gems.includes(n)).filter(n => !G.fits(pl, n, eq)) };
+             stand, rest: pl.gems.filter(n => n && !cfg.gems.includes(n)).filter(n => !G.fits(pl, n, eq)) };
   };
   // any main skill the weapon can use (when nothing in the slots fits it)
   G.anyMain = (pl, weapon, eq) => { const shield = !!eq[G.sys.SLOT.s], L = pl.level; const list = D.gems.filter(g => g.role === 'spam' && !g.school && g.lvl <= L && E.gemFitsWeapon(g, weapon, shield)); return (list.find(g => g.req !== 'any' && g.req !== 'spell') || list[0] || { name: 'ฟาดเต็มแรง' }).name; };
@@ -104,6 +105,11 @@
   // a ninja kit (design/ninja/ninja.json) replaces the recommended skills, runes and tree when the player picks one
   G.kitOf = pl => (pl && pl.kit && G.NINJA && G.NINJA.kits.find(k => k.key === pl.kit)) || null;
   G.kitLoadout = (k, pl) => stepAt(k.presets[pl.sin].levels, pl.level);
+  // the weapons a kit's main skill works with, best first (how many of its skills fit)
+  G.kitWeapons = (k, pl) => {
+    const gems = G.kitLoadout(k, pl).gems.map(n => G.GEM.get(n)).filter(Boolean), mains = gems.filter(g => /spam|channel/.test(g.role)), fits = (g, t) => E.gemFitsWeapon(g, t, G.sys.usesShield(t));
+    return G.sys.TYPES.filter(t => mains.some(g => fits(g, t))).sort((a, b) => gems.filter(g => fits(g, b)).length - gems.filter(g => fits(g, a)).length);
+  };
   // for the weapon in hand: the style that uses it, else one whose skills all fit it, else what the sword list offers
   G.presetFor = (sin, weapon) => {
     const own = G.stylesOf(sin); if (!weapon) return own.find(p => E.groupOf(p.weapon) === 'ประชิดมือเดียว') || own[0];

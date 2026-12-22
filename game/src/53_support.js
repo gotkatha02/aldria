@@ -50,7 +50,7 @@
     const sp = bar(spm, spm * held('reserve') / 100, spm * SP.regen_share * (1 + (M.regen || 0)));
     sp.on = true; ch.on = gems.some(g => g.school);            // the SP bar is always there, the chakra bar comes with the first ninja gem
     const av = (lab) => auras.reduce((a, g) => a + (kit[g.name].fx[lab] || 0), 0);
-    return { kit, K0, def, dps: st.dps, pools: { sp, chakra: ch }, basic: st.dps * 1.25 / Math.max(1e-9, r.st_u),
+    return { kit, K0, def, dps: st.dps, pools: { sp, chakra: ch }, basic: st.dps * 1.25 * M.selfm[0] / Math.max(1e-9, r.st_u),
       max: ch.max, reserve: ch.reserve, usable: ch.usable, regen: ch.regen, auras, move: av('ความเร็วเคลื่อนที่ %'), thorns: av('สะท้อนดาเมจประชิด %'), slowNear: av('ศัตรูรอบตัวช้าลง %'),
       procs: auras.filter(g => (st.frac[g.name] || 0) > 0.001) };
   };
@@ -142,26 +142,6 @@
     const hold = save[best.pool], slack = p.num.pools[best.pool].max * 0.22;
     if (hold && best.s < 80 && G.energyNow(p, best.pool) - best.cost < hold - slack) return;
     G.cast(W, p, best.g, best.tgt, false);
-  };
-
-  // ------------------------------------------------------------------ ninja kits and the weapon in hand
-  // the weapon types that every one of these gems works with, by group
-  G.weaponsFor = names => G.D.weapons.map(g => [g.group, g.types.filter(t => names.every(n => G.E.gemFitsWeapon(G.GEM.get(n), t, false)))]).filter(g => g[1].length);
-  G.kitWeapons = k => G.weaponsFor(k.main.map(m => m[1]));
-  // what a hero must take up for a gem or a kit's main skill: nothing (it works with the weapon in hand), the strongest
-  // weapon in the bag that fits, or `gift`: a plain pair of daggers of the hero's level
-  const GIFT = 'มีดคู่';
-  G.weaponFor = (pl, names) => {
-    if (names.every(n => G.fits(pl, n))) return null;
-    const sys = G.sys, ok = new Set(G.weaponsFor(names).flatMap(g => g[1])), might = it => { const b = sys.baseStats(it); return ((b.atk || 0) + (b.matk || 0)) / sys.D.tempo[it.type]; };
-    const it = pl.inv.bag.filter(x => x.slot === sys.SLOT.w && ok.has(x.type)).sort((a, b) => might(b) - might(a))[0];
-    return it ? { it } : ok.has(GIFT) ? { gift: GIFT } : null;
-  };
-  // puts a kit on, with a weapon its main skill can use: a main skill that does not fit deals nothing at all
-  G.setKit = (pl, key) => {
-    pl.kit = key; pl.autoBuild = true; const k = G.kitOf(pl), w = k && G.weaponFor(pl, k.main.map(m => m[1]));
-    if (w && w.it) G.sys.equip(pl.inv, w.it.id); else if (w) w.it = G.wear(pl, { slot: G.sys.SLOT.w, type: w.gift, lv: pl.level, rar: 0 });
-    G.autoBuild(pl); return w;
   };
 
   // ------------------------------------------------------------------ heals and shields

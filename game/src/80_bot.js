@@ -85,7 +85,7 @@
     }
     // 3. fight: the nearest awake enemy, at the reach of the main attack; ranged heroes step back when it gets close
     if (!mv) {
-      const boss = W.boss && !W.boss.dead && W.boss.los !== false && !W.boss.untargetable ? W.boss : null; let e = G.nearestEnemy(W, p.x, p.z, 720) || boss;
+      const boss = W.boss && !W.boss.dead && W.boss.los !== false && !W.boss.untargetable ? W.boss : null; let e = G.nearestEnemy(W, p.x, p.z, 720, q => !W.map || G.dd(q.x, q.z, p.x, p.z) < 300 || G.walkDist(W, q.x, q.z) < 1400) || boss;      // not those across a wall or water, a long way round
       const it = !e || G.dd(e.x, e.z, p.x, p.z) > 420 ? errand(W, p) : null; if (it && it.spot && G.spotHere(W) === it.spot) { G.useSpot(W); }
       if (!e && !it) { let bd = 1e9; for (const q of W.ents) if (q.team === 'm' && !q.dead && !(q.wait > 0) && !q.untargetable && !q.hidden) { const d = W.map ? G.walkDist(W, q.x, q.z) : G.dd(q.x, q.z, p.x, p.z); if (d < bd) { bd = d; e = q; } } if (e && bd === Infinity) e = null; }
       if (it) mv = go(W, p, it.x, it.z);

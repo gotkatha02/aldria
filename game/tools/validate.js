@@ -13,7 +13,7 @@ const bad = [], note = (t) => bad.push(t);
 
 // monsters and pictures
 const DRAWN = new Set(MOBS.DATA.map(m => m.name)); for (const m of G.MON.monsters) if (!DRAWN.has(m.name)) note('no picture for monster ' + m.name);
-for (const extra of ['ลูกหมูป่า', 'หมีรองนายอำเภอ', 'ทหารวิหาร']) if (!DRAWN.has(G.lookOf(extra).name)) note('no picture for helper ' + extra);
+for (const extra of ['ลูกหมูป่า', 'หมีรองนายอำเภอ']) if (!DRAWN.has(G.lookOf(extra).name)) note('no picture for helper ' + extra);
 for (const no of [1, 2, 3, 4, 5, 6, 7]) {
   const ms = G.MON.monsters.filter(m => m.dungeon === no);
   for (const k of ['normal', 'elite', 'miniboss', 'boss']) if (!ms.some(m => m.kind === k)) note('dungeon ' + no + ' has no ' + k);

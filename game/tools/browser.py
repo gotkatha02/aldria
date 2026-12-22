@@ -26,10 +26,10 @@ def session(url=None, vw=844, vh=390, dpr=1.5, touch=True, real=False):
     g.close_all = lambda: (b.close(), p.stop()); return g
 
 def settle(g, ms=8000):
-    """wait until the travel screen has gone (pictures of a dungeon are made in real time)"""
+    """wait until the travel screen and any scene have gone (pictures of a dungeon are made in real time; scenes are skipped)"""
     for _ in range(ms // 100):
         g.wait_for_timeout(100); g.evaluate('window.__real||__step(1)')
-        if g.evaluate("document.getElementById('load').hidden"): return True
+        if g.evaluate("G.cine?(G.cine.skip(),false):document.getElementById('load').hidden&&!!(G.W||G.scene)"): return True
     return False
 
 def run(g, secs, until=None): return g.evaluate('__run(%s,%s)' % (secs, until or 'null'))

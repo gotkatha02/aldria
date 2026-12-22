@@ -118,15 +118,10 @@ for (const g of G.D.gems) {
 
 part('ชุดนินจากับอาวุธเริ่มต้นทุกแบบ');
 for (const s of G.D.presets) for (const k of N.kits) for (const L of [1, 30]) {
-  const pl = G.blankHero(s.sin, s.title), id = s.title + ' + ' + k.name + ' Lv ' + L; pl.level = L; G.starterGear(pl, s.weapon); G.autoBuild(pl); const had = pl.inv.equip[G.sys.SLOT.w].id, fit = G.kitWeapons(k).some(g => g[1].includes(s.weapon)), got = G.setKit(pl, k.key);
-  ok(fit ? !got && pl.inv.equip[G.sys.SLOT.w].id === had : !!got && G.weaponOf(pl) === 'มีดคู่' && pl.inv.equip[G.sys.SLOT.w].lv === L && pl.inv.bag.some(x => x.id === had), id + ': อาวุธ ' + G.weaponOf(pl));
+  const pl = G.blankHero(s.sin, s.title), id = s.title + ' + ' + k.name + ' Lv ' + L; pl.level = L; G.starterGear(pl, s.weapon); G.autoBuild(pl); const fit = G.kitWeapons(k, pl).includes(s.weapon), got = G.setKit(pl, k.key);
+  ok(fit ? !got.gift && !got.swapped && G.weaponOf(pl) === s.weapon : !!got.gift && got.gift.lv === L && G.kitWeapons(k, pl).includes(G.weaponOf(pl)), id + ': อาวุธ ' + G.weaponOf(pl));
   const st = G.statsOf(pl), W = G.simWorld(pl, { seed: 5, stats: st }); dummy(W, 90, 0, { kind: 'elite' }); W.player.auto = false; for (let i = 0; i < 180; i++) { G.tickFight(1 / 60); W.nums.length = 0; }
-  ok(pl.gems.filter(Boolean).slice(0, G.unlocks(pl).slots).every(n => G.fits(pl, n)), id + ': มีสกิลที่อาวุธใช้ไม่ได้'); ok(st.main === pl.gems[0] && (W.dmgBy || {})[st.main] > 0, id + ': สกิลหลักทำดาเมจ ' + ((W.dmgBy || {})[st.main] || 0));
-}
-{ // a fitting weapon in the bag is taken before the gift, the strongest first; a gem that does not fit is found out
-  const pl = G.blankHero('ราคะ', 'ธนูพราน'); pl.level = 40; G.starterGear(pl, 'ธนู'); G.autoBuild(pl); const put = (type, lv) => G.sys.put(pl.inv, G.sys.makeItem(G.rng, { slot: G.sys.SLOT.w, type, lv, rar: 0 })), a = put('ดาบ', 10), b = put('ขวาน', 38); put('คทา', 40);
-  const n = pl.inv.bag.length, got = G.setKit(pl, 'bolt'); ok(got.it.id === b.id && pl.inv.equip[G.sys.SLOT.w].id === b.id && pl.inv.bag.length === n, 'หยิบอาวุธที่แรงที่สุดในกระเป๋าที่ใช้ได้ ไม่แถมเพิ่ม'); ok(!G.setKit(pl, 'army'), 'อาวุธใช้ได้อยู่แล้วต้องไม่เปลี่ยน'); void a;
-  G.sys.equip(pl.inv, pl.inv.bag.find(x => x.type === 'คทา').id); ok(!G.fits(pl, pl.gems[0]) && G.weaponFor(pl, [pl.gems[0]]).it.id === b.id, 'เปลี่ยนอาวุธทีหลัง: รู้ว่าสกิลหลักใช้ไม่ได้ และรู้ว่าควรถืออะไร');
+  ok(st.main === pl.gems[0] && (W.dmgBy || {})[st.main] > 0, id + ': สกิลหลักทำดาเมจ ' + ((W.dmgBy || {})[st.main] || 0));
 }
 
 part('ชุดนินจาทุกบาปทุกช่วงเลเวล และดาเมจจริงตรงกับแผ่นบิ้ว');

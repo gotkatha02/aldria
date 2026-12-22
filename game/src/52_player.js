@@ -221,7 +221,7 @@
   // ------------------------------------------------------------------ casting: chakra, cooldown, one skill at a time
   // a lasting field goes where the crowd is heading (towards the hero), not where it stands now
   const fieldSpot = (W, p, g, tgt) => {
-    if (!tgt || tgt.boss || !(g.role === 'dot' || (g.dot && !g.damage)) || NINJA_DO[g.name] || MOVES[g.name]) return tgt;
+    if (!tgt || !W.map || tgt.boss || !(g.role === 'dot' || (g.dot && !g.damage)) || NINJA_DO[g.name] || MOVES[g.name]) return tgt;
     const r = (SHAPE_R[g.ctx && g.ctx.shape] || 170) * 0.9, L = G.enemiesIn(W, e => G.dd(p.x, p.z, e.x, e.z) < 720).map(e => { const d = G.dd(p.x, p.z, e.x, e.z), k = Math.max(0, 1 - Math.min(e.speed * 1.3, Math.max(0, d - 70)) / Math.max(1, d)); return [p.x + (e.x - p.x) * k, p.z + (e.z - p.z) * k]; });
     let best = null, bn = -1; for (const f of [0.75, 0.5, 0.25, 0]) { const x = p.x + (tgt.x - p.x) * f, z = p.z + (tgt.z - p.z) * f; let n = 0; for (const q of L) if (Math.hypot(q[0] - x, q[1] - z) < r) n++; if (n > bn) { bn = n; best = [x, z]; } }
     return { x: best[0], z: best[1], r: 10, h: 80, id: -1, dead: false, st: {}, spot: true };
@@ -234,8 +234,8 @@
     if (!G.payFor(W, p, g)) { if (manual) { G.floatText(W, p.x, p.z, p.h + 18, 'จักระไม่พอ', '#7ac8ff', 16); p.chFlash = W.t; } return false; }
     tgt = fieldSpot(W, p, g, tgt); p.cds[g.name] = G.periodOf(p, g); p.gcd = 0.35; if (p.hold) delete p.hold[g.name];
     if (tgt) G.turn(p, G.angTo(p, tgt));
-    if (W.stat) W.stat.casts[g.name] = (W.stat.casts[g.name] || 0) + 1; if (g.damage && !(fracOf(p.st, g.name) > 0) && !G.isSupport(g)) p.atkT += 0.4;      // skills the sheet leaves out take their time from the main attack
-    G.log(W, 'cast', 'ใช้ ' + g.name + (G.costOf(p, g) > 0.5 ? ' จักระ −' + Math.round(G.costOf(p, g)) : ''));
+    if (W.stat) W.stat.casts[g.name] = (W.stat.casts[g.name] || 0) + 1; if (g.damage && !(fracOf(p.st, g.name) > 0) && !G.isSupport(g)) p.atkT += 0.35;      // skills the sheet leaves out take their time from the main attack
+    G.tell('skill', { gem: g, name: g.name, manual: !!manual }); G.log(W, 'cast', 'ใช้ ' + g.name + (G.costOf(p, g) > 0.5 ? ' จักระ −' + Math.round(G.costOf(p, g)) : ''));
     const support = G.isSupport(g), summon = g.role === 'summon', at = support || summon ? 0.12 : castAnim(W, p, g);
     const dmg = support || summon ? 0 : skillDmg(p, g) * firstBlow(W, p);
     if (!summon || !g.s.clones) G.gemVfx(W, p, g, tgt, { lead: at });
@@ -409,7 +409,7 @@
     if (dot) {                                          // a lasting field at the target: same total spread over its time
       const dur = Math.max(2, g.duration_s || 4), r = (SHAPE_R[shape] || 170) * AREA;
       const ticks = dur / 0.5;
-      G.addZone(W, { team: 'p', x: tx, z: tz, r, life: dur, tick: 0.5, clings: 1.6, dmg: dmg / ticks, el, col, rxs, cc: (g.ccv || []).filter(c => c[0] === 'ช้าลง' || c[0] === 'ตาบอด'), gem: g.name, vfx: G.fxMute, crowd: n => wide(W, p, g, n), mult: e => G.ruleMult(W, p, g, e) });
+      G.addZone(W, { team: 'p', x: tx, z: tz, r, life: dur, tick: 0.5, acc: 0.25, clings: 1.6, dmg: dmg / ticks, el, col, rxs, cc: (g.ccv || []).filter(c => c[0] === 'ช้าลง' || c[0] === 'ตาบอด'), gem: g.name, vfx: G.fxMute, crowd: n => wide(W, p, g, n), mult: e => G.ruleMult(W, p, g, e) });
       G.ring(W, tx, tz, r, col, 0.4, 8);
       return;
     }
