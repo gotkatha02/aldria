@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><title>เอฟเฟกต์ศัตรู Aldria</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+/*FONTS*/
+:root{color-scheme:dark;--ink:#21161f;--night:#20131f;--panel:#2c1b2a;--paper:#fff1d2;--soft:#d6bfae;--hot:#ff4a26;--sun:#ffc23d;--safe:#9ff0ff}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;background:var(--night);color:var(--paper)}
+body{font:500 16px/1.45 Mitr,"Noto Sans Thai",system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+button{font:inherit;color:var(--ink);min-height:44px;padding:6px 14px;border:3px solid var(--ink);border-radius:10px;background:var(--paper);cursor:pointer;line-height:1.25;text-align:left}
+button:active{transform:translateY(2px)}button[aria-pressed=true],button[aria-selected=true]{background:var(--sun)}:focus-visible{outline:4px solid var(--safe);outline-offset:2px}
+h1{font-size:20px;font-weight:600;margin:0;line-height:1.2}h2{font-size:15px;font-weight:600;margin:14px 0 6px;color:var(--soft)}
+#stage{position:relative;background:#000;touch-action:manipulation}#cv{display:block;width:100%;height:100%}
+#say{position:absolute;left:10px;right:10px;top:8px;pointer-events:none;text-shadow:0 2px 0 var(--ink),0 0 6px var(--ink);line-height:1.25}#say b{font-size:19px;font-weight:600;display:block}#say span{font-size:14px}
+#time{position:absolute;left:10px;right:10px;bottom:9px;height:12px;border:3px solid var(--ink);border-radius:8px;background:rgba(32,19,31,.72);overflow:hidden}#time i{position:absolute;top:0;bottom:0}#time .w{background:var(--hot)}#time .h{background:var(--paper)}#time .z{background:#8ab83a}#time u{position:absolute;top:-3px;bottom:-3px;width:4px;background:#fff;box-shadow:0 0 0 2px var(--ink)}
+#ms{position:absolute;right:10px;bottom:28px;font-size:14px;text-shadow:0 2px 0 var(--ink),0 0 5px var(--ink)}
+main{padding:10px 14px 40px}.row{display:flex;flex-wrap:wrap;gap:8px}.row.tight button{padding:6px 11px}.head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.mv{display:grid;gap:6px}.mv button{display:grid;grid-template-columns:1fr auto;gap:0 10px}.mv small{font-size:13px;opacity:.75;grid-column:1/-1}.sw{color:var(--ink)}
+@media(max-width:859px){#stage{position:sticky;top:0;z-index:2;height:min(50vh,420px);min-height:270px}}
+@media(max-width:859px) and (orientation:landscape){#stage{height:62vh}}
+@media(min-width:860px){body{display:grid;grid-template-columns:1fr 380px;height:100vh;overflow:hidden}#stage{height:100vh}main{overflow-y:auto;height:100vh}}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="stage"><canvas id="cv" role="img" aria-label="ภาพท่าโจมตีของศัตรูบนแมพ"></canvas><div id="say" role="status"></div><div id="ms"></div><div id="time" aria-hidden="true"></div></div>
+<main>
+<div class="head"><h1>เอฟเฟกต์ศัตรู</h1><div class="row tight"><button id="grey" aria-pressed="false">ขาวดำ</button><button id="sound" aria-pressed="false">เสียง</button><button id="slow">ความเร็ว 1</button></div></div>
+<h2>ดูอะไร</h2><div class="row tight" id="tabs" role="tablist"></div>
+<div id="p-dun"><h2>ดัน</h2><div class="row tight" id="duns"></div></div>
+<div id="p-move"><h2>มอน</h2><div class="row tight" id="mobs"></div><h2>ท่า</h2><div class="mv" id="moves"></div><h2>ดูรวดเดียว</h2><div class="row"><button id="auto" aria-pressed="false">เล่นต่อกันครบ 77 ท่า</button></div></div>
+<div id="p-mod" hidden><h2>ม็อดอีลิท 14 แบบ</h2><div class="row tight" id="mods"></div><h2>ม็อดบาป 7 แบบ</h2><div class="row tight" id="sins"></div><h2>ใส่พร้อมกัน</h2><div class="row"><button id="mix">สุ่มผสม 3 ม็อด</button></div></div>
+<div id="p-boss" hidden><h2>กลไกบอส</h2><div class="mv" id="bosses"></div></div>
+<div id="p-many" hidden><h2>ทดสอบซ้อน</h2><div class="row"><button id="again">สุ่มใหม่</button><button id="calm" aria-pressed="false">ลดการเคลื่อนไหว</button></div></div>
+</main>
+<!--SCRIPTS-->
+<script src="app.js"></script></body></html>
