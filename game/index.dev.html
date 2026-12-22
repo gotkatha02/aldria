@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Aldria</title>
-<meta name="claude:search" content="Aldria, a playable isometric action RPG: seven sin knights, hordes on random maps, Diablo-style loot and Path of Exile builds. Seven dungeons with bosses, a town, chests, shrines and events, a meteor pit, crafting, skill gems, runes and a passive tree of 707 nodes. Cartoon line art, Thai interface, for phones held sideways and computers.">
+<meta name="claude:search" content="Aldria, a playable isometric action RPG in an open world: a capital and fifteen regions, each with its own town, monsters and field boss, walked on 46 maps in the spirit of classic online RPGs. Seven sin knights, thirty weapon types, Diablo-style loot, skill gems, runes and a passive tree of 771 nodes, quests, mounts, fishing and seven farming dungeons with bosses. Cartoon line art, Thai interface, for phones held sideways and computers.">
 <!--STYLE-->
 <link rel="stylesheet" href="src/fonts.css">
 <link rel="stylesheet" href="src/style.css">
@@ -15,6 +15,10 @@
 <link rel="stylesheet" href="mounts/src/mounts.css">
 <link rel="stylesheet" href="saves/src/saves.css">
 <link rel="stylesheet" href="endgame/src/endgame.css">
+<link rel="stylesheet" href="world/play/src/play.css">
+<link rel="stylesheet" href="world/map/src/map.css">
+<link rel="stylesheet" href="world/quests/src/quests.css">
+<link rel="stylesheet" href="world/gather/view/ui.css">
 <!--/STYLE-->
 </head>
 <body>
@@ -42,6 +46,8 @@
 <script src="items/config.js"></script>
 <script src="items/data.js"></script>
 <script src="items/items.js"></script>
+<script src="../design/world/world.js" data-later="60"></script>
+<script src="world/play/numbers.js" data-later="60"></script>
 <script src="maps/src/config.js"></script>
 <script src="maps/src/grid.js"></script>
 <script src="maps/src/layouts.js"></script>
@@ -83,7 +89,24 @@
 <script src="endgame/src/balance.js" data-later="8"></script>
 <script src="endgame/src/rules.js" data-later="8"></script>
 <script src="endgame/src/art.js" data-later="8"></script>
+<script src="world/src/atlas.js"></script>
+<script src="world/src/mobs.js"></script>
+<script src="world/mobs/roster.js"></script>
+<script src="world/play/files.js" data-later="33"></script>
+<script src="world/play/src/list.js"></script>
+<!--WORLD-MOBS--><script>AldriaFiles.write('mobs')</script><!--/WORLD-MOBS-->
 <script src="mobs/src/mobs.js"></script>
+<script src="world/src/build.js"></script>
+<script src="world/art/brush.js"></script>
+<script src="world/art/nature.js"></script>
+<script src="world/art/homes.js"></script>
+<script src="world/art/props.js"></script>
+<script src="world/art/folk.js"></script>
+<script src="world/view/ground.js"></script>
+<script src="world/view/zone.js"></script>
+<script src="world/art/base.js"></script>
+<script src="world/play/src/art.js"></script>
+<!--WORLD-ZONES--><script>AldriaFiles.write('zones')</script><!--/WORLD-ZONES-->
 <script src="minions/src/art.js" data-later="15"></script>
 <script src="minions/src/minions.js" data-later="15"></script>
 <script src="minions/src/field.js" data-later="15"></script>
@@ -230,6 +253,7 @@
 <script src="src/56_floor.js"></script>
 <script src="src/57_events.js"></script>
 <script src="endgame/src/plug.js" data-later="8"></script>
+<script src="src/59_world.js"></script>
 <script src="src/30_views.js"></script>
 <script src="src/58_draw.js"></script>
 <script src="src/60_ui.js"></script>
@@ -268,6 +292,45 @@
 <script src="src/70_main.js"></script>
 <script src="src/80_bot.js"></script>
 <script src="endgame/src/ui.js" data-later="8"></script>
+<script src="world/quests/src/data.js" data-nap="quests"></script>
+<script src="world/quests/src/rules.js" data-nap="quests"></script>
+<script src="world/quests/src/field.js" data-nap="quests"></script>
+<script src="world/quests/src/game.js" data-nap="quests"></script>
+<script src="world/quests/src/icons.js" data-nap="quests"></script>
+<script src="world/quests/src/faces.js" data-nap="quests"></script>
+<script src="world/quests/src/ui.js" data-nap="quests"></script>
+<script src="world/quests/src/hats.js" data-nap="quests"></script>
+<script src="world/gather/src/data.js" data-nap="gather"></script>
+<script src="world/gather/src/rules.js" data-nap="gather"></script>
+<script src="world/gather/view/icon_kit.js" data-nap="gather"></script>
+<script src="world/gather/view/icon_fish.js" data-nap="gather"></script>
+<script src="world/gather/view/icon_goods.js" data-nap="gather"></script>
+<script src="world/gather/view/icon_food.js" data-nap="gather"></script>
+<script src="world/gather/view/icon_craft.js" data-nap="gather"></script>
+<script src="world/gather/view/scene.js" data-nap="gather"></script>
+<script src="world/gather/view/play.js" data-nap="gather"></script>
+<script src="world/gather/view/ui.js" data-nap="gather"></script>
+<script src="world/map/src/rules.js" data-nap="map"></script>
+<script src="world/map/src/info.js" data-nap="map"></script>
+<script src="world/map/src/land.js" data-nap="map"></script>
+<script src="world/map/src/toy.js" data-nap="map"></script>
+<script src="world/map/src/bits.js" data-nap="map"></script>
+<script src="world/map/src/places1.js" data-nap="map"></script>
+<script src="world/map/src/places2.js" data-nap="map"></script>
+<script src="world/map/src/ground.js" data-nap="map"></script>
+<script src="world/map/src/life.js" data-nap="map"></script>
+<script src="world/map/src/globe.js" data-nap="map"></script>
+<script src="world/map/src/thumb.js" data-nap="map"></script>
+<script src="world/map/src/local.js" data-nap="map"></script>
+<script src="world/map/src/ui.js" data-nap="map"></script>
+<script src="world/play/src/bot.js"></script>
+<script src="world/play/src/baker.js"></script>
+<script src="world/play/src/mini.js"></script>
+<script src="world/play/src/scene.js"></script>
+<script src="world/play/src/pages.js"></script>
+<script src="world/play/src/plug.js"></script>
+<script src="world/play/src/friends.js"></script>
+<script src="world/play/src/title.js"></script>
 <!--/SCRIPTS-->
 <script>G.boot();</script>
 </body>
