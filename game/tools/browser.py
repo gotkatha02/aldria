@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """browser.py — the real game page in a headless browser with a stepped clock, for tests and pictures.
-  python3 game/tools/browser.py [picture folder]      # smoke test: every screen, a fight, the boss, on a phone and a computer
+  python3 game/tools/browser.py [picture folder]      # smoke test: every screen, a fight, the boss, on a phone both ways and a computer
 In Python: import browser; g = browser.session(); browser.run(g, 5); g.screenshot(path='x.png')
 Needs: pip install playwright && playwright install chromium"""
 import os, sys
@@ -38,9 +38,9 @@ if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else None
     if out: os.makedirs(out, exist_ok=True)
     bad = 0
-    for name, vw, vh, touch in [('phone', 844, 390, True), ('computer', 1280, 720, False)]:
+    for name, vw, vh, touch in [('phone', 844, 390, True), ('upright', 390, 760, True), ('computer', 1280, 720, False)]:
         g = session(vw=vw, vh=vh, touch=touch); shot = lambda n: out and g.screenshot(path=f'{out}/{name}_{n}.jpg', type='jpeg', quality=82)
-        shot('1_title'); g.evaluate('G.UI.create()'); g.evaluate('__step(20)'); shot('2_create')
+        g.evaluate('G.upright(%s)' % ('true' if name == 'upright' else 'false')); shot('1_title'); g.evaluate('G.UI.create()'); g.evaluate('__step(20)'); shot('2_create')
         g.evaluate("void G.newGame('โทสะ', G.stylesOf('โทสะ')[0].title)"); settle(g); g.evaluate('__step(30)'); shot('3_town')
         for t in ['hero', 'items', 'skills', 'tree', 'smith', 'shop', 'gates']: g.evaluate(f"G.UI.town('{t}')"); g.evaluate('__step(8)'); shot('4_' + t)
         g.evaluate('G.UI.closePage()'); g.evaluate('void G.startRun(1,0)'); settle(g, 30000); g.evaluate('G.botOn=true'); run(g, 14, 'W=>W.ents.length>12'); run(g, 1.5); g.evaluate('__show()'); shot('5_fight')

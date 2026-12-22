@@ -352,7 +352,10 @@ input[type=search] { width: 100%; font-size: 16px; background: rgba(12,4,18,.55)
 .gemrow { display: flex; gap: 6px 12px; flex-wrap: wrap; } .gemchip { display: inline-flex; align-items: center; gap: 6px; font-size: .92em; }
 #town .hdr .back { margin-left: auto; } .center { text-align: center; } label.vol { display: grid; grid-template-columns: 4em 1fr; align-items: center; } .bslot { padding: 0; min-width: 0; } .eslot .bslot { width: 54px; margin: 0 auto; }
 @media (max-width: 700px) { #create .sins { grid-template-columns: repeat(4, 1fr); } #create .pick { grid-template-columns: 1fr; } #create .knight { height: 32vh; } }
-@media (orientation: portrait) and (max-width: 760px) { body.playing.intown #rotate { display: none; } body.intown #hud .mini { width: 108px; height: 68px; } body.intown #hud .mid { top: 92px; } }
+@media (orientation: portrait) and (max-width: 760px) { body.playing.intown #rotate, body.cine #rotate, body.playing.upright #rotate { display: none; } 
+  #hud .me { width: 47vw; } #hud .mini { width: 108px; height: 68px; } #hud .mid { top: 128px; width: 94vw; } body.intown #hud .mid { top: 92px; }
+  #hud .topr { flex-direction: column-reverse; align-items: flex-end; gap: 6px; } #hud .sw { flex-direction: row-reverse; flex-wrap: wrap; max-width: 50vw; } #hud .hb { font-size: 12px; padding: 3px 9px; min-height: 28px; }
+  #banner { width: 96vw; } #banner b { font-size: 26px; } #banner span { white-space: normal; font-size: 15px; } #hud .train { top: 128px; width: 94vw; } #hud .use { bottom: 23%; } }
 
 /* the header of the pages: gold, help and the way back always in the same corner */
 #town .hdr .who { order: 0; } #town .hdr .xpbar { order: 1; } #town .hdr .money { order: 2; } #town .hdr .helpb { order: 3; } #town .hdr .back { order: 4; margin-left: 0; } #town .hdr .money { margin-left: auto; }
@@ -365,7 +368,7 @@ input[type=search] { width: 100%; font-size: 16px; background: rgba(12,4,18,.55)
 
 /* the title stands over the living town */
 #title { background: linear-gradient(180deg, rgba(24,12,34,.86) 0, rgba(24,12,34,.45) 34%, rgba(24,12,34,0) 52%, rgba(24,12,34,.25) 74%, rgba(24,12,34,.8)); justify-content: space-between; padding: 3vh 16px 2.4vh; gap: 0; }
-#title .logo h1 { font-family: "Chonburi", "Sarabun", serif; font-weight: 400; font-size: clamp(44px, 13vh, 118px); line-height: 1; letter-spacing: .06em; background: none; -webkit-text-fill-color: #ffe9b0; color: #ffe9b0; -webkit-text-stroke: 0; filter: none; text-shadow: 0 3px 0 #33232d, 0 0 26px rgba(255,150,70,.55), 0 0 4px #33232d; }
+#title .logo h1 { font-family: "Chonburi", "Sarabun", serif; font-weight: 400; font-size: clamp(40px, min(13vh, 19vw), 118px); line-height: 1; letter-spacing: .06em; background: none; -webkit-text-fill-color: #ffe9b0; color: #ffe9b0; -webkit-text-stroke: 0; filter: none; text-shadow: 0 3px 0 #33232d, 0 0 26px rgba(255,150,70,.55), 0 0 4px #33232d; }
 #title .logo p { color: #f3e6ff; text-shadow: 0 1px 3px #000, 0 0 6px #33232d; margin-top: .3em; font-size: clamp(15px, 4vh, 24px); }
 #title .menu { flex-direction: row; justify-content: center; min-width: 0; } #title .menu .big { min-width: 180px; border: 3px solid var(--ink); } #title .foot { display: none; }
 
@@ -381,6 +384,7 @@ body.cine #hud, body.cine #banner, body.cine #stick, body.cine #bigmap { display
 #results .body > .row.end { position: sticky; bottom: 0; margin: 10px 0 0; padding: 12px 0 14px; background: linear-gradient(rgba(33,22,45,0), #21162d 26%); z-index: 2; }
 
 @media (max-height: 520px) { #town .tabs:has(> :nth-child(8)) button { padding: 7px 8px; font-size: 14px; } #town .tabs:has(> :nth-child(8)) { gap: 4px; } }
+#town .hdr .back, #town .tabs button { white-space: nowrap; }
 /* the wardrobe brings its own layout and only needs a height */
 #town .wardbox { position: relative; height: calc(100dvh - 128px); min-height: 270px; }
 @media (max-height: 520px) { #town .wardbox { height: calc(100dvh - 62px); } }
@@ -397,7 +401,7 @@ body.cine #hud, body.cine #banner, body.cine #stick, body.cine #bigmap { display
     <div id="hud"></div>
     <div id="banner"></div>
   </div>
-  <div id="rotate"><b>⟳</b>หมุนโทรศัพท์เป็นแนวนอนเพื่อเล่น<span class="dim small">หน้าไอเท็มกับสกิลใช้แนวตั้งได้</span></div>
+  <div id="rotate"><b>⟳</b>หมุนโทรศัพท์เป็นแนวนอน เห็นสนามกว้างกว่า<span class="dim small">เกมหยุดรอให้แล้ว</span><button class="big" onclick="G.upright(true)">เล่นแนวตั้งไปก่อน</button></div>
 
   <section class="screen" id="title" hidden>
     <div class="logo"><h1>ALDRIA</h1><p>อัศวินเจ็ดบาป ล่าดาวเจ็ดเสี่ยง</p></div>
@@ -14017,6 +14021,11 @@ fit();
   // the build or the gear changed while a floor is on (pages opened from the pause menu)
   G.rebuilt = () => { const W = G.W; if (!W || !W.player || !G.run) return; const st = G.run.stats = G.statsOf(G.pl), p = W.player, k = p.hp / p.maxHp; G.setupFight(W, p, st); if (W.safe) p.auras.length = 0; p.hp = p.maxHp * k; G.refreshHero(); };
 
+  // a phone held upright: the fight waits behind the "turn your phone" page until it is turned, or the player says upright is fine
+  const tall = typeof matchMedia === 'function' ? matchMedia('(orientation: portrait) and (max-width: 760px)') : { matches: false };
+  G.upright = on => { document.body.classList.toggle('upright', !!on); G.store.set('aldria_upright', on ? 1 : 0); };
+  const turnFirst = W => tall.matches && W.kind !== 'town' && !document.body.classList.contains('upright');
+
   G.pause = on => { if (G.cine) return; const box = document.getElementById('pause'); if (!G.W) return; G.paused = on; if (box) { box.hidden = !on; if (on && UI.pauseMenu) UI.pauseMenu(box); } };
 
   // ------------------------------------------------------------------ input
@@ -14102,7 +14111,7 @@ fit();
     if (UI.cur === 'title') { if (!G.scene) G.scene = G.titleScene(); if (G.scene) { const d = Math.min(real, 0.05); G.scene.tick(d); G.drawScene(G.scene, d, real); } return; }
     if (UI.cur !== 'play' || !G.W) return; G.scene = null;
     const W = G.W; let drawn = 0;
-    if (!G.paused) {
+    if (!G.paused && !turnFirst(W)) {
       readInput(); acc += Math.min(real, 0.1); let n = 0;
       while (acc >= STEP && n < 6) { G.tickFight(STEP); acc -= STEP; drawn += STEP; n++; if (W.over) break; }
       if (acc > STEP * 6) acc = 0; if (W.over) { drawn = Math.min(real, 0.1); if (W.player.anim) W.player.anim.update(drawn, 0, 0); }
@@ -14115,6 +14124,7 @@ fit();
 
   G.boot = async () => {
     const canvas = document.getElementById('cv'); G.stage(canvas); size(); window.addEventListener('resize', size); setupPointer();
+    if (G.store.get('aldria_upright', 0)) document.body.classList.add('upright');
     if (G.store.get('aldria_slow', 0)) G.setThrift(1); G.calm = G.store.get('aldria_calm', false) || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
     try { await Promise.race([Promise.all([document.fonts.load('600 17px Mitr', 'ก'), document.fonts.load('17px Sarabun', 'ก')]), new Promise(r => setTimeout(r, 900))]); } catch (e) { /* system font */ }
     requestAnimationFrame(frame); UI.title(); setTimeout(() => { try { A.generate({ dungeon: 1, floor: 1, seed: 1 }); } catch (e) { /* only to warm up */ } }, 300);
