@@ -22,7 +22,9 @@
     wake: W => { const f = fxOf(W); return (f && f.wake) || 0; },
     // ---------------- ผู้เฝ้าหลุม
     guard(W) { const run = W.run; return (run.guard = run.guard || X.guardian(run.pit, run.seed)); },
-    spawnGuard(W, m) { const g = eg.guard(W), b = G.spawnMon(W, g.name, 99, { x: m.x, z: m.y, kind: 'boss', m, mon: g.def, as: X.D.BASE, hpMult: g.def.hp_k, dmgMult: g.def.dmg_k }); b.guard = g; b.element = g.def.element; b.g = {}; return b; },
+    // ลานของผู้เฝ้าแต่ละตัว: หอระฆัง โรงหุ่น เหมือง (ไม่มีหมอกหรือลาวาบังท่า)
+    room(run, pit) { const g = eg.guard({ run }), A = window.AldriaMaps, no = [7, 5, 3][X.GUARDS.findIndex(d => d.name === g.name)], m = A.generate({ dungeon: no, floor: 'boss', seed: 'guard:' + run.seed + ':' + run.pit, level: 99, look: ['star'] }); m.pit = { tier: pit.tier, floor: 'boss' }; return m; },
+    spawnGuard(W, m) { const g = eg.guard(W); m.name = g.name; const b = G.spawnMon(W, g.name, 99, { x: m.x, z: m.y, kind: 'boss', m, mon: g.def, as: X.D.BASE, hpMult: g.def.hp_k, dmgMult: g.def.dmg_k }); b.guard = g; b.element = g.def.element; b.g = {}; return b; },
     // ---------------- ของดรอป: ในดันฟาร์มตำนานใช้พลังของดันนั้น นอกดันฟาร์มไม่มีตำนานเลเวล 90 ขึ้นไป
     drops(W, r) {
       const run = W.run || {}, f = fxOf(W), rng = () => W.rng(); if (f && f.gold) r.gold = Math.round(r.gold * f.gold);

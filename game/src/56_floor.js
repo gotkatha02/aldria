@@ -108,7 +108,7 @@
   G.pitDif = P => ({ hp: Math.pow(G.PIT.hp_per_level, P - 1), dmg: Math.pow(G.PIT.dmg_per_level, P - 1), elite_mods: P >= 50 ? 3 : P >= 20 ? 2 : 1 });
   G.pitDifIndex = P => (P >= 65 ? 5 : P >= 50 ? 4 : P >= 35 ? 3 : P >= 20 ? 2 : 1);           // its drops: like the difficulty this level opens
   G.makePitWorld = (run) => {
-    const pit = run.pitGame = run.pitGame || new A.MeteorPit({ seed: run.seed, tier: run.pit }), boss = pit.full, map = boss ? pit.bossRoom() : pit.next();
+    const pit = run.pitGame = run.pitGame || new A.MeteorPit({ seed: run.seed, tier: run.pit }), boss = pit.full, map = boss ? (G.eg ? G.eg.room(run, pit) : pit.bossRoom()) : pit.next();
     const W = onMap(run, map, { floor: boss ? 4 : pit.floorNo, kind: 'pit', salt: pit.floorNo * 977 }); W.monLevel = 99; W.pit = pit; W.pitBoss = boss; enter(W, run);
     if (boss) { bossRoom(W, map); W.asleep = []; } G.tell('floor', { dungeon: map.dungeon, floor: W.floor, boss, pit: run.pit });
     return W;
