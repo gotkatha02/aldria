@@ -1997,7 +1997,9 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}button[ari
   class Mobs extends A.Memo {
     make(name, gold) { const M = root.AldriaMobs; if (!M || !M.DEFS || !M.DEFS[name]) return null; if (!this.set) this.set = new M.MobSet(1, this.scale); return this.set.make(name, gold ? { elite: true } : {}); }
     // ขนาดเป็นพิกเซลโลก: r รัศมีเงา, top ความสูง
-    get(name, kind) { const id = name + kind; let s = this.c.get(id); if (!s) { const v = this.make(name), r = R0[kind] || 26; this.c.set(id, s = v ? { real: true, r: v.r, top: v.h, glow: v.glow } : { r, top: r * 1.8 }); } return s; }
+    info(name, kind) { const id = name + kind; let s = this.c.get(id); if (!s) { const v = this.make(name), r = R0[kind] || 26; this.c.set(id, s = v ? { real: true, r: v.r, top: v.h, glow: v.glow } : { r, top: r * 1.8 }); } return s; }
+    // รูปแบบเดิม หน้าทดลองเสียง (game/audio) ใช้อยู่: drawImage(img, -ax, -ay, w, h)
+    get(name, kind) { const id = 'get|' + name + kind; let s = this.c.get(id); if (!s) { const f = this.frame(name, kind, 1, 0); this.c.set(id, s = Object.assign({ ax: f.l, ay: f.up, w: f.l + f.r, h: f.up + f.dn, fly: 0 }, this.info(name, kind))); s.img = f.img; } return s; }
     // หนึ่งจังหวะ: face 1 ขวา -1 ซ้าย, phase -2..2
     frame(name, kind, face, phase, gold) {
       return this.take([name, kind, face, phase, gold ? 1 : 0].join('|'), () => {
@@ -2157,8 +2159,9 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}button[ari
     pace(dt) {
       if (!this.auto || !this.w) return; if (this.baked) { this.baked = 0; return; } const W = this.win; W.t += Math.min(dt, 0.1); W.n++; if (W.t < 0.8 || W.n < 8) return;
       const ms = W.t / W.n, q = this.quality, L = this.levels(), T = this.trial, { deny } = this; this.win = { t: 0, n: 0 }; this.trial = null;
-      if (T && (T.from < q ? ms > T.ms * 0.88 : ms > 0.019 && ms > T.ms * 1.12)) { deny[q] = T.ms; return this.setQuality(T.from); } if (T && T.from > q && ms > 0.030) deny[T.from] = ms;
-      this.good += ms < 0.026 ? 2 : 1; let to = q; if (ms > 0.030) { to = Math.min(L.length - 1, q + 1); if (ms > 0.055) while (to + 1 < L.length && L[to + 1][0] >= 1) to++; if (ms < deny[to] * 1.25) to = q; } if (to === q && this.good > 14 && q && !(ms > deny[q - 1] * 0.8)) to = q - 1; if (to === q) return; if (to < q || L[to][0] < 1) this.trial = { from: q, ms }; this.setQuality(to);
+      if (T && T.from < q && ms < T.ms * 0.88) for (let i = T.from; i < q; i++) deny[i] = ms;      // ลดแล้วเร็วขึ้นจริง ไม่ต้องลองกลับ
+      else if (T && !T.keep && (T.from < q || ms > 0.019 && ms > T.ms * 1.12)) { deny[q] = T.ms; return this.setQuality(T.from); } else if (T && T.from > q && ms > 0.030) deny[T.from] = ms;
+      this.good += ms < 0.026 ? 2 : 1; let to = q; if (ms > 0.030) { to = Math.min(L.length - 1, q + 1); if (ms > 0.055) while (to + 1 < L.length && L[to + 1][0] >= 1) to++; if (ms < deny[to] * 1.25) to = q; } if (to === q && this.good > 14 && q && !(ms > deny[q - 1] * 0.8)) to = q - 1; if (to === q) return; this.trial = { from: q, ms, keep: to > q && L[to][0] >= 1 }; this.setQuality(to);
     }
     setQuality(q) { this.quality = Math.max(0, q); this.win = { t: 0, n: 0 }; this.good = 0; if (this.w) this.resize(this.w, this.h, this.pr); }
     // keep = แค่เปลี่ยนขนาดหรือระดับภาพ: เก็บของเดิมไว้ย่อขยายใช้ต่อ เปลี่ยนแล้วจึงไม่ค้าง
@@ -2276,7 +2279,7 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}button[ari
     at(e, x, y) { const g = toGrid(x, y), w = this.map.w; e.u = g.u; e.v = g.v; e.key = g.u + g.v; e.x = x; e.y = y * C.Y_SCALE; e.cell = Math.floor(g.v) * w + Math.floor(g.u); return e; }
     collect(o) {
       const { map, view: V } = this, { seen } = this.fog, L = [], add = (e, see) => { if (hit(e, V) && (see || seen[e.cell])) L.push(e); };
-      for (const m of map.monsters) { if (m.dead) { if (this.ents.has(m)) this.ents.delete(m); continue; } if (Math.abs(m.x - o.x) > 1500 || Math.abs(m.y - o.y) > 2400) continue; const sp = this.mobs.get(m.name, m.kind); if (!sp) continue; const e = this.entity(m, () => ({ t: 'mob', m, ph: (m.id * 0.37) % 6.28, face: h2(m.group, m.id, 5) < 0.5 ? -1 : 1 })); this.at(e, m.x, m.y); e.sp = sp;
+      for (const m of map.monsters) { if (m.dead) { if (this.ents.has(m)) this.ents.delete(m); continue; } if (Math.abs(m.x - o.x) > 1500 || Math.abs(m.y - o.y) > 2400) continue; const sp = this.mobs.info(m.name, m.kind), e = this.entity(m, () => ({ t: 'mob', m, ph: (m.id * 0.37) % 6.28, face: h2(m.group, m.id, 5) < 0.5 ? -1 : 1 })); this.at(e, m.x, m.y); e.sp = sp;
         if (o.mob) { const b = m.box || ROOM[m.kind]; e.l = e.r = b[0]; e.up = b[1]; e.dn = b[2]; } else { const f = e.f = this.pose(e, o); e.l = Math.max(f.l, sp.r); e.r = Math.max(f.r, sp.r); e.up = f.up; e.dn = Math.max(f.dn, sp.r * 0.45); } add(e); }
       for (const q of map.spots) { const name = SPOT_ART[q.type] || (map.safe ? null : q.type + '_' + q.kind); if (!name) continue; const n = q.dungeon || 0, m = map.safe ? (q.locked ? 0 : 1) : q.state === 'done' ? 2 : q.state ? 1 : 0, sp = this.sprites.get(name, n, m) || this.sprites.get(q.type === 'chest' ? 'chest' : q.type + '_spot', n, m); if (!sp) continue; const e = this.entity(q, () => this.at({ t: 'spot', q, ph: q.id * 1.7 }, q.x, q.y)); e.sp = sp; this.fit(e, sp); add(e); }
       for (const q of map.npcs || []) { const sp = this.sprites.get('npc_' + q.role, 0, 0); if (!sp) continue; const e = this.entity(q, () => this.at({ t: 'npc', q, ph: q.id * 2.1 }, q.x, q.y)); e.sp = sp; this.fit(e, sp); add(e); }
@@ -2395,26 +2398,28 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}button[ari
 </script>
 <script>
 // view/cast.js — ต่ออัศวิน (AldriaHeroes) กับมอน (AldriaMobs) เข้าตัววาดแบบเบาเครื่อง
-//   มอนที่ยืนหรือเดินเก็บเป็นภาพขนาดจอ 16 จังหวะต่อรอบ (เครื่องช้า 8) แล้ววางพิกเซลต่อพิกเซล   ท่าอื่นกับตัวที่ติดสถานะวาดสด   มินิบอสกับบอสภาพใหญ่ เก็บเฉพาะเครื่องช้า
-//   อัศวิน: เครื่องช้า (ระดับภาพ 3 ขึ้นไป) วาดตัวใหม่เฟรมเว้นเฟรม ตำแหน่งยังขยับทุกเฟรม
+//   มอนที่ยืนหรือเดินเก็บเป็นภาพขนาดจอ 16 จังหวะต่อรอบ (เครื่องช้า 8) แล้ววางพิกเซลต่อพิกเซล   ท่าอื่นกับตัวที่ติดสถานะวาดสด   มินิบอสกับบอสวาดสด เครื่องช้า (ระดับ 3 ขึ้นไป) จึงเก็บภาพ และวาดท่าโจมตีเฟรมเว้นเฟรม
+//   อัศวิน: จับเวลาวาดจริงของเครื่องนี้ มีการ์ดจอวาดใหม่ทุกเฟรม   ถ้าวาดครั้งละเกิน 4 ms วาดท่าใหม่ทุก 2 เฟรม เกิน 12 ms ทุก 3 เฟรม ตำแหน่งยังขยับทุกเฟรม
 //   const cast = new AldriaMaps.Cast(R);
 //   R.draw({ ..., player: (g, x, y, s) => cast.hero(g, hero, x, y, s), mob: (g, m, x, y, s, born) => cast.mob(g, m, m.view, x, y, s, born) });
 (function (root) {
   const A = root.AldriaMaps;
   class Cast {
-    constructor(R) { this.R = R; this.memo = null; this.cv = document.createElement('canvas'); this.n = 0; }
+    constructor(R) { this.R = R; this.memo = null; this.me = {}; this.ms = 0; }
     // v = ตัวมอนจาก set.make()   เกมเรียก v.update(dt) เอง
     mob(g, m, v, x, y, s, born) {
       const { R } = this; if (this.map !== R.map) { this.map = R.map; this.memo = new A.Memo(s); } else if (this.memo.scale !== s) this.memo = new A.Memo(s, this.memo); if (this.at !== R.time) { this.at = R.time; this.left = Math.min(40, Math.max(4, R.real * 300)); this.steps = R.quality < 3 ? 16 : 8; }      // เก็บภาพใหม่ไม่เกิน 30% ของเวลาต่อเฟรม เกินนี้วาดสดไปก่อน
       if ((v.clip === 'idle' || v.clip === 'walk') && (v.kind === 'normal' || v.kind === 'elite' || R.quality > 2) && !(v.fl > 0) && !v.fx.length && !(born < 1)) {
         const f = (Math.floor(v.st.t / v.st.dur * this.steps) % this.steps + 0.5) / this.steps, id = v.name + v.size + v.elite + v.clip + f + '|' + v.view + '|' + v.flip, im = this.memo.c.get(id) || this.left > 0 && this.memo.take(id, () => this.still(v, f, s)); if (im) { g.drawImage(im.img, x - im.X, y - im.Y); m.box = [Math.max(im.l, im.r), im.up, im.dn]; return; }
       }
-      m.box = null; if (born < 1) g.globalAlpha = born; v.draw(g, x, y, s); g.globalAlpha = 1;
+      m.box = null; if (R.quality > 2 && v.r > 60) return this.rare(v.keep || (v.keep = {}), 2, (g, x, y) => v.draw(g, x, y, s), [360, 460, 100], g, x, y, s); if (born < 1) g.globalAlpha = born; v.draw(g, x, y, s); g.globalAlpha = 1;
     }
     still(v, f, s) { const now = performance.now(), { st, time } = v, t = st.t, w = v.r * 2.4 + 40; st.t = f * st.dur; v.time = f; const im = A.bake(s, [-w, -v.h * 1.5 - 60, w, 50], g => v.draw(g, 0, 0, 1)); st.t = t; v.time = time; this.left -= performance.now() - now; return im; }
-    hero(g, h, x, y, s) {
-      if (this.R.quality < 3) return h.draw(g, x, y, s); const { cv } = this, w = Math.ceil(190 * s), up = Math.ceil(250 * s), H = up + Math.ceil(60 * s); if (cv.width !== w * 2 || cv.height !== H) { cv.width = w * 2; cv.height = H; this.n = 0; }
-      if (this.n++ % 2 === 0) { const q = cv.getContext('2d'); q.clearRect(0, 0, w * 2, H); h.draw(q, w, up, s); } g.drawImage(cv, x - w, y - up);
+    hero(g, h, x, y, s) { const paint = (g, x, y) => { const t = performance.now(); h.draw(g, x, y, s); this.ms += (Math.min(40, performance.now() - t) - this.ms) * 0.1; }; if (this.ms < 4) paint(g, x, y); else this.rare(this.me, this.ms < 12 ? 2 : 3, paint, [190, 250, 60], g, x, y, s); }
+    // วาดท่าใหม่ลงผ้าใบของตัวเองทุก n เฟรม แล้ววางผ้าใบนั้นทุกเฟรม   o = ที่เก็บของตัวนั้น, box = [ข้าง, บน, ล่าง] พิกเซลโลก
+    rare(o, n, paint, box, g, x, y, s) {
+      const cv = o.cv || (o.cv = document.createElement('canvas')), [w, up, dn] = box.map(v => Math.ceil(v * s)); if (cv.width !== w * 2 || cv.height !== up + dn) { cv.width = w * 2; cv.height = up + dn; o.n = 0; }
+      if (o.n++ % n === 0) { const q = cv.getContext('2d'); q.clearRect(0, 0, w * 2, up + dn); paint(q, w, up); } g.drawImage(cv, x - w, y - up);
     }
   }
   A.Cast = Cast;

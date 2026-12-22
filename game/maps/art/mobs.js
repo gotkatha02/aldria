@@ -16,7 +16,9 @@
   class Mobs extends A.Memo {
     make(name, gold) { const M = root.AldriaMobs; if (!M || !M.DEFS || !M.DEFS[name]) return null; if (!this.set) this.set = new M.MobSet(1, this.scale); return this.set.make(name, gold ? { elite: true } : {}); }
     // ขนาดเป็นพิกเซลโลก: r รัศมีเงา, top ความสูง
-    get(name, kind) { const id = name + kind; let s = this.c.get(id); if (!s) { const v = this.make(name), r = R0[kind] || 26; this.c.set(id, s = v ? { real: true, r: v.r, top: v.h, glow: v.glow } : { r, top: r * 1.8 }); } return s; }
+    info(name, kind) { const id = name + kind; let s = this.c.get(id); if (!s) { const v = this.make(name), r = R0[kind] || 26; this.c.set(id, s = v ? { real: true, r: v.r, top: v.h, glow: v.glow } : { r, top: r * 1.8 }); } return s; }
+    // รูปแบบเดิม หน้าทดลองเสียง (game/audio) ใช้อยู่: drawImage(img, -ax, -ay, w, h)
+    get(name, kind) { const id = 'get|' + name + kind; let s = this.c.get(id); if (!s) { const f = this.frame(name, kind, 1, 0); this.c.set(id, s = Object.assign({ ax: f.l, ay: f.up, w: f.l + f.r, h: f.up + f.dn, fly: 0 }, this.info(name, kind))); s.img = f.img; } return s; }
     // หนึ่งจังหวะ: face 1 ขวา -1 ซ้าย, phase -2..2
     frame(name, kind, face, phase, gold) {
       return this.take([name, kind, face, phase, gold ? 1 : 0].join('|'), () => {

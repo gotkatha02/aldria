@@ -30,8 +30,9 @@
     pace(dt) {
       if (!this.auto || !this.w) return; if (this.baked) { this.baked = 0; return; } const W = this.win; W.t += Math.min(dt, 0.1); W.n++; if (W.t < 0.8 || W.n < 8) return;
       const ms = W.t / W.n, q = this.quality, L = this.levels(), T = this.trial, { deny } = this; this.win = { t: 0, n: 0 }; this.trial = null;
-      if (T && (T.from < q ? ms > T.ms * 0.88 : ms > 0.019 && ms > T.ms * 1.12)) { deny[q] = T.ms; return this.setQuality(T.from); } if (T && T.from > q && ms > 0.030) deny[T.from] = ms;
-      this.good += ms < 0.026 ? 2 : 1; let to = q; if (ms > 0.030) { to = Math.min(L.length - 1, q + 1); if (ms > 0.055) while (to + 1 < L.length && L[to + 1][0] >= 1) to++; if (ms < deny[to] * 1.25) to = q; } if (to === q && this.good > 14 && q && !(ms > deny[q - 1] * 0.8)) to = q - 1; if (to === q) return; if (to < q || L[to][0] < 1) this.trial = { from: q, ms }; this.setQuality(to);
+      if (T && T.from < q && ms < T.ms * 0.88) for (let i = T.from; i < q; i++) deny[i] = ms;      // ลดแล้วเร็วขึ้นจริง ไม่ต้องลองกลับ
+      else if (T && !T.keep && (T.from < q || ms > 0.019 && ms > T.ms * 1.12)) { deny[q] = T.ms; return this.setQuality(T.from); } else if (T && T.from > q && ms > 0.030) deny[T.from] = ms;
+      this.good += ms < 0.026 ? 2 : 1; let to = q; if (ms > 0.030) { to = Math.min(L.length - 1, q + 1); if (ms > 0.055) while (to + 1 < L.length && L[to + 1][0] >= 1) to++; if (ms < deny[to] * 1.25) to = q; } if (to === q && this.good > 14 && q && !(ms > deny[q - 1] * 0.8)) to = q - 1; if (to === q) return; this.trial = { from: q, ms, keep: to > q && L[to][0] >= 1 }; this.setQuality(to);
     }
     setQuality(q) { this.quality = Math.max(0, q); this.win = { t: 0, n: 0 }; this.good = 0; if (this.w) this.resize(this.w, this.h, this.pr); }
     // keep = แค่เปลี่ยนขนาดหรือระดับภาพ: เก็บของเดิมไว้ย่อขยายใช้ต่อ เปลี่ยนแล้วจึงไม่ค้าง
@@ -149,7 +150,7 @@
     at(e, x, y) { const g = toGrid(x, y), w = this.map.w; e.u = g.u; e.v = g.v; e.key = g.u + g.v; e.x = x; e.y = y * C.Y_SCALE; e.cell = Math.floor(g.v) * w + Math.floor(g.u); return e; }
     collect(o) {
       const { map, view: V } = this, { seen } = this.fog, L = [], add = (e, see) => { if (hit(e, V) && (see || seen[e.cell])) L.push(e); };
-      for (const m of map.monsters) { if (m.dead) { if (this.ents.has(m)) this.ents.delete(m); continue; } if (Math.abs(m.x - o.x) > 1500 || Math.abs(m.y - o.y) > 2400) continue; const sp = this.mobs.get(m.name, m.kind); if (!sp) continue; const e = this.entity(m, () => ({ t: 'mob', m, ph: (m.id * 0.37) % 6.28, face: h2(m.group, m.id, 5) < 0.5 ? -1 : 1 })); this.at(e, m.x, m.y); e.sp = sp;
+      for (const m of map.monsters) { if (m.dead) { if (this.ents.has(m)) this.ents.delete(m); continue; } if (Math.abs(m.x - o.x) > 1500 || Math.abs(m.y - o.y) > 2400) continue; const sp = this.mobs.info(m.name, m.kind), e = this.entity(m, () => ({ t: 'mob', m, ph: (m.id * 0.37) % 6.28, face: h2(m.group, m.id, 5) < 0.5 ? -1 : 1 })); this.at(e, m.x, m.y); e.sp = sp;
         if (o.mob) { const b = m.box || ROOM[m.kind]; e.l = e.r = b[0]; e.up = b[1]; e.dn = b[2]; } else { const f = e.f = this.pose(e, o); e.l = Math.max(f.l, sp.r); e.r = Math.max(f.r, sp.r); e.up = f.up; e.dn = Math.max(f.dn, sp.r * 0.45); } add(e); }
       for (const q of map.spots) { const name = SPOT_ART[q.type] || (map.safe ? null : q.type + '_' + q.kind); if (!name) continue; const n = q.dungeon || 0, m = map.safe ? (q.locked ? 0 : 1) : q.state === 'done' ? 2 : q.state ? 1 : 0, sp = this.sprites.get(name, n, m) || this.sprites.get(q.type === 'chest' ? 'chest' : q.type + '_spot', n, m); if (!sp) continue; const e = this.entity(q, () => this.at({ t: 'spot', q, ph: q.id * 1.7 }, q.x, q.y)); e.sp = sp; this.fit(e, sp); add(e); }
       for (const q of map.npcs || []) { const sp = this.sprites.get('npc_' + q.role, 0, 0); if (!sp) continue; const e = this.entity(q, () => this.at({ t: 'npc', q, ph: q.id * 2.1 }, q.x, q.y)); e.sp = sp; this.fit(e, sp); add(e); }
