@@ -7,7 +7,7 @@ module.exports = function load(file, iso) {
   const canvas = () => ({ width: 0, height: 0, getContext: () => gl, addEventListener() {} });
   let now = 0; const G = { VIEW: { w: 1280, h: 720 }, toScreen: iso ? (W, x, z, y) => [x + 640, z * 0.5 + 400 - (y || 0)] : (W, x, z, y) => [x - W.cam.x, 380 + z - (y || 0)] };
   const box = { G, document: { createElement: canvas }, performance: { now: () => (now += 16) }, matchMedia: () => ({ matches: false }), console, Math, Float32Array, Uint32Array }; vm.createContext(box);
-  vm.runInContext(fs.readFileSync(file || path.join(ROOT, 'game/src/46_vfx.js'), 'utf8'), box);
+  const src = fs.readFileSync(file || path.join(ROOT, 'game/src/46_vfx.js')); vm.runInContext((/gz$/.test(file) ? require('zlib').gunzipSync(src) : src).toString('utf8'), box);
   const W = { cam: { x: 0 }, helpers: [], player: null };
   return { G, V: G.Vfx, W, ST: 11, UN: 56,
     // จุดของหนึ่งชั้น: Float32Array ทีละ 11 ช่อง (x, y ช่อง 0 1 คูณ 56 ได้พิกเซลจอ y กลับหัว, ความทึบช่อง 6)

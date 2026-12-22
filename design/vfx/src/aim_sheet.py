@@ -7,8 +7,8 @@ out, ph, ds, ids = sys.argv[1], sys.argv[2].split(','), sys.argv[3].split(','), 
 if ids[0] == 'all': ids = ['001-230']
 ids = [j for i in ids for j in (['%03d' % k for k in range(int(i.split('-')[0]), int(i.split('-')[1]) + 1)] if '-' in i else [i])]
 fonts = glob.glob('/usr/share/fonts/**/*[Tt]hai*.[ot]tf', recursive=True) + glob.glob('/usr/share/fonts/**/*DejaVuSans.ttf', recursive=True)
-ft = ImageFont.truetype(fonts[0], 15) if fonts else None
-C = (286, 280); cols = int(os.environ.get('COLS', '2'))
+WIDE = os.environ.get('WIDE'); S = float(os.environ.get('SIZE', '1')); ft = ImageFont.truetype(fonts[0], max(11, int(15 * S))) if fonts else None
+C = (int(286 * S), int(280 * S)); cols = int(os.environ.get('COLS', '2'))
 with sync_playwright() as p:
     exe = next((e for e in ('/usr/bin/google-chrome', '/usr/bin/chromium') if os.path.exists(e)), None)
     b = p.chromium.launch(executable_path=exe, args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
@@ -19,7 +19,7 @@ with sync_playwright() as p:
     for i, d in enumerate(ids):
         for j, (f, a) in enumerate((f, a) for f in ph for a in ds):
             u = g.evaluate("([i,d,f])=>{const n=TEST.shot(i,+d,f);return[document.getElementById('cv').toDataURL('image/jpeg',.9),n]}", [d, a, f])
-            m = Image.open(io.BytesIO(base64.b64decode(u[0].split(',')[1]))).convert('RGB'); w, h = m.size; m = m.crop((int(w * .16), int(h * .08), int(w * .84), int(h * .88))).resize(C)
+            m = Image.open(io.BytesIO(base64.b64decode(u[0].split(',')[1]))).convert('RGB'); w, h = m.size; m = m.crop((int(w * .05), 0, int(w * .95), int(h * .98)) if WIDE else (int(w * .16), int(h * .08), int(w * .84), int(h * .88))).resize(C)
             if j == 0: ImageDraw.Draw(m).text((4, 2), f'{d} {u[1][0]} [{u[1][1]}]', fill='white', font=ft, stroke_width=2, stroke_fill='black')
             sheet.paste(m, ((i % cols * n + j) * C[0], i // cols * C[1]))
-    sheet.save(out, quality=86); print(out, sheet.size, 'errors', er[:3]); b.close()
+    sheet.save(out, quality=int(os.environ.get('Q', '86'))); print(out, sheet.size, 'errors', er[:3]); b.close()

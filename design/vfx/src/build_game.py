@@ -16,7 +16,7 @@ const hf=!!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_colo
 s4=r(s4,"if(MX)x=2*MX.x-x;","if(AM){const m=AM;if(m.bk!==WANT)return;const u=x-m.x0,v=CL?(CL.y+(y-CL.y)*1.9)-m.y0:y-m.y0;x=(m.ox+m.ax*u+m.bx*v)/UN;y=-(m.oy+m.ay*u+m.by*v)/UN}else if(FR){const f=FR,u=f.flat==null?(f.dx?x/f.dx:0):f.flat;y=-(f.sy+f.dy*(u<0?0:u>1.25?1.25:u)-y*f.s)/UN;x=(f.sx+f.dir*x*f.s)/UN}")
 s4=r(s4,"F[i+6]=P.al;","F[i+6]=P.al*GA;")
 s4=r(s4,"F[(vn-12+j)*ST+6]=P.al*","F[(vn-12+j)*ST+6]=GA*P.al*")
-s4=r(s4,"MAXV=60000","MAXV=48000")
+s4=r(s4,"MAXV=60000","MAXV=72000")
 s5=r(s5,"px:0,py:0,back:false,dly:0},o);return p","px:0,py:0,back:false,dly:0},o);p.fr=FR;return p")
 run=open('6_run.js',encoding='utf-8').read(); run=run[:run.index('const opt={')]
 # the game draws its own hero, so the silhouette and its after-images stay out

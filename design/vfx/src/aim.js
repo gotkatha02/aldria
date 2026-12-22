@@ -60,13 +60,15 @@ spike=(el,x,y,a,h,w,er,sd,bend)=>{const go=(m,y1=y,a1=a)=>inM(m,()=>o_.spike(el,
  if(D_K())return up?go(Mup(K.form==='roar'?SX():K.form==='blink'?bx(x):x)):go(rig(x,y));
  if(up&&EF)return go(X_(),(y+.02)*4.5);if(up&&K.form==='field')return go(X_(),y*3.6);go(X_())};
 prop=(n,x,y,a,s,el,al,er,flip)=>{const go=(m,a1=a)=>inM(m,()=>o_.prop(n,x,y,a1,s,el,al,er,flip));if(!AM||AM.k==='x')return o_.prop(n,x,y,a,s,el,al,er,flip);const f=K.form,rot=ROT.test(n);
- if(D_K()){if(f==='line'){const m=bb(x,y),e=(1-abs(CA.co))*CA.s;m.ox+=(y>1?.62:-.62)*e;m.oy+=(y>1?.55:0)*e;return go(m)}if(f==='dash'&&n===K.p.pr)return go(bb(x,y,Mv()));if(f==='roar'&&!near(x,TX(),.01))return go(bb(x,y+(CA.up?.5:0),Mv()));if(f==='blink')return go(Mup(bx(x)));if(AM.k!=='v'&&y>2.6&&f!=='wall')return go(Mup(x));if(f==='shoot'&&n===K.p.fly2&&y>2.6)return go(Mup(x));if(!rot)return go(bb(x,y));return AM.k==='v'&&!SPN[n]&&abs(a)<1.6?go(rigv(x,y,a),0):go(rig(x,y))}
+ if(D_K()){if(f==='line'){const m=bb(x,y),e=(1-abs(CA.co))*CA.s;m.ox+=(y>1?.62:-.62)*e;m.oy+=(y>1?.55:0)*e;return go(m)}if(f==='dash'&&n===K.p.pr)return n==='spear'&&near(a,0,.6)?go(rigv(x,y,a,Mv()),0):go(bb(x,y,Mv()));if(f==='roar'&&!near(x,TX(),.01))return go(bb(x,y+(CA.up?.5:0),Mv()));if(f==='blink')return go(Mup(bx(x)));if(AM.k!=='v'&&y>2.6&&f!=='wall')return go(Mup(x));if(f==='shoot'&&n===K.p.fly2&&y>2.6)return go(Mup(x));if(!rot)return go(bb(x,y));return AM.k==='v'&&!SPN[n]&&abs(a)<1.6?go(rigv(x,y,a),0):go(rig(x,y))}
  if((f==='guard'&&K.p.st==='egis'||f==='counter')&&x-SX()>.6)return go(bb(x,y,Mv()));
  if(f==='orbit'&&a===-.05)return go(rot?rigv(x,y,0,Mv()):bb(x,y,Mv()),0);
  if(f==='aura'&&K.p.st==='foe'&&abs(x-TX())<abs(x-SX())-.01)return go(Mup(TX()));
  if(f==='trap'&&n===K.p.pr||f==='leap'&&t<K.h)return go(bb(x,y,Mv()));
  if(AM.k==='t'&&near(x,SX()+.2,.02))return go(Mup(SX()));go(X_())};
-impact=(el,x,y,r,k,sd,front)=>{if(k<0||k>=1)return;const go=m=>inM(m,()=>o_.impact(el,x,y,r,k,sd,front));if(!AM||AM.k==='x')return o_.impact(el,x,y,r,k,sd,front);go(D_K()?bb(x,y):AM.k==='h'?bb(x,y,Mv()):X_())};
+// the threads of a wall hit many times, each a little higher; on the floor "higher" is sideways, so keep it inside the fan
+const fold=y=>AM&&K.form==='wall'&&D_K()?.6+(y-.6)%1.9:y;
+impact=(el,x,y,r,k,sd,front)=>{if(k<0||k>=1)return;y=fold(y);const go=m=>inM(m,()=>o_.impact(el,x,y,r,k,sd,front));if(!AM||AM.k==='x')return o_.impact(el,x,y,r,k,sd,front);go(D_K()?bb(x,y):AM.k==='h'?bb(x,y,Mv()):X_())};
 burst=(s,x,y,r,k,n,sq,sd)=>{if(k>=1)return;AM&&D_K()?inM(bb(x,y),()=>o_.burst(s,x,y,r,k,n,sq,sd)):o_.burst(s,x,y,r,k,n,sq,sd)};
 shock=(s,x,y,r,w,flat,k)=>{if(k>=1||r<=0)return;if(!AM)return o_.shock(s,x,y,r,w,flat,k);if(flat<1)return inM(D_K()?Mup(x):X_(),()=>o_.shock(s,x,y,r,w,CA.ky,k));D_K()?inM(bb(x,y),()=>o_.shock(s,x,y,r,w,flat,k)):o_.shock(s,x,y,r,w,flat,k)};
 decal=(el,x,r,k,f,sd)=>{if(k<=0||f>=1)return;if(!AM)return o_.decal(el,x,r,k,f,sd);const m=Object.assign({},D_K()?Mup(x):X_());m.by*=CA.ky/.19;inM(m,()=>o_.decal(el,x,r,k,f,sd))};
@@ -74,7 +76,7 @@ seal=(el,x,y,r,k,er,o)=>{if(!AM)return o_.seal(el,x,y,r,k,er,o);inM(D_K()?Mup(x)
 erupt=(el,x,r,k,f,front,o)=>{if(k<=0||f>=1)return;if(!AM)return o_.erupt(el,x,r,k,f,front,o);const e=EF;EF=1;inM(Object.assign({},D_K()?Mup(x):AM,{k:'t'}),()=>o_.erupt(el,x,r,k,f,front,o));EF=e};
 vring=(el,x,y,r,k,w)=>{if(k<=0||k>=1)return;const go=m=>inM(m,()=>o_.vring(el,x,y,r,k,w));if(!AM||AM.k==='x')return o_.vring(el,x,y,r,k,w);if(K.form==='blink')return go(Mup(bx(x)));if(D_K())return go(rig(x,y));
  if(/guard|counter/.test(K.form)&&x-SX()>.6)return go(rig(x,y,Mv()));if(K.form==='aura'&&near(x,TX(),.01)&&TX()-SX()>.1)return go(Mup(TX()));go(X_())};
-cut=(...a)=>AM&&/orbit|blink/.test(K.form)?inM(Mr(1.42),()=>o_.cut(...a)):o_.cut(...a);
+cut=(...a)=>{const d=fold(a[2])-a[2];a[2]+=d;a[4]+=d;AM&&/orbit|blink/.test(K.form)?inM(Mr(1.42),()=>o_.cut(...a)):o_.cut(...a)};
 blade=(el,at,w,f,sd,o)=>{if(AM&&K.form==='shoot'&&D_K()){const c=at(.5,0);return inM(rig(c[0],c[1]),()=>o_.blade(el,at,w,f,sd,o))}o_.blade(el,at,w,f,sd,o)};
 // a level sweep is a circle on the floor, lifted to the waist
 const Mfl=o=>{const w=gnd(o.x),f=scr(w),e=scr(gnd(o.x+1)),q=CA.s/(o.sq||1);return mode('v',[f[0],f[1]-o.y*CA.s],e[0]-f[0],e[1]-f[1],CA.dir*CA.si*q,-CA.dir*CA.co*CA.ky*q,o.x,o.y,buck(1),w)};
@@ -90,7 +92,7 @@ gather=(el,t,front,sz)=>{if(!AM)return o_.gather(el,t,front,sz);if(!front||t>K.c
 // the two places a blink touches
 const bx=x=>{const a=hero.from,b=K.p.to?a+K.p.to:TX()+(K.p.soft?0:1.55);const o=K.p.soft||K.p.to||K.p.veil?[a,b]:[a,b,TX()];return o.reduce((m,q)=>abs(x-q)<abs(x-m)?q:m)};
 spray=(el,x,y,...r)=>{if(AM&&AM.k==='h'&&x-SX()>.6&&!(K.form==='summon'&&!near(x,TX(),.2)))return inM(Mv(),()=>o_.spray(el,x,y,...r));if(AM&&D_K()&&K.form==='blink')return inM(Mup(bx(x),'t'),()=>o_.spray(el,x,y,...r));o_.spray(el,x,y,...r)};
-emit=(k,s,x,y,vx,vy,size,life,o)=>{const p=o_.emit(k,s,x,y,vx,vy,size,life,o);if(!p)return p;p.am=null;if(!AM)return p;const m=AM.a||AM,s0=CA.s;if(m.k==='h'||m.k==='t'||m.k==='x'){p.am={c:CA,w:m.w,d:[0,0],x0:m.x0,s:s0,dir:CA.dir,bk:m.k==='h'?1:m.bk};return p}
+emit=(k,s,x,y,vx,vy,size,life,o)=>{const p=o_.emit(k,s,x,y,vx,vy,size,life,o);if(!p)return p;p.am=null;if(!AM)return p;const m=K.form==='leap'&&t<K.h?Mv():AM.a||AM,s0=CA.s;if(m.k==='h'||m.k==='t'||m.k==='x'){p.am={c:CA,w:m.w,d:[0,0],x0:m.x0,s:s0,dir:CA.dir,bk:m.k==='h'?1:m.bk};return p}
  const P=pt_(m,x,y),w=gnd(x),f=scr(w),h=m.k==='v'?max(.05,y):max(.05,m.y0-(y-m.y0)*m.by/s0);p.am={c:CA,w,d:[P[0]-f[0],P[1]-f[1]+h*s0],x0:x,s:s0,dir:CA.dir,bk:m.bk};p.y=h;
  const a=CA.al,e=m.k==='v'?[0,-1]:CA.pe;p.vx=CA.dir*(a[0]*vx+e[0]*vy);p.vy=-(a[1]*vx+e[1]*vy);return p};
 const partMode=p=>{const m=p.am,f=G.toScreen(m.c.W,m.w[0],m.w[1]);return mode('x',[f[0]+m.d[0],f[1]+m.d[1]],m.dir*m.s,0,0,-m.s,m.x0,0,m.bk,m.w)};
