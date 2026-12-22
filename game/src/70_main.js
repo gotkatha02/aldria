@@ -1,52 +1,17 @@
-// 70_main.js — the game: save and load (old saves too), a new knight, the town -> dungeon -> town loop, input (keyboard,
+// 70_main.js — the game: a new knight (saves are game/saves), the town -> dungeon -> town loop, input (keyboard,
 // mouse, touch stick), the frame loop and pause.
 'use strict';
 (function () {
   const UI = G.UI, A = G.lib('AldriaMaps', '../maps/src');
-  const SAVE = 'aldria_save';
   G.VERSION = 2;
 
-  // ------------------------------------------------------------------ save
+  // ------------------------------------------------------------------ a new knight; G.save, G.load and the 12 saves are game/saves
   // style: the title of the planner's sample build the hero follows ('' = none, plain sword); inv: the save of game/items
   G.blankHero = (sin, style) => {
     const p = G.D.presets.find(q => q.title === style && q.sin === sin) || null, weapon = p ? p.weapon : 'ดาบ';
     const pl = { v: G.VERSION, sin, style: p ? p.title : '', level: 1, xp: 0, inv: G.newBag(weapon, 1), gems: [], runes: {}, nodes: [], asc: null, notables: [], cleared: 0, autoBuild: true, stats: { runs: 0, deaths: 0, kills: 0, bosses: 0, time: 0 }, created: Date.now() };
     if (style && !p) pl.anyWeapon = true;               // heroes of the simulators (tools/sim_core.js): every skill with the weapon in hand
     return pl;
-  };
-  G.save = () => { if (G.pl) G.store.set(SAVE, G.pl); };
-  G.load = () => {
-    let s = G.store.get(SAVE, null); if (!s || !s.sin) return null;
-    if (s.v !== 2) { G.store.set(SAVE + '_v1', s); s = G.oldSave(s); }                 // the side-view prototype's save is kept beside the new one
-    const b = G.blankHero(s.sin, s.style); try { s.inv = G.sys.load(JSON.stringify(s.inv)); } catch (e) { console.warn(e); s.inv = G.mendBag(s.inv, b.inv); }
-    return Object.assign(b, s, { stats: Object.assign(b.stats, s.stats || {}) });
-  };
-  // a bag the item system refuses: keep every single item it does accept
-  G.mendBag = (S, fresh) => {
-    const sys = G.sys, out = fresh; if (!S || typeof S !== 'object') return out; const num = v => (Number.isFinite(v) && v >= 0 ? v : 0);
-    out.gold = num(S.gold); for (const k in out.mats) out.mats[k] = num((S.mats || {})[k]); for (const k in out.tokens) out.tokens[k] = num((S.tokens || {})[k]); for (const k in S.codex || {}) if (G.PWR.has(k)) out.codex[k] = Math.max(0, Math.min(2, S.codex[k] | 0));
-    if (S.wardrobe && typeof S.wardrobe === 'object') out.wardrobe = S.wardrobe;
-    if (S.player) sys.setPlayer(out, { lv: G.clamp(S.player.lv | 0, 1, 99), weapon: sys.TYPES.includes(S.player.weapon) ? S.player.weapon : undefined });
-    const good = it => it && !sys.checkItem(it).length; for (const it of S.bag || []) if (good(it)) sys.put(out, it); for (const k of sys.SLOTS) { const it = (S.equip || {})[k]; if (good(it) && it.slot === k) { sys.put(out, it); sys.equip(out, it.id); } } return out;
-  };
-  // the save of the side-view prototype: same sin, level, dungeons and skills; every item comes along
-  const OLD_SLOT = { w: 'w', a: 'a', h: 'h', t: 't', b: 'b', s: 's' }, OLD_MAT = { scrap: 'iron', dust: 'powder', crystal: 'crystal', core: 'core' };
-  G.oldItem = o => {
-    const sys = G.sys, slot = sys.SLOT[OLD_SLOT[o.slot]], w = o.slot === 'w' ? (sys.TYPES.includes(o.wtype) ? o.wtype : 'ดาบ') : null, type = w || (o.slot === 'h' || o.slot === 's' ? null : 'เกราะหนัก'), lv = G.clamp(Math.round(o.lv) || 1, 1, 99), rar = G.clamp(o.rarity | 0, 0, 4);
-    const base = sys.makeItem(Math.random, { slot, type, lv, rar, set: rar === 4 ? o.set : undefined }), pool = sys.affixPool(slot, type).map(a => a.key), aff = [];
-    for (const a of (o.aff || []).slice(0, sys.C.AFFIX_COUNT[rar])) {
-      if (!pool.includes(a[0]) || aff.some(x => x.k === a[0])) continue; const full = sys.affixFull(a[0], lv), star = a[3] === '★', q = full ? a[1] / full : 0.75, row = { k: a[0], q: star ? sys.C.GREATER_ROLL : G.clamp(q > 1.001 ? q / 1.25 : q, sys.C.ROLL_MIN, 1) };
-      if (star) row.g = 1; else if (q > 1.001 && (o.plus || 0) >= 5) row.b = 1; if (a[0] === 'res') row.el = sys.D.elements.includes(a[2]) ? a[2] : sys.D.elements[0]; aff.push(row);
-    }
-    const it = Object.assign(base, { plus: Math.min(o.plus || 0, sys.C.MAX_PLUS[rar]) }); if (aff.length) it.aff = aff; if (o.name) it.name = o.name; if (rar === 3 && o.pow && G.PWR.has(o.pow[0]) && G.PWR.get(o.pow[0]).slots.includes(slot)) it.pow = [o.pow[0], Math.min(o.pow[1] | 0, sys.tierAt(lv))]; if (o.locked) it.lock = true;
-    return sys.checkItem(it).length ? base : it;
-  };
-  G.oldSave = s => {
-    const n = G.blankHero(s.sin, ''), S = n.inv, sys = G.sys; Object.assign(n, { level: G.clamp(s.level | 0, 1, 99), gems: s.gems || [], runes: s.runes || {}, asc: s.asc || null, notables: s.notables || [], cleared: s.cleared | 0, pitBest: s.pitBest | 0, autoBuild: s.autoBuild !== false, kit: s.kit || null, created: s.created || Date.now(), from: 1 });
-    n.nodes = (s.nodes || []).filter(id => G.E.NODE.has(id)); Object.assign(n.stats, s.stats || {}); n.xp = Math.min(s.xp | 0, G.xpNeed(n.level) - 1); S.gold = Math.max(0, Math.round(s.gold || 0)); for (const k in OLD_MAT) S.mats[OLD_MAT[k]] = Math.max(0, (s.mats || {})[k] | 0);
-    for (const k in s.seals || {}) { const q = G.D.sets.find(x => x.name === k); if (q && q.sin in S.tokens) S.tokens[q.sin] = s.seals[k] | 0; } for (const k in s.codex || {}) if (G.PWR.has(k)) S.codex[k] = G.clamp(s.codex[k] | 0, 0, 2);
-    sys.setPlayer(S, { lv: n.level, weapon: sys.TYPES.includes(s.wtype) ? s.wtype : 'ดาบ' }); for (const o of s.bag || []) try { sys.put(S, G.oldItem(o)); } catch (e) { console.warn(e); }
-    for (const k of ['w', 'h', 't', 'b', 'a', 's']) if (s.equip && s.equip[k]) try { const it = sys.put(S, G.oldItem(s.equip[k])); sys.equip(S, it.id); } catch (e) { console.warn(e); } return n;
   };
 
   // ------------------------------------------------------------------ build helpers
@@ -251,7 +216,7 @@
 
   // ------------------------------------------------------------------ the title: the seven knights in front of the fallen star
   G.titleScene = () => {
-    const H = window.AldriaHeroes; if (!H || !G.stageR) return null; const map = A.generate({ dungeon: 'town', cleared: 7 }), fog = new A.Fog(map); fog.all(); const last = G.store.get(SAVE, null), sins = G.D.sins.map(s => s.name), first = last && sins.includes(last.sin) ? last.sin : 'โทสะ', order = [first, ...sins.filter(s => s !== first)];
+    const H = window.AldriaHeroes; if (!H || !G.stageR) return null; const map = A.generate({ dungeon: 'town', cleared: 7 }), fog = new A.Fog(map); fog.all(); const last = G.saves.heroes().find(h => h.current), sins = G.D.sins.map(s => s.name), first = last && sins.includes(last.sin) ? last.sin : 'โทสะ', order = [first, ...sins.filter(s => s !== first)];
     const at = [[0, 0], [-128, -16], [128, -16], [-252, -46], [252, -46], [-368, -92], [368, -92]], x0 = map.spawn.x, z0 = map.spawn.y + 6;
     const figures = order.map((s, i) => { const st = G.stylesOf(s)[i % 2], k = new G.Knight({ sin: s, weapon: st.weapon, gear: { helmet: null, top: null, bottom: null, shield: st.items && st.items.shield ? 'อัศวิน' : null } }); k.play('idle_gd'); k.h.face(Math.PI / 2 - at[i][0] * 0.0009, true); return { k, x: x0 + at[i][0], z: z0 + at[i][1], t: 1.2 + i * 1.7 }; });
     return { map, fog, x: x0, y: z0, figures, tick(dt) { for (const f of this.figures) { f.t -= dt; if (f.t <= 0 && !f.k.h.busy) { f.t = 5 + Math.random() * 6; f.k.play(['attack1', 'attack3', 'cast', 'attack2'][Math.floor(Math.random() * 4)]); } f.k.update(dt); } } };

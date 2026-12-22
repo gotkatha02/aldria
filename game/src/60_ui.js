@@ -28,12 +28,6 @@
   };
 
   // ------------------------------------------------------------------ title and a new knight
-  UI.title = () => {
-    const has = !!G.store.get('aldria_save', null), box = $('#title .menu'); box.innerHTML = '';
-    if (has) box.append(el('button', { class: 'big primary', onclick: () => G.continueGame() }, 'เล่นต่อ'));
-    box.append(el('button', { class: has ? 'big' : 'big primary', onclick: () => has ? UI.modal('เริ่มตัวใหม่?', [el('p', {}, 'ตัวเดิมจะถูกเขียนทับเมื่อกดเริ่มผจญภัย'), el('button', { class: 'primary', onclick: () => { UI.closeModal(); UI.create(); } }, 'เริ่มตัวใหม่')]) : UI.create() }, has ? 'เริ่มตัวใหม่' : 'เริ่มเกม'));
-    UI.show('title');
-  };
   // a knight on a small stage that swings now and then
   UI.stageKnight = (cv, look, o) => {
     const H = window.AldriaHeroes; if (!H) return null; const F = new G.Knight(look), k = F.h, g = cv.getContext('2d'); k.trail = true;      // the clothes too (game/gear)

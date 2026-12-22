@@ -1,4 +1,4 @@
-// game.js: เสียบระบบเซฟเข้าเกมมุมเฉียงของใบ 6  โหลดเป็นไฟล์สุดท้ายก่อน G.boot()  (ดู README หัวข้อ เสียบเข้าเกม)
+// game.js: เสียบระบบเซฟเข้าเกมมุมเฉียงของใบ 6  โหลดหลัง 64_itemui.js ก่อน 70_main.js  (ดู README หัวข้อ เสียบเข้าเกม)
 (function () {
   'use strict';
   const G = window.G, UI = G.UI, A = window.AldriaSaves, V = G.saves = A.open(A.local(), { sys: G.sys, E: G.E, gemOpen: G.gemOpen }); let warned = 0, page = null, asked = false;
