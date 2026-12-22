@@ -1,6 +1,6 @@
 {
  "version": 1,
- "about": "Aldria skill gems built from NightCamp_Detail.json + design/skills/tools/skill_spec.py",
+ "about": "Aldria skill gems built from NightCamp_Detail.json + design/skills/tools/skill_spec.py and ninja_spec.py",
  "rules": {
   "damage_percent_of": "ATK for attacks, MATK for spells (power P)",
   "skill_dps_per_power_at_eff1": 2.0,
@@ -8,6 +8,7 @@
   "gem_level_req": "base + round((gem level - 1) * (96 - base) / 19)",
   "max_sp": "150 + 2.5 * character level",
   "sp_regen_per_sec": "2.5% of max SP",
+  "energy": "gems with ninja_school pay chakra_cost / chakra_reserve (design/ninja/ninja.json), all others sp_cost / sp_reserve_pct",
   "reach_multiplier": {
    "melee": 1.15,
    "mid": 1.07,
@@ -147,6 +148,9 @@
     "L1": 5,
     "L20": 12
    },
+   "reaction_element": [
+    "ลม"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 64,
@@ -662,6 +666,9 @@
     "L1": 5,
     "L20": 12
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 169,
@@ -775,6 +782,9 @@
     "L1": 3,
     "L20": 9
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 144,
@@ -834,6 +844,9 @@
     "L1": 8,
     "L20": 17
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อจังหวะ",
     "L1": 56,
@@ -894,6 +907,9 @@
     "L1": 4,
     "L20": 10
    },
+   "reaction_element": [
+    "น้ำ"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 151,
@@ -954,6 +970,9 @@
     "L1": 6,
     "L20": 14
    },
+   "reaction_element": [
+    "น้ำ"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 343,
@@ -1008,6 +1027,9 @@
     "L1": 3,
     "L20": 9
    },
+   "reaction_element": [
+    "สายฟ้า"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 160,
@@ -1061,6 +1083,9 @@
     "L1": 8,
     "L20": 17
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 89,
@@ -1506,6 +1531,9 @@
     "L1": 5,
     "L20": 12
    },
+   "reaction_element": [
+    "ลม"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 181,
@@ -1566,6 +1594,9 @@
     "L1": 6,
     "L20": 12
    },
+   "reaction_element": [
+    "ดิน"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 267,
@@ -1620,10 +1651,8 @@
     "base": "45% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 7,
-    "L20": 15
-   },
+   "chakra_cost": 16,
+   "ninja_school": "ลอบสังหาร",
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 93,
@@ -1674,10 +1703,8 @@
     "base": "283% ของ ATK",
     "time": "3"
    },
-   "sp_cost": {
-    "L1": 3,
-    "L20": 8
-   },
+   "chakra_cost": 0,
+   "ninja_school": "ลอบสังหาร",
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 105,
@@ -1742,10 +1769,8 @@
     "base": "41% ของ ATK",
     "time": "5 / 0.5"
    },
-   "sp_cost": {
-    "L1": 7,
-    "L20": 17
-   },
+   "chakra_cost": 17,
+   "ninja_school": "มายา",
    "damage": {
     "kind": "ต่อจังหวะ",
     "L1": 37,
@@ -1799,10 +1824,8 @@
     "base": "239% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 5,
-    "L20": 12
-   },
+   "chakra_cost": 12,
+   "ninja_school": "ลอบสังหาร",
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 69,
@@ -1853,10 +1876,8 @@
     "base": null,
     "time": "5.0"
    },
-   "sp_cost": {
-    "L1": 14,
-    "L20": 29
-   },
+   "chakra_cost": 30,
+   "ninja_school": "ลอบสังหาร",
    "effects": [
     {
      "label": "ความเร็วเคลื่อนที่ %",
@@ -1911,10 +1932,8 @@
     "base": "1071% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 5,
-    "L20": 12
-   },
+   "chakra_cost": 12,
+   "ninja_school": "ลอบสังหาร",
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 371,
@@ -1965,10 +1984,8 @@
     "base": "150% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 5,
-    "L20": 12
-   },
+   "chakra_cost": 12,
+   "ninja_school": "ลอบสังหาร",
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 255,
@@ -2653,6 +2670,9 @@
     "L1": 7,
     "L20": 15
    },
+   "reaction_element": [
+    "ลม"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 464,
@@ -3351,6 +3371,9 @@
     "L1": 5,
     "L20": 10
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 228,
@@ -3404,6 +3427,9 @@
     "L1": 6,
     "L20": 11
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 63,
@@ -3463,6 +3489,9 @@
     "L1": 8,
     "L20": 13
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 129,
@@ -3571,6 +3600,9 @@
     "L1": 29,
     "L20": 47
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "effects": [
     {
      "label": "ATK %",
@@ -3633,6 +3665,9 @@
     "L20": 11
    },
    "sp_cost_per": "ต่อวิ",
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อจังหวะ 0.25 วิ",
     "L1": 44,
@@ -3701,6 +3736,9 @@
     "L1": 9,
     "L20": 14
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 130,
@@ -3758,6 +3796,9 @@
     "L1": 12,
     "L20": 18
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 457,
@@ -3819,6 +3860,9 @@
     "L1": 18,
     "L20": 31
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อการโจมตีของมินเนียน",
     "L1": 99,
@@ -3873,6 +3917,9 @@
     "L1": 5,
     "L20": 10
    },
+   "reaction_element": [
+    "สายฟ้า"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 198,
@@ -3926,6 +3973,9 @@
     "L1": 7,
     "L20": 12
    },
+   "reaction_element": [
+    "สายฟ้า"
+   ],
    "damage": {
     "kind": "ต่อจังหวะ",
     "L1": 50,
@@ -3977,6 +4027,9 @@
     "time": "1 / 15"
    },
    "sp_reserve_pct": 20,
+   "reaction_element": [
+    "น้ำ"
+   ],
    "effects": [
     {
      "label": "โล่ % HP ทุก 5 วิ",
@@ -4031,6 +4084,9 @@
     "time": "0.6"
    },
    "sp_reserve_pct": 20,
+   "reaction_element": [
+    "สายฟ้า"
+   ],
    "effects": [
     {
      "label": "ความเร็วร่าย %",
@@ -4085,6 +4141,9 @@
     "time": null
    },
    "sp_reserve_pct": 20,
+   "reaction_element": [
+    "ไฟ"
+   ],
    "effects": [
     {
      "label": "ลูกไฟระเบิดทุกการร่ายครั้งที่ 4 (% MATK)",
@@ -4191,6 +4250,11 @@
     "L1": 13,
     "L20": 21
    },
+   "reaction_element": [
+    "ไฟ",
+    "น้ำ",
+    "ลม"
+   ],
    "damage": {
     "kind": "ต่อจังหวะ",
     "L1": 68,
@@ -4247,6 +4311,9 @@
     "L1": 5,
     "L20": 10
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 139,
@@ -4410,6 +4477,9 @@
     "time": null
    },
    "sp_reserve_pct": 20,
+   "reaction_element": [
+    "ไฟ"
+   ],
    "effects": [
     {
      "label": "ความเร็วร่าย %",
@@ -4696,6 +4766,9 @@
     "L1": 18,
     "L20": 31
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อการโจมตีของมินเนียน",
     "L1": 79,
@@ -4928,6 +5001,9 @@
     "L1": 9,
     "L20": 15
    },
+   "reaction_element": [
+    "น้ำ"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 377,
@@ -5148,6 +5224,9 @@
     "L1": 5,
     "L20": 9
    },
+   "reaction_element": [
+    "ลม"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 92,
@@ -5204,6 +5283,9 @@
     "L1": 6,
     "L20": 11
    },
+   "reaction_element": [
+    "ลม"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 223,
@@ -5258,6 +5340,9 @@
     "L1": 10,
     "L20": 15
    },
+   "reaction_element": [
+    "สายฟ้า"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 62,
@@ -5479,6 +5564,9 @@
     "L1": 14,
     "L20": 25
    },
+   "reaction_element": [
+    "สายฟ้า"
+   ],
    "damage": {
     "kind": "ต่อการโจมตีของมินเนียน",
     "L1": 124,
@@ -5736,7 +5824,8 @@
     "base": null,
     "time": "60"
    },
-   "sp_reserve_pct": 25,
+   "chakra_reserve": 12,
+   "ninja_school": "ลอบสังหาร",
    "effects": [
     {
      "label": "ความเร็วโจมตี %",
@@ -5795,10 +5884,8 @@
     "base": "495% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 7,
-    "L20": 12
-   },
+   "chakra_cost": 12,
+   "ninja_school": "ลอบสังหาร",
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 143,
@@ -5853,10 +5940,8 @@
     "base": "973% ของ ATK",
     "time": "0.8"
    },
-   "sp_cost": {
-    "L1": 8,
-    "L20": 14
-   },
+   "chakra_cost": 14,
+   "ninja_school": "ลอบสังหาร",
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 439,
@@ -5908,10 +5993,8 @@
     "base": "149% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 5,
-    "L20": 9
-   },
+   "chakra_cost": 0,
+   "ninja_school": "ลอบสังหาร",
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 53,
@@ -5971,10 +6054,8 @@
     "base": "ATK +20%",
     "time": null
    },
-   "sp_cost": {
-    "L1": 29,
-    "L20": 47
-   },
+   "chakra_cost": 48,
+   "ninja_school": "ลอบสังหาร",
    "effects": [
     {
      "label": "พิษเพิ่ม % ของดาเมจทุกการตี",
@@ -6024,10 +6105,8 @@
     "base": "505% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 8,
-    "L20": 14
-   },
+   "chakra_cost": 15,
+   "ninja_school": "ลอบสังหาร",
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 359,
@@ -6078,10 +6157,8 @@
     "base": null,
     "time": "7.5"
    },
-   "sp_cost": {
-    "L1": 21,
-    "L20": 33
-   },
+   "chakra_cost": 34,
+   "ninja_school": "ลอบสังหาร",
    "effects": [
     {
      "label": "ความเร็วเคลื่อนที่ %",
@@ -6136,10 +6213,8 @@
     "base": "443% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 4,
-    "L20": 8
-   },
+   "chakra_cost": 0,
+   "ninja_school": "ลอบสังหาร",
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 211,
@@ -6188,10 +6263,8 @@
     "base": "45% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 12,
-    "L20": 18
-   },
+   "chakra_cost": 19,
+   "ninja_school": "ลอบสังหาร",
    "effects": [
     {
      "label": "เป้ารับดาเมจเพิ่ม %",
@@ -6241,10 +6314,8 @@
     "base": "564% ของ ATK",
     "time": "0.6 / 3"
    },
-   "sp_cost": {
-    "L1": 5,
-    "L20": 10
-   },
+   "chakra_cost": 0,
+   "ninja_school": "ลอบสังหาร",
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 99,
@@ -6294,10 +6365,8 @@
     "base": "276% ของ ATK",
     "time": "3"
    },
-   "sp_cost": {
-    "L1": 5,
-    "L20": 9
-   },
+   "chakra_cost": 0,
+   "ninja_school": "ลอบสังหาร",
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 66,
@@ -6347,10 +6416,8 @@
     "base": "357% ของ ATK",
     "time": "3"
    },
-   "sp_cost": {
-    "L1": 5,
-    "L20": 9
-   },
+   "chakra_cost": 0,
+   "ninja_school": "ลอบสังหาร",
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 176,
@@ -6400,10 +6467,8 @@
     "base": "28% ของ ATK",
     "time": "2.4 / 0.12 / 3"
    },
-   "sp_cost": {
-    "L1": 10,
-    "L20": 15
-   },
+   "chakra_cost": 16,
+   "ninja_school": "ลอบสังหาร",
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 51,
@@ -6455,10 +6520,11 @@
     "base": "801% ของ ATK",
     "time": "0.5"
    },
-   "sp_cost": {
-    "L1": 5,
-    "L20": 9
-   },
+   "chakra_cost": 0,
+   "reaction_element": [
+    "ไฟ"
+   ],
+   "ninja_school": "ลอบสังหาร",
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 185,
@@ -6495,7 +6561,7 @@
    "duration_s": null,
    "tick_s": null,
    "gem_level_req": {
-    "L1": 28,
+    "L1": 1,
     "L20": 96
    },
    "description": "พ่นไฟจากมือเป็นกรวย 3 ระลอก ใช้กับอาวุธกายภาพอะไรก็ได้",
@@ -6509,19 +6575,20 @@
     "base": "157% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 5,
-    "L20": 10
-   },
+   "chakra_cost": 0,
+   "reaction_element": [
+    "ไฟ"
+   ],
+   "ninja_school": "คาถาธาตุ",
    "damage": {
     "kind": "ต่อครั้ง",
-    "L1": 53,
+    "L1": 39,
     "L20": 90
    },
    "dot": {
     "status": "เผา",
     "duration_s": 3,
-    "per_sec_L1": 65,
+    "per_sec_L1": 47,
     "per_sec_L20": 110
    },
    "tags": [
@@ -6572,10 +6639,11 @@
     "base": "1525% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 7,
-    "L20": 12
-   },
+   "chakra_cost": 12,
+   "reaction_element": [
+    "ลม"
+   ],
+   "ninja_school": "คาถาธาตุ",
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 385,
@@ -6631,10 +6699,11 @@
     "base": "1679% ของ ATK",
     "time": "0.8"
    },
-   "sp_cost": {
-    "L1": 7,
-    "L20": 12
-   },
+   "chakra_cost": 12,
+   "reaction_element": [
+    "สายฟ้า"
+   ],
+   "ninja_school": "คาถาธาตุ",
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 456,
@@ -6669,13 +6738,13 @@
    "hits": 1,
    "time_s": null,
    "cooldown_s": 10,
-   "duration_s": 10,
+   "duration_s": 8,
    "tick_s": null,
    "gem_level_req": {
-    "L1": 28,
+    "L1": 1,
     "L20": 96
    },
-   "description": "แยกร่างเงา 2 ตัว ช่วยโจมตีเป้าเดียวกับคุณ",
+   "description": "แยกร่างเงา 3 ตัว อยู่ 8 วิ มี HP 20% ของคุณ เดินตีเอง ล่อมอนแทนคุณ และตายได้",
    "special": [],
    "cc": [],
    "data": {
@@ -6686,16 +6755,14 @@
     "base": "193% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 18,
-    "L20": 31
-   },
+   "chakra_cost": 32,
+   "ninja_school": "ร่างแยก",
    "damage": {
     "kind": "ต่อการโจมตีของมินเนียน",
-    "L1": 33,
-    "L20": 56
+    "L1": 20,
+    "L20": 47
    },
-   "minions": 2,
+   "minions": 3,
    "minion_area_factor": 1.0,
    "minion_attack_every_s": 0.8,
    "tags": [
@@ -6741,10 +6808,8 @@
     "base": null,
     "time": null
    },
-   "sp_cost": {
-    "L1": 15,
-    "L20": 23
-   },
+   "chakra_cost": 24,
+   "ninja_school": "ร่างแยก",
    "effects": [
     {
      "label": "ไม่เสียเลือดจากการโดนตีครั้งแรก",
@@ -6792,10 +6857,8 @@
     "base": null,
     "time": "5"
    },
-   "sp_cost": {
-    "L1": 13,
-    "L20": 21
-   },
+   "chakra_cost": 22,
+   "ninja_school": "มายา",
    "effects": [
     {
      "label": "ศัตรูช้าลง %",
@@ -7601,10 +7664,8 @@
     "base": "108% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 6,
-    "L20": 11
-   },
+   "chakra_cost": 0,
+   "ninja_school": "กระบวนท่า",
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 44,
@@ -7640,7 +7701,7 @@
    "duration_s": null,
    "tick_s": null,
    "gem_level_req": {
-    "L1": 28,
+    "L1": 1,
     "L20": 96
    },
    "description": "ชุดหมัด 3 จังหวะใส่เป้าเดียว",
@@ -7654,13 +7715,11 @@
     "base": "460% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 5,
-    "L20": 10
-   },
+   "chakra_cost": 0,
+   "ninja_school": "กระบวนท่า",
    "damage": {
     "kind": "ต่อครั้ง",
-    "L1": 95,
+    "L1": 69,
     "L20": 161
    },
    "tags": [
@@ -7704,14 +7763,12 @@
     "level_max": 5,
     "cooldown_s": 3,
     "range": null,
-    "keywords": null,
+    "keywords": "",
     "base": null,
     "time": null
    },
-   "sp_cost": {
-    "L1": 7,
-    "L20": 12
-   },
+   "chakra_cost": 12,
+   "ninja_school": "กระบวนท่า",
    "tags": [
     "เคลื่อนที่",
     "คูลดาวน์"
@@ -7753,10 +7810,8 @@
     "base": null,
     "time": null
    },
-   "sp_cost": {
-    "L1": 22,
-    "L20": 35
-   },
+   "chakra_cost": 36,
+   "ninja_school": "กระบวนท่า",
    "effects": [
     {
      "label": "คริติคอล %",
@@ -7809,10 +7864,8 @@
     "base": "411% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 5,
-    "L20": 10
-   },
+   "chakra_cost": 0,
+   "ninja_school": "กระบวนท่า",
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 211,
@@ -7862,7 +7915,8 @@
     "base": "ATK +3%",
     "time": null
    },
-   "sp_reserve_pct": 15,
+   "chakra_reserve": 8,
+   "ninja_school": "กระบวนท่า",
    "effects": [
     {
      "label": "ATK % ต่อลูก",
@@ -7913,10 +7967,8 @@
     "base": "1200% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 7,
-    "L20": 13
-   },
+   "chakra_cost": 0,
+   "ninja_school": "กระบวนท่า",
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 346,
@@ -7963,14 +8015,12 @@
     "level_max": 5,
     "cooldown_s": 7,
     "range": "392% → 616%",
-    "keywords": "SP / ลูก / พุ่ง / วิญญาณ / ATK / เพิ่ม / พลัง",
+    "keywords": "จักระ / ลูก / พุ่ง / วิญญาณ / ATK / เพิ่ม / พลัง",
     "base": "616% ของ ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 11,
-    "L20": 17
-   },
+   "chakra_cost": 17,
+   "ninja_school": "กระบวนท่า",
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 595,
@@ -8019,10 +8069,8 @@
     "base": "45% ATK",
     "time": null
    },
-   "sp_cost": {
-    "L1": 26,
-    "L20": 41
-   },
+   "chakra_cost": 42,
+   "ninja_school": "กระบวนท่า",
    "effects": [
     {
      "label": "ลดดาเมจที่ได้รับ %",
@@ -8690,6 +8738,9 @@
     "L1": 9,
     "L20": 16
    },
+   "reaction_element": [
+    "ดิน"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 316,
@@ -8751,6 +8802,9 @@
     "L1": 8,
     "L20": 14
    },
+   "reaction_element": [
+    "ดิน"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 129,
@@ -8814,6 +8868,9 @@
     "L1": 7,
     "L20": 12
    },
+   "reaction_element": [
+    "ดิน"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 474,
@@ -9043,6 +9100,9 @@
     "L1": 9,
     "L20": 15
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อจังหวะ",
     "L1": 46,
@@ -9103,6 +9163,9 @@
     "L1": 10,
     "L20": 18
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อจังหวะ",
     "L1": 40,
@@ -9163,6 +9226,9 @@
     "L1": 9,
     "L20": 17
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 399,
@@ -9229,6 +9295,9 @@
     "L1": 9,
     "L20": 15
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 495,
@@ -9286,6 +9355,9 @@
     "time": null
    },
    "sp_reserve_pct": 20,
+   "reaction_element": [
+    "ไฟ"
+   ],
    "effects": [
     {
      "label": "ลูกไฟติดตาม 2 ลูกเมื่อร่าย (สูงสุด 1 ครั้งต่อ 0.5 วิ) (% MATK)",
@@ -9340,6 +9412,9 @@
     "L1": 11,
     "L20": 17
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 527,
@@ -9411,6 +9486,9 @@
     "L1": 5,
     "L20": 10
    },
+   "reaction_element": [
+    "น้ำ"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 39,
@@ -9465,6 +9543,9 @@
     "L1": 7,
     "L20": 12
    },
+   "reaction_element": [
+    "น้ำ"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 357,
@@ -9527,6 +9608,9 @@
     "L20": 11
    },
    "sp_cost_per": "ต่อวิ",
+   "reaction_element": [
+    "น้ำ"
+   ],
    "damage": {
     "kind": "ต่อจังหวะ 0.25 วิ",
     "L1": 54,
@@ -9583,6 +9667,9 @@
     "L1": 9,
     "L20": 15
    },
+   "reaction_element": [
+    "น้ำ"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 370,
@@ -9636,6 +9723,9 @@
     "L1": 20,
     "L20": 35
    },
+   "reaction_element": [
+    "น้ำ"
+   ],
    "effects": [
     {
      "label": "โล่ดูดซับ % HP",
@@ -9740,6 +9830,9 @@
     "L1": 18,
     "L20": 29
    },
+   "reaction_element": [
+    "น้ำ"
+   ],
    "damage": {
     "kind": "ต่อจังหวะ",
     "L1": 58,
@@ -9940,6 +10033,9 @@
     "L20": 11
    },
    "sp_cost_per": "ต่อวิ",
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อจังหวะ 0.25 วิ",
     "L1": 51,
@@ -10255,6 +10351,9 @@
     "L1": 22,
     "L20": 35
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "effects": [
     {
      "label": "ดาเมจ % เมื่ออยู่ใกล้กองไฟ",
@@ -10637,6 +10736,9 @@
     "L1": 9,
     "L20": 15
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 519,
@@ -10764,6 +10866,9 @@
     "L1": 7,
     "L20": 12
    },
+   "reaction_element": [
+    "น้ำ"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 111,
@@ -11601,6 +11706,9 @@
     "L1": 5,
     "L20": 9
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 142,
@@ -11661,6 +11769,9 @@
     "L1": 18,
     "L20": 28
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อการโจมตีของมินเนียน",
     "L1": 34,
@@ -11713,6 +11824,9 @@
     "time": null
    },
    "sp_reserve_pct": 25,
+   "reaction_element": [
+    "ไฟ"
+   ],
    "effects": [
     {
      "label": "ดาเมจธาตุไฟ %",
@@ -11930,6 +12044,9 @@
     "L1": 20,
     "L20": 35
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "effects": [
     {
      "label": "ฟื้น HP % ต่อวิ",
@@ -11982,6 +12099,9 @@
     "L1": 16,
     "L20": 29
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "effects": [
     {
      "label": "โล่ดูดซับ % HP",
@@ -12034,6 +12154,9 @@
     "L1": 12,
     "L20": 21
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "effects": [
     {
      "label": "ฟื้น HP %",
@@ -12086,6 +12209,9 @@
     "L1": 5,
     "L20": 10
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 74,
@@ -12141,6 +12267,9 @@
     "L1": 5,
     "L20": 8
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อวิ",
     "L1": 139,
@@ -12203,6 +12332,9 @@
     "L1": 23,
     "L20": 37
    },
+   "reaction_element": [
+    "ไฟ"
+   ],
    "damage": {
     "kind": "ต่อจังหวะ",
     "L1": 47,
@@ -12550,6 +12682,9 @@
     "L1": 5,
     "L20": 9
    },
+   "reaction_element": [
+    "ลม"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 201,
@@ -12604,6 +12739,9 @@
     "L1": 9,
     "L20": 15
    },
+   "reaction_element": [
+    "ลม"
+   ],
    "damage": {
     "kind": "ต่อจังหวะ",
     "L1": 35,
@@ -12668,6 +12806,9 @@
     "L1": 10,
     "L20": 15
    },
+   "reaction_element": [
+    "ลม"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 76,
@@ -12724,6 +12865,9 @@
     "L1": 7,
     "L20": 12
    },
+   "reaction_element": [
+    "ลม"
+   ],
    "damage": {
     "kind": "ต่อครั้ง",
     "L1": 79,
@@ -12789,6 +12933,605 @@
    ],
    "tags": [
     "ออร่า"
+   ]
+  },
+  {
+   "id": "G231",
+   "name": "กระสุนวารี",
+   "name_data": "กระสุนวารี",
+   "from_class": "นินจา",
+   "class_tier": 2,
+   "role": "burst",
+   "role_th": "ระเบิดดาเมจ",
+   "weapon": "phys",
+   "weapon_th": "อาวุธกายภาพ",
+   "reach": "far",
+   "reach_th": "ไกล",
+   "power": "ATK",
+   "element": "น้ำ",
+   "shape": "pierce",
+   "shape_th": "ทะลุทั้งแนว",
+   "hits": 1,
+   "time_s": 0.5,
+   "cooldown_s": 4,
+   "duration_s": null,
+   "tick_s": null,
+   "gem_level_req": {
+    "L1": 1,
+    "L20": 96
+   },
+   "description": "ยิงกระสุนน้ำทะลุทั้งแนว เป้าเปียก 4 วิ โดนสายฟ้าต่อแล้วสายฟ้าชิ่งไปอีก 4 ตัว",
+   "special": [],
+   "cc": [
+    {
+     "status": "ผลัก",
+     "value": 0,
+     "chance": 1
+    }
+   ],
+   "data": {
+    "level_max": 20,
+    "cooldown_s": null,
+    "range": null,
+    "keywords": "",
+    "base": null,
+    "time": null
+   },
+   "chakra_cost": 12,
+   "reaction_element": [
+    "น้ำ"
+   ],
+   "ninja_school": "คาถาธาตุ",
+   "name_en": "Water Bullet",
+   "status_text": "เปียก 4 วิ",
+   "trigger": "โดนสายฟ้าต่อ เกิดอัสนีวารี",
+   "auto_use": "ใช้ก่อนสกิลสายฟ้า",
+   "damage": {
+    "kind": "ต่อครั้ง",
+    "L1": 247,
+    "L20": 576
+   },
+   "tags": [
+    "กายภาพ",
+    "ดาเมจ",
+    "โจมตี",
+    "ลูกยิง",
+    "คูลดาวน์",
+    "ธาตุน้ำ"
+   ]
+  },
+  {
+   "id": "G232",
+   "name": "กำแพงศิลา",
+   "name_data": "กำแพงศิลา",
+   "from_class": "นินจา",
+   "class_tier": 2,
+   "role": "shield",
+   "role_th": "ป้องกัน",
+   "weapon": "any",
+   "weapon_th": "ทุกอาวุธ",
+   "reach": null,
+   "reach_th": "-",
+   "power": "-",
+   "element": "ดิน",
+   "shape": null,
+   "shape_th": null,
+   "hits": 1,
+   "time_s": 0.3,
+   "cooldown_s": 12,
+   "duration_s": 8,
+   "tick_s": null,
+   "gem_level_req": {
+    "L1": 1,
+    "L20": 96
+   },
+   "description": "ยกแผ่นหินล้อมตัวเป็นโล่ กระแทกศัตรูรอบตัวให้ถอยและเปื้อนดิน 4 วิ",
+   "special": [],
+   "cc": [],
+   "data": {
+    "level_max": 20,
+    "cooldown_s": null,
+    "range": null,
+    "keywords": "",
+    "base": null,
+    "time": null
+   },
+   "chakra_cost": 26,
+   "reaction_element": [
+    "ดิน"
+   ],
+   "ninja_school": "คาถาธาตุ",
+   "name_en": "Stone Wall",
+   "status_text": "เปื้อนดิน 4 วิ",
+   "trigger": "ศัตรูที่อยู่ใกล้ตอนยกกำแพง",
+   "auto_use": "HP ต่ำกว่า 80% หรือโดนรุม",
+   "effects": [
+    {
+     "label": "โล่ดูดซับ % HP",
+     "L1": 15,
+     "L20": 22
+    }
+   ],
+   "tags": [
+    "ป้องกัน"
+   ]
+  },
+  {
+   "id": "G233",
+   "name": "เตะพายุหมุน",
+   "name_data": "เตะพายุหมุน",
+   "from_class": "นินจา",
+   "class_tier": 2,
+   "role": "burst",
+   "role_th": "ระเบิดดาเมจ",
+   "weapon": "phys",
+   "weapon_th": "อาวุธกายภาพ",
+   "reach": "melee",
+   "reach_th": "ประชิด",
+   "power": "ATK",
+   "element": "ลม",
+   "shape": "circle_m",
+   "shape_th": "วงกลาง รัศมี 200",
+   "hits": 3,
+   "time_s": 0.7,
+   "cooldown_s": 5,
+   "duration_s": null,
+   "tick_s": null,
+   "gem_level_req": {
+    "L1": 1,
+    "L20": 96
+   },
+   "description": "หมุนเตะ 3 รอบ ลมดูดศัตรูรอบตัวเข้ามาแล้วเตะซ้ำ เป้าโดนลม 4 วิ",
+   "special": [
+    "ดึงศัตรู"
+   ],
+   "cc": [],
+   "data": {
+    "level_max": 20,
+    "cooldown_s": null,
+    "range": null,
+    "keywords": "",
+    "base": null,
+    "time": null
+   },
+   "chakra_cost": 14,
+   "reaction_element": [
+    "ลม"
+   ],
+   "ninja_school": "กระบวนท่า",
+   "name_en": "Cyclone Kick",
+   "status_text": "โดนลม 4 วิ",
+   "trigger": "ดูดศัตรูเข้ามาก่อนเตะ",
+   "auto_use": "มีศัตรูรอบตัว 2 ตัวขึ้นไป หรือเป้าติดไฟหรือเปียก",
+   "damage": {
+    "kind": "ต่อครั้ง",
+    "L1": 102,
+    "L20": 237
+   },
+   "tags": [
+    "กายภาพ",
+    "ดาเมจ",
+    "โจมตี",
+    "พื้นที่",
+    "คูลดาวน์",
+    "ธาตุลม"
+   ]
+  },
+  {
+   "id": "G234",
+   "name": "หมัดสะเทือนเกราะ",
+   "name_data": "หมัดสะเทือนเกราะ",
+   "from_class": "นินจา",
+   "class_tier": 2,
+   "role": "burst",
+   "role_th": "ระเบิดดาเมจ",
+   "weapon": "phys",
+   "weapon_th": "อาวุธกายภาพ",
+   "reach": "melee",
+   "reach_th": "ประชิด",
+   "power": "ATK",
+   "element": "กายภาพ",
+   "shape": "st2",
+   "shape_th": "เป้าหลัก + กระเด็นรอบเป้า",
+   "hits": 1,
+   "time_s": 0.6,
+   "cooldown_s": 6,
+   "duration_s": null,
+   "tick_s": null,
+   "gem_level_req": {
+    "L1": 1,
+    "L20": 96
+   },
+   "description": "ต่อยทะลุเกราะ แรงสะเทือนลามรอบเป้า เกราะร้าว 5 วิ รับดาเมจเพิ่ม 6%",
+   "special": [
+    "เกราะร้าว 5 วิ เป้ารับดาเมจเพิ่ม 6%"
+   ],
+   "cc": [],
+   "data": {
+    "level_max": 20,
+    "cooldown_s": null,
+    "range": null,
+    "keywords": "",
+    "base": null,
+    "time": null
+   },
+   "chakra_cost": 16,
+   "ninja_school": "กระบวนท่า",
+   "name_en": "Armor Quake Fist",
+   "status_text": "เกราะร้าว 5 วิ รับดาเมจเพิ่ม 6%",
+   "trigger": "โดนเป้า",
+   "auto_use": "ใช้กับตัวที่ HP มากที่สุดในระยะ",
+   "damage": {
+    "kind": "ต่อครั้ง",
+    "L1": 397,
+    "L20": 926
+   },
+   "tags": [
+    "กายภาพ",
+    "ดาเมจ",
+    "โจมตี",
+    "คูลดาวน์"
+   ]
+  },
+  {
+   "id": "G235",
+   "name": "คุกมายา",
+   "name_data": "คุกมายา",
+   "from_class": "นินจา",
+   "class_tier": 2,
+   "role": "control",
+   "role_th": "ควบคุม",
+   "weapon": "any",
+   "weapon_th": "ทุกอาวุธ",
+   "reach": "mid",
+   "reach_th": "กลาง",
+   "power": "ATK",
+   "element": "มืด",
+   "shape": "circle_m",
+   "shape_th": "วงกลาง รัศมี 200",
+   "hits": 1,
+   "time_s": 0.5,
+   "cooldown_s": 8,
+   "duration_s": null,
+   "tick_s": null,
+   "gem_level_req": {
+    "L1": 1,
+    "L20": 96
+   },
+   "description": "ขังศัตรูทั้งวงไว้ในภาพมายา ขยับและโจมตีไม่ได้ 2 วิ",
+   "special": [
+    "หยุดศัตรูทั้งวง"
+   ],
+   "cc": [
+    {
+     "status": "มึน",
+     "value": 2.0,
+     "chance": 1
+    }
+   ],
+   "data": {
+    "level_max": 20,
+    "cooldown_s": null,
+    "range": null,
+    "keywords": "",
+    "base": null,
+    "time": null
+   },
+   "chakra_cost": 19,
+   "ninja_school": "มายา",
+   "name_en": "Illusion Prison",
+   "status_text": "มึน 2 วิ",
+   "trigger": "บอสหยุดแค่ 0.5 วิ",
+   "auto_use": "มีศัตรู 2 ตัวขึ้นไป หรืออีลิทกำลังง้าง ไม่ใช้กับตัวที่ต้านทานอยู่",
+   "damage": {
+    "kind": "ต่อครั้ง",
+    "L1": 108,
+    "L20": 251
+   },
+   "tags": [
+    "ดาเมจ",
+    "โจมตี",
+    "พื้นที่",
+    "ควบคุม",
+    "คูลดาวน์",
+    "ธาตุมืด"
+   ]
+  },
+  {
+   "id": "G236",
+   "name": "ผนึกวิชา",
+   "name_data": "ผนึกวิชา",
+   "from_class": "นินจา",
+   "class_tier": 2,
+   "role": "curse",
+   "role_th": "คำสาป",
+   "weapon": "any",
+   "weapon_th": "ทุกอาวุธ",
+   "reach": "mid",
+   "reach_th": "กลาง",
+   "power": "ATK",
+   "element": "มืด",
+   "shape": "st",
+   "shape_th": "เป้าเดียว",
+   "hits": 1,
+   "time_s": 0.4,
+   "cooldown_s": 10,
+   "duration_s": 8,
+   "tick_s": null,
+   "gem_level_req": {
+    "L1": 1,
+    "L20": 96
+   },
+   "description": "แปะยันต์ผนึกเป้า 1 ตัว ใช้สกิลไม่ได้ 4 วิ และรับดาเมจเพิ่มตลอดที่ยันต์ติดอยู่",
+   "special": [],
+   "cc": [
+    {
+     "status": "ใบ้",
+     "value": 4.0,
+     "chance": 1
+    }
+   ],
+   "data": {
+    "level_max": 20,
+    "cooldown_s": null,
+    "range": null,
+    "keywords": "",
+    "base": null,
+    "time": null
+   },
+   "chakra_cost": 22,
+   "ninja_school": "มายา",
+   "name_en": "Sealing Art",
+   "status_text": "ใบ้ 4 วิ ติดผนึก 8 วิ",
+   "trigger": "ตัดท่าที่กำลังง้าง",
+   "auto_use": "ใช้กับบอส อีลิท หรือตัวที่ HP มากที่สุด",
+   "effects": [
+    {
+     "label": "เป้ารับดาเมจเพิ่ม %",
+     "L1": 12,
+     "L20": 17
+    }
+   ],
+   "tags": [
+    "คำสาป",
+    "ธาตุมืด"
+   ]
+  },
+  {
+   "id": "G237",
+   "name": "เงาระเบิด",
+   "name_data": "เงาระเบิด",
+   "from_class": "นินจา",
+   "class_tier": 2,
+   "role": "burst",
+   "role_th": "ระเบิดดาเมจ",
+   "weapon": "phys",
+   "weapon_th": "อาวุธกายภาพ",
+   "reach": "mid",
+   "reach_th": "กลาง",
+   "power": "ATK",
+   "element": "มืด",
+   "shape": "circle_m",
+   "shape_th": "วงกลาง รัศมี 200",
+   "hits": 1,
+   "time_s": 0.5,
+   "cooldown_s": 8,
+   "duration_s": null,
+   "tick_s": null,
+   "gem_level_req": {
+    "L1": 1,
+    "L20": 96
+   },
+   "description": "เงาพุ่งใส่เป้าแล้วระเบิดเป็นวง ร่างแยกทุกตัวพุ่งไประเบิดด้วย แรงขึ้นตัวละ 20%",
+   "special": [
+    "ร่างแยกแต่ละตัวระเบิดเพิ่ม 20%"
+   ],
+   "cc": [],
+   "data": {
+    "level_max": 20,
+    "cooldown_s": null,
+    "range": null,
+    "keywords": "",
+    "base": null,
+    "time": null
+   },
+   "chakra_cost": 19,
+   "ninja_school": "ร่างแยก",
+   "name_en": "Shadow Burst",
+   "status_text": "-",
+   "trigger": "ร่างแยกทุกตัวพุ่งเข้าไประเบิดด้วย",
+   "auto_use": "ร่างแยกใกล้หมดเวลาหรือใกล้ตาย หรือศัตรูรุม 4 ตัวขึ้นไป",
+   "damage": {
+    "kind": "ต่อครั้ง",
+    "L1": 262,
+    "L20": 611
+   },
+   "tags": [
+    "กายภาพ",
+    "ดาเมจ",
+    "โจมตี",
+    "พื้นที่",
+    "คูลดาวน์",
+    "ธาตุมืด"
+   ]
+  },
+  {
+   "id": "G238",
+   "name": "เงาประสาน",
+   "name_data": "เงาประสาน",
+   "from_class": "นินจา",
+   "class_tier": 2,
+   "role": "burst",
+   "role_th": "ระเบิดดาเมจ",
+   "weapon": "phys",
+   "weapon_th": "อาวุธกายภาพ",
+   "reach": "melee",
+   "reach_th": "ประชิด",
+   "power": "ATK",
+   "element": "มืด",
+   "shape": "st2",
+   "shape_th": "เป้าหลัก + กระเด็นรอบเป้า",
+   "hits": 4,
+   "time_s": 0.7,
+   "cooldown_s": 6,
+   "duration_s": null,
+   "tick_s": null,
+   "gem_level_req": {
+    "L1": 1,
+    "L20": 96
+   },
+   "description": "พุ่งฟันสลับไปมาพร้อมร่างแยก 4 จังหวะ แรงขึ้นตัวละ 10% อมตะระหว่างใช้",
+   "special": [
+    "แรงขึ้น 10% ต่อร่างแยก",
+    "อมตะระหว่างใช้"
+   ],
+   "cc": [],
+   "data": {
+    "level_max": 20,
+    "cooldown_s": null,
+    "range": null,
+    "keywords": "",
+    "base": null,
+    "time": null
+   },
+   "chakra_cost": 16,
+   "ninja_school": "ร่างแยก",
+   "name_en": "Shadow Synchro",
+   "status_text": "-",
+   "trigger": "ร่างแยกทุกตัวฟันพร้อมคุณ",
+   "auto_use": "ใช้เมื่อมีร่างแยก หรือกับบอส",
+   "damage": {
+    "kind": "ต่อครั้ง",
+    "L1": 103,
+    "L20": 241
+   },
+   "tags": [
+    "กายภาพ",
+    "ดาเมจ",
+    "โจมตี",
+    "คูลดาวน์",
+    "ธาตุมืด"
+   ]
+  },
+  {
+   "id": "G239",
+   "name": "คมสายฟ้า",
+   "name_data": "คมสายฟ้า",
+   "from_class": "นินจา",
+   "class_tier": 2,
+   "role": "spam",
+   "role_th": "สกิลหลัก",
+   "weapon": "melee",
+   "weapon_th": "ประชิด",
+   "reach": "melee",
+   "reach_th": "ประชิด",
+   "power": "ATK",
+   "element": "ลม",
+   "shape": "cleave",
+   "shape_th": "ฟันกวาดด้านหน้า",
+   "hits": 2,
+   "time_s": 0.7,
+   "cooldown_s": null,
+   "duration_s": null,
+   "tick_s": null,
+   "gem_level_req": {
+    "L1": 1,
+    "L20": 96
+   },
+   "description": "ฟันกวาดเร็ว 2 จังหวะด้วยคมเคลือบสายฟ้า คริติคอลเพิ่ม 10% เป้าติดช็อต 4 วิ",
+   "special": [
+    "คริติคอล +10%"
+   ],
+   "cc": [],
+   "data": {
+    "level_max": 20,
+    "cooldown_s": null,
+    "range": null,
+    "keywords": "",
+    "base": null,
+    "time": null
+   },
+   "chakra_cost": 0,
+   "reaction_element": [
+    "สายฟ้า"
+   ],
+   "ninja_school": "ลอบสังหาร",
+   "name_en": "Lightning Edge",
+   "status_text": "ช็อต 4 วิ",
+   "trigger": "เป้าเปียก เกิดอัสนีวารี",
+   "auto_use": "สกิลหลัก ตีตลอด",
+   "damage": {
+    "kind": "ต่อครั้ง",
+    "L1": 65,
+    "L20": 151
+   },
+   "tags": [
+    "ประชิด",
+    "ดาเมจ",
+    "โจมตี",
+    "สกิลหลัก",
+    "พื้นที่",
+    "ธาตุลม"
+   ]
+  },
+  {
+   "id": "G240",
+   "name": "พิฆาตเงา",
+   "name_data": "พิฆาตเงา",
+   "from_class": "นินจา",
+   "class_tier": 2,
+   "role": "burst",
+   "role_th": "ระเบิดดาเมจ",
+   "weapon": "phys",
+   "weapon_th": "อาวุธกายภาพ",
+   "reach": "melee",
+   "reach_th": "ประชิด",
+   "power": "ATK",
+   "element": "มืด",
+   "shape": "circle_s",
+   "shape_th": "วงเล็ก รัศมี 120",
+   "hits": 8,
+   "time_s": 1.0,
+   "cooldown_s": 30,
+   "duration_s": null,
+   "tick_s": null,
+   "gem_level_req": {
+    "L1": 1,
+    "L20": 96
+   },
+   "description": "อัลติเมท หายเข้าเงาแล้วฟันทุกตัวรอบเป้า 8 ครั้ง แรง 2 เท่ากับเป้าที่ HP ต่ำกว่า 30% ฆ่าได้คืนจักระ 40",
+   "special": [
+    "×2 กับเป้า HP ต่ำกว่า 30%",
+    "อมตะระหว่างใช้"
+   ],
+   "cc": [],
+   "data": {
+    "level_max": 20,
+    "cooldown_s": null,
+    "range": null,
+    "keywords": "",
+    "base": null,
+    "time": null
+   },
+   "chakra_cost": 80,
+   "ninja_school": "ลอบสังหาร",
+   "name_en": "Shadow Execution",
+   "status_text": "-",
+   "trigger": "เป้า HP ต่ำกว่า 30% โดน 2 เท่า ฆ่าได้คืนจักระ 40",
+   "auto_use": "เก็บไว้ใช้กับบอสหรืออีลิท หรือเป้าที่ HP ต่ำกว่า 35%",
+   "ultimate": true,
+   "damage": {
+    "kind": "ต่อครั้ง",
+    "L1": 166,
+    "L20": 387
+   },
+   "tags": [
+    "กายภาพ",
+    "ดาเมจ",
+    "โจมตี",
+    "พื้นที่",
+    "คูลดาวน์",
+    "ธาตุมืด"
    ]
   }
  ]

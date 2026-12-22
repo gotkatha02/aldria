@@ -73,3 +73,7 @@ G.hex2rgb = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').m
 G.rgba = (h, a) => { const [r, g, b] = G.hex2rgb(h); return `rgba(${r},${g},${b},${a})`; };
 G.mix = (h1, h2, t) => { const a = G.hex2rgb(h1), b = G.hex2rgb(h2); return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
 G.shade = (h, k) => (k >= 0 ? G.mix(h, '#ffffff', k) : G.mix(h, '#000000', -k));
+// phones with an older browser have no roundRect on the canvas
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(Array.isArray(r) ? r[0] : r || 0, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };
+}

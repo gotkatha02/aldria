@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>มอน Aldria</title>
+<meta name="claude:search" content="หน้าทดลองมอนของเกม Aldria เลือกดัน เลือกมอน แล้วกดดูท่าเดิน ง้าง ตี เจ็บ ตาย ได้ทั้ง 4 ทิศ ใส่สถานะไหม้ แข็ง พิษ มึน ช้า และเปิดโหมดฝูง 80 ตัวเพื่อวัดความลื่น เป็นภาพลายเส้นการ์ตูนขอบหนาบนพื้นมุมเฉียง">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#21161f;--paper:#fff3d6;--card:#fffaf0;--sun:#f4b93c;--red:#c9434a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--paper);color:var(--ink)}
+body{font:16px/1.45 Kanit,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit;background:var(--card);border:2.5px solid var(--ink);border-radius:12px;min-height:44px;padding:6px 14px;cursor:pointer}
+button[aria-pressed=true],button[aria-selected=true]{background:var(--sun);font-weight:600}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.1;margin:0;font-weight:600}h2{font-size:16px;font-weight:600;margin:14px 0 6px}
+p{margin:0}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px max(16px,3vw)}.top select{flex:1 1 200px;max-width:340px}
+#stage{display:block;width:100%;height:min(54vh,520px);min-height:320px;background:#c49a5a;border-block:3px solid var(--ink);touch-action:manipulation}
+main{padding:4px max(16px,3vw) 48px;max-width:1240px;margin:auto}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+#info{min-height:46px;padding-top:10px;font-size:15px}
+.cols{display:grid;gap:0 32px}@media(min-width:820px){.cols{grid-template-columns:1fr 1fr}}
+input[type=range]{width:100%;accent-color:var(--red);height:32px}
+@media(max-width:819px){#stage{position:sticky;top:0;z-index:1;height:44vh;min-height:270px}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="top"><h1>มอน Aldria</h1><select id="dungeon" aria-label="ดัน"></select>
+  <div class="row" role="tablist"><button type="button" role="tab" id="t-one">ดูทีละตัว</button><button type="button" role="tab" id="t-crowd">ฝูง 80 ตัว</button></div></div>
+<canvas id="stage" role="img" aria-label="ภาพมอนกำลังขยับ"></canvas>
+<main>
+  <p id="info" role="status"></p>
+  <div id="one">
+    <h2>ตัว</h2><div class="row" id="mobs"></div>
+    <h2>ท่า</h2><div class="row" id="moves"></div>
+    <div class="cols"><div><h2>ทิศ</h2><div class="row" id="dirs"></div></div><div><h2>สถานะ</h2><div class="row" id="stats"></div></div></div>
+    <h2><label for="slow">ความเร็วดูภาพ <span id="slowv">ปกติ</span></label></h2><input id="slow" type="range" min="0.1" max="1" step="0.1" value="1">
+  </div>
+  <div id="crowd" hidden><div class="row"><button type="button" id="c-fight" aria-pressed="true">สุ่มตี</button><button type="button" id="c-stat" aria-pressed="false">ติดสถานะครึ่งฝูง</button><button type="button" id="c-big" aria-pressed="true">มีอีลิทกับมินิบอส</button></div></div>
+</main>
+<!--SCRIPTS-->
+<script src="demo.js"></script>
+</body>
+</html>

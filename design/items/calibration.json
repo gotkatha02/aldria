@@ -2,53 +2,53 @@
  "about": "Scales found by design/build/tools/sim_builds.py: k multiplies the number solved per gem in build_items.py so that the sample build a power suits best gains exactly its build target, and a full boss set matches the legendaries it replaces on its best build.",
  "powers": {
   "งูเขียว": {
-   "best_build": "เวทไฟ",
+   "best_build": "ซามูไรเลือด",
    "capped": null,
    "gain": 1.2,
-   "k": 1.5059,
-   "per_gem_max": 1.298
+   "k": 1.6188,
+   "per_gem_max": 1.325
   },
   "จารึกรูน": {
    "best_build": "เวทน้ำแข็ง",
    "capped": null,
    "gain": 1.2,
-   "k": 1.0036,
+   "k": 0.9917,
    "per_gem_max": 1.2
   },
   "ช่างตีเหล็ก": {
    "best_build": "ซามูไรเลือด",
    "capped": null,
    "gain": 1.2,
-   "k": 1.0161,
+   "k": 1.0259,
    "per_gem_max": 1.2
   },
   "ด้ายเงาคู่": {
    "best_build": "นักเชิดหุ่น",
    "capped": null,
    "gain": 1.2,
-   "k": 0.9908,
+   "k": 0.999,
    "per_gem_max": 1.2
   },
   "ตั๊กแตนตำข้าว": {
    "best_build": "ธนูพราน",
    "capped": null,
    "gain": 1.2,
-   "k": 1.538,
+   "k": 1.4557,
    "per_gem_max": null
   },
   "ถ่านกองไฟ": {
    "best_build": "หอกมังกร",
    "capped": null,
    "gain": 1.2,
-   "k": 1.0025,
-   "per_gem_max": 1.201
+   "k": 1.0118,
+   "per_gem_max": 1.2
   },
   "นักย่องเงา": {
    "best_build": "อัศวินแสง ดาบมือเดียว",
    "capped": null,
    "gain": 1.15,
-   "k": 0.5117,
-   "per_gem_max": 1.114
+   "k": 0.5326,
+   "per_gem_max": 1.117
   },
   "ปริซึมแสง": {
    "best_build": "เวทน้ำแข็ง",
@@ -58,7 +58,7 @@
    "per_gem_max": 1.2
   },
   "ปลิดชีพ": {
-   "best_build": "เวทน้ำแข็ง",
+   "best_build": "ธนูพราน",
    "capped": null,
    "gain": 1.15,
    "k": 0.7463,
@@ -68,8 +68,8 @@
    "best_build": "ซัมมอนเวท",
    "capped": null,
    "gain": 1.2,
-   "k": 1.2393,
-   "per_gem_max": 1.245
+   "k": 1.0728,
+   "per_gem_max": 1.21
   },
   "ผ้าคลุมน้ำดี": {
    "best_build": "เวทน้ำแข็ง",
@@ -82,20 +82,20 @@
    "best_build": "ซัมมอนเวท",
    "capped": null,
    "gain": 1.2,
-   "k": 1.3003,
-   "per_gem_max": 1.313
+   "k": 1.1065,
+   "per_gem_max": 1.279
   },
   "ฝูงหมาป่าคลั่ง": {
    "best_build": "ซัมมอนเวท",
    "capped": null,
    "gain": 1.2,
-   "k": 1.4995,
-   "per_gem_max": 1.245
+   "k": 1.1158,
+   "per_gem_max": 1.21
   },
   "พรานซี่โครง": {
-   "best_build": "เวทน้ำแข็ง",
+   "best_build": "นักบวชเวทแสง",
    "capped": "per_gem",
-   "gain": 1.16,
+   "gain": 1.173,
    "k": 1.75,
    "per_gem_max": 1.35
   },
@@ -103,71 +103,71 @@
    "best_build": "นักเชิดหุ่น",
    "capped": null,
    "gain": 1.2,
-   "k": 1.0004,
+   "k": 1.0086,
    "per_gem_max": 1.2
   },
   "พรานในตำนาน": {
-   "best_build": "นายพรานกับหมาป่า",
+   "best_build": "ซัมมอนเวท",
    "capped": null,
    "gain": 1.15,
-   "k": 0.6041,
-   "per_gem_max": 1.189
+   "k": 0.5933,
+   "per_gem_max": 1.183
   },
   "พายุสายฟ้า": {
-   "best_build": "ยมทูตเคียว",
+   "best_build": "นักบวชเวทแสง",
    "capped": null,
    "gain": 1.15,
-   "k": 0.6887,
-   "per_gem_max": 1.216
+   "k": 0.6205,
+   "per_gem_max": 1.195
   },
   "มังกรไพร": {
    "best_build": "หอกมังกร",
    "capped": "per_gem",
-   "gain": 1.167,
-   "k": 0.8514,
+   "gain": 1.17,
+   "k": 0.8504,
    "per_gem_max": 1.35
   },
   "ระฆังกังวาน": {
    "best_build": "อัศวินแสง ดาบมือเดียว",
    "capped": null,
    "gain": 1.2,
-   "k": 1.1939,
-   "per_gem_max": 1.23
+   "k": 1.2386,
+   "per_gem_max": 1.234
   },
   "สมาธิยาว": {
    "best_build": "สองมือ จันทร์เลือด",
    "capped": "per_gem",
-   "gain": 1.105,
-   "k": 1.7408,
+   "gain": 1.107,
+   "k": 1.7413,
    "per_gem_max": 1.35
   },
   "สองฝัก": {
-   "best_build": "เวทน้ำแข็ง",
+   "best_build": "ยมทูตเคียว",
    "capped": null,
    "gain": 1.2,
-   "k": 1.5805,
-   "per_gem_max": 1.312
+   "k": 1.4038,
+   "per_gem_max": 1.283
   },
   "หมีดำ": {
    "best_build": "ยมทูตเคียว",
    "capped": "per_gem",
-   "gain": 1.189,
-   "k": 0.9269,
+   "gain": 1.182,
+   "k": 0.9184,
    "per_gem_max": 1.35
   },
   "เกล็ดหิมะ": {
    "best_build": "เวทน้ำแข็ง",
    "capped": null,
    "gain": 1.2,
-   "k": 0.9937,
+   "k": 1.0187,
    "per_gem_max": 1.2
   },
   "เงาสะท้อนจันทร์": {
-   "best_build": "ปืนพกคู่",
+   "best_build": "หอกมังกร",
    "capped": null,
    "gain": 1.2,
-   "k": 1.3905,
-   "per_gem_max": 1.281
+   "k": 1.3165,
+   "per_gem_max": 1.268
   },
   "เมฆราตรี": {
    "best_build": "เวทน้ำแข็ง",
@@ -177,23 +177,23 @@
    "per_gem_max": 1.2
   },
   "เห็ดพราย": {
-   "best_build": "ธนูพราน",
+   "best_build": "นักบวชเวทแสง",
    "capped": null,
    "gain": 1.15,
-   "k": 0.7056,
-   "per_gem_max": 1.274
+   "k": 0.7126,
+   "per_gem_max": 1.276
   },
   "เอ็นกระดูก": {
-   "best_build": "ถือคู่ พิษ",
+   "best_build": "ปืนพกคู่",
    "capped": null,
    "gain": 1.2,
-   "k": 1.0116,
+   "k": 0.9926,
    "per_gem_max": 1.2
   },
   "แมวป่า": {
-   "best_build": "ธนูพราน",
+   "best_build": "สองมือ จันทร์เลือด",
    "capped": "fixed",
-   "gain": 1.19,
+   "gain": 1.196,
    "k": 1.6,
    "per_gem_max": null
   },
@@ -201,51 +201,51 @@
    "best_build": "ปืนพกคู่",
    "capped": "per_gem",
    "gain": 1.163,
-   "k": 0.8481,
+   "k": 0.8521,
    "per_gem_max": 1.35
   },
   "ไฟสุมขอน": {
-   "best_build": "เวทไฟ",
+   "best_build": "ซามูไรเลือด",
    "capped": null,
    "gain": 1.2,
-   "k": 1.5067,
-   "per_gem_max": 1.298
+   "k": 1.6259,
+   "per_gem_max": 1.325
   }
  },
  "sets": {
   "เซ็ตกระทิงลาวา": {
-   "best_build": "ยมทูตเคียว",
-   "k": 1.1776,
+   "best_build": "ถือคู่ พิษ",
+   "k": 1.169,
    "ratio": 1.03
   },
   "เซ็ตคางคกมือปืนทอง": {
-   "best_build": "ยมทูตเคียว",
-   "k": 1.1101,
+   "best_build": "นักบวชเวทแสง",
+   "k": 1.0313,
    "ratio": 1.03
   },
   "เซ็ตจิ้งจอกในหมอก": {
-   "best_build": "ยมทูตเคียว",
-   "k": 1.1784,
+   "best_build": "ถือคู่ พิษ",
+   "k": 1.1692,
    "ratio": 1.03
   },
   "เซ็ตนายอำเภอหลับใหล": {
    "best_build": "ยมทูตเคียว",
-   "k": 1.1564,
+   "k": 1.121,
    "ratio": 1.03
   },
   "เซ็ตราชสีห์ดาวตก": {
    "best_build": "นายพรานกับหมาป่า",
-   "k": 0.8773,
+   "k": 0.8945,
    "ratio": 1.03
   },
   "เซ็ตหมูป่าตะกละ": {
-   "best_build": "ยมทูตเคียว",
-   "k": 1.1108,
+   "best_build": "นักบวชเวทแสง",
+   "k": 1.0318,
    "ratio": 1.03
   },
   "เซ็ตอัศวินงูเชิดหุ่น": {
-   "best_build": "นายพรานกับหมาป่า",
-   "k": 1.1861,
+   "best_build": "ถือคู่ พิษ",
+   "k": 1.1092,
    "ratio": 1.03
   }
  }
