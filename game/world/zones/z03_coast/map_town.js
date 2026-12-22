@@ -1,13 +1,73 @@
 (function (root) {
-  const W = root.AldriaWorld || require('../../src/build.js');
+  const W = root.AldriaWorld || require('../../src/build.js'), L = W.LAY3 || require('./lay.js');
+  // พอร์ตเพิร์ล ท่าเรือคว่ำ: อ่าวรูปตัว C เปิดไปทางตะวันออก บ้านเรือคว่ำบนเนินทรายสองชั้น ตลาดใต้ใบเรือกลางเมือง หอสังข์ยักษ์หัวท่า
   W.plan('z03_town', { seed: 33, base: 'sand' }, M => {
-  const sea = [[124, 25], [104, 26], [93, 30], [84, 36], [77, 44], [74, 53], [75, 62], [79, 69], [86, 73], [94, 76], [100, 81], [99, 88], [90, 92], [76, 91], [62, 94], [48, 97], [34, 95], [20, 98], [6, 96], [-12, 98], [-12, 124], [124, 124]];
-  M.border('none', 3, { gates: [['w', 60, 12], ['n', 44, 12]] }).area('wet', sea, { rough: 0 }).water(sea, { rough: 0 })
-    .cliff([[4, 46], [20, 48], [36, 45], [52, 39], [66, 31], [80, 23], [96, 18]], { h: 0.75 }).stairs(44, 42.4, 7, { h: 0.75 })
-    .cliff([[4, 26], [18, 27.5], [34, 26], [50, 21], [64, 13]], { h: 0.8 }).stairs(44, 23.6, 6, { h: 0.8 })
-    .road([[0, 60], [20, 61], [40, 59], [56, 60]], 5, { kind: 'plaza' }).road([[44, 0], [44, 24]], 5).road([[44, 26], [44, 43]], 5).road([[44, 44], [46, 52], [54, 58]], 5, { kind: 'plaza' })
-    .road([[98, 23], [84, 29], [73, 38], [68, 48], [67, 60], [71, 71], [80, 79], [92, 84]], 5, { kind: 'quay' }).plaza({ c: [56, 59], r: [12, 8] })
-    .deck({ box: [71, 56, 108, 60] }, { kind: 'deck' }).deck({ box: [95, 46, 110, 68] }, { kind: 'deck' }).deck({ box: [92, 26, 96, 43] }, { kind: 'deck' }).deck({ box: [84, 60, 88, 76] }, { kind: 'deck' }).deck({ box: [48, 93, 52.4, 109] }, { kind: 'deck' })
-    .warp('w', 6, 60).warp('n', 44, 6).warp('e', 105, 58).start(56, 60);
+    const sea = [[124, 25], [104, 26], [93, 30], [84, 36], [77, 44], [74, 53], [75, 62], [79, 69], [86, 73], [94, 75], [102, 80], [102, 89], [92, 94], [78, 93], [62, 95], [48, 97], [34, 95], [20, 98], [6, 96], [-14, 98], [-14, 128], [128, 128], [128, 25]];
+    M.border('none', 3, { gates: [['w', 60, 12], ['n', 44, 12]] })
+      // เนินหญ้าทะเล
+      .area('grass', [[-4, -4], [70, -4], [66, 9], [52, 18], [34, 23], [16, 25], [-4, 24]], { rough: 0.8 }).area('grass', [[-4, 30], [16, 31], [34, 30], [50, 26], [66, 17], [82, 8], [96, -4], [118, -4], [118, 10], [100, 15], [82, 20], [66, 28], [50, 36], [30, 42], [-4, 43]], { rough: 0.8 }).area('grass', { c: [8, 82], r: [12, 9] }, { rough: 0.9 }).area('grass', { c: [22, 66], r: [16, 4] }, { rough: 0.7 }).area('grass', { c: [66, 86], r: [12, 4] }, { rough: 0.7 })
+      .area('wet', sea, { rough: 0 }).water(sea, { rough: 0 })
+      .cliff([[2, 46], [20, 48], [36, 45], [52, 39], [66, 31], [80, 23], [97, 17]], { h: 0.75, top: '#adc868' }).stairs(44, 42.4, 7, { h: 0.75 }).stairs(12, 47.2, 4.6, { h: 0.75 })
+      .cliff([[2, 26], [18, 27.5], [34, 26], [50, 21], [64, 13]], { h: 0.8, top: '#adc868' }).stairs(44, 23.4, 6, { h: 0.8 })
+      // ทางเดิน
+      .road([[0, 60], [20, 61], [40, 59], [56, 60]], 5, { kind: 'plaza' }).road([[44, 0], [44, 23]], 4.6).road([[44, 26], [44, 42]], 4.6).road([[44, 45], [46, 52], [54, 58]], 5, { kind: 'plaza' })
+      .road([[6, 23], [20, 23.6], [36, 22], [48, 17], [58, 13]], 3).road([[5, 42.5], [20, 44], [36, 41.4], [50, 34.6], [64, 27.4], [78, 19.6], [88, 16.6]], 3).road([[12, 50], [13, 60]], 3.4)
+      .road([[50, 66], [50, 80], [50, 92]], 4.4).road([[50, 79], [38, 78], [22, 77], [8, 76]], 3.4).road([[50, 84], [62, 86.4], [76, 85]], 3)
+      .road([[97, 23], [84, 29], [73, 38], [68.6, 48], [67.6, 60], [71, 71], [80, 79.5], [93, 84.5]], 5, { kind: 'quay' }).plaza({ c: [56, 60], r: [13, 8.6] }).plaza({ c: [94, 84.6], r: [5, 3.6] }, { kind: 'quay' }).plaza({ c: [64.6, 49.4], r: [6.4, 4.8] }, { kind: 'quay' })
+      // ท่าไม้ 4 สาย
+      .deck({ box: [71, 56, 96, 60] }).deck({ box: [94, 46, 110, 67] }).deck({ box: [92, 25.6, 96, 44] }).deck({ box: [88, 40, 100, 45] }).deck({ box: [82.6, 60.6, 86.6, 76.8] }, { posts: false }).deck({ box: [48, 93, 52.4, 109] }).deck({ box: [43, 105, 57, 110] });
+
+    // ---------- ตึก
+    M.put('house', 12, 17.4, 6).put('turret', 25, 18.4, 4, { n: 1 }).put('hut', 34.6, 16.4, 5, { n: 1 }).put('cockle', 54.4, 8.6, 5, { n: 1 })
+      .put('cockle', 7.6, 37.4, 5).put('manor', 22, 37.2, 8).put('house', 35.2, 35.4, 6, { n: 1 }).put('hut', 53, 28.8, 5, { n: 2 }).put('hut', 63, 22.8, 5).put('turret', 74, 14.6, 4)
+      .put('inn', 24.6, 54.6, 8).put('forge', 37, 53, 6).put('conch', 64.4, 48, 5)
+      .put('auction', 30.4, 69.4, 8).put('hut', 11.4, 70.6, 5, { n: 2 }).put('house', 60, 78.6, 6).put('shipyard', 27, 85.4, 10).put('hut', 79, 88.4, 5, { n: 1 }).put('cockle', 42, 86, 5, { n: 1 })
+      .put('bell', 103, 51.4, 6).put('comet', 74, 30.6, 4).put('board', 48.4, 56, 2);
+    L.wall(M, { c: [64.4, 48.8], r: [3.6, 2.8] }); L.wall(M, { c: [103, 51.6], r: [3.4, 3.2] });
+
+    // ---------- ตลาดใต้ใบเรือ
+    M.prop('canopy', 56, 61.4, { tall: true, flip: false }).prop('sfish', 51.6, 60, { solid: 1.5, flip: false }).prop('sshell', 60.8, 60, { solid: 1.5, flip: false }).prop('sfruit', 56, 66.4, { solid: 1.5, flip: false });
+    for (const [x, y] of [[49.9, 60.8], [62.1, 60.8], [56, 66.9]]) L.wall(M, { c: [x, y], r: 0.5 });
+    M.prop('fishbox', 48, 63.4, { solid: true }).prop('fishbox', 47, 60.6, { solid: true }).prop('barrel3', 66.4, 62.4, { solid: true }).prop('coil', 60.4, 65.4).prop('floats', 52.2, 67).prop('table', 44.6, 65, { solid: 0.9 }).prop('table', 66, 66.8, { solid: 0.9 }).prop('catbowl', 53.6, 55.6).prop('sack3', 66.6, 56.4, { solid: true })
+      // หน้าหอสังข์กับหัวท่า
+      .prop('figure', 70.4, 53.6, { solid: true }).prop('shipbell', 71.6, 62.2, { solid: true }).prop('signfish', 70.8, 65).prop('plant3', 57.4, 52.8).prop('plant3', 58.6, 48.6).prop('arch', 44, 12.4, { tall: true, flip: false }).prop('flag3', 9.4, 56.6).prop('flag4', 9.4, 64.4).prop('anchor', 11.4, 65.4, { solid: true });
+    for (const s of [-1, 1]) L.wall(M, { c: [44 + s * 3.6, 12.6], r: 0.7 });
+    // โคมทุ่นแก้วตามถนน
+    for (const [x, y] of [[12, 57], [20, 64], [30, 63], [40, 62.6], [46.6, 48.4], [41.4, 47.8], [70.6, 41.4], [70.8, 48.6], [64.6, 57], [70.4, 68.4], [77, 73.6], [86.4, 79.4], [76, 33.2], [85.6, 25.8], [46.4, 73], [52.8, 77], [47.4, 88], [41.6, 36], [46.8, 29], [41.2, 19], [47, 8], [24, 47.2], [31, 42.8]]) M.prop('glamp', x, y);
+    for (const [x, y] of [[73, 56.6], [81, 56.6], [89, 56.6], [94.6, 66.4], [109.4, 66.4], [109.4, 47], [94.6, 46.8], [92.6, 43.6], [83.2, 61.6], [48.6, 104], [56.4, 109.2], [43.6, 109.2]]) M.prop('glamp', x, y);
+    for (const [x, y, n] of [[77, 59.4, 0], [85.4, 59.4, 1], [92, 59.4, 0], [97, 66.6, 1], [104, 66.6, 0], [109.4, 57, 1], [95.6, 33, 0], [92.6, 38, 1], [99.4, 44.4, 0], [88.6, 44.4, 1], [86, 69, 0], [83, 73, 1], [52, 98, 0], [48.5, 98.6, 1], [57, 106, 0]]) M.prop('bollard', x, y, { n });
+    M.prop('fishbox', 98, 48, { solid: true }).prop('barrel3', 96.4, 64.6, { solid: true }).prop('coil', 99.6, 64.4).prop('crabpot', 108, 64.4, { solid: true }).prop('lifeb', 108.6, 54.6).prop('kelp', 111.4, 60).prop('kelp', 111.6, 65).prop('kelp', 100, 70).prop('kelp', 106, 70.2).prop('fishbox', 98, 41.6, { solid: true }).prop('barrel3', 89.6, 41.8, { solid: true }).prop('signfish', 91.4, 26.4).prop('crabpot', 85.6, 63, { solid: true }).prop('floats', 83.6, 66)
+      .prop('netrack', 106.6, 48.6, { solid: 1.2 }).prop('floats', 97, 62).prop('sack3', 98.4, 50.4, { solid: true }).prop('crabpot', 96.4, 52.6, { solid: true }).prop('coil', 107.6, 58).prop('fishbox', 84, 75.4, { solid: true }).prop('barrel3', 55.6, 107, { solid: true }).prop('fishbox', 44.6, 106.6, { solid: true }).prop('crabpot', 45, 108.6, { solid: true }).prop('bench3', 50.2, 106).prop('puffsign', 53.6, 92)
+      // เรือ
+      .prop('boat1', 87.6, 53).prop('boat3', 103, 37).prop('boat2', 91.6, 66.4).prop('boat5', 79, 65).prop('boat6', 63, 104.6).prop('boat4', 79.4, 50.4).prop('boat4', 38, 104.4).prop('boat2', 28, 105.6, { flip: true }).prop('boat6', 106, 78, { flip: true })
+      .prop('upboat', 88, 90, { solid: 1.4 }).prop('upboat', 16, 91.6, { solid: 1.4 }).prop('upboat', 82, 25.8, { solid: 1.4 })
+      // แหลมใต้: ที่นั่งดูเรือ
+      .prop('flag3', 97.6, 82.6).prop('bench3', 95.6, 82.6).prop('bench3', 92.4, 87.4, { flip: true }).prop('lifeb', 98.4, 86.6).prop('parasol', 87.4, 84.6, { solid: true }).prop('castlet', 84.6, 91)
+      // หน้าโรงเตี๊ยม โรงตีสมอ อู่เรือ โรงประมูล
+      .prop('table', 16.6, 57.4, { solid: 0.9 }).prop('table', 31.6, 57, { solid: 0.9 }).prop('barrel3', 18.6, 53, { solid: true }).prop('anchor', 33.2, 58, { solid: true }).prop('anchor', 42, 56, { solid: true }).prop('barrel3', 41.6, 50.8, { solid: true })
+      .prop('fishbox', 36.2, 73, { solid: true }).prop('fishbox', 24.4, 73, { solid: true }).prop('netrack', 41, 72.4, { solid: 1.4 }).prop('netrack', 18.4, 73, { solid: 1.4 }).prop('barrel3', 38, 68.6, { solid: true }).prop('floats', 36.4, 64.4).prop('crabpot', 22.6, 69.4, { solid: true })
+      .prop('coil', 34.6, 90).prop('barrel3', 18.6, 86, { solid: true }).prop('anchor', 36.4, 86, { solid: true }).prop('cart3', 44.4, 80.8, { solid: 1.2 })
+      // บนเนินบ้าน
+      .prop('laundry', 29.4, 21.4, { solid: 1 }).prop('laundry', 14.6, 41.2, { solid: 1 }).prop('laundry', 59.4, 24.6, { solid: 1 }).prop('laundry', 68.4, 83.6, { solid: 1 }).prop('well3', 30, 40.2, { solid: 1.1 }).prop('plant3', 28.6, 43).prop('plant3', 17.4, 21.4).prop('plant3', 39, 20.2).prop('barrel3', 57.4, 26.6, { solid: true }).prop('crabpot', 48.6, 31.6, { solid: true }).prop('bench3', 60, 15).prop('signfish', 47, 4.6).prop('signfish', 40.4, 26.6).prop('signfish', 9.4, 57.4).prop('netrack', 85, 12, { solid: 1.4 }).prop('netrack', 94, 10, { solid: 1.4 }).prop('flag4', 79.4, 17).prop('flag4', 66.6, 11).prop('bench3', 84, 18).prop('floats', 90, 14).prop('upboat', 100, 12, { solid: 1.4 }).prop('bench3', 71.6, 25.6).prop('fishbox', 42.4, 31, { solid: true }).prop('barrel3', 6, 21, { solid: true }).prop('catbowl', 19.6, 42.2).prop('cart3', 40, 9, { solid: 1.2 });
+    // สวนเล็กหน้าบ้าน กับรั้วเชือกริมผา
+    M.fence('ropefence', [[48.6, 40.6], [58, 35.4], [70, 28], [80, 22], [94, 17]], { len: 2 }).fence('ropefence', [[17, 47], [28, 46], [39.6, 43.4]], { len: 2 }).fence('ropefence', [[48, 21], [56, 17.4], [63, 13]], { len: 2 }).fence('ropefence', [[4, 26], [18, 27], [32, 25.8], [40.4, 23.8]], { len: 2 });
+    L.ends(M, [[97, 17, 0.75], [64, 13, 0.8]]);
+    // มะพร้าวเป็นหย่อม ขอบเมือง และป่าโกงกางทางเหนือ
+    M.forest([[-4, -6], [38, -6], [38, 4], [24, 7], [10, 8], [4, 16], [3, 30], [-4, 32]], { trees: ['coco', 'coco2', 'hibis', 'mangrove'], every: 3, edge: 'sbush' }).forest([[50, -6], [116, -6], [116, 6], [94, 4], [74, 4], [62, 3], [51, 2]], { trees: ['coco', 'mangrove', 'coco2'], every: 3, edge: 'hibis' }).forest([[-4, 33], [3, 34], [3.4, 52], [-4, 53]], { trees: ['coco', 'coco2'], every: 3, edge: 'sbush' }).forest([[-4, 68], [3, 70], [5, 80], [3, 90], [-4, 91]], { trees: ['coco', 'coco2'], every: 3, edge: 'sbush' });
+    for (const [x, y, k] of [[8, 11, 'coco'], [30, 11, 'coco2'], [51.4, 14, 'coco'], [62, 8, 'coco'], [70, 8.4, 'coco2'], [88, 9.4, 'coco'], [106, 11, 'coco'], [110, 17, 'coco2'], [102, 19, 'coco'], [14, 33, 'coco2'], [41, 29.6, 'coco'], [58.6, 21.6, 'coco2'], [47.4, 37, 'coco2'], [49.6, 45.6, 'coco'], [57, 43.6, 'coco'], [54.4, 46.6, 'coco2'], [64.4, 40, 'coco'], [77.6, 34.2, 'coco2'], [89.4, 22.6, 'coco'], [7, 54, 'coco2'], [15.6, 66, 'coco2'], [5.6, 84, 'coco'], [11, 88, 'coco2'], [44, 70, 'coco'], [53.8, 74.4, 'coco2'], [72.4, 79.4, 'coco2'], [55, 89.6, 'coco'], [70, 90, 'coco'], [73.4, 88.8, 'coco2'], [90.4, 79.6, 'coco2'], [98.6, 89.6, 'coco'], [37.6, 91.6, 'coco'], [46.4, 90.8, 'coco2']]) if (M.free(x, y)) M.prop(k, x, y, { solid: true, tall: true });
+    for (const [x, y] of [[40, 3], [37.6, 8], [49, 6], [50.6, 11]]) M.prop('mangrove', x, y + 1, { solid: true, tall: true });
+    M.scatter(['hibis', 'sbush', 'grape'], { box: [5, 6, 104, 46] }, { every: 6.4, gap: 1.3 }).scatter(['marram', 'marram', 'pandan'], { box: [4, 5, 110, 94] }, { every: 7.4, gap: 1 }).scatter(['bigshell', 'cpebble', 'star5', 'marram'], { box: [4, 46, 104, 96] }, { every: 6.4, gap: 0.8 }).scatter(['chalkrock', 'sandrock'], { box: [4, 6, 110, 94] }, { every: 17, gap: 1.4, solid: true });
+    L.strand(M, sea, { gap: 2.4, inner: 5 }); L.reef(M, sea, { gap: 12 }); L.wash(M, sea, 11);
+    for (const [x, y, k] of [[108, 32, 'skerry'], [111, 90, 'stack'], [106, 98, 'skerry'], [84, 103, 'skerry'], [74, 100, 'coral'], [96, 104, 'buoy'], [110, 74, 'buoy'], [16, 104, 'skerry'], [6, 106, 'stack'], [70, 108, 'skerry'], [90, 49, 'buoy'], [80, 46.6, 'coral'], [90, 72, 'coral']]) M.prop(k, x, y);
+    M.decal('z03_shells', null, { every: 5.4 }).decal('z03_dunegrass', null, { every: 4.4, patch: 0.5 }).decal('flowers', { box: [4, 4, 100, 44] }, { every: 2.8, patch: 0.5, colors: ['#ffffff', '#ff9ab8', '#ffe07a'] }).decal('grass', { box: [0, 0, 110, 44] }, { every: 2, patch: 0.45 }).decal('z03_weed', { box: [4, 84, 100, 97] }, { every: 5 })
+      .line('z03_foot', [[46, 74], [40, 82], [36, 90], [42, 94]]).line('z03_foot', [[68, 82], [82, 82], [84, 90]]).line('z03_foot', [[10, 64], [8, 74], [14, 82], [12, 92]]).line('z03_foot', [[52, 54], [54, 56], [58, 55]], { paw: true, gap: 22 }).line('z03_rope', [[34.8, 88], [38, 90.4], [36, 93.4], [40, 96]]);
+
+    // ---------- คน
+    M.npc('shop', 53.8, 63.4, { art: 'f_shop', name: 'ป้าหอยแครง แม่ค้าปลา', hello: 'ปลาตัวนี้เพิ่งขึ้นจากน้ำ ยังงอนอยู่เลย' }).npc('smithy', 34.4, 57.4, { art: 'f_smith', name: 'ลุงสมอ ช่างตีสมอ', hello: 'ดาบก็ตีได้ แต่ขอปลายงอๆ แบบสมอหน่อยนะ' }).npc('gems', 63.4, 63.2, { art: 'f_gem', name: 'ยายมุก คนแกะมุก', hello: 'มุกเม็ดนี้หอยตั้งใจทำมาก อย่าไปบอกมันว่าเบี้ยว' }).npc('stash', 41, 64.6, { art: 'f_stash', name: 'นายท้องเรือ คนเฝ้าคลัง', hello: 'ของฝากอยู่ใต้ท้องเรือ แห้งสนิท ส่วนใหญ่' }).npc('inn', 20.6, 59, { art: 'f_inn', name: 'เจ๊กระโดงแดง เจ้าของโรงเตี๊ยมท้ายสำเภา', hello: 'ห้องพักโยกเบาๆ เหมือนอยู่กลางทะเล แถมไม่คิดเงิน' }).npc('board', 50.6, 57.4, { art: 'f_board', name: 'จ่าคลื่น คนติดประกาศ', hello: 'มีคนเห็นเกาะเดินได้ เอ่อ มีปืนใหญ่ด้วย' }).npc('comet', 77.4, 32.8, { art: 'f_comet', name: 'พนักงานสถานีดาวหาง', hello: 'ดาวหางเที่ยวถัดไปลมดี นั่งฝั่งซ้ายจะเห็นวาฬ' })
+      .npc('talk', 90.6, 43, { art: 'f_ferry', name: 'ยายพาย คนเรือข้ามฟาก', hello: 'เรือข้ามฟากใกล้ออกแล้ว รอคนอีกครึ่งคน' }).npc('talk', 52, 107.6, { art: 'f_fisher', name: 'น้าเบ็ด ครูสอนตกปลา', hello: 'เคล็ดลับคือทำเป็นไม่อยากได้ ปลาจะน้อยใจแล้วมาเอง' }).npc('talk', 97.6, 55, { art: 'f_bell', name: 'บุ๋งบุ๋ง คนเฝ้าระฆังดำน้ำ', hello: 'บุ๋ง บุ๋งบุ๋ง (ไปแดนใต้สมุทรต้องเก่งก่อนนะ)' })
+      .npc('talk', 74.4, 60.6, { art: 'f_cap', name: 'กัปตันเกลือ', hello: 'ยืนบนบกแล้วเวียนหัว พื้นมันไม่โยก อึ๋ย' }).npc('talk', 65.4, 68.8, { art: 'f_mer', name: 'คุณผู้หญิงกระโปรงเปียก', hello: 'ขอผลไม้บก เอ้ย ผลไม้สองลูกค่ะ ดิฉันมีขานะคะ' }).npc('talk', 47, 68, { art: 'f_boast', name: 'ลุงวา', hello: 'ตัวที่หลุดไปใหญ่กว่านี้ ใหญ่กว่าเมืองนี้อีก' }).npc('talk', 35, 82.4, { art: 'f_ship', name: 'ช่างกระดูกงู', hello: 'ลำนี้เสร็จครึ่งเดียว เลยแล่นได้ครึ่งทาง' }).npc('talk', 60, 54.8, { art: 'f_acc', name: 'หีบเพลงสายลม', hello: 'หอสังข์เป่าเสียงต่ำ ฉันเล่นเสียงสูง เป็นวงกันมาสิบปีแล้ว' }).npc('talk', 90, 86.8, { art: 'f_paint', name: 'จิตรกรทะเล', hello: 'วาดทะเลมาร้อยรูป สีฟ้าไม่ซ้ำกันสักรูป' }).npc('talk', 27, 44.8, { art: 'f_granny', name: 'ยายกวาดทราย', hello: 'กวาดทรายออกจากหาดทุกเช้า ยังไม่หมดเสียที' })
+      .npc('talk', 0, 0, { art: 'f_kid', name: 'หนูหอยเสียบ', hello: 'หอยสวยๆ จ้า อันนี้เป่าดัง อันนี้มีปูแถม', walk: [[60, 56.6], [66, 58], [68, 66], [58, 69], [50, 68], [48, 58.6]], speed: 90 }).npc('talk', 0, 0, { art: 'f_sail', walk: [[80, 58], [92, 58], [97, 62], [86, 58.6]], speed: 70, rest: 2 }).npc('talk', 0, 0, { art: 'f_sail2', walk: [[69, 44], [74, 38], [84, 29.4], [94, 24.6], [80, 32]], speed: 70, rest: 2 }).npc('talk', 0, 0, { art: 'cat_a', walk: [[53, 57], [56, 56], [50, 62.6]], rest: 5 }).npc('talk', 0, 0, { art: 'cat_b', walk: [[88, 57.4], [95, 58.8], [99, 60]], rest: 6 }).npc('talk', 0, 0, { art: 'cat_c', walk: [[22, 43.6], [28, 43.6], [19, 43.2]], rest: 7 }).npc('talk', 0, 0, { art: 'crab', walk: [[64, 92.6], [70, 92], [60, 92.8]], rest: 1, speed: 50 }).npc('talk', 0, 0, { art: 'gull', walk: [[76, 87.6], [73, 86]], rest: 3, speed: 50 })
+      .spot('feature', 52, 109, { name: 'ตกปลาท่าใต้' }).spot('feature', 97.4, 43, { name: 'เรือข้ามฟาก' })
+      .warp('w', 6, 60).warp('n', 44, 6).warp('e', 104.6, 60.6).start(52, 57.6);
   });
 })(typeof self !== 'undefined' ? self : globalThis);

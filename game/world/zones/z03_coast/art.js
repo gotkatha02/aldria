@@ -13,7 +13,7 @@
       road: { fill: '#e2c48c', dark: '#cba66a', light: '#f3dfb0', edge: '#c09a5e', tex: 'dirt', fringe: '#bfc476' }, plaza: { fill: '#dcd6cc', pave: 'cobble', curb: '#efe8da', fringe: null }, quay: { fill: '#ddd6ca', pave: 'slab', curb: '#efe8da', fringe: null }, boards: { fill: '#c79258', pave: 'plank', curb: null, fringe: null, edge: '#7a5236' },
       cliff: { fill: '#f1e6d0', moss: '#b9c86a', top: '#f3e2b0' }, chalkcliff: { fill: '#f4efe6', moss: '#b9cc6a', top: '#adc868' }, stairs: { fill: '#e8dcc4' }, stone: '#d8cfc0', bridge: { fill: '#b98452' }, deck: { fill: '#c08a55' }, wood: { fill: '#b98452' },
       water: { fill: '#4fc4dc', deep: '#2a94c4', light: '#c8f6ec', lip: '#d2b47c', shore: '#dcc290', bank: 4, foam: '#ffffff', detail: Z.detail, fringe: null },
-      pool: { fill: '#7fdcdc', deep: '#4fb8c8', light: '#d6fbee', lip: '#c9b08a', shore: '#cdb488', bank: 5, fringe: null, stone: '#c9bcae' },
+      pool: { fill: '#7fdcdc', deep: '#4fb8c8', light: '#d6fbee', lip: '#c9b08a', shore: '#cdb488', bank: 5, fringe: null, stone: '#c9bcae', clean: true },
     },
     sprites: {},
     sky: { clouds: 0.18, wind: [22, 5], extra: Z.gulls } });
