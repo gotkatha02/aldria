@@ -49,7 +49,7 @@
       p.at(32, -76, 1, q => {
         q.path('M-4 -20Q-12 -42 -26 -44M8 -21Q8 -42 24 -48', null, 7).path('M-4 -20Q-12 -42 -26 -44M8 -21Q8 -42 24 -48', null, 2.8, '#c4623f');
         q.ball(0, 0, 25, 23, '#c4623f'); q.cel('M-21 -16L-25 -36L-12 -27L-2 -44L8 -27L22 -37L20 -15Q0 -24 -21 -16Z', '#ffd34e', { x: -3, lw: 3.6 }).dot(-1, -24, 3.6, '#d9304a', 2.2);
-        if (v > 0) { eyes(q, 7, -3, 10, 1.15, P); q.path('M-6 -9l-5 -4M20 -9l6 -4', null, 2.6); const m = 4 + 8 * P.mouth; if (P.mouth > 0.2) q.ell(10, 13, 6, 3 + 5 * P.mouth, '#5a1f33', 3); q.path(`M4 14Q${-4 - m * 0.4} 20 ${3 - m * 0.3} 28M15 13Q${22 + m} 16 ${17 + m * 0.4} 26`, null, 7).path(`M4 14Q${-4 - m * 0.4} 20 ${3 - m * 0.3} 28M15 13Q${22 + m} 16 ${17 + m * 0.4} 26`, null, 3, '#ffe0b0'); q.dot(-10, 6, 4, '#e8866a', 0); } else q.path('M-12 2q12 8 24 0', null, 3, '#8d3a28');
+        if (v > 0) { eyes(q, 7, -3, 10, 1.2, P, { lid: '#b8543a' }); const m = 4 + 8 * P.mouth; if (P.mouth > 0.2) q.ell(10, 13, 6, 3 + 5 * P.mouth, '#5a1f33', 3); q.path(`M4 14Q${-4 - m * 0.4} 20 ${3 - m * 0.3} 28M15 13Q${22 + m} 16 ${17 + m * 0.4} 26`, null, 7).path(`M4 14Q${-4 - m * 0.4} 20 ${3 - m * 0.3} 28M15 13Q${22 + m} 16 ${17 + m * 0.4} 26`, null, 3, '#ffe0b0'); q.dot(-10, 6, 4, '#e8866a', 0); } else q.path('M-12 2q12 8 24 0', null, 3, '#8d3a28');
         q.mark('mouth', 24, 14).mark('top', 0, -46);
       }, P.head + P.lean * 0.5);
       const e = v > 0 ? arm(1) : (arm(-1), null); if (e) p.mark('tip', e[0] + 4, e[1]); else p.mark('tip', 46 + P.hF[0], -52 + P.hF[1] * 0.9);
@@ -62,7 +62,7 @@
       torso: (p, v) => { p.cel('M-42 -12Q-52 -64 0 -66Q52 -64 42 -12Q0 4 -42 -12Z', '#dba93a', { x: -8, y: -6 }); if (v > 0) { p.cel('M-20 -12Q-26 -48 5 -48Q36 -48 32 -12Q6 -4 -20 -12Z', '#fbe7a8', { lw: 3 }).path('M-17 -30Q6 -24 31 -30M-18 -20Q6 -13 32 -20', null, 2.6, '#d9b866'); } else for (const [x, y, r] of [[-20, -44, 6], [6, -50, 5], [22, -36, 6], [-8, -28, 5]]) p.ball(x, y, r, r, '#c9962c', 3); p.path('M-43 -18Q0 -2 43 -18', null, 12).path('M-43 -18Q0 -2 43 -18', null, 6.5, '#5b3a28'); if (v > 0) { p.path('M-2 -15l14 0l0 11l-14 0z', '#ffe27a', 3); for (const x of [-32, -24, -16, 24, 32]) p.path(`M${x} ${-13 - Math.abs(x) * 0.05}l0 -7`, null, 5, '#ffe27a'); } },
       head: (p, v, P) => {
         p.cel('M-46 -4Q-50 -34 0 -36Q50 -34 46 -4Q0 18 -46 -4Z', G, { x: -7 }); for (const e of [-1, 1]) p.ball(e * 24, -36, 15, 14, G);
-        if (v > 0) { const m = P.mouth; if (m > 0.15) { p.path(`M-32 -6Q6 ${2 - m * 4} 42 -8Q34 ${12 + 16 * m} 6 ${12 + 16 * m}Q-24 ${12 + 14 * m} -32 -6Z`, '#7a2538', 3.8); p.ell(8, 8 + 12 * m, 15, 6, '#e87a8a', 2.6); } else p.path('M-34 -6Q4 10 42 -8', null, 4); p.dot(2, -17, 2, A.LINE, 0).dot(12, -18, 2, A.LINE, 0); eyes(p, 4, -37, 24, 1.35, P, { c: '#fff6dc' }); }
+        if (v > 0) { const m = P.mouth; if (m > 0.15) { p.path(`M-32 -6Q6 ${2 - m * 4} 42 -8Q34 ${12 + 16 * m} 6 ${12 + 16 * m}Q-24 ${12 + 14 * m} -32 -6Z`, '#7a2538', 3.8); p.ell(8, 8 + 12 * m, 15, 6, '#e87a8a', 2.6); } else p.path('M-34 -6Q4 10 42 -8', null, 4); p.dot(2, -17, 2, A.LINE, 0).dot(12, -18, 2, A.LINE, 0); eyes(p, 4, -37, 24, 1.45, P, { c: '#fff6dc', lid: G, cool: true }); }
         else p.path('M-26 -20Q0 -10 26 -20', null, 3, G3); p.at(0, -24, 1.12, q => A.cowboy('#5b3a4a', G)(q, v));
       }, wpn: pistol, off: pistol }) });
 })(typeof self !== 'undefined' ? self : globalThis);
