@@ -60,7 +60,7 @@
     boss(n) { return this.it[n] || (this.it[n] = this.mob(n)); }
     mob(n) { const B = root.AldriaMobs, d = B.DATA.find(q => q.name === n), k = 's' + d.dungeon; return (this.it[k] || (this.it[k] = new B.MobSet(d.dungeon, 1.8))).make(n); }
     person(c) {
-      const p = { c, x: c.x, y: c.y, z: c.z || 0, i: 0 }; if (c.sin) { const me = c.sin === 'ME', H = root.AldriaHeroes, h = this.o.hero, L = me ? (h && h.look ? { sin: h.look.sin, sex: h.look.sex, hair: h.look.hair, hairColor: h.look.hairColor, color: h.look.color, gear: h.look.gear, weapon: h.w.id } : Object.assign({ sin: 'โทสะ' }, h)) : { sin: c.sin }; p.it = p.hero = H.create(L); p.hero.play(c.clip || 'idle', c.to ? { speed: this.pace(c) } : undefined); p.hero.face(c.a, true); }
+      const p = { c, x: c.x, y: c.y, z: c.z || 0, i: 0 }; if (c.sin) { const me = c.sin === 'ME', H = root.AldriaHeroes, h = this.o.hero, wore = me && h && h.layers && h.layers.gear, L = me ? (h && h.look ? { sin: h.look.sin, sex: h.look.sex, hair: h.look.hair, hairColor: h.look.hairColor, color: h.look.color, gear: wore ? {} : h.look.gear, weapon: h.w.id } : Object.assign({ sin: 'โทสะ' }, h)) : { sin: c.sin }; p.it = p.hero = H.create(L); if (wore) p.hero.dress(wore); p.hero.play(c.clip || 'idle', c.to ? { speed: this.pace(c) } : undefined); p.hero.face(c.a, true); }
       else { const m = p.it = p.mob = this.mob(c.mob); m.face(c.a); if (c.phase) m.phase(c.phase); if (c.hp !== undefined) m.hp(c.hp); m.play(c.clip || 'idle'); } if (c.id) this.cast[c.id] = p; return p;
     }
     pace(c) { return Math.hypot(c.to[0] - c.x, c.to[1] - c.y) / c.to[2]; }
