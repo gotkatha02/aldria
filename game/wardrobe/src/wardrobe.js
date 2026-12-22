@@ -68,9 +68,12 @@
     // ผลของ sys.kill หรือ sys.collect: รวมชิ้นที่ย่อยอัตโนมัติด้วย เพราะเคยเก็บแล้ว
     const onLoot = (S, r) => ({ ok: true, news: collect(S, (r.items || []).concat(r.salvaged || [])) });
     const owns = (w, slot, set) => SETS[set] && SETS[set].costume ? !!w.costumes[set] : !!(w.looks[slot] && w.looks[slot][set]);
+    // เสื้อกับกางเกงของแต่ละดันดรอปแยก 4 สายเกราะ ชื่อ "ดัน/สาย" ช่องอื่นใช้ชื่อดันเฉยๆ  คืนเลขดันของของที่ดรอปได้จริง, 0 = ไม่ใช่ของดรอป, -1 = ไม่มีทางดรอปในช่องนี้
+    const lineOf = n => { const i = n.indexOf('/'); return i > 0 ? AREA.indexOf(n.slice(0, i)) + 1 : 0; }, CUT = slot => slot === 'top' || slot === 'bottom';
+    const dropNo = (slot, n) => { const l = lineOf(n), a = AREA.indexOf(n) + 1; if (l) return CUT(slot) ? l : -1; return a && CUT(slot) && Object.keys(SETS).some(m => lineOf(m) === a) ? -1 : a; };
     // หน้าตาทั้งหมดของช่องนี้ { set, from: drop boss craft costume other, no: ดัน, have, how }
     function looks(S, slot) {
-      const w = view(S), out = []; for (const n of Object.keys(SETS)) { if (!known(slot, n)) continue; const P = SETS[n], a = AREA.indexOf(n) + 1, b = DUN.find(d => bossSet(d.sin) === n), have = owns(w, slot, n); let from = 'other', no = P.d || 0, how = 'เก็บชิ้นนี้ให้ได้สักครั้ง';
+      const w = view(S), out = []; for (const n of Object.keys(SETS)) { if (!known(slot, n)) continue; const P = SETS[n], a = dropNo(slot, n); if (a < 0) continue; const b = DUN.find(d => bossSet(d.sin) === n), have = owns(w, slot, n); let from = 'other', no = P.d || 0, how = 'เก็บชิ้นนี้ให้ได้สักครั้ง';
         if (P.costume) { from = 'costume'; const g = goal(n); how = g.text + ' (' + num(Math.min(g.need, g.got(w))) + '/' + num(g.need) + ')'; } else if (CRAFT[n]) { from = 'craft'; no = craftNo(n); how = 'ทำจากชิ้นส่วนมอนดัน ' + no; } else if (a) { from = 'drop'; no = a; how = 'ดรอปที่ดัน ' + a; } else if (b) { from = 'boss'; no = b.no; how = 'ดรอปจากบอสดัน ' + b.no + ' หรือแลกตรา'; } else if (n === 'เหล็ก') continue;
         out.push({ set: n, label: n.replace(/^[^/]+\//, ''), from, no, have, how }); }
       const rank = { drop: 0, boss: 1, craft: 2, other: 3, costume: 4 }; return out.sort((x, y) => rank[x.from] - rank[y.from] || x.no - y.no);
