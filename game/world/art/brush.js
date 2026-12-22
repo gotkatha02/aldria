@@ -14,6 +14,9 @@
   // เส้นเรียบผ่านจุด
   W.smooth = (P, close) => { const n = P.length, at = i => close ? P[(i + n) % n] : P[Math.max(0, Math.min(n - 1, i))]; let d = `M${f1(P[0][0])} ${f1(P[0][1])}`; for (let i = 0; i < (close ? n : n - 1); i++) { const a = at(i - 1), b = at(i), c = at(i + 1), e = at(i + 2); d += `C${f1(b[0] + (c[0] - a[0]) / 6)} ${f1(b[1] + (c[1] - a[1]) / 6)} ${f1(c[0] - (e[0] - b[0]) / 6)} ${f1(c[1] - (e[1] - b[1]) / 6)} ${f1(c[0])} ${f1(c[1])}`; } return close ? d + 'Z' : d; };
 
+  // เปลือกนอกของกลุ่มจุด ใช้ทำเงาของทรงกลม
+  W.hull = P => { const S = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), x = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), half = L => { const H = []; for (const q of L) { while (H.length > 1 && x(H[H.length - 2], H[H.length - 1], q) <= 0) H.pop(); H.push(q); } H.pop(); return H; }; return half(S).concat(half(S.reverse())); };
+
   const p2 = (p, Q, M) => { p.path(W.smooth(Q, 1), M[2], 0); p.path(W.smooth(Q.slice(1, 4).concat([[Q[3][0] - 6, Q[3][1] + 7], [Q[1][0] + 10, Q[1][1] + 8]]), 1), M[4], 0); };
   Object.assign(P, {
     // พุ่มใบ: B = [[x, y, rx, ry], ...] ก้อนหลังไปหน้า   T = 5 น้ำหนักจาก ramp(สี)   o.line สีขอบ o.leaf = จุดใบไม้
