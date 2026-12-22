@@ -16,7 +16,7 @@
       Object.assign(this, { t: this.seed, ph: 0, go: 0, run: 0, v: 0, spin: 0, bank: 0, surge: 0, look: 0, lookTo: 0, lookT: 1, blink: 2, up: 1, happy: 0, h: null, light: null, puffs: [], vel: [0, 0], grow: 1, dist: 0 }); this.M = new H.Model();
     }
     get height() { return this.A.tall * UNIT; }
-    paint(t) { this.tack = t; this.pal = null; this.cache = null; if (this.h) this.dress(this.h); return this; }
+    paint(t) { this.tack = t; this.pal = null; this.cache = null; if (this.h && !this.h.rides) this.dress(this.h); return this; }
     face(a, now) { this.want = a; if (now) { this.dir = a; this.spin = 0; } return this; }
     cheer() { this.happy = 1.1; return this; }
     // vx vy = ความเร็วจริงบนพื้นโลก (พิกเซลโลกต่อวินาที)
@@ -36,7 +36,8 @@
 
     // ---------------------------------------------------------------- ขึ้นขี่: คุมอัศวินตัวเดิม เฉพาะตัวนี้ตัวเดียว ลงแล้วคืนทุกอย่าง
     ride(h, o) {
-      if (this.h) this.off(true); if (h.mount) h.mount.off(true); o = o || {}; this.h = h; h.mount = this; this.dir = h.dir; this.up = o.now ? 1 : 0; this.grow = o.now ? 1 : 0.05; const RIDE = /^(idle|ready|walk|run|sit)$/;
+      if (this.h) this.off(true); if (h.mount) h.mount.off(true); o = o || {}; this.h = h; h.mount = this; this.dir = h.dir; this.up = o.now ? 1 : 0; this.grow = o.now ? 1 : 0.05; if (h.rides) { h.rides(this, o); if (!o.now) this.burst(14); return this; }      // ตัวเอกลายเส้น: game/heroline/src/ride.js วาดเป็นชั้น
+      const RIDE = /^(idle|ready|walk|run|sit)$/;
       h.raw = (c, t) => { const base = HP.raw.call(h, RIDE.test(c.name) ? { name: 'idle', t, T: H.sit ? 3.2 : 1 } : c, RIDE.test(c.name) ? h.time % 3.2 : t); return this.seat(h, base, RIDE.test(c.name), h.still_ ? fract(t / c.T) : undefined); };
       h.holds = () => h.w.carry === 'hand' || h.w.carry === 'worn';
       h.over = P => { const Q = HP.over.call(h, P); for (const i of [0, 1, 2, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]) Q.v[i] = P.v[i]; return Q; };
@@ -57,12 +58,14 @@
       if (u < 1) for (let i = 0; i < 40; i++) R[i] = mix(v[i], R[i], i < 3 ? smooth(this.up / 0.8) : u); if (arc) { R[2] += 24 * arc; R[20] += 26 * arc; R[25] += 26 * arc; } return Q;
     }
     // ลงจากหลัง: อัศวินกลับไปใช้ท่าเดิมทุกท่า   คืนตัวสัตว์ที่ว่างแล้ว จะให้วิ่งหนีหรือจูงต่อก็ได้
-    off(now) { const h = this.h; if (!h) return this; const z = this.grow; for (const k of ['raw', 'holds', 'over', 'solve', 'build', 'softDraw', 'update', 'draw']) delete h[k]; if (h.cloth && h.cloth.pad) { delete h.cloth.shapes; h.cloth.pad = null; } this.h = null; h.mount = null; this.up = 1; this.grow = z; h.overlay('mount', null); h.sw = { k: now ? 0.5 : 1.1 }; this.pal = null; return this; }
+    off(now) { const h = this.h; if (!h) return this; const z = this.grow; if (h.unride) { h.unride(now); this.h = null; h.mount = null; this.up = 1; this.grow = z; this.pal = null; return this; } for (const k of ['raw', 'holds', 'over', 'solve', 'build', 'softDraw', 'update', 'draw']) delete h[k]; if (h.cloth && h.cloth.pad) { delete h.cloth.shapes; h.cloth.pad = null; } this.h = null; h.mount = null; this.up = 1; this.grow = z; h.overlay('mount', null); h.sw = { k: now ? 0.5 : 1.1 }; this.pal = null; return this; }
 
     // ---------------------------------------------------------------- วาด
     build(still) { const M = this.M, d8 = this.dir * 180 / Math.PI + 90; M.reset(still === undefined ? d8 : Math.round(d8 / 45) * 45); if (!this.pal) this.pal = H.paints('#cf4540', '#a98763', { mount: paintOf(this.id, this.tack) }); M.map = this.pal.maps.mount; this.P = this.pose(still); this.model(M, this.P, null, still !== undefined); this.P = null; M.map = null; return M; }
     draw(g, sx, sy, s) {
-      if (this.h) return this.h.draw(g, sx, sy, s); s = s || 1; this.under(g, sx, sy, s); const m = g.getTransform(), z = Math.hypot(m.a, m.b) || 1, R = H.renderer(this.force); let k = Math.min(UNIT * s * z, 6), r; const amb = HP.amb.call(this);
+      if (this.h) return this.h.draw(g, sx, sy, s); s = s || 1; this.under(g, sx, sy, s); const m = g.getTransform(), z = Math.hypot(m.a, m.b) || 1, N = root.AldriaHeroLine;
+      if (N && N.beast && !this.force) { const S = s * N.SIZE; let k = Math.min(S * z, 4); if (this.k0 && Math.abs(k / this.k0 - 1) < 0.18) k = this.k0; else this.k0 = k; const r = N.beast(this, k); if (r) { const e = r.e, q = S; g.save(); g.translate(sx, sy); if (r.flip) g.scale(-1, 1); g.drawImage(e.cv, e.x * q, e.y * q, e.w * q, e.h * q); g.restore(); } this.above(g, sx, sy, s); return; }      // ลายเส้นแบบเดียวกับตัวเอก (game/heroline/src/ride.js)
+      const R = H.renderer(this.force); let k = Math.min(UNIT * s * z, 6), r; const amb = HP.amb.call(this);
       if (R.soft || this.thrift) { k = Math.min(k, R.soft ? 2 : 3); const n = this.go > 0.3 ? 8 : 6, i = this.go > 0.3 ? Math.floor(this.ph * n) : Math.floor(this.t * 3) % n, id = [this.go > 0.3 ? (this.run > 0.5 ? 'r' : 'w') : 'i', i, Math.round(this.dir / TAU * 8) & 7, k.toFixed(2), this.grow.toFixed(1), amb[3] ? amb.join() : ''].join(), K = this.cache || (this.cache = new Map()); r = K.get(id); if (!r) { const t = this.t, go = this.go; if (go <= 0.3) this.t = i / n * TAU / 2.1; const q = R.render(this.build(i / n), this.pal.pal, k, amb); this.t = t; r = q; if (!R.soft) { const cv = document.createElement('canvas'); cv.width = q.w; cv.height = q.h; cv.getContext('2d').drawImage(q.cv, q.sx, q.sy, q.w, q.h, 0, 0, q.w, q.h); r = { cv, sx: 0, sy: 0, w: q.w, h: q.h, x: q.x, y: q.y }; } if (K.size > 160) K.delete(K.keys().next().value); K.set(id, r); } }
       else r = (X.render || ((R, ...a) => R.render(...a)))(R, this.build(), this.pal.pal, k, amb); const q = UNIT * s / k; g.drawImage(r.cv, r.sx, r.sy, r.w, r.h, sx + r.x * q, sy + r.y * q, r.w * q, r.h * q); this.above(g, sx, sy, s);
     }

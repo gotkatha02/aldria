@@ -16,8 +16,7 @@
   class Hero extends H.Hero {
     constructor(o) { super(Object.assign({}, o, { design: 'line' })); this.cloth = null; this.lite = true; this.tr = []; this.n8 = 0; this.fresh = true; }
     set(o) {
-      // ตอนขี่สัตว์ (game/mounts) คนกับสัตว์ถูกปั้นรวมเป็นภาพเดียวด้วยระบบเดิม จึงกลับไปใช้หน้าตาเดิมชั่วคราว
-      o = Object.assign({}, o); delete o.design; const want = this.mount ? null : 'line', k = this.look; if (!k) o.design = want; else if ((k.design || null) !== want) o = Object.assign({ sin: k.sin, sex: k.sex, hair: k.hair, hairColor: k.hairColor, color: k.color }, o, { design: want }); super.set(o); this.w = L.refit(H, this.w); this.lk = L.lookOf(this.look, H.SINS); this.pup = new L.Body(this.lk); const still = P => P.src || (P.src = H.idle(0, { weapon: this.w, sex: this.look.sex }));
+      o = Object.assign({}, o); delete o.design; const want = 'line', k = this.look; if (!k) o.design = want; else if ((k.design || null) !== want) o = Object.assign({ sin: k.sin, sex: k.sex, hair: k.hair, hairColor: k.hairColor, color: k.color }, o, { design: want }); super.set(o); this.w = L.refit(H, this.w); this.lk = L.lookOf(this.look, H.SINS); this.pup = new L.Body(this.lk); const still = P => P.src || (P.src = H.idle(0, { weapon: this.w, sex: this.look.sex }));
       const kit = this.kit = { weapon: (g, w, ca, sa, x, y, S, P) => L.weapon(H, this, g, w, ca, sa, x, y, S, P), reach: w => L.reach(H, this, w), over: (P, w, yaw) => L.over(this.w.kit, P, w, yaw) }; L.suitKit(H, this, kit, still); L.capKit(H, this, kit, still);
       this.key = JSON.stringify([this.lk, this.look.sex, this.w.id, tag(this.w.kit), this.look.gear]) + Object.values(this.layers).map(tag).join(); this.crowns = null; this.suitOf = null; this.fresh = true; return this;
     }
@@ -29,7 +28,7 @@
       o = o || {}; const A = this.mount || !L.act ? null : L.act(H, this.w, id), T = this.play('cast', Object.assign({ dur: o.dur }, o.next && { next: o.next })); if (!A) return T; const c = this.clip; c.name = 'cast:' + id + (o.ult ? '!' : ''); c.act = id; c.track = A.track; c.calm = A.calm; c.N = Math.max(A.T, 0.46); c.T = o.dur || A.T; c.ev = []; c.h0 = A.hit / A.T; c.h1 = clamp((o.hit === undefined ? c.h0 * c.T : o.hit) / c.T, 0.05, 0.95); c.ult = !!o.ult; return c.T;
     }
     // การต่อท่า: ตัวเดิมเล่นท่าดิบ ส่วนความนุ่ม 0.1 วินาทีแรกผสมเองจากท่าที่เห็นล่าสุด
-    join() { if (this.sw && !this.mount) this.sw.k = 0; super.join(); } over(P) { return P; }
+    join() { if (this.sw) this.sw.k = 0; super.join(); } over(P) { return P; }
     from() { if (this.mount || !this.pup || !this.clip || this.fresh || this.time - (this.seen || -9) > 0.3) return null; return this.aim(); }
     // ท่าทับที่ไม่ล็อกตัว (บัฟ โล่ ฮีล เรียก)   ยืนอยู่ = เล่นทั้งตัว   เดินวิ่ง = ขาวิ่งต่อ แขนกับอาวุธทำท่าค้าง   เริ่มฟันหรือร่ายเมื่อไรเลิกเอง
     wave(id, o) { const A = this.mount || !L.act || !this.clip || !this.clip.loop ? null : L.act(H, this.w, id); if (!A) return false; const was = this.from(), T = (o && o.dur) || 0.56; this.gest = { id, A, at: this.time, T, c: { name: 'cast:' + id, act: id, track: A.track, calm: A.calm, N: Math.max(A.T, 0.46), T, t: 0, h0: A.hit / A.T, h1: 0.3, loop: false } }; if (was) this.mixing = { P: was, t: this.time, T: BLEND }; return true; }
@@ -80,6 +79,12 @@
       else { const P = pose(), b = this.span(P, yaw); cv = Object.assign(document.createElement('canvas'), { width: Math.ceil((b[2] - b[0]) * k), height: Math.ceil((b[3] - b[1]) * k) }); const g = cv.getContext('2d'); x = b[0] * k; y = b[1] * k; g.translate(-x, -y); g.scale(k, k); this.pup.shut = shut; this.pup.paint(g, P, yaw, k, this.kit); }
       if (lit) { const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = l.amount === undefined ? 0.09 : l.amount; g.fillStyle = l.color; g.fillRect(0, 0, cv.width, cv.height); }      // แสงของดันย้อมตัว
       e = { cv, x, y, n: cv.width * cv.height * 4 }; kept.set(id, e); bytes += e.n; stats.made++; { const t1 = performance.now(); free = t1 + Math.min(260, (t1 - t0) * 2); } while (bytes > ROOM && kept.size > 40) { const [q, o] = kept.entries().next().value; kept.delete(q); bytes -= o.n; } return e;
+    }
+    // ภาพที่คนอื่นวาดให้ (ride.js) เก็บในคลังเดียวกัน   near = ภาพที่ใช้แทนได้ระหว่างรอคิว
+    kept(id, make, slow, near) {
+      const lit = this.tint(), l = this.light; id += lit; let e = kept.get(id); if (e) { stats.hit++; kept.delete(id); kept.set(id, e); return e; } if (slow && performance.now() < free) for (const q of near) { e = kept.get(q + lit); if (e) return e; }
+      const t0 = performance.now(), r = make(), cv = r.cv; if (lit) { const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = l.amount === undefined ? 0.09 : l.amount; g.fillStyle = l.color; g.fillRect(0, 0, cv.width, cv.height); }
+      e = { cv, x: r.x, y: r.y, n: cv.width * cv.height * 4 }; kept.set(id, e); bytes += e.n; stats.made++; const t1 = performance.now(); free = t1 + Math.min(260, (t1 - t0) * 2); while (bytes > ROOM && kept.size > 40) { const [q, o] = kept.entries().next().value; kept.delete(q); bytes -= o.n; } return e;
     }
     // กรอบที่ภาพใช้ (หน่วยของตัว)
     span(P, yaw) { const K = this.kit, b = P.lay || P.spin ? K.suit || K.top ? [-140, -170, 140, 60] : [-112, -128, 112, 40] : K.suit || K.top ? this.dressed(P, yaw) : P.act || P.sit || P.shut || P.R.drop > 6 ? [-84, -138 + Math.min(0, P.R.drop), 84, 28] : [-58, -136, 58, 18], a = yaw + P.turn, p = this.pup; p.R = Object.assign({ a, ca: Math.cos(a), sa: Math.sin(a) }, P.R); for (const w of P.W || []) { const r = this.kit.reach(w), pts = [r.tip, r.end, w.o]; if (w.st && w.st.whip) for (const q of w.st.whip) { const c = L.cv(q); pts.push([w.o[0] + c[0], w.o[1] + c[1], w.o[2] + c[2]]); } const wide = this.w.id === 'scythe' ? 56 : /gaxe|hammer|bow|halberd|puppet|star/.test(this.w.id) ? 44 : 24; for (const q of pts) { const s = p.pr(q); b[0] = Math.min(b[0], s[0] - wide); b[1] = Math.min(b[1], s[1] - wide); b[2] = Math.max(b[2], s[0] + wide); b[3] = Math.max(b[3], s[1] + wide); } } return b.map(Math.round); }
