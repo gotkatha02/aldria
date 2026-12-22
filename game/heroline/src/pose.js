@@ -33,7 +33,7 @@
   // อาวุธของท่า  armed = อยู่ในมือ  ไม่งั้นอยู่ที่เก็บ (หลัง เอว)
   function arms(H, h, p, s, P, armed, time, floor) {
     const w = h.w, was = [h.armed, h.time, h.clip]; h.armed = armed; h.time = time; h.clip = floor ? { name: 'down', t: 1, T: 1 } : { name: '', t: 0, T: 1 }; let F; try { F = h.frames(p, s, FLAT, true); } finally { [h.armed, h.time, h.clip] = was; }
-    P.W = F.map((f, i) => { let o = cv(f.o), at = floor ? 'ground' : 'hand'; const c = P.R; if (!floor && !armed && w.carry !== 'worn' && w.carry !== 'hand' && w.carry !== 'float') { at = /back|cross/.test(w.carry) ? 'back' : 'hip'; o = at === 'back' ? [o[0] * 1.1, o[1] - 3, Math.min(o[2], -11) - 7] : [o[0] * 1.42, o[1] - 3, o[2] * 1.2]; } return { o, ax: f.ax.slice(), st: f.st, i, at }; }); return P;
+    P.W = F.map((f, i) => { let o = cv(f.o), at = floor ? 'ground' : 'hand'; const c = P.R; if (!floor && !armed && w.carry !== 'worn' && w.carry !== 'hand' && w.carry !== 'float') { at = /back|cross/.test(w.carry) ? 'back' : 'hip'; o = at === 'back' ? [o[0] * 1.1, o[1] - 3, Math.min(o[2], -11) - 7] : [o[0] * 1.42, o[1] - 3, o[2] * 1.2]; } const q = { o, ax: f.ax.slice(), st: f.st, i, at }; if (w.kit && w.kit.rest && /back|hip/.test(at)) w.kit.rest(q, { P, H, h, V: H.V3 }); return q; }); return P;
   }
 
   // ท่าที่ควรเห็นตอนนี้  c = คลิป { name, T, N, from } u = 0-1
