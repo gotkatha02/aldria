@@ -79,6 +79,7 @@
       if (s.t < s.dur) return this; const left = s.t - s.dur;
       if (s.clip === 'windup') { s.t = s.dur; if (s.chain) { this._attack(s.mv, s.atkDur, false); if (this.st.mv === s.mv && this.st.clip === 'attack') { this.st.t = Math.min(left, this.st.dur * 0.5); } } }
       else if (s.clip === 'die') { s.t = s.dur; if (!s.done) { s.done = true; this._emit('dead'); } }
+      else if (s.clip === 'attack' && s.mv.style === 'bomb') { this.dead = true; this.st = { clip: 'die', t: 1, dur: 1, done: true }; this._emit('end', { skill: s.mv.key }); this._emit('dead'); }   // ระเบิดแล้วตายไปด้วย
       else { this._loop(); if (s.clip === 'attack') this._emit('end', { skill: s.mv.key }); }
       return this;
     }
@@ -110,7 +111,7 @@
       const hidden = P.sink > 0.5;
       if (act && !hidden && q.atom !== 'x') {
         const T = this.time, last = wind ? (s.dur - s.t) : 9;
-        if (wind) { if (st.fw && F.WIND[st.fw] && st.fw !== 'dig') { if (['ground', 'fuse', 'vanish', 'dust', 'coil'].includes(st.fw)) { g.restore(); g.save(); } F.WIND[st.fw](pen, f, T, marks, mv.color, D, view, mv); } if (last < 0.24 && st.fw !== 'vanish') F.glint(pen, 1 - last / 0.24, marks, D, mv.style === 'bite' ? 0.6 : 1); }
+        if (wind) { if (mv.lethal) { g.save(); F.lethal(pen, f, T, D); g.restore(); } if (st.fw && F.WIND[st.fw] && st.fw !== 'dig') { if (['ground', 'fuse', 'vanish', 'dust', 'coil'].includes(st.fw)) { g.restore(); g.save(); } F.WIND[st.fw](pen, f, T, marks, mv.color, D, view, mv); } if (last < 0.24 && st.fw !== 'vanish') F.glint(pen, 1 - last / 0.24, marks, D, this.kind === 'normal' ? 0.6 : 1); }
         else if (!s.solo || s.t > A.STRIKE) { const t0 = s.solo ? A.STRIKE : 0, ff = (s.t - t0) / (s.dur - t0); if (F.HIT[st.fa] && st.fa !== 'erupt') { if (!['spit', 'bite', 'stab', 'hex', 'muzzle', 'breath', 'threads', 'toss', 'song'].includes(st.fa)) { g.restore(); g.save(); } F.HIT[st.fa](pen, ff, st.fa === 'muzzle' ? s.t - t0 : T, marks, mv.color, D, view, mv); } }
       }
       g.restore();
