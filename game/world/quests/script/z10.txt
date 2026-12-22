@@ -12,9 +12,8 @@ place tent | z10_f2 | 108 90 | เต็นท์ละครสัตว์ร�
 place wheel | z10_town | 56 34 | ใต้ชิงช้าสวรรค์
 place carou | z10_town | 56 64 | ข้างม้าหมุน
 item stub | หางตั๋วเก่า | paper #ffb0c8
-item glove | ถุงมือขาวข้างเดียว | cloth #ffffff
+item glove | ถุงมือขาวข้างเดียว | glove #ffffff
 item sausage | ไส้กรอกควันม่วง | food #c9573f
-item sugar | น้ำตาลแสงจันทร์ | sack #ffd0f0
 
 == z10-1 | ตั๋วใบแรกของเขา | ticket | story | 64
 ticket: ตั๋วครับตั๋ว! ผมขายมาเจ็ดสิบปี ไม่เคยได้เข้าไปเล่นเองเลย เดี๋ยวเลิกงานแล้วจะเข้า

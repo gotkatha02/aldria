@@ -9,12 +9,9 @@ who ann | นกแก้วประกาศเที่ยวบิน | น�
 place harp | z12_town | 56 60 | พิณลมยักษ์
 place dock | z12_town | 86 60 | ท่าเรือเหาะ
 place upfall | z12_f2 | 84 66 | น้ำตกกลับหัว
-place temple | z12_f2 | 54 90 | วิหารลมไร้หลังคา
-place whale | z12_f2 | 116 60 | ลานปลายเกาะ
 place isle | z12_f1 | 80 60 | เกาะขั้นที่ห้า
 place pillar | z12_f1 | 50 92 | ซากเสาหินโบราณ
 item string | สายพิณลม | rope #ffe9b0
-item windjar | ลมในขวด | bottle #a6e6c0
 item feather | ขนนกฝึกบิน | feather #ffd95a
 item bellc | กระดิ่งแกะเมฆ | bell #e8c45a
 

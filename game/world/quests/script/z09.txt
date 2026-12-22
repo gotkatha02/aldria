@@ -9,7 +9,6 @@ who rope | ช่างสะพาน | ช่างสะพาน | สะพ
 who sloth | สลอธส่งของ | สลอธ | สลอธ | 52 80
 place falls | z09_town | 40 38 | ระเบียงน้ำตกรุ้ง
 place face | z09_f2 | 90 50 | หน้ารูปสลักหิน
-place heart | z09_f2 | 120 94 | ลานรากไทร
 place tree | z09_f1 | 88 70 | ต้นไม้ยักษ์กลางดง
 place ants | z09_f1 | 50 96 | รังมดใหญ่
 place edge | z09_town | 74 44 | แท่นชมหมอก

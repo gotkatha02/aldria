@@ -8,8 +8,6 @@ who water | เด็กขายน้ำ | เด็กขายน้ำ | �
 place glass | z04_f1 | 108 58 | โครงนาฬิกาทรายยักษ์
 place oasis | z04_f1 | 44 92 | โอเอซิสเล็ก
 place statues | z04_f2 | 84 40 | ถนนรูปสลัก
-place pillow | z04_f2 | 112 72 | หมอนหินของสฟิงซ์
-place tower | z04_town | 56 34 | หน้าหอนาฬิกาทราย
 place stage | z04_town | 80 54 | ลานเต้นดาบ
 item sand | ทรายสีเงินหนึ่งกำ | sack #dfe6ee
 item jug | ไหน้ำ | bottle #46b8c8

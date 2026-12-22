@@ -35,6 +35,7 @@ function zoneFile(f) {
     if (mode === 'offer') q.offer.push(line); else if (mode === 'end') q.end.push(line); else (st.say = st.say || []).push(line);
   }
   for (const q of Z.quests) for (const st of q.steps) { if (st.k === 'ask' && !(st.options || []).some(o => !o.no)) err.push(q.id + ' คำถามไม่มีทางไปต่อ'); for (const l of [].concat(q.offer, q.end, st.say || [], (st.options || []).map(o => ['', o.r]))) for (const t of l[1].match(/\{(\w+)\}/g) || []) if (!Z.people[t.slice(1, -1)]) err.push(q.id + ' ไม่มีคน ' + t); }
+  { const u = JSON.stringify(Z.quests); for (const k in Z.items) if (!u.includes('"item":"' + k + '"')) err.push(f + ' ของไม่ได้ใช้ ' + k); }
   return [zone, Z];
 }
 function boardFile() { const B = {}; let z = null; for (const raw of fs.readFileSync(path.join(D, 'board.txt'), 'utf8').split('\n')) { const s = raw.trim(); if (!s) continue; const m = /^(\w+) (.*)$/.exec(s), c = cut(m[2]);

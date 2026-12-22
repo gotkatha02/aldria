@@ -9,12 +9,10 @@ who clown | ปลาการ์ตูนเล่นตลกไม่ขำ |
 place kelp | z13_f1 | 70 60 | ดงสาหร่ายสูง
 place ruin | z13_f1 | 116 90 | เสาหินเมืองเก่า
 place wreck | z13_f2 | 60 60 | หมู่เรือจม
-place abyss | z13_f2 | 108 92 | ขอบเหว
 place pearl | z13_town | 56 38 | ลานวังไข่มุก
 place board | z13_town | 48 66 | ลานโรงเรียนปลาหมึก
 item card | โปสการ์ดจากบนบก | paper #ffe9b0
 item chalk | ชอล์กปะการัง | stick #ff9a8a
-item airtank | ถังลมเก่า | bottle #c9a24a
 item locket | กล่องเพลงสนิม | box #d8a24a
 
 == z13-1 | บกมันเป็นยังไง | mqueen | story | 85

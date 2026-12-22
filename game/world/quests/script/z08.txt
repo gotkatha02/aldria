@@ -9,13 +9,11 @@ who dog | หมาไขลาน | หมาไขลาน | หมาไข�
 place bridge | z08_f1 | 90 64 | สะพานรถไฟข้ามเหว
 place tunnel | z08_f1 | 44 40 | ปากอุโมงค์
 place giant | z08_f2 | 106 46 | หุ่นยักษ์พิงผา
-place turn | z08_f2 | 62 90 | โรงกลับรถจักรร้าง
 place clock | z08_town | 56 34 | หน้าหอนาฬิกาฟันเฟือง
 place square | z08_town | 56 64 | วงเวียนหัวรถจักร
 item bulb | หลอดไฟดวงใหญ่ | lamp #ffe27a
 item page | กระดาษบทกวี | paper #fff1d2
 item key | กุญแจไขลาน | key #d8a24a
-item lunch | ปิ่นโตของคนงาน | sack #c9573f
 
 == z08-1 | นาฬิกาช้าไปหนึ่งวินาที | chief | story | 50
 chief: คุณมาถึงเวลาสิบสี่นาฬิกาสามนาทีสิบสองวินาที ช้ากว่าที่ผมคาดไว้สองวินาที

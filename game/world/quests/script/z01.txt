@@ -11,7 +11,6 @@ place hill | z01_f2 | 84 22 | จุดชมวิวทิวลิป
 place burrow | z01_f2 | 46 106 | ปากโพรงตุ่น
 place bench | z01_town | 96 58 | ม้านั่งหน้าบ้านหลังตะวันออก
 place top | z01_town | 56 26 | ลานหน้ากังหันยักษ์
-place farm | z01_f2 | 126 108 | ไร่ฟักทองร้าง
 item bolt | น็อตทองเหลือง | gear #e8b84a
 item bread | ขนมปังร้อนจากกังหัน | bread #d99a4a
 item apple | แอปเปิลกลิ้ง | fruit #e2574c

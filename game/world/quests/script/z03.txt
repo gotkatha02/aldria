@@ -9,7 +9,6 @@ place light | z03_f2 | 44 46 | ประภาคารเอียง
 place cove | z03_f2 | 90 92 | อ่าวโจรสลัด
 place castle | z03_f1 | 60 76 | ปราสาททราย
 place pier | z03_town | 92 58 | ปลายท่าไม้
-place conch | z03_town | 84 46 | หอยสังข์ยักษ์
 item log | หน้าสมุดบันทึกเรือ | paper #f3e2b0
 item lamp | เลนส์ประภาคาร | gem #ffe27a
 item fishbone | ก้างปลาตัวใหญ่ (ใหญ่จริง) | fish #cfeef5

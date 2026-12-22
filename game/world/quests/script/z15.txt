@@ -14,9 +14,8 @@ place fount | z15_f1 | 84 64 | น้ำพุดาว
 place half | z15_f1 | 112 90 | เมืองครึ่งหลัง
 place scope | z15_town | 56 42 | หน้าโดมกล้องดูดาว
 place fire | z15_town | 58 64 | กองไฟสีฟ้า
-item thread | ด้ายฟ้าขาด | rope #b9a7ff
 item logb | สมุดบันทึกดาว | book #4a5a9a
-item bowls | ซุปฟักทองอุ่น | cup #e2954a
+item bowls | ซุปฟักทองอุ่น | bowl #e2954a
 item chart | แผนที่ดาวเปล่า | paper #cfd8ff
 
 == z15-1 | ดาวที่หายไปคืนละดวง | head | story | 93

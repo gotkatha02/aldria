@@ -9,12 +9,10 @@ who cook | แม่ครัวโรงอาหาร | แม่ครัว
 who frog | กบ (เคยเป็นรุ่นพี่) | รุ่นพี่กบ | กบ | 50 66
 place organ | z11_f2 | 70 60 | เสาผลึกออร์แกน
 place class | z11_f2 | 106 66 | อัฒจันทร์เรียนร้าง
-place rows | z11_f1 | 84 60 | แถวลาเวนเดอร์
 place farm | z11_f1 | 120 96 | บ้านไร่หลังคาม่วง
 place maze | z11_town | 84 56 | กลางเขาวงกต
 place hall | z11_town | 56 36 | บันไดหอสมุด
 item note | โน้ตเรียนเล่มหนา | book #8f4fb0
-item potion | ยาแก้หด (น่าจะ) | bottle #a78bfa
 item exam | ข้อสอบเก่า | paper #fff1d2
 item honey | น้ำผึ้งลาเวนเดอร์ | bottle #ffc23d
 
