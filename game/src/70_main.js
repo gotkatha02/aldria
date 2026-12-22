@@ -66,7 +66,7 @@
   let going = 0;
   const travel = async (title, sub, fn) => {
     const me = ++going, box = document.getElementById('load'), bar = box.querySelector('i'); box.querySelector('b').textContent = title; box.querySelector('span').textContent = sub || ''; bar.style.width = '0'; box.hidden = false; G.paused = true; await paint();
-    try { await fn(f => { bar.style.width = Math.round(f * 100) + '%'; }); if (G.thrift && G.knight && G.stageR) await G.keepAhead(G.knight, G.stageR.s, 2600); } finally { if (me === going) { await paint(); box.hidden = true; } }
+    try { await fn(f => { bar.style.width = Math.round(f * 100) + '%'; }); if (G.thrift && G.knight && G.stageR) { await G.bakeRest(1600); await G.keepAhead(G.knight, G.stageR.s, 2600); } } finally { if (me === going) { await paint(); box.hidden = true; } }
   };
   const paint = () => new Promise(r => { let n = 0; const go = () => { if (!n++) r(); }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); });
   const newRun = (no, difIndex) => {
@@ -105,7 +105,7 @@
     const go = async prog => { await G.loadMobs(no, G.stageR ? G.stageR.s : 1.2, prog); G.run = newRun(no, difIndex); pl.stats.runs++; G.song('d' + no); enterFloor(1); };
     if (!window.AldriaScenes || seen('gate' + no, true)) return travel(d.name, 'บาป' + d.sin + ' · Lv ' + d.lv[0] + '–' + d.lv[1], async p => { await go(p); G.sfx('portal'); });
     // the first visit: the gate's own sign while the pictures are made
-    let f = 0; G.W = null; UI.show('play'); UI.blank(); G.song('d' + no); return Promise.all([G.playScene('gate:' + no, { progress: () => f }), G.loadMobs(no, G.stageR ? G.stageR.s : 1.2, q => { f = q * 0.98; }).then(() => { f = 1; })]).then(() => go());
+    let f = 0; G.W = null; UI.show('play'); UI.blank(); G.song('d' + no); return Promise.all([G.playScene('gate:' + no, { progress: () => f }), G.loadMobs(no, G.stageR ? G.stageR.s : 1.2, q => { f = q * (G.thrift ? 0.3 : 0.98); }).then(() => (G.thrift ? G.bakeRest(4000, q => { f = 0.3 + q * 0.3; }) : 0)).then(() => (G.thrift && G.stageR ? G.keepAhead(G.heroFigure(), G.stageR.s, 4500, q => { f = 0.6 + q * 0.38; }) : 0)).then(() => { f = 1; })]).then(() => go());
   };
   G.startDummy = () => travel('ลานซ้อม', '', async prog => {
     await G.loadMobs(1, G.stageR ? G.stageR.s : 1.2, prog); const run = G.run = Object.assign(newRun(1, 0), { floor: 0, dif: { hp: 1, dmg: 1 } }); place(G.makeDummyWorld(run)); banner('ลานซ้อม', 'หุ่นไม่ตายและไม่ตีกลับ ดูดาเมจจริงมุมซ้ายบน');
@@ -188,6 +188,11 @@
   G.leaveRun = () => { if (!G.W || G.W.kind === 'town') { G.pause(false); return; } G.W.over = { win: false, left: true }; G.pause(false); G.save(); G.enterTown(); };
   // the build or the gear changed while a floor is on (pages opened from the pause menu)
   G.rebuilt = () => { const W = G.W; if (!W || !W.player || !G.run) return; const st = G.run.stats = G.statsOf(G.pl), p = W.player, k = p.hp / p.maxHp; G.setupFight(W, p, st); if (W.safe) p.auras.length = 0; p.hp = p.maxHp * k; G.refreshHero(); };
+
+  // a phone held upright: the fight waits behind the "turn your phone" page until it is turned, or the player says upright is fine
+  const tall = typeof matchMedia === 'function' ? matchMedia('(orientation: portrait) and (max-width: 760px)') : { matches: false };
+  G.upright = on => { document.body.classList.toggle('upright', !!on); G.store.set('aldria_upright', on ? 1 : 0); };
+  const turnFirst = W => tall.matches && W.kind !== 'town' && !document.body.classList.contains('upright');
 
   G.pause = on => { if (G.cine) return; const box = document.getElementById('pause'); if (!G.W) return; G.paused = on; if (box) { box.hidden = !on; if (on && UI.pauseMenu) UI.pauseMenu(box); } };
 
@@ -274,7 +279,7 @@
     if (UI.cur === 'title') { if (!G.scene) G.scene = G.titleScene(); if (G.scene) { const d = Math.min(real, 0.05); G.scene.tick(d); G.drawScene(G.scene, d, real); } return; }
     if (UI.cur !== 'play' || !G.W) return; G.scene = null;
     const W = G.W; let drawn = 0;
-    if (!G.paused) {
+    if (!G.paused && !turnFirst(W)) {
       readInput(); acc += Math.min(real, 0.1); let n = 0;
       while (acc >= STEP && n < 6) { G.tickFight(STEP); acc -= STEP; drawn += STEP; n++; if (W.over) break; }
       if (acc > STEP * 6) acc = 0; if (W.over) { drawn = Math.min(real, 0.1); if (W.player.anim) W.player.anim.update(drawn, 0, 0); }
@@ -287,6 +292,7 @@
 
   G.boot = async () => {
     const canvas = document.getElementById('cv'); G.stage(canvas); size(); window.addEventListener('resize', size); setupPointer();
+    if (G.store.get('aldria_upright', 0)) document.body.classList.add('upright');
     if (G.store.get('aldria_slow', 0)) G.setThrift(1); G.calm = G.store.get('aldria_calm', false) || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
     try { await Promise.race([Promise.all([document.fonts.load('600 17px Mitr', 'ก'), document.fonts.load('17px Sarabun', 'ก')]), new Promise(r => setTimeout(r, 900))]); } catch (e) { /* system font */ }
     requestAnimationFrame(frame); UI.title(); setTimeout(() => { try { A.generate({ dungeon: 1, floor: 1, seed: 1 }); } catch (e) { /* only to warm up */ } }, 300);

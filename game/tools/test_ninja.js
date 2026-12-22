@@ -173,6 +173,7 @@ for (const g of G.D.gems) {
     const main = ['spam', 'channel'].includes(g.role), { W, p } = world(null, { sin: 'ริษยา', L: 99, gems: main ? [g.name] : ['ฟันจันทร์เสี้ยว', g.name] });
     for (let i = 0; i < 6; i++) dummy(W, 90 + (i % 3) * 50, -60 + i * 22);
     if (G.NO_USE.has(g.name) || (g.s.sp || []).includes('needs_minion')) continue; used++;
+    if (g.name === 'จุดระเบิดกับดัก') { const t = G_('กับดักระเบิด'); globalThis.AldriaMinions.game.place(G, W, p, t, W.ents[0], 1000); }      // it needs a trap lying in wait
     if (main || g.role === 'aura') { p.atkT = 0; for (let i = 0; i < 180; i++) { G.tickFight(1 / 60); W.nums.length = 0; } if (main) ok((W.dmgBy || {})[g.name] > 0, g.name + ': สกิลหลักไม่ทำดาเมจ'); continue; }
     p.hp = p.maxHp * 0.4; p.sp = p.num.pools.sp.usable * 0.4 + G.costOf(p, g); p.ch = 20 + G.costOf(p, g); p.cds[g.name] = 0; const x0 = p.x, h0 = p.hp, c0 = p.ch, s0 = p.sp; ok(G.cast(W, p, g, G.nearestEnemy(W, p.x, p.z, 1e9), true), g.name + ': ใช้ไม่ได้'); step(W, g.s.clones || g.role === 'summon' ? 2 : g.dot || g.role === 'dot' ? 1.4 : 0.7);           // a burning field bites for the first time after a second
     const eff = W.dealt > 0 || p.buffs.length || p.shields.length || p.hp > h0 + p.maxHp * 0.05 || p.ch > c0 || p.sp > s0 || W.zones.length || Math.abs(p.x - x0) > 60 || W.ents.some(e => e.curses || Object.values(e.st).some(v => v > 0));
