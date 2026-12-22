@@ -180,6 +180,8 @@
     W.loot = W.loot.filter(l => !l.taken);
   }
 
+  G.pickUp = pickUp;      // the fields of the open world pick up the same way (59_world.js)
+
   // ------------------------------------------------------------------ rewards
   G.gainXp = (W, xp) => {
     const pl = W.pl; if (!pl || pl.level >= G.MAX_LEVEL) return;

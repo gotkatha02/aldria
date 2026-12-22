@@ -1,0 +1,18 @@
+// bot.js — ผู้เล่นอัตโนมัติของโลกเปิด: เดินไปประตู คน หรือจุดที่สั่ง สู้เมื่อมีมอนตื่นใกล้ตัว เก็บของที่ตก   ไม่แตะ DOM ใช้ในเทสต์และวัดความลื่น
+//   G.world.bot = { aim: { x, y } หรือ null, hunt: true = ไล่ฝูงทั่วแมพ }   แล้วเรียก G.world.botStep(W, G.input) ก่อน G.tickFight ทุกก้าว
+(function () {
+  'use strict'; const G = window.G, X = G && G.world, A = window.AldriaMaps; if (!X) return;
+  // เส้นทางถึงจุดหมาย หาใหม่เมื่อเปลี่ยนจุดหมายหรือติด
+  function walk(W, input, aim) {
+    const p = W.player, B = W.trip = W.trip || {}; if (!B.path || B.ax !== aim.x || B.ay !== aim.y || B.stuck > 40) { B.path = A.findPath(W.map, p.x, p.z, aim.x, aim.y); B.ax = aim.x; B.ay = aim.y; B.stuck = 0; B.miss = (B.miss || 0) + (B.path.length ? 0 : 1); }
+    const L = B.path; while (L.length > 1 && G.dd(L[0].x, L[0].y, p.x, p.z) < 20) L.shift(); if (!L.length) { input.mx = input.mz = 0; return; } const dx = L[0].x - p.x, dz = L[0].y - p.z, n = Math.hypot(dx, dz) || 1; input.mx = dx / n; input.mz = dz / n; B.stuck = Math.hypot(p.vx, p.vz) < 20 && p.busy <= 0 ? B.stuck + 1 : 0;
+  }
+  X.botStep = (W, input) => {
+    const B = X.bot || {}, p = W.player; input.mx = input.mz = 0; if (!p || p.dead || W.over || W.gone) return; const near = G.nearestEnemy(W, p.x, p.z, 520), loot = W.loot.some(l => !l.gold && l.t > 0.4 && G.dd(l.x, l.z, p.x, p.z) < 420), hot = W.warns.length || W.zones.length;
+    if (!W.safe && (B.hunt || near || loot || hot || p.hp < p.maxHp * 0.5)) { const c = G.botClear, r = p.hp / p.maxHp; G.botClear = B.hunt ? 1 : 0; G.botInput(W, input); G.botClear = c; if (B.hunt || input.mx || input.mz || (near && r > 0.2)) return; if (r < 0.5 && !near) return; }
+    if (B.aim) walk(W, input, B.aim);
+  };
+  // แมพทั้งหมดที่เดินไปถึงจากแมพนี้ และประตูแรกของทางไปแต่ละแมพ
+  X.routes = from => { const way = { [from]: null }, Q = [from]; for (const id of Q) for (const k in X.infoOf(id).exits) { const e = X.infoOf(id).exits[k]; if (way[e.to] !== undefined || !X.has(e.to)) continue; way[e.to] = { from: id, key: k }; Q.push(e.to); } return way; };
+  X.wayTo = (from, to) => { const R = X.routes(from), L = []; let id = to; if (R[to] === undefined) return null; while (R[id]) { L.unshift(R[id]); id = R[id].from; } return L; };      // [{ from, key }, ...]
+})();
