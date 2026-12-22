@@ -147,6 +147,7 @@
     for (const e of W.ents) if (e.dead && e.view && !(e.view.st && e.view.st.done)) L.push({ x: e.x, y: e.z, w: e.r * 5 + 60, h: e.h + 120, draw: (g, x, y, s) => { G.tellMon(e, W.frameDt); e.view.draw(g, x, y, s); } });
     for (const a of W.allies) if (!a.dead) L.push({ x: a.x, y: a.z, w: 300, h: 220, draw: (g, x, y, s) => ally(W, g, a, x, y, s) });
     if (W.shades && W.shades.length) { W.shades = W.shades.filter(q => W.t - q.t0 < q.life); for (const q of W.shades) L.push({ x: q.x, y: q.z, z: q.y, w: 260, h: 240, draw: (g, x, y, s) => shade(W, g, q, x, y, s) }); }
+    if (G.pet) G.pet.draw(W, L);                                         // AldriaPets
     for (const l of W.loot) if (l.t >= 0 && !l.taken) L.push({ x: l.x, y: l.z, w: 60, h: 60, draw: (g, x, y, s) => loot(W, g, l, x, y, s) });
     for (const q of W.proj) if (!q.vfx) L.push({ x: q.x, y: q.z, z: q.y, w: 120, h: 60, draw: (g, x, y, s) => shot(g, q, x, y, s) });
     for (const c of W.cages || []) { const k = Math.min(1, (W.t - c.t0) * 5, (c.until - W.t) * 4); for (let i = 0; i < 14; i++) { const a = i / 14 * G.TAU; L.push({ x: c.x + Math.cos(a) * c.r, y: c.z + Math.sin(a) * c.r, w: 80, h: 90, draw: (g, x, y, s) => stone(g, x, y, s, k, i) }); } }

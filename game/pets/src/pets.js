@@ -1,7 +1,8 @@
 // pets.js: ตัวสัตว์เลี้ยงที่ขยับได้   const p = AldriaPets.load(ชื่อ, { color: 0 });  p.update(dt, { hero, map, event });  p.draw(g, sx, sy, s)
 // ภาพแต่ละท่าวาดครั้งแรกแล้วเก็บไว้ใช้ซ้ำ (12 ภาพต่อวินาที) เฟรมหนึ่งจึงเหลือแค่วางภาพ  ใน node เดินได้แต่ไม่วาด
 (function (root) {
-  const X = root.AldriaPets, TAU = Math.PI * 2, S = Math.sin, SIZE = 0.8, RIM = '#fff8dc', FPS = 12, up = k => S(Math.PI * Math.max(0, Math.min(1, k)));
+  const X = root.AldriaPets, TAU = Math.PI * 2, S = Math.sin, SIZE = 0.8, RIM = '#fff8dc', RATE = { idle: 6, nap: 4, sad: 4, stuck: 2 }, FPS = 12, up = k => S(Math.PI * Math.max(0, Math.min(1, k)));
+  const FIT = {17: 0.92, 3: 0.82, 4: 0.98, 6: 0.92, 7: 0.92, 11: 0.89, 13: 0.89, 14: 0.88, 18: 0.87, 19: 0.86, 20: 0.95, 21: 0.95, 22: 0.95, 23: 0.93, 28: 0.94};      // ย่อตัวที่วาดไว้สูงเกิน ให้ทุกตัวสูงไม่เกินครึ่งผู้เล่น (60)  วัดโดย tools/browser.py
   const BOX = [-62, -104, 78, 18], FLY = { fly: 16, float: 8 };
   // ท่า: ความยาววินาที และวนไหม  habit ใช้ความยาวของแต่ละตัว
   const CLIP = { idle: [2, 1], walk: [0.5, 1], habit: [1.6, 0], cheer: [1.5, 0], worry: [0.6, 1], sad: [2.4, 1], wave: [1.4, 0], nap: [3, 1], stuck: [1, 1] };
@@ -32,8 +33,8 @@
   // ------------------------------------------------------------ คลังภาพ: ใช้ร่วมกันทุกตัวที่ชื่อและสีเดียวกัน
   const OFF = typeof OffscreenCanvas !== 'undefined', canvas = (w, h) => (OFF ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h })), KEPT = new Map(); let pens = null;
   function paint(g, d, color, P, v, rim) {
-    const A = root.AldriaMobs, f = A.PetKit.ART[d.name], p = pens && pens.g === g ? pens : (pens = new A.Pen(g)), c = d.colors[color].slice(1); p.lw = 4.2; p.k = 0.94; p.tint = null;
-    g.save(); g.lineJoin = g.lineCap = 'round'; g.translate(0, -P.z / SIZE); g.rotate(P.rot); g.scale(P.sx, P.sy); if (P.sink) { g.restore(); g.save(); g.lineJoin = g.lineCap = 'round'; g.beginPath(); g.rect(-90, -140, 180, 142); g.clip(); g.translate(0, P.sink * 72); }
+    const A = root.AldriaMobs, f = A.PetKit.ART[d.name], p = pens && pens.g === g ? pens : (pens = new A.Pen(g)), c = d.colors[color].slice(1); p.lw = 4.2; p.k = 0.94 / (FIT[d.id] || 1); p.tint = null;
+    g.save(); g.lineJoin = g.lineCap = 'round'; g.translate(0, -P.z / SIZE); g.rotate(P.rot); { const f = FIT[d.id] || 1; g.scale(P.sx * f, P.sy * f); } if (P.sink) { g.restore(); g.save(); g.lineJoin = g.lineCap = 'round'; g.beginPath(); g.rect(-90, -140, 180, 142); g.clip(); g.translate(0, P.sink * 72); g.scale(FIT[d.id] || 1, FIT[d.id] || 1); }
     p.begin(); if (rim !== false) { p.halo = RIM; f(p, P, v, c); p.halo = null; } f(p, P, v, c); g.restore();
   }
   function frame(d, color, clip, i, n, v, scale) {
@@ -54,6 +55,10 @@
   };
   function bubble(g, kind, k) { const s = Math.min(1, k * 6); g.save(); g.scale(s, s); g.lineJoin = g.lineCap = 'round'; g.strokeStyle = '#21161f'; g.lineWidth = 2.8; g.fillStyle = '#fffaf0'; g.beginPath(); g.ellipse(0, -16, 15, 14, 0, 0, 7); g.moveTo(-5, -4); g.lineTo(0, 4); g.lineTo(5, -4); g.stroke(); g.fill(); g.translate(0, -16); g.lineWidth = 1.8; MOOD[kind](g); g.restore(); }
 
+  const count = (d, clip) => Math.max(2, Math.round(lenOf(d, clip) * (RATE[clip] || FPS))), res = s => Math.round(Math.min(3, Math.max(0.75, s)) * 4) / 4;      // ความคมทีละ 1/4 ซูมนิดหน่อยไม่ต้องวาดใหม่
+  // วาดเก็บไว้ก่อนระหว่างหน้าโหลด  ท่าเดินกับพักทันที ที่เหลือทยอยวาดตอนว่าง (เดินกับพักมี 2 มุม ท่าอื่นหันหน้าเข้าจอเสมอ)
+  function warm(p, s) { const jobs = [], q = res(s * p.size); for (const c in CLIP) { if (c === 'stuck' && p.d.gait !== 'windup') continue; const n = count(p.d, c); for (const v of c === 'walk' || c === 'idle' ? [1, -1] : [1]) for (let i = 0; i < n; i++) jobs.push(() => frame(p.d, p.color, c, i, n, v, q)); } const now = 2 * (count(p.d, 'walk') + count(p.d, 'idle')); jobs.splice(0, now).forEach(f => f()); const go = () => { const t = performance.now(); while (jobs.length && performance.now() - t < 3) jobs.shift()(); if (jobs.length) setTimeout(go, 30); }; setTimeout(go, 30); }
+
   class Pet {
     constructor(d, o) { o = o || {}; this.d = d; this.name = d.name; this.color = Math.max(0, Math.min(2, o.color | 0)); this.size = 1; this.x = this.y = 0; this.dir = 0.6; this.view = 1; this.flip = 1; this.clip = 'idle'; this.t = Math.random() * 2; this.mood = null; this.moodT = 0; this.held = []; this.time = 0; if (X.Brain) this.brain = new X.Brain(this, o); }
     get h() { return 60 * this.size; }
@@ -67,7 +72,7 @@
       const L = lenOf(this.d, this.clip); this.t += dt * (this.clip === 'walk' ? this.pace || 1 : 1); if (this.t >= L) { if (CLIP[this.clip][1]) this.t %= L; else { this.clip = 'idle'; this.t = 0; } } return this;
     }
     draw(g, sx, sy, s) {
-      const L = lenOf(this.d, this.clip), n = Math.max(2, Math.round(L * FPS)), i = Math.min(n - 1, Math.floor(this.t / L * n)), q = Math.round(Math.min(3, Math.max(0.75, s * this.size)) * 4) / 4, im = frame(this.d, this.color, this.clip, i, n, this.view, q), a = s * this.size / q, k = SIZE * q * a;
+      const L = lenOf(this.d, this.clip), n = count(this.d, this.clip), i = Math.min(n - 1, Math.floor(this.t / L * n)), q = res(s * this.size), im = frame(this.d, this.color, this.clip, i, n, this.clip === 'walk' || this.clip === 'idle' ? this.view : 1, q), a = s * this.size / q, k = SIZE * q * a;
       g.save(); g.translate(sx, sy); g.fillStyle = 'rgba(25,12,30,.3)'; g.beginPath(); g.ellipse(0, 0, 22 * s * this.size, 9.5 * s * this.size, 0, 0, 7); g.fill();
       g.scale(this.flip, 1); g.drawImage(im, BOX[0] * k, BOX[1] * k, im.width * a, im.height * a); g.scale(this.flip, 1);
       if (this.held.length) { const m = Math.min(5, this.held.length); g.lineWidth = 2.4 * s; g.strokeStyle = '#21161f'; for (let j = 0; j < m; j++) { g.fillStyle = '#ffcf3a'; g.beginPath(); g.ellipse((this.flip * (19 - j * 2) + (j % 2) * 3) * s, (-16 - j * 5 - (FLY[this.d.gait] || 0)) * s, 6 * s, 4.6 * s, 0, 0, 7); g.fill(); g.stroke(); } }
@@ -77,5 +82,5 @@
   const find = n => (typeof n === 'number' ? X.DATA[n - 1] : X.byName.get(n)), load = (name, o) => { const d = find(name); if (!d) throw new Error('ไม่รู้จักสัตว์เลี้ยง ' + name); return new Pet(d, o); };
   // ภาพนิ่งสำหรับหน้าเลือกและภาพรวม  black = เงาดำ
   function portrait(g, name, color, x, y, s, o) { o = o || {}; const d = find(name); g.save(); g.translate(x, y); g.scale(SIZE * s, SIZE * s); paint(g, d, color || 0, pose(d, o.clip || 'idle', o.f || 0.1), o.view || 1, o.rim); g.restore(); }
-  Object.assign(X, { Pet, load, find, pose, portrait, CLIP, lenOf, SIZE, RIM, KEPT, FLY });
+  Object.assign(X, { Pet, warm, load, find, pose, portrait, CLIP, lenOf, SIZE, RIM, KEPT, FLY });
 })(typeof self !== 'undefined' ? self : globalThis);
