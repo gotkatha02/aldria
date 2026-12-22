@@ -114,7 +114,9 @@
   // gem names, on the side away from the runes (a small board leaves them to the detail panel)
   function drawNames(c, R, pl, un) {
     if (R < 158) return; const fs = Math.max(11, Math.min(15, R * 0.066));
-    for (let i = 0; i < 6; i++) { const nm = i < un.slots && pl.gems[i]; if (!nm) continue; if (i === 0) { capLabel(c, nm, 0, R * 0.208, fs * 1.08); continue; } const [sx, sy] = slotPos(i), down = i === 1 || i === 2 || i === 5; capLabel(c, nm, sx * R, sy * R + (down ? 1 : -1) * R * 0.236, fs); }
+    for (let i = 0; i < 6; i++) { const nm = i < un.slots && pl.gems[i]; if (!nm) continue; if (i === 0) { capLabel(c, nm, 0, R * 0.208, fs * 1.08); continue; } const [sx, sy] = slotPos(i), down = i === 1 || i === 2 || i === 5; let x = sx * R;
+      if (!down && pl.gems[0]) { c.font = `600 ${fs * 1.08}px Sarabun, "Noto Sans Thai", sans-serif`; const mid = c.measureText(pl.gems[0]).width / 2 + fs * 0.6, w = c.measureText(nm).width / 2.16; if (Math.abs(x) - w < mid) x = Math.sign(x) * (mid + w); }      // ชื่อของสองเม็ดล่างอยู่แถวเดียวกับชื่อเม็ดกลาง เลื่อนออกไม่ให้ชนกัน
+      capLabel(c, nm, x, sy * R + (down ? 1 : -1) * R * 0.236, fs); }
   }
 
   // moving light: a ring around the chosen gem and sparks running along its links
