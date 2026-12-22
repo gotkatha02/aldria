@@ -9,16 +9,18 @@
       const W = P.W || [], put = (w, x) => { const q = this.pr(w.o); if (kit) kit.weapon(g, w, ca, sa, q[0], q[1] + (x || 0), S, P); }, mid = P.R.hz * ca - P.R.hx * sa + (P.R.lz * ca - P.R.lx * sa) * 0.6, deep = w => this.depth(P, w, kit);
       for (const w of W) if (w.at === 'ground') put(w); g.save(); if (P.spin) { g.translate((P.slide || 0), -(P.lift || 0) - P.pivot); g.rotate(P.spin * rad); g.translate(0, P.pivot); }
       const sling = () => { for (const w of W) if (w.at === 'back') put(w); }, hips = f => { for (const w of W) if (w.at === 'hip' && (deep(w) + (w.o[0] * -sa + 0) * 0 >= 0) === f) put(w); }, held = W.filter(w => w.at === 'hand').map(w => ({ w, d: deep(w) }));
+      // มองจากข้างหลัง: มือไหนกำอาวุธที่อยู่ชั้นบน วาดกำปั้นทับด้ามอีกครั้ง ไม่งั้นด้ามดูเหมือนแปะบนผ้าคลุม
+      const grab = i => held.some(h => { if (h.d < 1) return false; const q = P.ra[i][2], e = kit.reach(h.w), d = e.tip.map((v, j) => v - e.end[j]), l = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] || 1, t = clamp(((q[0] - e.end[0]) * d[0] + (q[1] - e.end[1]) * d[1] + (q[2] - e.end[2]) * d[2]) / l, 0, 1); return Math.hypot(e.end[0] + d[0] * t - q[0], e.end[1] + d[1] * t - q[1], e.end[2] + d[2] * t - q[2]) < 7; });
       const legs = () => { for (const i of [0, 1].sort((u, v) => this.pr(P.rl[u][2])[2] - this.pr(P.rl[v][2])[2] + (this.pr(P.rl[u][1])[2] - this.pr(P.rl[v][1])[2]) * 0.3)) this.leg(i, P); }, low = () => { for (const h of held) if (h.d < 1) put(h.w); }, high = () => { for (const h of held) if (h.d >= 1) put(h.w); };
       const arms = [0, 1].map(i => ({ i, d: (this.pr(P.ra[i][0])[2] + this.pr(P.ra[i][2])[2]) * 0.6 - mid * 1.2 })), rear = arms.filter(q => q.d < -1), front = arms.filter(q => q.d >= -1), on = kit && kit.worn || {}, more = kit && kit.extra, wear = (what, side) => kit.wear(g, P, ca, sa, S, what, side), hair = () => { this.turnTo(tw).mane(P); this.turnTo(0); };
       if (on.top) {                          // เสื้อของระบบเดิม (suit.js)  ไม่ได้ใส่กางเกง = ขาและชายเสื้อวาดเอง
-        const all = on.bottom ? 'all' : 'top', grip = held.some(h => h.d >= 1) ? front.map(q => q.i).filter(i => i || !on.shield) : []; if (!back) { sling(); if (!on.bottom) wear(all, 1); hair(); } hips(false); if (!on.bottom) legs(); low(); if (!on.bottom) this.body(P, 'low'); wear(all, back || on.bottom ? 0 : 2); hips(true); if (back) sling(); this.top(P, tw, S, kit, true); high(); if (!back && grip.length) kit.hands(g, P, ca, sa, S, grip); g.restore(); return this;
+        const all = on.bottom ? 'all' : 'top', grip = held.some(h => h.d >= 1) ? front.map(q => q.i).filter(i => i || !on.shield) : []; if (!back) { sling(); if (!on.bottom) wear(all, 1); hair(); } hips(false); if (!on.bottom) legs(); low(); if (!on.bottom) this.body(P, 'low'); wear(all, back || on.bottom ? 0 : 2); hips(true); if (back) sling(); this.top(P, tw, S, kit, true); high(); { const q = back ? grip.filter(grab) : grip; if (q.length) kit.hands(g, P, ca, sa, S, q); } g.restore(); return this;
       }
       if (!back) sling(); if (more) wear('more', 1); if (!back) { this.turnTo(tw).behind(P); hair(); }
       hips(false); if (on.bottom) wear('bottom', 0); else legs();
       for (const q of rear) this.arm(q.i, P); low(); this.body(P, on.bottom ? 'high' : ''); hips(true);
       if (back) { for (const q of front) this.arm(q.i, P); this.turnTo(tw).behind(P); this.turnTo(0); sling(); if (more) wear('more', 2); }
-      this.top(P, tw, S, kit); high(); if (!back) { for (const q of front) this.arm(q.i, P); if (more) wear('more', 2); } g.restore(); return this;
+      this.top(P, tw, S, kit); high(); if (back) for (const q of front) if (grab(q.i)) this.fist(q.i, P); if (!back) { for (const q of front) this.arm(q.i, P); if (more) wear('more', 2); } g.restore(); return this;
     }
 
     // ความลึกของอาวุธเทียบกลางตัว: 1 ขึ้นไป = วาดทับตัวและหัว  ต่ำกว่านั้น = วาดก่อนตัว
@@ -92,6 +94,7 @@
     shard() { const { lg, G } = this, s = this.star0; this.stick(0, -60.5, 17, 14.8, () => { const g = this.g, r = g.createRadialGradient(0, 0, 0, 0, 0, 13); r.addColorStop(0, s + 'cc'); r.addColorStop(0.45, s + '55'); r.addColorStop(1, s + '00'); g.fillStyle = r; g.beginPath(); g.arc(0, 0, 13, 0, 7); g.fill(); this.star(6.6, G[2], lg, 3).fill('M0 -4.6L2.5 -0.4L0.4 4.6L-2.3 0.6Z', s, 1.6, lg).fill('M0 -4.6L2.5 -0.4L-0.2 0.2Z', '#ffffff', 0); }); }
 
     // ---------------- แขน
+    fist(i, P) { const h = this.pr(P.ra[i][2]), k = this.o.arm, n = k === 'wide' ? 'K' : k === 'steel' ? 'S' : k === 'glove' ? 'C' : k === 'leather' ? 'T' : 'D', B = this[n], b = this['l' + n.toLowerCase()]; this.ell(h[0], h[1], 3.7, 3.9, B[1], 4.4, b).ell(h[0] - 0.9, h[1] - 1, 1.9, 1.7, B[3], 0); }
     arm(i, P) {
       const { U, S, G, T, C, D, W, K, ls, lg, lu, lt, lc, ld, lw, lk } = this, o = this.o, e = i ? -1 : 1, [sh, el, h] = P.ra[i].map(q => this.pr(q)), m = [lerp(el[0], h[0], 0.3), lerp(el[1], h[1], 0.3)], k = o.arm, g = this.g, w = Math.atan2(h[1] - m[1], h[0] - m[0]), Ln = Math.max(7, Math.hypot(h[0] - m[0], h[1] - m[1])), shirt = o.chest === 'vest' || o.chest === 'corset', Q = shirt ? W : o.chest === 'apron' || o.chest === 'wrap' ? C : U, lq = shirt ? lw : Q === C ? lc : lu;
       const fold = `M-2 -5.8Q${Ln * 0.5} -4.4 ${Ln} -3.6L${Ln} 3.6Q${Ln * 0.5} 4.4 -2 5.8Q-4 0 -2 -5.8Z`, lit = cos(w) > -0.2 && w > 0 ? `M-2 5.8Q${Ln * 0.5} 4.4 ${Ln} 3.6L${Ln} 1Q${Ln * 0.5} 1.6 -2 2.2Z` : `M-2 -5.8Q${Ln * 0.5} -4.4 ${Ln} -3.6L${Ln} -1Q${Ln * 0.5} -1.6 -2 -2.2Z`;
