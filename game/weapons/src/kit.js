@@ -9,6 +9,8 @@
 
   // ---------------- ปากกา: วาดบนระนาบของอาวุธเหมือนวาดบนกระดาษ  x = ไปทางปลาย  y = ไปทางคม  หน่วยเดียวกับตัวละคร
   // ชิ้นที่วาดทีหลังหนากว่าเล็กน้อย จึงอยู่ทับชิ้นก่อนทั้งสองหน้า   สี: '#rrggbb' ผ้าไม้เนื้อ · '~#rrggbb' โลหะ · '!#rrggbb' เรืองไม่มีเงา · 'A' 'B' 'C' 'D' 'GLOW' สีของตระกูล
+  // เส้นขอบหมึกหนา 0.8 ข้างละ ชิ้นที่บางกว่านี้จะดำทั้งชิ้น จึงขยายชิ้นบางให้เห็นสี (ปลายแหลมไม่แตะ)
+  const fat = r => r < 0.4 || r > 1.4 ? r : 0.62 + r * 0.56;
   class Pen {
     constructor(g, st, k, mat) { this.g = g; this.st = st || {}; this.k = k; this.mat = mat; this.o = [0, 0]; this.u = [1, 0]; this.v = [0, 1]; this.s = 1; this.T = 1.4; this.f = 0; this.q = { n: 0 }; }
     // กระดาษแผ่นใหม่ที่ (x, y) หมุน rot องศา (+ = เอียงไปทางคม) ขยาย s   { flip: พลิกบนล่าง, T: ความหนา, f: เลื่อนออกหน้า, own: นับชั้นใหม่ }
@@ -19,9 +21,9 @@
     t(t) { return (t === undefined ? this.T : t * this.s) + this.q.n++ * 0.07; }
     ax(rot) { const c = Math.cos((rot || 0) * R), d = Math.sin((rot || 0) * R), { u, v, g } = this, D = [u[0] * c + v[0] * d, u[1] * c + v[1] * d], E = [-u[0] * d + v[0] * c, -u[1] * d + v[1] * c], w = q => add(mul(g.d, q[0]), mul(g.e, q[1])); return cols(g.x, w(E), w(D)); }
     // แท่งปลายมน: จุดต้น จุดปลาย รัศมีต้น ปลาย ความหนา
-    c(c, x0, y0, x1, y1, r0, r1, t, q) { const s = this.s, a = r0 * s, b = (r1 === undefined ? r0 : r1) * s; t = Math.min(this.t(t), Math.max(a, b) + 0.6); this.g.M.cone(this.m(c, (a + b) * Math.hypot(x1 - x0, y1 - y0) * s), this.P(x0, y0), this.P(x1, y1), a, b, Object.assign({ flat: [this.g.x, Math.max(a, b) / t] }, q)); return this; }
+    c(c, x0, y0, x1, y1, r0, r1, t, q) { const s = this.s, a = fat(r0 * s), b = fat((r1 === undefined ? r0 : r1) * s); t = Math.min(this.t(t), Math.max(a, b) + 0.6); this.g.M.cone(this.m(c, (a + b) * Math.hypot(x1 - x0, y1 - y0) * s), this.P(x0, y0), this.P(x1, y1), a, b, Object.assign({ flat: [this.g.x, Math.max(a, b) / t] }, q)); return this; }
     // เส้นหลายจุด [x, y, x, y, ...] เป็นชิ้นเดียว  r = เลขต้นกับปลาย หรือรายการรัศมีทุกจุด
-    l(c, a, r0, r1, t, q) { const n = a.length / 2 - 1, r = Array.isArray(r0) ? r0 : null, G = this.g.M.grp(), s = this.s, at = i => (r ? r[i] : r0 + ((r1 === undefined ? r0 : r1) - r0) * i / n) * s; let big = 0; for (let i = 0; i <= n; i++) big = Math.max(big, at(i)); t = Math.min(this.t(r ? r1 : t), big + 0.6); for (let i = 0; i < n; i++) this.g.M.cone(this.m(c, (at(i) + at(i + 1)) * Math.hypot(a[i * 2 + 2] - a[i * 2], a[i * 2 + 3] - a[i * 2 + 1]) * s), this.P(a[i * 2], a[i * 2 + 1]), this.P(a[i * 2 + 2], a[i * 2 + 3]), at(i), at(i + 1), Object.assign({ g: G, k: 0.4, flat: [this.g.x, big / t] }, q)); return this; }
+    l(c, a, r0, r1, t, q) { const n = a.length / 2 - 1, r = Array.isArray(r0) ? r0 : null, G = this.g.M.grp(), s = this.s, at = i => fat((r ? r[i] : r0 + ((r1 === undefined ? r0 : r1) - r0) * i / n) * s); let big = 0; for (let i = 0; i <= n; i++) big = Math.max(big, at(i)); t = Math.min(this.t(r ? r1 : t), big + 0.6); for (let i = 0; i < n; i++) this.g.M.cone(this.m(c, (at(i) + at(i + 1)) * Math.hypot(a[i * 2 + 2] - a[i * 2], a[i * 2 + 3] - a[i * 2 + 1]) * s), this.P(a[i * 2], a[i * 2 + 1]), this.P(a[i * 2 + 2], a[i * 2 + 3]), at(i), at(i + 1), Object.assign({ g: G, k: 0.4, flat: [this.g.x, big / t] }, q)); return this; }
     // วงรี: กลาง ครึ่งยาว ครึ่งกว้าง มุม ความหนา
     e(c, x, y, rx, ry, rot, t, q) { const s = this.s; ry = ry === undefined ? rx : ry; this.g.M.ell(this.m(c, rx * ry * 3 * s * s), this.P(x, y), [this.t(t), ry * s, rx * s], Object.assign({ ax: this.ax(rot) }, q)); return this; }
     // กล่อง: กลาง ครึ่งยาว ครึ่งกว้าง มุม ความหนา มุมมน
@@ -35,7 +37,7 @@
     // แท่งกลมจริงทิศใดก็ได้
     r(c, x0, y0, x1, y1, r0, r1, q) { const s = this.s; this.g.M.cone(this.m(c, r0 * 2 * Math.hypot(x1 - x0, y1 - y0) * s * s), this.P(x0, y0), this.P(x1, y1), r0 * s, (r1 === undefined ? r0 : r1) * s, q); return this; }
     // แฉกรอบจุด: n ซี่ จากรัศมี a ถึง b หนา r0 -> r1  เริ่มมุม from กวาด span องศา
-    ray(c, x, y, n, a, b, r0, r1, from, span) { const w = span === undefined ? 360 : span, G = this.g.M.grp(), t = this.t(), s = this.s; for (let i = 0; i < n; i++) { const q = ((from || 0) + w * (w >= 360 ? i / n : n > 1 ? i / (n - 1) : 0)) * R, u = Math.cos(q), v = Math.sin(q); this.g.M.cone(this.m(c, (r0 + r1) * (b - a) * s * s), this.P(x + u * a, y + v * a), this.P(x + u * b, y + v * b), r0 * s, r1 * s, { g: G, flat: [this.g.x, Math.max(1, r0 * s / t)] }); } return this; }
+    ray(c, x, y, n, a, b, r0, r1, from, span) { const w = span === undefined ? 360 : span, G = this.g.M.grp(), t = this.t(), s = this.s, k0 = Math.max(r0 * s, 0.95), k1 = Math.min(r1 * s, r1 * s < 0.4 ? 0.3 : 9); for (let i = 0; i < n; i++) { const q = ((from || 0) + w * (w >= 360 ? i / n : n > 1 ? i / (n - 1) : 0)) * R, u = Math.cos(q), v = Math.sin(q); this.g.M.cone(this.m(c, (r0 + r1) * (b - a) * s * s), this.P(x + u * a, y + v * a), this.P(x + u * b, y + v * b), k0, k1, { g: G, flat: [this.g.x, Math.max(1, k0 / t)] }); } return this; }
     // วงแหวน
     ring(c, x, y, r, w, n, from, span) { n = n || 12; const a = [], f = from || 0, S = span === undefined ? 360 : span; for (let i = 0; i <= n; i++) { const q = (f + S * i / n) * R; a.push(x + Math.cos(q) * r, y + Math.sin(q) * r); } return this.l(c, a, w, w); }
     // แกว่ง: ความเร็ว ขนาด จังหวะ   ระดับธรรมดากับหายากอยู่นิ่ง
