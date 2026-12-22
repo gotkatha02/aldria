@@ -1,8 +1,9 @@
 // gen.js — ตัวสร้างแมพ ไม่แตะ DOM ใช้ได้ทั้งในเกม บนเซิร์ฟเวอร์ และใน node
 //   generate({ dungeon, floor, difficulty, seed, mods }) -> map      floor: 1 2 3 หรือ 'boss'
+//   generate({ dungeon: 'town', cleared }) -> เมือง (ดู town.js)
 (function (root) {
   const node = typeof module !== 'undefined' && module.exports;
-  const C = node ? require('./config.js') : root.AldriaMaps, G = node ? require('./grid.js') : root.AldriaMaps, L = node ? require('./layouts.js') : root.AldriaMaps, DATA = node ? require('./data.js').DATA : root.AldriaMaps.DATA;
+  const C = node ? require('./config.js') : root.AldriaMaps, G = node ? require('./grid.js') : root.AldriaMaps, L = node ? require('./layouts.js') : root.AldriaMaps, TOWN = node ? require('./town.js') : root.AldriaMaps, DATA = node ? require('./data.js').DATA : root.AldriaMaps.DATA;
   const { CONFIG, T, isWalk, toWorld, toGrid, K } = C, { hash, mulberry32, Ctx } = G;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -104,8 +105,8 @@
   }
 
   // ของประดับ (ไม่ชน) ให้ตัววาดเลือกรูปเองตามดัน: wall = ชิดกำแพง, lamp = มีแสง, floor = กลางพื้น
-  function props(x, map) {
-    const { w, cells } = map, out = [], rng = mulberry32(hash(map.seed, 'props', map.dungeon, map.floor)), lamps = [], busy = map.spots.concat(map.exits, [map.spawn]);
+  function props(x, map, more) {
+    const { w, cells } = map, out = [], rng = mulberry32(hash(map.seed, 'props', map.dungeon, map.floor)), lamps = [], busy = map.spots.concat(map.exits, [map.spawn], more || []);
     for (let v = 3; v < w - 3; v++) for (let u = 3; u < w - 3; u++) {
       const c = v * w + u, t = cells[c]; if (t !== T.FLOOR && t !== T.BRIDGE) continue; const r = rng();
       const up = !isWalk(cells[c - 1]), lf = !isWalk(cells[c - w]), dn = !isWalk(cells[c + 1]), rt = !isWalk(cells[c + w]);
@@ -179,6 +180,7 @@
   }
 
   function generate(opts) {
+    if (opts && opts.dungeon === 'town') { const m = TOWN.town(opts, props), why = validate(m); if (why) throw new Error('เมือง: ' + why); return m; }
     const o = Object.assign({ dungeon: 1, floor: 1, seed: 1 }, opts); if (!DATA.dungeons[o.dungeon - 1]) throw new Error('ไม่มีดัน ' + o.dungeon);
     if (o.floor !== 'boss' && !(Number.isInteger(o.floor) && o.floor >= 1 && (o.floor <= CONFIG.FLOORS || o.pit))) throw new Error('ไม่มีชั้น ' + o.floor);
     const D = DATA.dungeons[o.dungeon - 1]; o.mods = normMods(o.mods); o.diff = difficulty(o.difficulty); o.level = o.level || levelFor(D, o.floor, o.diff);
