@@ -4,7 +4,7 @@
   const M = root.AldriaWorldMap, W = root.AldriaWorld, T = M.toy, { tone, ink, fade } = W, P = M.places = {}, TAU = Math.PI * 2;
 
   // 0 นครรอยดาว: เมืองวงแหวนหินขาวรอบหลุมดาวตก ปราสาทบนผา ผลึกดาวลอยหมุน
-  P[0] = { k: 1.24, box: [-128, -176, 128, 62], draw(p) {
+  P[0] = { k: 1.24, box: [-128, -176, 132, 66], draw(p) {
     const st = '#efe6d8', bl = '#4a78b8', go = '#f0c25a', l = ink('#b8a88c', 0.62), lawn = '#9ccb66'; T.shade(p, 0, 8, 120, 46);
     p.ell(0, 9, 116, 47, '#b9a98f', 3.6, l).ell(0, 2, 116, 47, '#58c0d8', 3.4, '#2f6f90').path('M-108 -6Q-60 -42 10 -42', null, 2.4, 'rgba(255,255,255,.6)'); p.ell(0, 0, 103, 40, lawn, 3, '#4f7a3a').ell(-12, -6, 86, 29, tone(lawn, 0.2), 0);
     // ผากับปราสาท
@@ -22,7 +22,7 @@
   }, live(p, t) { const y = -16 + Math.sin(t * 1.3) * 4, w = Math.cos(t * 0.9), g = p.g; T.glow(p, 0, 14, 44, '#b48aff', 0.6 + 0.2 * Math.sin(t * 2)); g.globalAlpha *= 0.4; p.path(`M-15 20L-5 ${y}L5 ${y}L15 20Z`, '#e6d2ff', 0); g.globalAlpha /= 0.4; T.glow(p, 0, y, 32, '#ffe9a0', 0.85); const S = [0, 1, 2, 3, 4].map(i => { const a = -Math.PI / 2 + i * TAU / 5, b = a + TAU / 10; return `${(Math.cos(a) * 17 * (0.55 + 0.45 * Math.abs(w))).toFixed(1)} ${(y + Math.sin(a) * 17).toFixed(1)}L${(Math.cos(b) * 7.4 * (0.55 + 0.45 * Math.abs(w))).toFixed(1)} ${(y + Math.sin(b) * 7.4).toFixed(1)}`; }).join('L'); p.path(`M${S}Z`, '#ffd766', 3, '#8a5a1c').path(`M0 ${y - 15}L-4 ${y - 5}L-12 ${y - 4}L-3 ${y}Z`, '#fff8d4', 0); } };
 
   // 1 ทุ่งกังหันลม
-  P[1] = { box: [-122, -142, 122, 52], draw(p) {
+  P[1] = { box: [-133, -142, 132, 53], draw(p) {
     const cols = ['#ff8fb0', '#ffd95a', '#f2655a', '#ffffff', '#c58be0']; T.shade(p, 6, 6, 60, 20);
     for (let r = 0; r < 5; r++) { const y = 18 + r * 7, x0 = -96 + r * 9, x1 = 14 + r * 7; p.path(`M${x0} ${y}Q${(x0 + x1) / 2} ${y - 9} ${x1} ${y + 1}`, null, 6.6, '#5f9a3e'); for (let i = 0; i < 15; i++) { const f = (i + (r % 2) * 0.5) / 15, x = x0 + (x1 - x0) * f, yy = y - Math.sin(f * Math.PI) * 4.5 - 2; p.ell(x, yy, 2.7, 3.1, cols[r], 0); } }
     p.at(-72, -4, 0.62, q => { T.cyl(q, 0, 0, 20, 62, '#f3ead8', { k: 0.72, rows: 4 }); T.door(q, (s, z) => [-8 + s * 16, 6 - z], 0.5, 13, 20, '#a8653c'); T.dome(q, 0, -61, 17, 20, '#5a88b8'); });
@@ -32,7 +32,7 @@
   }, live(p, t) { const f = (x, y, s, v, r) => p.at(x, y, s, q => { for (let i = 0; i < 4; i++) q.at(0, 0, 1, z => z.path('M-1 -5L-1 -58L14 -55L13 -11L1 -5Z', '#fff6e2', 2.8, '#6a4634').seg([[0, 0], [0, -58]], 5, '#6a4634').seg([[0, 0], [0, -58]], 2.2, '#c98f5a').seg([[1, -23], [13, -23]], 1.6, '#b98a64').seg([[1, -40], [13, -40]], 1.6, '#b98a64'), t * v + r + i * Math.PI / 2); q.dot(0, 0, 5.6, '#ffd766', 3, '#6a4634'); }); f(-74, -42, 0.5, -1.25, 0.4); f(4, -80, 1, 0.8, 0.2); } };
 
   // 2 ป่าเห็ดยักษ์: เห็ดแม่เป็นบ้าน
-  P[2] = { box: [-122, -152, 122, 50], draw(p) {
+  P[2] = { box: [-126, -152, 125, 50], draw(p) {
     T.shade(p, 4, 8, 84, 26); p.ell(-58, 25, 30, 10, '#58c8d8', 3, '#2a5a62').ell(-62, 23, 17, 5, '#bff4ff', 0); T.shroom(p, -76, 2, 1.18, '#a56bd0', { h: 50, w: 29 }); T.shroom(p, 80, 0, 1.12, '#e2954a', { h: 40, w: 32 }); T.shroom(p, 106, 13, 0.6, '#d95f58', { h: 30, w: 26 }); T.shroom(p, -106, 14, 0.62, '#e2954a', { h: 34, w: 26 });
     const k = '#f2e3c8', l = ink(k, 0.62); p.path('M-24 20Q-18 -20 -21 -70L21 -70Q18 -20 26 20Q0 32 -24 20Z', k, 3.6, l).path('M6 25Q8 -20 6 -70L21 -70Q18 -20 26 20Q18 25 6 25Z', tone(k, -0.2), 0).path('M-15 14Q-12 -20 -14 -62', null, 4, tone(k, 0.5)); p.path('M-26 6Q-34 -14 -12 -20Q16 -24 22 -38Q24 -46 18 -52', null, 8, '#5a3a2a').path('M-26 6Q-34 -14 -12 -20Q16 -24 22 -38Q24 -46 18 -52', null, 4, '#c08a58');
     p.path('M-9 26L-9 5Q0 -7 9 5L9 26Q0 29 -9 26Z', '#9a5f3c', 3.2, '#4a2a24').dot(5, 15, 1.6, '#ffd766', 0); p.ell(0, -40, 7.6, 8, '#ffd97a', 3, '#5a3a2a').seg([[0, -47], [0, -33]], 1.8, '#5a3a2a').seg([[-7, -40], [7, -40]], 1.8, '#5a3a2a');
@@ -41,7 +41,7 @@
   }, live(p, t) { for (const [x, y] of [[-40, 17], [34, 15], [50, 9], [-88, 21], [70, 17]]) T.glow(p, x, y, 15, '#8fe8ff', 0.5 + 0.3 * Math.sin(t * 1.8 + x)); T.glow(p, 0, -40, 20, '#ffd97a', 0.5); const g = p.g, a = g.globalAlpha; for (let i = 0; i < 13; i++) { const f = (t * 0.09 + i * 0.137) % 1; g.globalAlpha = a * Math.sin(f * Math.PI) * 0.95; p.dot(-100 + (i * 53) % 204 + Math.sin(t + i) * 7, 22 - f * 130, 1.8 + i % 3 * 0.6, i % 3 ? '#d8fff4' : '#ffe9a0', 0); } g.globalAlpha = a; } };
 
   // 3 ชายฝั่งเปลือกหอย: ประภาคารเอียง บ้านเรือคว่ำ หอยสังข์ยักษ์ ท่าเรือ
-  P[3] = { box: [-122, -156, 126, 58], draw(p) {
+  P[3] = { box: [-148, -156, 126, 65], draw(p) {
     const sand = '#f3e2b0'; T.shade(p, 4, 9, 90, 24); T.palm(p, -98, 8, 0.92, -1);
     // หอยสังข์
     p.at(-50, 6, 1, q => { const c = '#ffd9c4', l = ink('#e8937a', 0.6); q.path('M-28 0Q-36 -30 -8 -44Q4 -62 16 -70Q12 -52 24 -38Q34 -18 22 2Q-2 12 -28 0Z', c, 3.4, l).path('M4 6Q20 2 24 -14Q28 -34 14 -44Q20 -20 4 6Z', '#ff9a8a', 2.6, l); for (const [a, b, e, f] of [[-8, -44, 20, -44], [-20, -30, 16, -28], [3, -56, 16, -56]]) q.path(`M${a} ${b}Q${(a + e) / 2} ${b + 9} ${e} ${f}`, null, 2.2, fade(l, 0.7)); q.path('M-24 -6Q-28 -26 -8 -36', null, 4, '#fff6ea'); });
@@ -54,7 +54,7 @@
   }, live(p, t) { const a = t * 0.9, c = Math.cos(a), s = Math.sin(a), x = 57, y = -98, g = p.g, k = g.globalAlpha; T.glow(p, x, y, 26, '#fff2b0', 0.9); for (const d of [1, -1]) { const L = 118 * c * d, h = 7 + 13 * Math.abs(s); g.globalAlpha = k * (0.2 + 0.3 * Math.max(0, s * d + 0.4)); p.path(`M${x} ${y - 3}L${x + L} ${y - h + s * d * 16}L${x + L} ${y + h + s * d * 16}L${x} ${y + 3}Z`, '#fff6c0', 0); } g.globalAlpha = k; const b = Math.sin(t * 1.4) * 1.8; p.at(98, 28 + b, 0.62, q => { q.seg([[0, -4], [0, -58]], 4.6, '#5a3626').path('M3 -56Q34 -38 28 -12L3 -10Z', '#fff6e2', 3, '#7a5a48').path('M-3 -48Q-22 -32 -20 -12L-3 -10Z', '#ee7a4a', 3, '#7a3a28').path('M-34 -6Q-24 14 0 15Q26 14 38 -7Q0 3 -34 -6Z', '#a8713f', 3.4, '#4a2a20'); }, b * 0.02); } };
 
   // 4 ทะเลทรายนาฬิกาทราย: หอนาฬิกาทรายแก้วสองกระเปาะ โดมฟ้า โอเอซิส
-  P[4] = { box: [-124, -158, 124, 56], draw(p) {
+  P[4] = { box: [-139, -161, 154, 56], draw(p) {
     const ad = '#e6bd84', te = '#3fa0a8', go = '#e8c45a'; T.shade(p, 4, 8, 96, 26); T.palm(p, -92, 2, 0.86, -1); T.palm(p, 112, 4, 0.78, 1);
     const house = (x, y, w, d, h, dome, awn) => { const b = T.box(p, x, y, w, d, h, ad); T.win(p, b.L, 0.3, h * 0.42, 6, 7, { arch: 1 }); T.door(p, b.L, 0.68, 8, 12, '#8a4a34'); T.win(p, b.R, 0.5, h * 0.42, 6, 7, { arch: 1 }); if (dome) T.dome(p, x + (d - w) / 2, y - h - (w + d) / 4 + 4, Math.min(w, d) * 0.66, dome, te, { ball: go, rib: '#bfeef0', bulb: 0.1 }); if (awn) p.path(T.line([b.L(0.45, h * 0.78), b.L(0.95, h * 0.78), [b.L(0.95, 0)[0] - 8, b.L(0.95, h * 0.5)[1] + 5], [b.L(0.45, 0)[0] - 8, b.L(0.45, h * 0.5)[1] + 5]]) + 'Z', awn, 2.6, ink(awn, 0.62)); };
     house(-46, 4, 26, 26, 26, 27); house(78, 6, 28, 24, 30, 26, null);
@@ -65,7 +65,7 @@
   }, live(p, t) { const f = (t * 0.7) % 1; p.seg([[8, -68], [8, -36]], 3, '#e0a040'); for (let i = 0; i < 4; i++) { const k = (f + i / 4) % 1; p.dot(8 + Math.sin(i * 9) * 1.5, -66 + k * 30, 1.5, '#fff0b8', 0); } T.glow(p, 8, -67, 22, '#ffe08a', 0.5 + 0.25 * Math.sin(t * 2)); for (let i = 0; i < 3; i++) { const q = (t * 0.35 + i / 3) % 1; p.g.globalAlpha *= 0.999; p.ell(8 + i * 5 - 5, 31, 6 + q * 14, 2 + q * 4, null, 1.4 * (1 - q) + 0.2, 'rgba(255,255,255,.8)'); } } };
 
   // 5 หุบเขาใบไม้แดง: เจดีย์ไม้ 5 ชั้นบนลานหิน น้ำพุร้อน ซุ้มไม้แดง
-  P[5] = { box: [-124, -168, 124, 54], draw(p) {
+  P[5] = { box: [-134, -168, 134, 55], draw(p) {
     const w = '#5a3a34', pa = '#fff0d4', ti = '#5a6a72', st = '#b0a298', l = ink(st, 0.62); T.shade(p, 4, 10, 96, 26); T.tree(p, -92, 2, 1.2, '#d9523a', { trunk: w }); T.tree(p, 90, -6, 1.24, '#ea8a3c', { trunk: w });
     for (const [y, r, h] of [[16, 74, 13], [2, 56, 12], [-11, 41, 10]]) { p.path(`M${-r} ${y - r * 0.3}L${-r} ${y - r * 0.3 + h}L0 ${y + r * 0.2 + h}L${r} ${y - r * 0.3 + h}L${r} ${y - r * 0.3}Z`, st, 3.2, l).path(`M0 ${y + r * 0.2}L0 ${y + r * 0.2 + h}L${r} ${y - r * 0.3 + h}L${r} ${y - r * 0.3}Z`, tone(st, -0.2), 0).path(`M${-r} ${y - r * 0.3}L0 ${y - r * 0.8}L${r} ${y - r * 0.3}L0 ${y + r * 0.2}Z`, tone(st, 0.28), 3, l); for (let i = 1; i < 5; i++) { const x = -r + i * r / 5, yy = y - r * 0.3 + i * r * 0.1; p.seg([[x, yy + 2], [x, yy + h]], 1.5, fade(l, 0.45)); } }
     for (let i = 0; i < 7; i++) p.path(`M${-22 - i * 4.4} ${10 + i * 5}l13 6l-5 3l-13 -6z`, tone(st, 0.36), 1.8, l);
@@ -76,7 +76,7 @@
   }, live(p, t) { T.smoke(p, 66, 18, t, { h: 44, dx: 9, r: 8, n: 5, a: 0.75, lw: 0, c: '#ffffff' }); T.smoke(p, 84, 20, t + 1.7, { h: 36, dx: 6, r: 6, n: 4, a: 0.6, lw: 0, c: '#ffffff' }); const C = ['#e8604a', '#f2a040', '#ffd05a']; for (let i = 0; i < 11; i++) { const f = (t * 0.11 + i * 0.0931) % 1; p.ell(-112 + (i * 47) % 200 + f * 34 + Math.sin(t * 1.3 + i) * 8, -78 + f * 116, 3.2, 1.7, C[i % 3], 0, null, t * 2 + i); } for (const [x, y] of [[-26, -13], [26, -13]]) { T.glow(p, x, y + 6, 13, '#ffb84a', 0.8); p.ell(x, y + 6, 3.4, 4.4, '#ff8a4a', 1.8, '#6a2418'); } } };
 
   // 6 บึงหิ่งห้อย: ศาลากลางน้ำหลังคาซ้อน 3 ชั้น โคมเป็นสาย ต้นลำพูหิ่งห้อย
-  P[6] = { box: [-124, -148, 124, 56], draw(p) {
+  P[6] = { box: [-124, -148, 130, 58], draw(p) {
     const wd = '#a5673c', rf = '#c8623c', gr = '#4f8f6a', wl = ink(wd, 0.62); p.ell(0, 14, 118, 40, '#3a5f5a', 3.2, '#22403f').ell(0, 13, 113, 36, '#3f8794', 0).ell(-22, 5, 72, 15, '#5aa8ae', 0); for (const [x, y, r] of [[-78, 26, 26], [40, 36, 32], [84, 16, 20]]) p.path(`M${x - r} ${y}q${r / 2} -4 ${r} 0t${r} 0`, null, 1.8, 'rgba(214,244,240,.55)');
     // ต้นลำพู
     T.trunk(p, 84, 8, 48, 7.6, '#7f6248', -3); for (const s of [-1, 1]) p.path(`M${84 + s * 4} 2Q${84 + s * 14} 2 ${84 + s * 17} 13`, null, 5.4, ink('#7f6248', 0.6)).path(`M${84 + s * 4} 2Q${84 + s * 14} 2 ${84 + s * 17} 13`, null, 2.6, '#7f6248'); T.puff(p, [[60, -52, 19], [105, -52, 19], [82, -73, 24], [82, -48, 23]], '#4f8a5e');
@@ -92,7 +92,7 @@
     const k = Math.max(0, Math.sin(t * 2.1)) ** 0.7; for (let i = 0; i < 17; i++) { const x = 58 + (i * 29) % 50 + Math.sin(i * 7) * 3, y = -86 + (i * 17) % 48; T.glow(p, x, y, 8, '#fff06a', k * (0.7 + (i % 3) * 0.15)); if (k > 0.2) p.dot(x, y, 1.3, '#fffbd0', 0); } for (let i = 0; i < 6; i++) { const x = -96 + i * 33 + Math.sin(t * 0.6 + i * 2) * 13, y = -14 + Math.cos(t * 0.5 + i) * 24; T.glow(p, x, y, 8, '#fff06a', Math.max(0, Math.sin(t * 1.7 + i * 2))); } } };
 
   // 7 ทุ่งน้ำแข็งแสงเหนือ: กระท่อมซุง หอระฆังน้ำแข็ง ลานทะเลสาบแช่แข็ง
-  P[7] = { box: [-124, -140, 124, 54], draw(p) {
+  P[7] = { box: [-128, -140, 134, 54], draw(p) {
     const sn = '#f4f9ff', sl = '#7f9ab8', lo = '#9a6238', rd = '#c94a4a'; T.shade(p, 4, 6, 92, 24); T.pine(p, -100, 6, 1.16, '#4f8a84', true); T.pine(p, -82, -6, 0.9, '#5a9690', true); T.pine(p, 108, 4, 1.05, '#4f8a84', true);
     p.ell(26, 31, 64, 18, '#d8ecf8', 3, sl).ell(26, 30, 58, 15, '#a8dcf0', 0).path('M-20 26Q4 17 34 20', null, 4, '#e8faff').path('M38 40Q56 38 70 31', null, 3, '#e8faff').seg([[18, 27], [30, 33], [27, 40]], 1.6, '#ffffff').seg([[30, 33], [44, 31]], 1.6, '#ffffff');
     const cab = (x, y, s, c) => p.at(x, y, s, q => { const b = T.box(q, 0, 0, 40, 27, 27, lo, { rows: 5 }); T.win(q, b.L, 0.26, 9, 10, 10); T.door(q, b.L, 0.64, 12, 18, c); T.win(q, b.R, 0.5, 9, 9, 10); q.path('M10 -66L10 -48L18 -52L18 -66Z', '#a89a90', 2.8, '#4a4050').ell(14, -67, 6.5, 3, sn, 2.2, sl); const r = T.gable(q, b, 34, sn, { wall: lo, trim: c, over: 6, rows: 2 }); void r; for (const [a, h] of [[-36, 5], [-27, 8], [-16, 5], [-6, 7]]) q.path(`M${a - 2} ${-19 + (a + 40) * 0.5 - 4}l4 2l-2 ${h}z`, '#d8f2ff', 1.4, sl); }); cab(-24, 6, 1, rd);
