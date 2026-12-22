@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><title>หน้าจอ Aldria</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+/*FONTS*/
+html,body{height:100%;margin:0;overflow:hidden;background:#1b1020;color:#fff1d2;font:500 15px/1.4 Mitr,"Noto Sans Thai",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#ui{position:fixed;inset:0;pointer-events:none}
+#lab{position:fixed;inset:0;z-index:9;background:rgba(24,13,28,.86);overflow:auto;padding:14px calc(16px + env(safe-area-inset-right)) 20px calc(16px + env(safe-area-inset-left));touch-action:pan-y}#lab[hidden]{display:none}#lab>div{max-width:900px;margin:auto}
+#lab h1{font-size:22px;line-height:1.2;margin:0;font-weight:600}#lab h2{font-size:15px;margin:14px 0 6px;font-weight:600;color:#ffe08a}#lab p{margin:2px 0 0;color:#d9c6b4;font-size:14px}#lab .top{display:flex;justify-content:space-between;gap:12px;align-items:center}
+#lab section{display:flex;flex-wrap:wrap;gap:8px}#lab button{font:inherit;min-height:44px;padding:4px 14px;color:#21161f;background:#fff1d2;border:3px solid #21161f;border-radius:12px;cursor:pointer}#lab button[aria-pressed=true]{background:#ffc23d}#lab button:focus-visible{outline:4px solid #6fd0e8;outline-offset:2px}
+</style>
+<link rel="stylesheet" href="../src/hud.css">
+</head><body>
+<canvas id="cv" aria-label="ฉากจำลองการสู้"></canvas><div id="ui"></div>
+<div id="lab" hidden><div><div class="top"><div><h1>ลองสถานะ</h1><p id="ms"></p></div><button id="close">กลับไปเล่น</button></div><h2>การสู้</h2><section id="fights"></section><h2>เปิดปิดเพิ่ม</h2><section id="mods"></section><h2>หน้าเต็ม</h2><section id="screens"></section><h2>ดัน</h2><section id="duns"></section></div></div>
+<!--SCRIPTS-->
+<script src="app.js"></script></body></html>
