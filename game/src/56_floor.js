@@ -30,9 +30,15 @@
     G.turn(p, Math.PI / 2); W.field = A.distField(W.map, p.x, p.z, { max: 1700 });
     return p;
   }
+  // how a dungeon looks on the harder levels (game/maps LOOKS): hard wears one that suits the place, torment one or two drawn
+  // by the run, the ones that shorten the sight only from torment III on
+  const SUITS = ['', 'storm', 'poison', 'gold', 'spirit', 'ice', 'blood', 'star'], CALM = ['fire', 'ice', 'poison', 'storm', 'blood', 'gold', 'star', 'spirit'], ALL = CALM.concat('dark', 'mist');
+  G.LOOK_TH = { fire: 'ไฟ', ice: 'น้ำแข็ง', poison: 'พิษ', storm: 'พายุ', dark: 'มืด', mist: 'หมอก', blood: 'จันทร์เลือด', gold: 'ทอง', star: 'เศษดาว', spirit: 'วิญญาณ' };
+  G.nightmare = (no, dif, seed) => { if (!dif) return []; if (dif === 1) return [SUITS[no]]; const r = G.makeRng(seed + no * 131), L = (dif >= 4 ? ALL : CALM).slice(), out = []; for (let i = 0; i < (dif >= 4 ? 2 : 1); i++) out.push(L.splice(Math.floor(r() * L.length), 1)[0]); return out; };
   G.startFloor = (run, floor) => {
     const pl = run.pl, no = run.dungeon, boss = floor === 4;
     let lv = G.monLevelFor(no, pl.level, boss); if (run.difIndex) lv = run.difIndex >= 2 ? 99 : Math.min(99, lv + 3);
+    if (run.look === undefined) run.look = G.nightmare(no, run.difIndex || 0, run.seed);
     const map = A.generate({ dungeon: no, floor: boss ? 'boss' : floor, difficulty: run.difIndex || 0, level: lv, seed: run.seed + ':' + no, mods: run.mods, look: run.look });
     const W = onMap(run, map, { floor, kind: boss ? 'boss' : 'floor', salt: floor * 101 }); W.monLevel = lv; enter(W, run);
     if (boss) bossRoom(W, map); G.tell('floor', { dungeon: no, floor, boss, difficulty: run.difIndex || 0 });
@@ -174,7 +180,7 @@
       } else if (l.t > 0.5 && d < 170 && d >= 56) { const k = Math.min(1, dt * 5); l.x += (p.x - l.x) * k; l.z += (p.z - l.z) * k; }
       else if (d < 56 && l.t > 0.4) {
         l.taken = true; const r = G.sys.collect(W.pl.inv, { items: [l.item], gold: 0, tokens: {} }); W.itemsFound.push(l.item); G.tell('loot', r);
-        G.sfx('pickup'); G.floatText(W, p.x, p.z, p.h + 20, l.item.name + (r.salvaged.length ? ' (ย่อยแล้ว)' : ''), G.RARITY[l.item.rar].col, 18); if (G.onLoot) G.onLoot(l.item);
+        G.sfx('pickup'); if (r.salvaged.length) G.floatText(W, p.x, p.z, p.h + 20, l.item.name + ' (ย่อยแล้ว)', G.RARITY[l.item.rar].col, 18);
       }
     }
     W.loot = W.loot.filter(l => !l.taken);

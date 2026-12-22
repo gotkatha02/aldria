@@ -26,7 +26,7 @@ hud.show('pause', data);  hud.hide();  hud.screen;             // ชื่อ�
 
 ### state
 
-ช่องที่ไม่ส่งจะไม่แสดง ตำแหน่ง `x y` ของป้ายและตัวละครเป็นพิกเซล CSS เทียบมุมซ้ายบนของ `el`
+ช่องที่ไม่ส่งจะไม่แสดง (ไม่ส่ง `skills` = ไม่มีปุ่มสกิลกับปุ่มหลบ เช่น ในเมือง) `onLog` ในหน้า `dead` กับ `result` = ปุ่มบันทึกการสู้ ตำแหน่ง `x y` ของป้ายและตัวละครเป็นพิกเซล CSS เทียบมุมซ้ายบนของ `el`
 
 | ช่อง | ค่า |
 |---|---|
@@ -44,7 +44,7 @@ hud.show('pause', data);  hud.hide();  hud.screen;             // ชื่อ�
 | `event` `use` | `{ name, goal, n, need, left, total }` และ `{ label, locked, key }` |
 | `toggles` `stick` | `[{ id, label, on }]` และ `{ x, y, dx, dy }` ของแท่งเดิน (`dx dy` −1..1) เกมเป็นคนรับนิ้วเอง |
 
-`icon` เป็น canvas, `<img>`, ข้อความ `<svg>`, ที่อยู่ภาพ หรือชื่อใน `src/icons.js` ก็ได้ ถ้าภาพเปลี่ยนให้ส่ง object ใหม่ (อย่าสร้าง canvas ใหม่ทุกเฟรม)
+`icon` เป็น ฟังก์ชันที่คืน element ใหม่ (ใช้ตัวนั้นเลย วาดเสร็จทีหลังได้), canvas (ถูกก้อป), `<img>`, ข้อความ `<svg>`, ที่อยู่ภาพ หรือชื่อใน `src/icons.js` ก็ได้ ถ้าภาพเปลี่ยนให้ส่ง object ใหม่ (อย่าสร้าง canvas ใหม่ทุกเฟรม)
 
 ตัวอย่างครบทุกช่องอยู่ที่ฟังก์ชัน `state()` ใน `demo/app.js`
 
@@ -52,7 +52,7 @@ hud.show('pause', data);  hud.hide();  hud.screen;             // ชื่อ�
 
 | ชื่อ | ข้อมูล |
 |---|---|
-| `title` | `canContinue who onContinue onNew over` `over: true` = โปร่งให้เห็นเมืองของเกมข้างหลังแทนภาพวาด |
+| `title` | `canContinue who onContinue onNew newLabel more over` `over: true` = โปร่งให้เห็นเมืองของเกมข้างหลังแทนภาพวาด |
 | `select` | `sin style sins gear(sin, style) onPick({ sin, style, weapon }) onBack` |
 | `pause` | `place sub pages: [{ id, label, icon }] onPage(id) onResume onTown townSub` |
 | `dead` | `by reason tip onRetry retryLabel onTown` |

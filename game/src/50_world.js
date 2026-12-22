@@ -108,7 +108,7 @@
     e.lastHit = W.t; e.hurtOnce = true;
     if (e.onHurt) e.onHurt(W, e, d);
     if (!o.dotTick) { G.elemBurst(W, e.x, e.z, e.h * 0.55, o.el, crit ? 7 : 3); G.sfxHit(W, e, o.el, crit); if (crit) W.hitstop = Math.max(W.hitstop, 0.025); }
-    if (o.dotTick) { if (W.rng() < 0.35) W.nums.push({ x: e.x + (W.rng() - 0.5) * 30, z: e.z, y: e.h * 0.6, t: 0, life: 0.6, text: G.fmt(d), col: G.rgba(G.elCol(o.el), 0.85), size: 14, vy: 40 }); }
+    if (o.dotTick) { if (W.rng() < 0.35) W.nums.push({ x: e.x + (W.rng() - 0.5) * 30, z: e.z, y: e.h * 0.6, t: 0, life: 0.6, v: d, key: e, col: G.elCol(o.el), vy: 40 }); }
     else G.dmgNumber(W, e, d, crit, o.el);
     if (W.player && !o.reaction) G.onPlayerHit(W, e, d);
     if (o.rx && !o.reaction) G.markEl(W, e, o.rx);                    // may set off a reaction, even with the last blow
@@ -119,7 +119,7 @@
 
   G.dmgNumber = (W, e, d, crit, el) => {
     const col = crit ? '#ffd23a' : (el && el !== 'กายภาพ' ? G.elCol(el) : '#ffffff');
-    W.nums.push({ x: e.x + (W.rng() - 0.5) * 30, z: e.z, y: e.h * (0.75 + W.rng() * 0.3), t: 0, life: 0.8, text: G.fmt(d), col, size: crit ? 27 : 19, vy: 70 });
+    W.nums.push({ x: e.x + (W.rng() - 0.5) * 30, z: e.z, y: e.h * (0.75 + W.rng() * 0.3), t: 0, life: 0.8, v: d, crit, key: e, col, vy: 70 });
   };
   G.floatText = (W, x, z, y, text, col, size) => { W.nums.push({ x, z, y, t: 0, life: 1.1, text, col, size: size || 18, vy: 45 }); };
 

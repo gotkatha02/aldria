@@ -114,7 +114,7 @@
     for (const k of ['slow', 'curse', 'silence', 'stun', 'root', 'sleep', 'iframe', 'dodgeCd', 'gcd']) p[k] = Math.max(0, p[k] - dt);
     for (const k in p.cds) p.cds[k] = Math.max(0, p.cds[k] - dt);
     G.tickSupport(W, p, dt);
-    p.atkT = Math.max(0, p.atkT - dt);
+    p.atkT = Math.max(-dt, p.atkT - dt);                    // the part of a step past the moment belongs to the next swing
     if (p.vanish > 0) { p.vanish -= dt; if (p.vanish <= 0) { G.fx(W, { kind: 'puff', x: p.x, z: p.z, life: 0.45 }); G.sfx('puff', 0.1); } }
     p.busy = Math.max(0, p.busy - dt);
     // out of combat regen (GDD 2: 4 s without a hit -> 5% HP per s) and the build's own sustain
@@ -191,7 +191,7 @@
       const far = G.dd(p.x, p.z, tgt.x, tgt.z) - tgt.r - 60, q = { x: p.x + Math.cos(ang) * far, z: p.z + Math.sin(ang) * far, r: p.r }; if (inp.mx || inp.mz ? Math.cos(ang - Math.atan2(inp.mz, inp.mx)) < 0.2 : false) return;
       if (W.warns.some(w => !w.fired && w.shape !== 'room' && G.unitInWarn(w, q))) return; p.lunge = { vx: Math.cos(ang) * far / 0.14, vz: Math.sin(ang) * far / 0.14, t: 0.14 };
     }
-    p.atkT = iv; p.busy = iv * 0.9;
+    p.atkT = iv + Math.min(0, p.atkT); p.busy = iv * 0.9;
     G.turn(p, ang);
     const moves = ['attack1', 'attack2', 'attack3'];
     const mv = reach > 200 && g.power === 'MATK' && p.chain % 2 ? 'cast' : moves[p.chain % 3]; p.chain++;
@@ -237,7 +237,7 @@
     if (!G.payFor(W, p, g)) { if (manual) { G.floatText(W, p.x, p.z, p.h + 18, 'จักระไม่พอ', '#7ac8ff', 16); p.chFlash = W.t; } return false; }
     tgt = fieldSpot(W, p, g, tgt); p.cds[g.name] = G.periodOf(p, g); p.gcd = 0.35; if (p.hold) delete p.hold[g.name];
     if (tgt) G.turn(p, G.angTo(p, tgt));
-    if (W.stat) W.stat.casts[g.name] = (W.stat.casts[g.name] || 0) + 1; if (g.damage && !(fracOf(p.st, g.name) > 0) && !G.isSupport(g)) p.atkT += 0.35;      // skills the sheet leaves out take their time from the main attack
+    if (W.stat) W.stat.casts[g.name] = (W.stat.casts[g.name] || 0) + 1; if (g.damage && !(fracOf(p.st, g.name) > 0) && !G.isSupport(g)) p.atkT += 0.42;      // skills the sheet leaves out take their time (the length of the move) from the main attack
     G.tell('skill', { gem: g, name: g.name, manual: !!manual }); G.log(W, 'cast', 'ใช้ ' + g.name + (G.costOf(p, g) > 0.5 ? ' จักระ −' + Math.round(G.costOf(p, g)) : ''));
     const support = G.isSupport(g), summon = g.role === 'summon', at = support || summon ? 0.12 : castAnim(W, p, g);
     const dmg = support || summon ? 0 : skillDmg(p, g) * firstBlow(W, p);
@@ -564,7 +564,7 @@
     p.hp -= d; p.flash = 0.1; G.sfx(d > p.maxHp * 0.12 ? 'hurt_big' : 'hurt');
     W.dmgTaken = (W.dmgTaken || 0) + d; W.lowHp = Math.min(W.lowHp == null ? 1 : W.lowHp, Math.max(0, p.hp) / p.maxHp);
     const who = (o.from && o.from.name) || (o.flat ? 'แรงระเบิด' : 'พื้นอันตราย'), how = o.how || (o.telegraphed ? 'ท่าวงแดง' : o.dot ? 'พื้นอันตราย' : 'ตีธรรมดา'), by = W.hurtBy = W.hurtBy || {}; by[who + ' · ' + how] = (by[who + ' · ' + how] || 0) + d; W.lastBlow = o.from && o.from.name ? who + ' (' + how + ')' : who;
-    W.nums.push({ x: p.x, z: p.z, y: p.h * 0.85, t: 0, life: 0.7, text: '-' + G.fmt(Math.max(1, Math.round(d))), col: '#ff5a5a', size: o.lethal ? 26 : 17, vy: 60 });
+    W.nums.push({ x: p.x, z: p.z, y: p.h * 0.85, t: 0, life: 0.7, v: Math.max(1, Math.round(d)), kind: 'hurt', crit: !!o.lethal, key: p, col: '#ff5a5a', vy: 60 });
     if (o.status) G.playerStatus(W, o.status);
     // the gold toad's shots knock gold out of your pockets: 2% of what you carry lies on the ground, pick it back up
     if (o.from && o.from.spill && p.pl.inv && p.pl.inv.gold > 20) {

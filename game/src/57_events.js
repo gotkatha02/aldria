@@ -19,7 +19,7 @@
   if (ward) G.listen((what, d) => {
     const pl = G.pl, S = pl && pl.inv; if (!S) return; let r = null;
     if (what === 'open') r = ward.open(S);
-    else if (what === 'kill') { r = ward.onKill(S, { name: d.name, kind: d.kind, sin: d.sin }); const W = G.W; if (W && r.parts) for (const n in r.parts) { W.parts = W.parts || {}; W.parts[n] = (W.parts[n] || 0) + r.parts[n]; } }
+    else if (what === 'kill') { r = ward.onKill(S, { name: d.name, kind: d.kind, sin: d.sin }); const W = G.W; if (W && r.parts) for (const n in r.parts) { W.parts = W.parts || {}; W.parts[n] = (W.parts[n] || 0) + r.parts[n]; } if (r.parts) G.tell('parts', r.parts); }
     else if (what === 'loot') r = ward.onLoot(S, d);
     else if (what === 'clear') r = ward.onClear(S, { sin: d.sin, hero: pl.sin, difficulty: d.difficulty });
     else if (what === 'pit') r = ward.onPit(S, d.pit);

@@ -10,7 +10,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 CLOCK = """window.__pn=performance.now.bind(performance);window.__cbs=[];window.__now=1000;
 if(!window.__real){window.requestAnimationFrame=f=>{window.__cbs.push(f);return window.__cbs.length};window.cancelAnimationFrame=()=>{};performance.now=()=>window.__now;}
 window.__step=(n,dt)=>{for(let i=0;i<n;i++){window.__now+=(dt||1/60)*1000;const c=window.__cbs;window.__cbs=[];for(const f of c)f(window.__now)}};
-window.__run=(secs,until)=>{const n=Math.round(secs*60),D=G.drawWorld;G.drawWorld=()=>{};let i=0;try{for(;i<n;i++){window.__step(1);if(!G.W||G.W.over||(until&&until(G.W)))break}}finally{G.drawWorld=D}if(G.stageR)G.stageR.cam.set=false;document.getElementById('banner').classList.remove('go');window.__step(2);return i/60};
+window.__run=(secs,until)=>{const n=Math.round(secs*60),D=G.drawWorld;G.drawWorld=()=>{};let i=0;try{for(;i<n;i++){window.__step(1);if(!G.W||G.W.over||(until&&until(G.W)))break}}finally{G.drawWorld=D}if(G.stageR)G.stageR.cam.set=false;G.UI.screen.e.say.classList.remove('go');window.__step(2);return i/60};
 window.__show=(n)=>{window.__step(n||26)};"""
 
 def session(url=None, vw=844, vh=390, dpr=1.5, touch=True, real=False):
@@ -42,7 +42,7 @@ if __name__ == '__main__':
         g = session(vw=vw, vh=vh, touch=touch); shot = lambda n: out and g.screenshot(path=f'{out}/{name}_{n}.jpg', type='jpeg', quality=82)
         g.evaluate('G.upright(%s)' % ('true' if name == 'upright' else 'false')); shot('1_title'); g.evaluate('G.UI.create()'); g.evaluate('__step(20)'); shot('2_create')
         g.evaluate("void G.newGame('โทสะ', G.stylesOf('โทสะ')[0].title)"); settle(g); g.evaluate('__step(30)'); shot('3_town')
-        for t in ['hero', 'items', 'skills', 'tree', 'smith', 'shop', 'gates']: g.evaluate(f"G.UI.town('{t}')"); g.evaluate('__step(8)'); shot('4_' + t)
+        for t in ['hero', 'items', 'ward', 'skills', 'tree', 'pets', 'smith', 'shop', 'gates']: g.evaluate(f"G.UI.town('{t}')"); g.evaluate('__step(8)'); shot('4_' + t)
         g.evaluate('G.UI.closePage()'); g.evaluate('void G.startRun(1,0)'); settle(g, 30000); g.evaluate('G.botOn=true'); run(g, 14, 'W=>W.ents.length>12'); run(g, 1.5); g.evaluate('__show()'); shot('5_fight')
         g.evaluate("G.jumpTo(1,4)"); settle(g, 30000); g.evaluate('G.botOn=true'); run(g, 9); g.evaluate('__show()'); shot('6_boss')
         for e in g.er[:6]: print(name, 'ERROR', e)

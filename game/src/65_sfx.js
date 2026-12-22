@@ -3,16 +3,13 @@
 'use strict';
 (function () {
   const A = () => window.AldriaAudio;
-  const SAVE = 'aldria_volume';
-  const vol = G.volume = Object.assign({ music: 0.55, sfx: 1, on: true }, G.store.get(SAVE, {}));
-  G.setVolume = o => { Object.assign(vol, o); G.store.set(SAVE, vol); const a = A(); if (a) { a.volume({ music: vol.music, sfx: vol.sfx }); a.mute(!vol.on); } };
-  const wake = () => { const a = A(); if (!a) return; a.unlock(); G.setVolume({}); G.song(); };
+  const wake = () => { const a = A(); if (!a) return; a.unlock(); G.UI.screen.apply({}); G.song(); };      // how loud: the settings of game/hud
   for (const e of ['pointerdown', 'keydown']) window.addEventListener(e, wake, { passive: true });
 
   const EL = { 'ไฟ': 'fire', 'น้ำ': 'ice', 'ลม': 'wind', 'สายฟ้า': 'bolt', 'พิษ': 'poison', 'แสง': 'light', 'ศักดิ์สิทธิ์': 'light', 'มืด': 'dark', 'วิญญาณ': 'dark', 'ดิน': 'earth', 'เลือด': 'blood' };
   const elOf = g => { const e = ((g && g.element) || '').split('/')[0]; if (g && (g.rx || []).includes('สายฟ้า')) return 'bolt'; return EL[e] || 'steel'; };
   const weapon = () => (G.pl && G.weaponOf ? G.weaponOf(G.pl) : 'ดาบ');
-  const play = (name, o) => { const a = A(); if (a && vol.on && name) a.sfx(name, o || {}); };
+  const play = (name, o) => { const a = A(); if (a && name) a.sfx(name, o || {}); };
   const PLAIN = { skill: 1, swing: 1, drop: 1 }, ALIAS = { kill: 'kill', lose: 'die', zap: 'hit_bolt', ice: 'hit_ice', puff: 'summon' };
   G.sfx = (name, gap, x) => {
     if (name === 'swing') return play(A() && A().swingOf(weapon()));
