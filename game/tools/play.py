@@ -15,7 +15,7 @@ for i, no in enumerate(duns):
     g = B.session(); g.evaluate(RUN); shot = lambda n: out and (g.evaluate('__step(3)'), g.screenshot(path=f'{out}/d{no}_{n}.jpg', type='jpeg', quality=84))
     g.evaluate("([s,no,k])=>{const d=G.dunInfo(no);G.pl=null;G.pl=G.testHero(s,Math.round(d.lv[0]+(d.lv[1]-d.lv[0])*.6),G.stylesOf(s)[k].title);G.pl.cleared=no-1;G.pl.pitBest=70;G.save();}", [SINS[(no + 1) % 7], no, no % 2])
     t0 = time.time(); g.evaluate('void G.enterTown()'); B.settle(g, 30000); g.evaluate('void G.startRun(%d,%d)' % (no, dif)); tries = 0; pics = set(); state = None
-    while time.time() - t0 < 900:
+    while time.time() - t0 < 1800:
         g.wait_for_timeout(120); g.evaluate('__step(1);if(G.cine)G.cine.skip()')
         state = g.evaluate("G.UI.cur==='results'?G.UI.screen.screen:document.getElementById('load').hidden&&G.W&&!G.W.over?'play'+G.W.floor:'wait'")
         if state == 'result': break
