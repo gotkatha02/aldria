@@ -2,8 +2,8 @@
 //   Z.S = ชิ้นภาพทั้งหมดของโซน (art.js ส่งให้ W.zone)   Z.span = ตารางความยาวและทิศของไฟราว   Z.place = ตัวช่วยวางแมพ
 (function (root) {
   const node = typeof module !== 'undefined' && module.exports, Z = root.AldriaZ10 = root.AldriaZ10 || { S: {} };
-  // ---------------- ไฟราว: ยาว 6 แบบ × 8 ทิศ ชิ้นภาพ 'string' กับตัววางแมพใช้ตารางเดียวกัน
-  const LEN = [5, 6.5, 8, 9.5, 11, 13]; Z.LEN = LEN;
+  // ---------------- ไฟราว: ยาว 4 แบบ × 8 ทิศ ชิ้นภาพ 'string' กับตัววางแมพใช้ตารางเดียวกัน
+  const LEN = [5, 6.5, 8, 9.5]; Z.LEN = LEN;
   Z.span = n => { const L = LEN[Math.floor(n / 8) % LEN.length], a = (n % 8) / 8 * Math.PI; return [Math.cos(a) * L, Math.sin(a) * L]; };
   const near = (dx, dy) => { let a = Math.atan2(dy, dx); if (a < 0) a += Math.PI; const L = Math.hypot(dx, dy); let b = 0; LEN.forEach((v, i) => { if (Math.abs(v - L) < Math.abs(LEN[b] - L)) b = i; }); return b * 8 + Math.round(a / Math.PI * 8) % 8; };
   Z.place = M => {

@@ -8,6 +8,8 @@
     for (const [r, w, c] of [[0.3, 12, '#e8c070'], [0.93, 12, '#e8c070'], [0.6, 5, '#f0d8a0']]) { g.beginPath(); g.ellipse(cx, cy, R * r, R * r * k, 0, 0, 7); g.lineWidth = w + 5; g.strokeStyle = '#5a4478'; g.stroke(); g.lineWidth = w; g.strokeStyle = c; g.stroke(); g.lineWidth = w * 0.3; g.strokeStyle = tone(c, 0.45); g.stroke(); } for (let i = 0; i < 12; i++) { const [x, y] = at(0.965, i / 12 * 6.2832 + 0.13); p.at(x, y, [1, 0.6], q => Z.star(q, 0, 0, 13, '#ffd98a', 2.6, '#6a4a5a')); } };
   // เศษกระดาษสี หางตั๋ว และดาวชอล์กบนถนน (ของแบน W.DECAL ไม่ลงบนถนน จึงโปรยเอง)
   const litter = (p, a, V) => W.sprinkle(V, 118, 62, 301, (x, y, r, q) => { p.r = root.AldriaMaps.mulberry32((r * 1e9) | 0); if (r < 0.34) W.DECAL.z10_confetti(p, x, y); else if (r < 0.44) W.DECAL.z10_ticket(p, x, y, q, r * 2); else if (r < 0.475) p.at(x, y, [1, 0.55], z => Z.star(z, 0, 0, 15, null, 3.4, 'rgba(255,246,214,.7)')); else if (r > 0.975) p.ell(x, y, 26, 11, 'rgba(255,154,224,.3)', 0).ell(x + 14, y + 5, 11, 5, 'rgba(255,154,224,.3)', 0); });
+  // หิ่งห้อยแบบเดียวกับ FALL.firefly แต่แปะภาพสำเร็จ ไม่สร้างไล่สีใหม่ทุกเฟรม
+  W.FALL.z10_firefly = (p, x, y, t, r, c) => { const a = Math.max(0, Math.sin(t * 1.6 + r * 40)); if (a < 0.05) return; p.g.globalAlpha = a; Z.stamp(p, 'fly' + c, [-17, -17, 17, 17], q => q.glowdot(0, 0, 16, c).dot(0, 0, 2.3, '#fffbe0', 0), x, y); p.g.globalAlpha = 1; };
   W.zone(10, { name: 'ทุ่งดอกไม้วิญญาณ', fog: '#2a2050', tint: 'rgba(120,80,220,.07)', dark: 0.42, darkC: '22,12,64', sight: 0.8,
     lands: {
       grass: { fill: '#54788f', dark: '#46608c', light: '#74a2aa', blade: '#8cc0c8', tex: 'z10_night' },
@@ -29,5 +31,5 @@
       pond: { fill: '#3c559e', deep: '#26337a', light: '#6a90d4', lip: '#6a6098', shore: '#6a88a4', foam: '#9cc4f4', stone: '#9a92bc', detail: (...q) => Z.glowWater(...q) },
       stone: '#a49cc0' },
     map: { floor: '#8a90c0', low: '#5a4a80', wall: '#46528c', liquid: '#5c86dc' },
-    sprites: Z.S, sky: { fall: 'firefly', colors: ['#7ad8ff', '#ff9ae0', '#ffe08a'], n: 30, speed: [10, -8], sway: 40, clouds: 0.16, wind: [14, 4] } });
+    sprites: Z.S, sky: { fall: 'z10_firefly', colors: ['#7ad8ff', '#ff9ae0', '#ffe08a'], n: 30, speed: [10, -8], sway: 40 } });
 })(typeof self !== 'undefined' ? self : this);
