@@ -36,8 +36,8 @@
       await G.loadMobs('world', G.stageR.s); await fit; B.hold(id); const W = arrive(id, o); X.open(); await frames(2); P.lateOff(); G.paused = false; P.sign(W.map, first); if (o.say) setTimeout(() => { if (G.W === W) UI.say(...o.say); }, 3100); B.tick(W); return W;
     } catch (e) { console.error(e); X.clearIris(); P.lateOff(); if (on()) G.paused = false; else UI.title(); return null; }
   })().finally(() => { going = null; B.calm(true); }));
-  // เครื่องช้า: ทำภาพท่าประจำของอัศวินไว้หลังจอมืดครั้งแรก เหมือนตอนเข้าดัน   ทำไปพร้อมกับที่ช่างเตรียมแมพ
-  let warmed = false; async function steady(prog) { if (!G.thrift || warmed || !G.keepAhead) return; warmed = true; prog(0); G.heroFigure(); await G.keepAhead(G.knight, G.stageR.s, 2200, prog); prog(1); }
+  // ทำภาพท่าประจำของตัวเอกไว้หลังจอโหลดครั้งแรก เหมือนตอนเข้าดัน   ทำไปพร้อมกับที่ช่างเตรียมแมพ   (ตัวปั้นเดิมทำเฉพาะเครื่องช้า ตัวลายเส้นทำทุกเครื่อง)
+  let warmed = false; async function steady(prog) { if (warmed || !G.keepAhead) return; G.heroFigure(); if (!G.thrift && !(G.knight && G.knight.h.pup)) return; warmed = true; prog(0); await G.keepAhead(G.knight, G.stageR.s, G.thrift ? 2200 : 900, prog); prog(1); }
 
   // ------------------------------------------------------------ ประตู
   X.cross = async (W, g) => {
@@ -82,11 +82,8 @@
   };
   const bars = UI.hud; UI.hud = () => { bars(); const W = on(), bar = document.querySelector('.ah .pages'); if (!W || !bar) return; const b = bar.lastElementChild; if (!b || b.dataset.w33) return; const n = b.cloneNode(true); n.dataset.w33 = 1; n.lastChild.textContent = 'แผนที่โลก'; n.addEventListener('click', () => { G.sfx('ui_open'); X.openMap(); }); b.replaceWith(n); };
   const wide = hud.bigMap.bind(hud); hud.bigMap = o1 => { if (!on() || !X.openMap) return wide(o1); if (o1 !== false) X.openMap('map'); };
-  const show = hud.show.bind(hud); hud.show = (n, o) => {
-    // หน้าสรุปของดันฟาร์ม (ใบ 8) ส่งปุ่มมาเอง: เลือกของ ลงซ้ำพร้อมกุญแจ   วางลงแถวปุ่มของหน้าจอใบ 29
-    if (n === 'result' && o && o.buttons && o.buttons.some(b => b && b.nodeType)) { o.onAgain = null; const r = show(n, o), ft = document.querySelector('.ah .res .ft'); if (ft) for (const b of o.buttons) if (b && b.nodeType) { b.className = 'bt' + (b.classList.contains('primary') ? ' go' : ''); ft.insertBefore(b, ft.lastElementChild); } return r; }
-    const W = on(); if (n === 'pause' && W && o) { o.place = W.map.name; o.sub = W.safe ? 'เมือง' : X.lvText(W.map.lv); if (!W.safe) o.townSub = 'ไป' + nameOf(X.wakeAt(G.pl).id).split(' ')[0]; } return show(n, o); };
-  const results = UI.results; UI.results = o => { if (o && o.kind === 'dungeon') { o.unlocks = (o.unlocks || []).filter(t => /^(รางวัล|ความยาก)/.test(t)); if (gift && !o.unlocks.some(t => /^รางวัล/.test(t))) o.unlocks.unshift('รางวัลปราบครั้งแรก: ' + gift.name); } gift = null; if (o) o.buttons = o.buttons || []; results(o); };
+  const show = hud.show.bind(hud); hud.show = (n, o) => { const W = on(); if (n === 'pause' && W && o) { o.place = W.map.name; o.sub = W.safe ? 'เมือง' : X.lvText(W.map.lv); if (!W.safe) o.townSub = 'ไป' + nameOf(X.wakeAt(G.pl).id).split(' ')[0]; } return show(n, o); };
+  const results = UI.results; UI.results = o => { if (o && o.kind === 'dungeon') { o.unlocks = (o.unlocks || []).filter(t => /^(รางวัล|ความยาก)/.test(t)); if (gift && !o.unlocks.some(t => /^รางวัล/.test(t))) o.unlocks.unshift('รางวัลปราบครั้งแรก: ' + gift.name); } gift = null; results(o); };
   let gift = null; const clear1 = G.firstClear; G.firstClear = (pl, no) => (gift = clear1(pl, no));
   // หน้าเมนูในเมืองไม่มีแท็บประตูดัน: เข้าดันจากปากทางในทุ่งกับลานหลุมดาว
   const pages = UI.town; UI.town = k => { if (k === 'gates' || (!k && UI.tab === 'gates')) k = UI.tab = 'hero'; pages(k); const T = document.querySelectorAll('#town .tabs button'); for (const b of T) if (b.textContent === 'ประตูดัน') b.remove(); };

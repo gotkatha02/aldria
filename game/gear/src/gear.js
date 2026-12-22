@@ -111,7 +111,7 @@
   // ---------------- ไอคอน: ปั้นจากชิ้นเดียวกับที่ใส่บนตัว จึงหน้าตาตรงกันเสมอ  คืนรูปทรงกับสี ส่งต่อให้ H.renderer().render()
   const POSE = {};
   function piece(slot, item, o) {
-    o = o || {}; const it = norm(item), key = (o.weapon || 'ดาบ') + slot, h = POSE[key] || (POSE[key] = new H.Hero({ sin: 'โทสะ', weapon: o.weapon || 'ดาบ' })); h.lite = h.forIcon = true; h.face(slot === 'accessory' ? 1.1 : 1.05, true); h.play('idle', { blend: 0 }); wear(h, { [slot]: it });
+    o = o || {}; const it = norm(item), key = (o.weapon || 'ดาบ') + slot, h = POSE[key] || (POSE[key] = new (H.Base || H.Hero)({ sin: 'โทสะ', weapon: o.weapon || 'ดาบ' })); h.lite = h.forIcon = true; h.face(slot === 'accessory' ? 1.1 : 1.05, true); h.play('idle', { blend: 0 }); wear(h, { [slot]: it });
     const P = h.pose(), out = new H.Model(), F = M => { const t = H.TAGS[slot]; for (let i = 0; i < M.n; i++) if (M.b[i * 32 + 23] === t) { out.b.set(M.b.subarray(i * 32, i * 32 + 32), out.n * 32); out.n++; } };
     if (slot === 'shield' || slot === 'weapon') {      // วางเอียงหันหน้าเข้าจอ ไม่ใช่ท่าที่สะพายอยู่
       const M = new H.Model(), A = h.layers.gear.adds; M.map = h.maps && h.maps[slot] || null; M.tag = slot; if (slot === 'shield') H.shield(M, [0, 0, 0], [-0.22, -1, 0.3], h.look.gear.shield || 'knight', [0.1, 0, 1]);
