@@ -33,7 +33,7 @@
 
   // ---------------- ราคา   อิงทองต่อนาทีของการล่ามอนเลเวลเดียวกัน ขายของป่าจึงไม่คุ้มกว่าล่ามอน
   R.goldPerMin = lv => { const H = C.HUNT, b = H.gold.find(q => lv <= q[0]) || H.gold[H.gold.length - 1]; return b[1] * H.killsPerMin * H.mix; };
-  R.price = id => { const g = D.GOODS[id]; return g ? Math.max(1, Math.round(R.goldPerMin(g.lv) * C.WORTH[g.kind] / 60)) : 0; };
+  R.price = id => { const g = D.GOODS[id]; return g ? Math.max(1, Math.round(R.goldPerMin(g.lv) * C.WORTH[g.kind] * (C.TRIM[g.zone] || 1) / 60)) : 0; };
   // คืนทองที่ได้ เกมเอาไปบวกเอง
   R.sell = (player, id, n) => { const s = R.state(player); n = Math.min(n === undefined ? 1 : n, s.bag[id] || 0); if (!D.GOODS[id] || n <= 0) return 0; add(s, id, -n); return n * R.price(id); };
 
