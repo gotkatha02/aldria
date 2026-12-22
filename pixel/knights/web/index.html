@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>อัศวินพิกเซล 8 ทิศ</title>
+<meta name="claude:search" content="Pixel-art test of seven human knights for a fantasy action game. Tap the training ground to walk in eight directions, tap a knight to control them, tap a straw dummy to attack, and use each knight's own power. Choose from thirty weapon types, each with its own guard and three-hit combo. Change hair style, hair colour and gender, and see every move in all eight directions. In the spirit of classic isometric online role-playing games.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=Noto+Sans+Thai:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#22264a;--key:#3b4175;--ink:#f6f4ff;--soft:#c6cae8;--line:#5a61a0;--sin:#f0444f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1040px;margin:0 auto;padding:16px max(16px,3vw) 44px}
+h1,h2{font-family:Mitr,"Noto Sans Thai",sans-serif;font-weight:500;margin:0;line-height:1.2}
+h1{font-size:clamp(24px,4vw,34px)}h2{font-size:20px}
+header{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;margin-bottom:12px}
+header p{margin:0;font-size:14px;color:var(--soft)}
+button{font:400 15px/1.2 "Noto Sans Thai",sans-serif;color:var(--ink);background:var(--key);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 13px;cursor:pointer}
+button:hover{border-color:var(--ink)}button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button[aria-pressed=true]{background:var(--sin);border-color:var(--sin);color:#1d1730;font-weight:500}
+button i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;vertical-align:-1px}
+button[aria-pressed=true] i{background:#1d1730!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>อัศวินพิกเซล 8 ทิศ</h1><p>แตะพื้นเพื่อเดิน แตะหุ่นเพื่อโจมตี แตะอัศวินเพื่อสลับคน</p></header>
+<style>
+.box{position:relative;overflow:hidden;border-radius:12px;background:#3f7a4a;height:360px}
+canvas{display:block;image-rendering:pixelated}
+#stage{touch-action:manipulation;cursor:pointer}
+#load{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;z-index:2}
+.tag{position:absolute;left:10px;top:10px;padding:6px 12px;border-radius:8px;background:rgba(24,26,56,.82);pointer-events:none;line-height:1.35}
+.tag b{font:500 16px Mitr,"Noto Sans Thai",sans-serif;color:var(--sin)}.tag span{display:block;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#skill{background:#fff;color:#1d1730;border-color:#fff;font-weight:500}
+.set{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;margin-top:12px}
+.set>span{line-height:44px;font-size:15px;color:var(--soft)}.set>div{display:flex;flex-wrap:wrap;gap:8px}
+.sw{width:44px;padding:0;background:var(--c)!important;border:2px solid var(--line)}.sw[aria-pressed=true]{border:4px solid #fff!important}
+section{margin-top:30px}.arms{margin-top:20px;padding:14px;border-radius:12px;background:#2b3060}.arms p{margin:0;font-size:14px;color:var(--soft)}.arms p:empty{display:none}#wname{color:var(--sin)}#wpn{padding:10px 0 12px;border-bottom:1px solid var(--line)}#m1,#m2,#m3{background:transparent}#m1:active,#m2:active,#m3:active{background:var(--sin)}
+#eight{width:100%;max-width:920px;margin:12px auto 0;height:auto;background:#3b4175;border-radius:12px}
+</style>
+<div class="box"><canvas id="stage" role="img" aria-label="ลานฝึก"></canvas><div class="tag"><b id="name"></b><span id="pow"></span></div><div id="load">กำลังโหลดตัวละคร</div></div>
+<div class="row"><button id="atk">คอมโบ</button><button id="skill">ใช้พลังบาป</button><button id="run">วิ่ง</button><button id="sit">นั่ง</button><button id="ouch">โดนตี</button><button id="fall">ล้ม</button></div>
+<section class="arms"><h2>อาวุธ: <span id="wname"></span></h2><p id="wst" role="status"></p><div class="row" id="grp"></div><div class="row sub" id="wpn"></div><div class="row"><button id="m1"></button><button id="m2"></button><button id="m3"></button></div></section>
+<div class="set"><span>อัศวิน</span><div id="who"></div></div>
+<div class="set"><span>ทรงผม</span><div id="hair"></div></div>
+<div class="set"><span>สีผม</span><div id="hc"></div></div>
+<div class="set"><span>เพศ</span><div><button id="male">ชาย</button><button id="female">หญิง</button></div></div>
+<div class="set"><span>ซูม</span><div><button id="z1">ไกล</button><button id="z2">กลาง</button><button id="z3">ใกล้</button></div></div>
+<section><h2>ดูครบ 8 ทิศ</h2><div class="row" id="smv"></div><div><canvas id="eight" role="img" aria-label="ท่าที่เลือกในทั้ง 8 ทิศ"></canvas></div></section>
+</main>
+<script src="meta.js"></script>
+<script src="weapons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
