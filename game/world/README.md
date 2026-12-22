@@ -98,7 +98,7 @@ node game/world/test/run.js z05                             # ตรวจปร
 ```js
 const { iso } = AldriaMaps;                                   // iso(u, v, z) ช่องกับความสูง → จุดบนจอ [x, y]
 // หลังคา: B = { w, d, z } ขนาดบ้านเป็นช่อง กับความสูงผนังเป็นพิกเซล   คืน ridge ให้ปล่องควันกับธงเกาะ
-W.ROOF.z02_cap = (p, o, B) => { const [x, y] = iso(0, 0, B.z), r = (B.w + B.d) / 4 * 64 * (o.wide || 1.5), H = o.h; p.path(`M${x - r} ${y}Q${x - r * 0.9} ${y - H * 1.2} ${x} ${y - H}Q${x + r * 0.9} ${y - H * 1.2} ${x + r} ${y}Q${x} ${y + r * 0.9} ${x - r} ${y}Z`, o.c, 8, W.ink(o.c)); /* จุด ครีบ ไฮไลต์ */ return { ridge: [[x, y - H], [x, y - H]] }; };
+W.ROOF.z02_cap = (p, o, B) => { const [x, y] = iso(0, 0, B.z), r = (B.w + B.d) / 4 * 64 * (o.wide || 1.5), H = o.h; p.path(`M${x - r} ${y}C${x - r} ${y - H * 0.9} ${x - r * 0.5} ${y - H} ${x} ${y - H}C${x + r * 0.5} ${y - H} ${x + r} ${y - H * 0.9} ${x + r} ${y}Q${x} ${y + r * 0.9} ${x - r} ${y}Z`, o.c, 8, W.ink(o.c)); /* จุด ครีบ ไฮไลต์ */ return { ridge: [[x, y - H], [x, y - H]] }; };
 // ของบนผนัง: F.P(ตำแหน่ง 0-1 ตามแนวผนัง, สูง) → จุดบนจอ   s z = ค่าที่ใส่ใน L หรือ R
 W.PART.z05_noren = (p, F, s, z, o) => p.poly([F.P(s - 0.12, z), F.P(s + 0.12, z), F.P(s + 0.12, z - 40), F.P(s - 0.12, z - 40)], o.c, 4, W.ink(o.c));
 W.home({ w: 5, d: 5, h: 120, wall: { kind: 'paper' }, roof: { kind: 'z02_cap', c: '#d95f58', h: 150 }, R: [['door', 0.5], ['z05_noren', 0.5, 118, { c: '#3f5f9a' }]] });
