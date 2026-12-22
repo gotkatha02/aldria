@@ -11,7 +11,7 @@
   // จุดบนกระโปรงยาวที่ขยับตามผ้าจำลอง: f(จุด, ทิศออกนอก, เส้นที่)  t 0 = เอว 1 = ชาย
   const onSkirt = (k, list, t, f) => {
     const K = k.s.cloth, L = K && K.has('skirt') ? K.get('skirt') : null, n = L && L.length; if (L && n > 8) { k.M.abs = true; const o = k.M.pt(k.s.hip); for (const a of list) { const i = ((Math.round((a - 15) / 30) % n) + n) % n, s = L[i], u = t * (s.length - 1), j = Math.min(s.length - 2, Math.floor(u)), p = mix3(s[j], s[j + 1], u - j), d = unit([p[0] - o[0], p[1] - o[1], 0.12]); f(add(p, mul(d, 2.2)), d, i); } k.M.abs = false; }
-    else for (const a of list) { const r = 7.6 + t * 4, m = mix3(k.s.legs[0].an, k.s.legs[1].an, 0.5), b = k.s.at(0, 0, 0.5, k.s.B), p = mix3(b, [m[0], m[1], m[2] + 1.6], t), d = [S(a), C(a), 0.12]; f(add(p, [d[0] * r, d[1] * r, 0]), d, a); }
+    else for (const a of list) { const r = 9 + t * 5, m = mix3(k.s.legs[0].an, k.s.legs[1].an, 0.5), b = k.s.at(0, 0, 0.5, k.s.B), p = mix3(b, [m[0], m[1], m[2] + 1.6], t), d = [S(a), C(a), 0.12]; f(add(p, [d[0] * r, d[1] * r, 0]), d, a); }
   };
   const flame = (k, f, p, h, r, i) => { const w = Math.sin(k.time * 7 + (i || 0) * 2) * 0.7; f(k.X.GLOW2, p, [p[0] + w, p[1], p[2] + h], r, 0.2); f(k.X.GLOW, [p[0], p[1] + r * 0.6, p[2] - 0.2], [p[0] + w * 0.5, p[1] + r * 0.6, p[2] + h * 0.55], r * 0.55, 0.15); };
   // ผืนเกราะบ่าใหญ่สองข้าง: f(q)

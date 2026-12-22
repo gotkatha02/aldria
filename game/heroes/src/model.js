@@ -35,7 +35,7 @@
     slot(t, m, g, k) { if (this.n >= MAX) this.n = MAX - 1; const o = this.n++ * 32, b = this.b; b.fill(0, o, o + 32); b[o] = t; b[o + 1] = this.map ? this.map[m] : m; b[o + 23] = TAGS[this.tag] || 0; b[o + 27] = kind(m); b[o + 2] = g || this.grp(); b[o + 3] = k || 0; b[o + 24] = -1; return o; }
     bound(o, c, r) { const p = this.pt(c), b = this.b; b[o + 28] = p[0]; b[o + 29] = p[1]; b[o + 30] = p[2]; b[o + 31] = r; }
     cone(m, a, b, r1, r2, q) {
-      q = q || {}; let k = q.k || 0; if (this.head) { r1 *= HEAD; r2 *= HEAD; k *= HEAD; } const o = this.slot(0, m, q.g, k), f = this.b, A = this.pt(a), B = this.pt(b); f[o + 4] = A[0]; f[o + 5] = A[1]; f[o + 6] = A[2]; f[o + 7] = B[0]; f[o + 8] = B[1]; f[o + 9] = B[2]; f[o + 10] = r1; f[o + 11] = r2;
+      if (r2 === undefined) r2 = r1; q = q || {}; let k = q.k || 0; if (this.head) { r1 *= HEAD; r2 *= HEAD; k *= HEAD; } const o = this.slot(0, m, q.g, k), f = this.b, A = this.pt(a), B = this.pt(b); f[o + 4] = A[0]; f[o + 5] = A[1]; f[o + 6] = A[2]; f[o + 7] = B[0]; f[o + 8] = B[1]; f[o + 9] = B[2]; f[o + 10] = r1; f[o + 11] = r2;
       if (q.flat) { const n = this.w(unit(q.flat[0])); f[o + 12] = n[0]; f[o + 13] = n[1]; f[o + 14] = n[2]; f[o + 15] = q.flat[1]; } if (q.clip) { f[o + 24] = 0; f[o + 25] = q.clip[0]; f[o + 26] = q.clip[1]; }
       this.bound(o, mul(add(a, b), 0.5), len(sub(a, b)) / 2 + Math.max(r1, r2) + 1);
     }
@@ -102,13 +102,13 @@
     else if (low === 'cowboy' || low === 'light') M.ell(PANTS, at(0, 0, 0.6, B), [8 * sx * fl + 0.2, 6.2 + (f ? 0.8 : 0), 6], { ax: B });
     else if (K && K.has('skirt')) skirt(M, s, K, low, fl);
     else if (low === 'robe') {                                       // ภาพนิ่ง: กรวยผ้าลงถึงข้อเท้า
-      const a = at(0, 0, 1, B), m = mix3(s.legs[0].an, s.legs[1].an, 0.5), e = [m[0], m[1], Math.min(m[2] + 1.6, a[2] - 12)], d = unit(sub(e, a)), l = len(sub(e, a)), r = 10.4 + (Math.abs(P.rl[1] - P.ll[1]) + Math.abs(P.rl[0] + P.ll[0])) * 0.2; M.cone(CLOTH, a, e, 6.8 * sx * fl, r, { clip: [-6, l] }); M.cone(GOLD, sub(e, mul(d, 2)), e, r - 0.1, r + 0.5, { clip: [0, 2.2] }); M.cone(CAPE, at(0, 5.4, 0, B), add(e, [0, r - 0.6, 0.6]), 2.2, 3, { flat: [[0, 1, 0.2], 3] });
+      const a = at(0, 0, 1, B), m = mix3(s.legs[0].an, s.legs[1].an, 0.5), e = [m[0], m[1], Math.min(m[2] + 1.6, a[2] - 12)], d = unit(sub(e, a)), l = len(sub(e, a)), r = 10.4 + (Math.abs(P.rl[1] - P.ll[1]) + Math.abs(P.rl[0] + P.ll[0])) * 0.2; M.cone(CLOTH, a, e, 6.8 * sx * fl, r, { clip: [-6, l] }); M.cone(GOLD, sub(e, mul(d, 2)), e, r - 0.1, r + 0.5, { clip: [0, 2.2] }); M.cone(CAPE, at(0, 7, 0, B), add(e, [0, r + 0.7, 2.4]), 2.2, 3.2, { flat: [[0, 1, 0.2], 3] });
     }
     else if (low === 'samurai') {                                    // แผ่นเกราะรอบเอว ห้อยแยกชิ้น
       M.ell(CAPE, at(0, 0, 0, B), [8.6 * sx * fl, 7 + st * 0.6, 8], { ax: B, clip: [2, -6, 4] }); for (const a of [-118, -62, -20, 20, 62, 118]) { const o = mm(B, rz(-a)), y = 7.2 + st * 0.5; for (const [z, m] of [[-2.2, CLOTH], [-5.4, CLOTH], [-8, GOLD]]) M.box(m, add(s.hip, mv(mm(o, rx(10)), [0, y * (Math.abs(a) > 90 ? 0.92 : 1), z + tuck * 0.8])), [2.7 * sx, 0.55, m === GOLD ? 0.5 : 1.7], { ax: mm(o, rx(10)), rnd: 0.4 }); }
     } else {
       const z = f ? -11.6 : -13.4, k = low === 'knight', m = k ? STEEL : CLOTH; M.ell(m, at(0, 0, 1, B), [8.5 * sx * fl + 0.3, 6.9 + st + (f ? 1 : 0), 15], { clip: [2, z + tuck + (k ? 5 : 0), 3], ax: B }); M.ell(k ? GOLD : f ? WHITE : GOLD, at(0, 0, 1, B), [8.8 * sx * fl + 0.3, 7.2 + st + (f ? 1 : 0), 15.2], { ax: B, clip: [2, z + tuck - 0.5 + (k ? 5 : 0), z + tuck + 1.2 + (k ? 5 : 0)] });
-      if (k) M.ell(CLOTH, at(0, 0, 1, B), [8.1 * sx * fl, 6.6 + st + (f ? 1 : 0), 14.6], { clip: [2, z + tuck, z + tuck + 6], ax: B }); if (!P.tuck) M.box(WHITE, at(0, 6 + st + (k ? 0.8 : 0), -4.2, B), [2.5, 0.7, 8.4], { ax: mm(B, rx(7 + st)), rnd: 0.3 });
+      if (k) M.ell(CLOTH, at(0, 0, 1, B), [8.1 * sx * fl, 6.6 + st + (f ? 1 : 0), 14.6], { clip: [2, z + tuck, z + tuck + 6], ax: B }); if (!P.tuck && low !== 'ranger') M.box(WHITE, at(0, 6 + st + (k ? 0.8 : 0), -4.2, B), [2.5, 0.7, 8.4], { ax: mm(B, rx(7 + st)), rnd: 0.3 });
     }
     wear('top'); if (top === 'robe') M.ell(CLOTH, at(0, 0, 5), [7.2 * sx, 5.8 * sy, 7], { ax: T }); M.ell(top === 'samurai' ? CAPE : CLOTH, at(0, 0, 7.4), [6.1 * sx, 4.6 * sy, 8], { ax: T }); wear('bottom'); const by = 6.1 * sy + st * 0.4, belt = [7.6 * sx, by, 6];
     if (low === 'samurai') { M.ell(WHITE, at(0, 0, 3.4), [belt[0], belt[1], 6], { ax: T, clip: [2, -1.9, 1.9] }); M.box(WHITE, at(0, -by, 3.4), [3.4, 1, 1.5], { ax: T, rnd: 0.6 }); } else { M.ell(LEATHER, at(0, 0, 3.2), belt, { ax: T, clip: [2, -1.3, 1.3] }); M.box(GOLD, at(0, by, 3.2), low === 'cowboy' ? [2.5, 0.6, 1.9] : [1.7, 0.5, 1.5], { ax: T, rnd: 0.3 }); }
