@@ -1,17 +1,20 @@
-// หน้าทดลองแมพ: ต่อ src (กติกา) + view (ตัววาด) + art (ภาพ) + rig หมาป่าเข้าด้วยกัน   ดูไฟล์นี้กับ fight.js เป็นตัวอย่างการใส่ในเกม
+// หน้าทดลองแมพ: ต่อ src (กติกา) + view (ตัววาด) + art (ภาพ) เข้ากับอัศวิน (game/heroes) และมอน (game/mobs)   ดูไฟล์นี้กับ fight.js เป็นตัวอย่างการใส่ในเกม
 (async function () {
   const A = AldriaMaps, C = A.CONFIG, $ = id => document.getElementById(id), D = A.DATA.dungeons, TABLE = { chest: C.CHESTS, shrine: C.SHRINES, event: C.EVENTS }, hyp = Math.hypot;
   const LOOK = { fire: 'ไฟ', ice: 'น้ำแข็ง', poison: 'พิษ', storm: 'พายุ', dark: 'มืด', mist: 'หมอก', blood: 'จันทร์เลือด', gold: 'ทอง', star: 'เศษดาว', spirit: 'วิญญาณ' };
-  const load = src => new Promise((y, n) => { const i = new Image(); i.onload = () => y(i); i.onerror = n; i.src = src; }), imgs = {}; await Promise.all(Object.entries(WOLF.images).map(async ([k, v]) => { imgs[k] = await load(v); })); const wolf = new A.Wolf(WOLF, imgs); try { await Promise.race([document.fonts.load('600 17px Mitr', 'ก'), new Promise(r => setTimeout(r, 900))]); } catch (e) {}
-  const cv = $('game'), big = $('big'), mini = $('mini').firstChild, R = new A.MapRenderer(cv), st = { d: 'town', f: 1, seed: '1', look: [], cleared: 7, all: false, fast: false }, me = { x: 0, y: 0 }; let map, fog, mm, S, F, path = [], target = null, pit = null, genMs = 0, leaving = false, stuck = 0, spot = null, talking = false;
+  const hero = await AldriaHeroes.load({ sin: 'โทสะ', weapon: 'ดาบใหญ่' }); try { await Promise.race([document.fonts.load('600 17px Mitr', 'ก'), new Promise(r => setTimeout(r, 900))]); } catch (e) {}
+  const cv = $('game'), big = $('big'), mini = $('mini').firstChild, R = new A.MapRenderer(cv), cast = new A.Cast(R), st = { d: 'town', f: 1, seed: '1', look: [], cleared: 7, all: false, fast: false }, me = { x: 0, y: 0 }; let map, fog, mm, S, F, path = [], target = null, pit = null, genMs = 0, leaving = false, stuck = 0, spot = null, talking = false, combo = 0;
   const newSeed = () => String(Math.floor(Math.random() * 1e9)), key = s => /^\d{1,15}$/.test(s) ? +s : s, town = () => map.safe;
   function size() { const w = innerWidth, h = innerHeight, p = devicePixelRatio || 1; R.resize(w, h, p); big.width = w * Math.min(p, 2); big.height = h * Math.min(p, 2); const b = mini.getBoundingClientRect(); mini.width = b.width * 2; mini.height = b.height * 2; } addEventListener('resize', size); size();
   function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2200); }
 
   // ---- เข้าแมพ ----
   const LOOT = { wood: 'หีบไม้', iron: 'หีบเหล็ก', star: 'หีบดาวตก' }, UI = { say: toast, loot: d => { if (d.tier) toast('ได้' + LOOT[d.tier] + ' · ' + Object.entries(d.rolls).map(([k, n]) => `สุ่มแบบ ${k} ×${n}`).join(' ')); F.pop(d.x, d.y, '#ffd34e'); }, down: () => { F.apply(S.done(), me); toast('ล้มแล้ว ลุกใหม่'); } };
+  // มอนจริง: สร้างชุดเปล่าแล้วให้อบเฉพาะท่าที่ขึ้นจอ   (AldriaMobs.load อบทุกท่ารวมอีลิทล่วงหน้า เครื่องช้าจะกระตุกราว 10 วิแรก)
+  let pack = null; const recruit = (name, gold) => pack.make(name, gold ? { elite: true } : {});
+  hero.on('hit', () => { if (F) F.slash(me); });
   function enter(m) {
-    map = m; fog = new A.Fog(map); if (st.all) fog.all(); mm = new A.Minimap(map, fog); R.setMap(map, fog); me.x = map.spawn.x; me.y = map.spawn.y; S = new A.Spots(map); F = new A.DemoFight(map, S, UI); path = []; target = null; leaving = false; spot = null; talk(null); fog.update(me.x, me.y, C.FOG_RADIUS);
+    map = m; pack = new AldriaMobs.MobSet(m.safe ? 1 : m.dungeon, AldriaMobs.SIZE.normal * R.s); hero.light = town() ? null : AldriaHeroes.scene(map.dungeon); fog = new A.Fog(map); if (st.all) fog.all(); mm = new A.Minimap(map, fog); R.setMap(map, fog); me.x = map.spawn.x; me.y = map.spawn.y; S = new A.Spots(map); F = new A.DemoFight(map, S, UI, recruit); path = []; target = null; leaving = false; spot = null; talk(null); fog.update(me.x, me.y, C.FOG_RADIUS);
     const fl = map.floor === 'boss' ? 'ห้องบอส' : 'ชั้น ' + map.floor, w = $('where'); w.firstChild.textContent = town() ? map.name : pit ? `หลุมดาวตก · ${fl}` : D[map.dungeon - 1].name; w.lastChild.textContent = town() ? `ปราบบอสแล้ว ${st.cleared} ดัน` : pit ? `${D[map.dungeon - 1].name} · Lv ${map.level}` : `${fl} · Lv ${map.level}` + (map.floor === 'boss' ? ' · ' + D[map.dungeon - 1].boss.name : ''); $('hp').style.display = $('dodge').style.display = town() ? 'none' : ''; ui();
     if (map.floor === 'boss') { const t = { charge_walls: 'ก้อนหินและกำแพงแข็ง: ล่อหมูป่าให้พุ่งชน', mist: 'หมอกหนา: มองเห็นแค่รัศมี 500', pillars: 'เสาหิน 4 ต้น: หลบหลังลมหายใจลาวา พังเมื่อโดน 2 ครั้ง', bells: 'ระฆัง 4 ใบ: ยืนใต้ระฆังตอนดาวร่วง' }[map.mechanics.type]; if (t) toast(t); }
   }
@@ -60,16 +63,24 @@
   let t0 = performance.now(), hud = 0, fps = 60; function step(dt) {
     let vx = 0, vy = 0; for (const k in keys) { vx += dir[k][0]; vy += dir[k][1]; } if (joy) { vx = joy.x; vy = joy.y; } const sp = C.PLAYER_SPEED * (st.fast ? 3 : 1); let mag = hyp(vx, vy);
     if (mag > 0.08) { path = []; target = null; if (talking) talk(null); const m = joy ? Math.min(1, mag) : 1; vx = vx / mag * sp * m; vy = vy / mag * sp * m; } else if (path.length) { let dx = path[0].x - me.x, dy = path[0].y - me.y, d = hyp(dx, dy); while (d < 5 && path.length) { path.shift(); if (!path.length) break; dx = path[0].x - me.x; dy = path[0].y - me.y; d = hyp(dx, dy); } if (path.length) { const m = Math.min(sp, d / dt); vx = dx / d * m; vy = dy / d * m; } else { target = null; vx = vy = 0; } } else vx = vy = 0;
-    if (hyp(vx, vy) > 10) { const l = hyp(vx, vy); face.x = vx / l; face.y = vy / l; } const p = F.step(dt, me, vx, vy), rx = (p.x - me.x) / dt, ry = (p.y - me.y) / dt; if (path.length && hyp(rx, ry) < 20) { if ((stuck += dt) > 0.4) { path = []; target = null; } } else stuck = 0; me.x = p.x; me.y = p.y; if (F.swing) { wolf.strike(0.34, Math.cos(F.swing.a) < 0 ? -1 : 1); F.swing = null; } wolf.update(dt, F.dash ? rx * 0.4 : rx, F.dash ? ry * 0.4 : ry); fog.update(me.x, me.y, C.FOG_RADIUS); if (A.openSecrets(map, fog, me.x, me.y)) toast('พบห้องลับ');
+    if (hyp(vx, vy) > 10) { const l = hyp(vx, vy); face.x = vx / l; face.y = vy / l; } const p = F.step(dt, me, vx, vy), rx = (p.x - me.x) / dt, ry = (p.y - me.y) / dt; if (path.length && hyp(rx, ry) < 20) { if ((stuck += dt) > 0.4) { path = []; target = null; } } else stuck = 0; me.x = p.x; me.y = p.y; act(dt, rx, ry); fog.update(me.x, me.y, C.FOG_RADIUS); if (A.openSecrets(map, fog, me.x, me.y)) toast('พบห้องลับ');
     const dead = F.takeDead(); if (!town()) F.apply(S.tick(dt, { x: me.x, y: me.y, dead }), me); near();      // ทุกเฟรม: ส่งตำแหน่งกับมอนที่ตาย รับผลไปใช้
     if (pit && map.floor !== 'boss') for (const m of dead) if (pit.kill(m)) { toast('แถบเต็มแล้ว เปิดห้องบอส'); setTimeout(() => { if (pit && pit.full && map.floor !== 'boss') make(); }, 1400); }
     const e = map.exits[0]; if (e && !leaving && hyp(e.x - me.x, e.y - me.y) < 60 && !(pit && pit.full && map.floor !== 'boss')) leave();
   }
+  // ท่าของอัศวิน: หลบ > ฟัน > เดินหรือวิ่งตามความเร็วจริง > ยืน
+  function act(dt, vx, vy) {
+    const v = hyp(vx, vy); if (F.dash) { if (hero.clip.name !== 'dodge') { hero.face(Math.atan2(F.dash.y, F.dash.x), true); hero.play('dodge', { dur: 0.36 }); } } else if (F.swing) { hero.face(F.swing.a, true); hero.play('combo' + (combo = combo % 3 + 1), { dur: F.swing.dur }); }
+    else if (!hero.busy) { if (v > 20) { hero.face(Math.atan2(vy, vx)); hero.play(v < 130 ? 'walk' : 'run', { speed: v }); } else hero.play(hero.combat > 0 ? 'ready' : 'idle'); } F.swing = null; hero.update(dt, vx, vy);
+  }
   // ลูกศรบนพื้นชี้เป้าของเหตุการณ์
-  const arrow = a => { const d = hyp(a.x - me.x, a.y - me.y), q = Math.atan2(a.y - me.y, a.x - me.x); return d < 150 ? [] : [{ x: me.x + Math.cos(q) * 100, y: me.y + Math.sin(q) * 100, floor: true, draw(g, x, y, s) { g.save(); g.translate(x, y); g.scale(s, s * 0.5); g.rotate(q); g.beginPath(); g.moveTo(26, 0); g.lineTo(-14, -22); g.lineTo(-5, 0); g.lineTo(-14, 22); g.closePath(); g.fillStyle = '#ffc23d'; g.strokeStyle = '#21161f'; g.lineWidth = 6; g.stroke(); g.fill(); g.restore(); } }]; };
+  const arrow = (a, g, ox, oy, s) => { const q = Math.atan2(a.y - me.y, a.x - me.x); if (hyp(a.x - me.x, a.y - me.y) < 150) return; g.save(); g.translate((me.x + Math.cos(q) * 100) * s + ox, (me.y + Math.sin(q) * 100) * 0.5 * s + oy); g.scale(s, s * 0.5); g.rotate(q); g.beginPath(); g.moveTo(26, 0); g.lineTo(-14, -22); g.lineTo(-5, 0); g.lineTo(-14, 22); g.closePath(); g.fillStyle = '#ffc23d'; g.strokeStyle = '#21161f'; g.lineWidth = 6; g.stroke(); g.fill(); g.restore(); };
   function frame(t) {
     const dt = Math.min(0.05, Math.max(0.001, (t - t0) / 1000)); fps += (1000 / Math.max(1, t - t0) - fps) * 0.05; t0 = t; step(dt); const run = S.runs.find(r => r.type !== 'shrine'), set = F.set();
-    R.draw({ x: me.x, y: me.y, dt, target, size: set.size, player: (g, sx, sy, s) => wolf.draw(g, sx, sy, s), actors: F.things(R).concat(run && run.aim ? arrow(run.aim) : []) });
+    R.draw({
+      x: me.x, y: me.y, dt, target, size: set.size, player: (g, sx, sy, s) => cast.hero(g, hero, sx, sy, s), actors: F.actors(dt), ground: F.fx.length || run && run.aim ? (g, ox, oy, s) => { F.ground(g, ox, oy, s); if (run && run.aim) arrow(run.aim, g, ox, oy, s); } : null,
+      mob: (g, m, sx, sy, s, born) => { const v = F.view(m, me); if (!v) return false; v.update(dt); cast.mob(g, m, v, sx, sy, s, born); },
+    });
     if ((hud -= dt) <= 0) {
       hud = 0.066; const g = mini.getContext('2d'); g.clearRect(0, 0, mini.width, mini.height); mm.draw(g, mini.width, mini.height, me.x, me.y, 23, 1, 1.3); if (big.classList.contains('on')) { const b = big.getContext('2d'); b.clearRect(0, 0, big.width, big.height); mm.draw(b, big.width, big.height, me.x, me.y, small() ? 27 : 46, 0.7, small() ? 1 : 0.55); }
       const Q = $('quest'), bar = pit && !run; Q.classList.toggle('on', !!(run || bar)); if (run || bar) { const [n, p, i, c] = Q.children; n.textContent = run ? run.name : 'แถบฆ่า'; p.textContent = run ? run.goal : map.floor === 'boss' ? 'ห้องบอสเปิดแล้ว' : 'ฆ่าให้เต็มแล้วบอสจะมา'; i.firstChild.style.width = (run ? run.total ? Math.max(0, run.left / run.total) : run.marks[0] ? run.marks[0].f : 0 : pit.progress) * 100 + '%'; c.textContent = run ? (run.total ? Math.ceil(Math.max(0, run.left)) + ' วิ' : '') + (run.need ? ` · ${Math.min(run.n, 999)}/${run.need}` : '') : `${pit.points}/${pit.goal}`; }
@@ -80,5 +91,5 @@
   }
   const boot = s => { const h = /^#(town|pit|d[1-7])(?:-(boss|f[123])-([^-]{1,60})(?:-([a-z+]+))?)?$/.exec(location.hash); if (h) { st.d = h[1][0] === 'd' ? +h[1][1] : h[1]; if (h[2]) st.f = h[2] === 'boss' ? 'boss' : +h[2][1]; try { if (h[3]) st.seed = decodeURIComponent(h[3]).slice(0, 24); } catch (e) {} st.look = (h[4] || '').split('+').filter(k => C.LOOKS.includes(k)); } if (s && s.st) Object.assign(st, s.st); if (typeof st.d !== 'number') st.f = 1; make(); if (!small() && !h) panel(true); $('load').remove(); requestAnimationFrame(frame); };
   try { window.claude?.hot?.snapshot(() => ({ st })); } catch (e) {} window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data || {});
-  window.DEMO = { st, go, R, frame, step, tryKind, use, warp, me, wolf, get map() { return map; }, get fog() { return fog; }, get pit() { return pit; }, get S() { return S; }, get F() { return F; }, pos: () => ({ x: me.x, y: me.y }) };
+  window.DEMO = { st, go, R, frame, step, tryKind, use, warp, me, hero, get map() { return map; }, get fog() { return fog; }, get pit() { return pit; }, get S() { return S; }, get F() { return F; }, pos: () => ({ x: me.x, y: me.y }) };
 })();
