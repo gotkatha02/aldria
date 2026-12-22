@@ -10,12 +10,13 @@ if (process.send) {
   process.on('message', j => { if (!j) process.exit(0); const p = P[j.i], r = farm(hero(p, 99), j.no, { seed: j.seed, mods: j.mods, twists: j.twists || [], relics: j.relics || [], dif: j.dif || 0 }); process.send(Object.assign(j, { t: r.t, taken: r.taken, lost: r.lost, win: r.win, f: r.f.filter(x => !x[2]).map(x => x[0] + ':' + x[4]) })); });
   process.send('ready');
 } else main();
-function pool(jobs, done) { return new Promise(res => { let n = 0, left = jobs.length; const out = []; for (let w = 0; w < Math.max(1, os.cpus().length); w++) { const c = fork(__filename, process.argv.slice(2)); c.on('message', m => { if (m !== 'ready') { out.push(m); if (!--left) res(out); if (done && !(out.length % 200)) done(out.length); } c.send(n < jobs.length ? jobs[n++] : null); }); } }); }
+// 1 กลุ่มงาน (1 ม็อด) = 1 โปรเซสใหม่เสมอ ผลจึงไม่ขึ้นกับจำนวนคอร์หรือว่าใครเสร็จก่อน
+function pool(groups, done) { return new Promise(res => { let g = 0, live = 0; const out = [], start = () => { while (live < Math.max(1, os.cpus().length) && g < groups.length) { const L = groups[g++].slice(), c = fork(__filename, process.argv.slice(2)); live++; c.on('message', m => { if (m !== 'ready') out.push(m); if (L.length) c.send(L.shift()); else c.send(null); }); c.on('exit', () => { live--; if (done) done(out.length); if (g < groups.length) start(); else if (!live) res(out); }); } }; start(); }); }
 async function main() {
-  const X = require('../src/rules.js'), save = require('./balance'), SEEDS = +(arg('--seeds') || 2), only = arg('--only'), M = X.MODS.filter(m => !only || only.split(',').includes(m.id)), mean = L => L.reduce((a, b) => a + b, 0) / L.length, jobs = [];
+  const X = require('../src/rules.js'), save = require('./balance'), SEEDS = +(arg('--seeds') || 2), only = arg('--only'), M = X.MODS.filter(m => !only || only.split(',').includes(m.id)), mean = L => L.reduce((a, b) => a + b, 0) / L.length, jobs = [[]];
   // บิ้ว i เล่นดันต่างกันไปตาม seed ทุกม็อดใช้คู่บิ้ว-ดัน-seed ชุดเดียวกัน จึงเทียบกันได้ตรงๆ
-  for (const m of [null, ...M]) for (let i = 0; i < 14; i++) for (let s = 0; s < SEEDS; s++) jobs.push({ mod: m ? m.id : '', mods: m ? [m.id] : [], i, no: 1 + (i + s * 3) % 7, seed: 100 + i * 10 + s });
-  const R = (await pool(jobs, n => console.error(n + '/' + jobs.length))).sort((a, b) => a.i - b.i || a.seed - b.seed), by = {}; for (const r of R) (by[r.mod] = by[r.mod] || []).push(r); const b = by[''], K = r => r.i + '|' + r.seed, B = new Map(b.map(r => [K(r), r]));
+  for (const m of [null, ...M]) for (let i = 0; i < 14; i++) for (let s = 0; s < SEEDS; s++) (jobs[jobs.length - 1].length < 14 * SEEDS ? jobs[jobs.length - 1] : (jobs.push([]), jobs[jobs.length - 1])).push({ mod: m ? m.id : '', mods: m ? [m.id] : [], i, no: 1 + (i + s * 3) % 7, seed: 100 + i * 10 + s });
+  const R = (await pool(jobs, n => console.error(n + '/' + jobs.length * 14 * SEEDS))).sort((a, b) => a.i - b.i || a.seed - b.seed), by = {}; for (const r of R) (by[r.mod] = by[r.mod] || []).push(r); const b = by[''], K = r => r.i + '|' + r.seed, B = new Map(b.map(r => [K(r), r]));
   const row = id => { const L = by[id]; return { T: mean(L.map(r => r.t / B.get(K(r)).t)), dt: mean(L.map(r => Math.max(-6, Math.min(6, r.taken - B.get(K(r)).taken)))), dl: mean(L.map(r => r.lost - B.get(K(r)).lost)), win: new Set(L.filter(r => r.win).map(r => r.i)).size, all: L.filter(r => r.win).length, n: L.length, min: mean(L.map(r => r.t)) / 60, fail: L.filter(r => !r.win).map(r => 'บิ้ว ' + r.i + ' ดัน ' + r.no + ' ' + r.f.join(',')) }; };
   const b0 = row(''), out = {}, REWARD = {}; for (const m of M) { const r = out[m.id] = row(m.id); r.E = r.T * Math.max(0.9, 1 + 0.04 * r.dt + 0.5 * r.dl); REWARD[m.id] = Math.max(0.05, Math.round((r.E - 1) * 100) / 100); r.k = (1 + REWARD[m.id]) / r.E; }
   console.log(`รอบเปล่า ${b0.min.toFixed(1)} นาที เสีย HP ${mean(b.map(r => r.taken)).toFixed(1)} หลอด แพ้ ${mean(b.map(r => r.lost)).toFixed(2)} ผ่าน ${b0.all}/${b0.n}`, 'รายดัน', [1, 2, 3, 4, 5, 6, 7].map(d => { const L = b.filter(r => r.no === d); return d + ': ' + (mean(L.map(r => r.t)) / 60).toFixed(1) + 'น. ' + mean(L.map(r => r.taken)).toFixed(1); }).join(' | '));
@@ -38,4 +39,3 @@ ${L.map(m => { const r = out[m.id]; return `| ${C[m.c]} | ${m.name} | ${m.text} 
 `);
   }
 }
-module.exports = { pool };
