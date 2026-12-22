@@ -1,5 +1,5 @@
 // field.js — ภารกิจบนแมพจริง: จุดชมวิว ของที่ตกอยู่ คนที่เดินตาม และทางไปแมพถัดไป   ไม่แตะ DOM
-//   const F = AldriaQuests.field(Q, { S: () => S, tell: (ชื่อ, ข้อมูล) => {}, free: (แมพ, x, y) => เดินได้ไหม })     หน่วยเป็นก้าว พิกัดเดียวกับ atlas
+//   const F = AldriaQuests.field(Q, { S: () => S, tell: (ชื่อ, ข้อมูล) => {}, free: (แมพ, x, y) => เดินได้ไหม, level: () => เลเวลผู้เล่น })     หน่วยเป็นก้าว พิกัดเดียวกับ atlas
 //   F.update({ map: 'z01_f1', x, y }, dt)     เรียกบ่อยแค่ไหนก็ได้ (10 ครั้งต่อวินาทีพอ)   บอกเหตุการณ์ view pick arrive ผ่าน tell
 //   F.marks('z01_f1') -> [{ kind: 'view' | 'item' | 'goal' | 'person' | 'mob' | 'gate', x, y, quest, name }]     F.mates -> คนที่เดินตามอยู่
 (function (root) {
@@ -18,7 +18,7 @@
       const s = S(), v = Q.view(s, id), q = v.quest, st = v.step, man = w => { const p = Q.PEOPLE[w], at = (o.person && o.person(w)) || p.at; return { kind: 'person', map: p.map, x: at[0], y: at[1], who: w, quest: id, name: Q.shortOf(w) }; };
       if (v.state === 'ready' || v.state === 'fail') return [man(v.who)]; if (v.state !== 'on') return []; if (st.k === 'find') return F.items(id); if (st.k === 'view' || st.k === 'escort') { const p = Q.place(q, st.at[0]), [x, y] = land(p.map, p.at[0], p.at[1]); return [{ kind: st.k === 'view' ? 'view' : 'goal', map: p.map, x, y, quest: id, name: p.name }]; } if (st.who) { if (st.k === 'give' && st.part && (Q.own(s).parts[st.part] || 0) < st.n) return mobs(st.mob || Q.PART[st.part].mob, id); return [man(Q.pid(q, st.who))]; }
       if (st.mob) return mobs(st.mob, id); if (st.map) return [{ kind: 'map', map: st.map, quest: id, name: W.MAPS[st.map].name }]; if (st.k === 'gather') { const m = W.ZONES[q.zone]; return [{ kind: 'map', map: m.maps[0], quest: id, name: m.name }]; }
-      if (st.k === 'upgrade') { const m = W.ZONES[q.zone].maps[q.zone ? 1 : 0], at = (o.service && o.service('smithy', m)) || [56, 60]; return [{ kind: 'service', map: m, x: at[0], y: at[1], quest: id, name: 'โรงตีเหล็ก' }]; } if (st.k === 'chest') return [{ kind: 'map', map: W.ZONES[q.zone].maps[0], quest: id, name: 'หีบในทุ่ง' }]; return [];
+      if (st.k === 'upgrade') { const m = W.ZONES[q.zone].maps[q.zone ? 1 : 0], at = (o.service && o.service('smithy', m)) || [56, 60]; return [{ kind: 'service', map: m, x: at[0], y: at[1], quest: id, name: 'โรงตีเหล็ก' }]; } if (st.k === 'chest') { const L = o.level ? o.level() : q.lv, z = q.zone ? W.ZONES[q.zone] : W.ZONES.filter(v => v.n && v.lv[0] <= L).pop(); return z.maps.filter(k => W.MAPS[k].kind === 'field').map(k => ({ kind: 'map', map: k, quest: id, name: 'หีบในทุ่ง' })); } return [];      // ภารกิจของเมืองหลวงไม่มีทุ่งของตัวเอง ใช้ทุ่งที่พอดีเลเวล
     };
     const mobs = (name, id) => { const m = W.mob(name), L = m.kind === 'miniboss' ? ['f2'] : m.at.split(' '); return L.map(f => ({ kind: 'mob', map: 'z' + String(m.zone).padStart(2, '0') + '_' + f, quest: id, name })); };
     // ทุกอย่างที่ควรเห็นในแมพนี้ ที่หมายในแมพอื่นกลายเป็นประตูที่ต้องออก

@@ -43,7 +43,7 @@
   const near = (W, L) => { const p = W.player; let b = null, d = 1e9; for (const q of L) { const k = G.dd(q.x, q.y, p.x, p.z); if (k < d) { d = k; b = q; } } return b && { x: b.x, y: b.y }; };
   function point(W, m) {
     const map = W.map, step = Q.step(inv(), m.quest) || {}; if (m.kind === 'gate') { const q = map.warps.find(v => v.key === m.gate); return q && { x: q.x, y: q.y }; } if (m.kind === 'person') { const q = map.npcs.find(v => v.quester === m.who); if (q) { const n = q.now || q; return { x: n.x, y: n.y }; } }
-    if (m.kind === 'mob') return near(W, map.monsters.filter(v => !v.dead && v.name === m.name).map(v => (v.e ? { x: v.e.x, y: v.e.z } : v))); if (m.kind === 'map') return near(W, map.spots.filter(v => v.gather && !v.state && (step.k === 'chest' ? v.gather === 'chest' : v.gather === step.kind))); if (m.kind === 'service') { const q = map.npcs.find(v => v.role === 'smithy'); if (q) return { x: q.x, y: q.y }; } return m.x != null && map.at ? map.at(m.x, m.y) : null;
+    if (m.kind === 'mob') return near(W, map.monsters.filter(v => !v.dead && v.name === m.name).map(v => (v.e ? { x: v.e.x, y: v.e.z } : v))); if (m.kind === 'map' && step.k === 'skill') return map.spots.find(v => v.type === 'training') || null; if (m.kind === 'map') return near(W, map.spots.filter(v => v.gather && !v.state && (step.k === 'chest' ? v.gather === 'chest' : v.gather === step.kind))); if (m.kind === 'service') { const q = map.npcs.find(v => v.role === 'smithy'); if (q) return { x: q.x, y: q.y }; } return m.x != null && map.at ? map.at(m.x, m.y) : null;
   }
   let marksAt = 0, marksW = null, marks = []; function look(W) {      // ทุกครึ่งวินาทีพอ
     const t = performance.now(); if (marksW === W && t < marksAt) return marks; marksW = W; marksAt = t + 500; marks = []; if (!link || !W.map.world) return marks; const S = inv();
@@ -64,8 +64,9 @@
   // แตะป้ายติดตาม หรือ "ไปที่หมาย" ในสมุด: เดินไปหาที่หมายเอง
   function go(id) {
     const W = on(), next = lead(); if (!W || G.paused) return; if (next && next.id === id && next.state === 'low') { sfx('ui_tap'); if (next.map === W.world.id) UI.say('สู้มอนแถวนี้ได้เลย', next.title); else { X.walkTo({ map: next.map, to: () => null }); UI.say('กำลังเดินไป' + nameOf(next.map), 'ขยับคันโยกเมื่อไรก็หยุด'); } return; }
-    const S = inv(), v = Q.view(S, id), who = v.state === 'new' ? { kind: 'person', map: Q.PEOPLE[v.who].map, who: v.who, name: Q.shortOf(v.who), quest: id } : null, L = who ? [who] : link.F.goals(id), here = L.filter(m => m.map === W.world.id), m = here[0] || L[0]; if (!m) return; sfx('ui_tap');
-    X.walkTo({ map: m.map, to: w => { const all = (who ? [who] : link.F.goals(id)).filter(q => q.map === w.world.id).map(q => point(w, q)).filter(Boolean); return near(w, all); }, more: w => !who && link.F.goals(id).some(q => q.kind === 'item' && q.map === w.world.id) }); UI.say('กำลังเดินไป' + (m.map === W.world.id ? '' : nameOf(m.map) + ' หา') + m.name, 'ขยับคันโยกเมื่อไรก็หยุด');
+    const S = inv(), v = Q.view(S, id), who = v.state === 'new' ? { kind: 'person', map: Q.PEOPLE[v.who].map, who: v.who, name: Q.shortOf(v.who), quest: id } : null, goals = () => (who ? [who] : link.F.goals(id)), spots = w => goals().filter(q => q.map === w.world.id).map(q => point(w, q)).filter(Boolean);
+    const L = goals(), here = L.filter(m => m.map === W.world.id), m = (spots(W).length && here[0]) || L.find(q => q.map !== W.world.id) || here[0]; if (!m) return; sfx('ui_tap'); if (m.map === W.world.id && !spots(W).length) { UI.say(v.title, (Q.step(S, id) || {}).k === 'skill' ? v.text : 'แถวนี้ยังไม่มี' + m.name + ' อีกสักครู่กลับมา'); return; }
+    X.walkTo({ map: m.map, to: w => near(w, spots(w)), more: w => !who && link.F.goals(id).some(q => q.kind === 'item' && q.map === w.world.id) }); UI.say('กำลังเดินไป' + (m.map === W.world.id ? '' : nameOf(m.map) + ' หา') + (m.kind === 'map' && m.map === W.world.id && !W.safe ? 'จุดที่ใกล้สุด' : (Q.step(S, id) || {}).k === 'skill' ? 'ลานซ้อม' : m.name), 'ขยับคันโยกเมื่อไรก็หยุด');
   }
 
   // ============================================================ แผนที่โลกกับสถานีดาวหาง (AldriaWorldMap)
@@ -90,8 +91,8 @@
     need('gather'); const R = window.AldriaGather, p = W.player; if (s.gather === 'fish') { cabin(['fish'], s); return; } const a = R.at(s, G.pl); if (!a.ok) { UI.say('ยังไม่ขึ้นใหม่', 'อีกราว ' + Math.ceil((a.left || 60) / 60) + ' นาที'); return; }
     W.path = W.goTo = trip = null; G.turn(p, Math.atan2(s.y - p.z, s.x - p.x)); p.anim.play('idle_gd'); work = { W, s, a, x: p.x, z: p.z, hurt: p.lastHurt, n: 0 }; sfx('ui_tap');
   };
-  // ภารกิจที่ขอให้ "จุดแสงด้วยสกิล" กลางเมือง: ในเมืองสู้ไม่ได้ จึงมีปุ่มให้โชว์ท่าร่ายแทน ขึ้นเฉพาะตอนมีภารกิจแบบนี้
-  let lit = 0; const glow = W => { if (!link || !W.safe || !W.map.world) return null; for (const id of Q.live(inv())) { const st = Q.step(inv(), id); if (st && st.k === 'skill' && st.map === W.world.id && /จุดแสง/.test(st.text)) return st; } return null; };
+  // ภารกิจที่ขอให้ใช้สกิลกลางเมือง: ในเมืองสู้ไม่ได้ จึงมีปุ่มให้โชว์ท่าร่ายแทน ขึ้นเฉพาะตอนมีภารกิจแบบนี้
+  let lit = 0; const glow = W => { if (!link || !W.safe || !W.map.world) return null; for (const id of Q.live(inv())) { const st = Q.step(inv(), id); if (st && st.k === 'skill' && st.map === W.world.id) return /จุดแสง/.test(st.text) ? 'จุดแสงด้วยสกิล' : 'โชว์สกิล'; } return null; };
   function shine(W) { const p = W.player, g = p.mainGem, c = g && G.gemCol ? G.gemCol(g) : '#ffe27a'; if (W.t < lit) return; lit = W.t + 0.7; W.path = W.goTo = trip = null; if (p.anim.playFit) p.anim.playFit('cast', 0.6, {}); G.later(W, 0.25, () => { G.ring(W, p.x, p.z, 170, c, 0.5, 9); G.burst(W, p.x, p.z, 90, c, 26, 300, 0.9); G.burst(W, p.x, p.z, 120, '#fff6d8', 12, 180, 0.8); sfx('gather_ok'); }); G.tell('skill', { gem: g, name: g ? g.name : '', manual: true }); }
   X.press = () => { const W0 = on(); if (!work && W0 && !G.spotHere(W0) && glow(W0)) { shine(W0); return true; } if (!work) return false; const h = work.a.press(); if (h && !work.told) { work.told = true; const p = work.W.player; G.floatText(work.W, p.x, p.z, p.h + 26, h === 'perfect' ? 'พอดีเป๊ะ!' : h === 'good' ? 'เกือบแล้ว' : 'พลาดจังหวะ', h === 'perfect' ? '#ffe27a' : h === 'good' ? '#c8f0a0' : '#d9c6b4', h === 'perfect' ? 25 : 20); sfx(h === 'perfect' ? 'gather_ok' : 'ui_tap'); } return true; };
   X.ticks.push((W, real) => {
@@ -120,7 +121,7 @@
 
   // ============================================================ คนกับสถานที่: ใครมีเครื่องหมาย ! หรือ ? คุยก่อน   รอบถัดไปใช้บริการตามปกติ
   const FEAT = [[/ซุป|ก๋วยเตี๋ยว|ครัว|ขนม/, () => cabin(['cook', 'book'])], [/เรือเหาะ|รถราง/, comet], [/โรงประกอบ/, () => UI.town('smith')]], asks = n => n && n.quester && (n.mark === '!' || n.mark === '?') && n.heard !== n.mark;
-  X.hint = (W, s) => { if (work) return { label: 'กดตอนวงทับกัน', key: 'E' }; if (!s) return glow(W) ? { label: 'จุดแสงด้วยสกิล', key: 'E' } : null; const n = X.whoAt(W, s); return asks(n) ? { label: 'คุยกับ' + Q.shortOf(n.quester), key: 'E' } : null; };
+  X.hint = (W, s) => { if (work) return { label: 'กดตอนวงทับกัน', key: 'E' }; if (!s) { const t = glow(W); return t && { label: t, key: 'E' }; } const n = X.whoAt(W, s); return asks(n) ? { label: 'คุยกับ' + Q.shortOf(n.quester), key: 'E' } : null; };
   X.users.push((W, q) => {
     const n = q.npc, s = q.spot; if (link && n && n.quester) { if (asks(n) || q.type === 'talk') { n.heard = n.mark; page.here = W.world.zone; page.talk(n.quester, { hello: n.hello }); return true; } n.heard = ''; }      // ใช้บริการแล้ว กดอีกทีได้คุยอีก คนที่ตอบ "ไว้ก่อน" จึงกลับมารับได้
     if (q.type === 'board' && link) { page.here = W.world.zone; page.board(W.world.zone); return true; } if (q.type === 'comet') { comet(W); return true; }
