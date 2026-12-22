@@ -15,6 +15,7 @@
     WAKE: 640, AMBUSH: 330,            // a pack wakes this near (walking distance); those lying in wait let the hero come closer
     SLEEP: 1300,                       // and goes home to sleep this far behind him
     BOSS_BACK: 900,                    // seconds until a field boss is back
+    LORD_ROOM: 300,                    // and it comes back in sight only to a hero who stands at least this far from the middle of its ground
     AHEAD: 14, SKULL: 8,               // steps from a gate where the next map is made ready; levels above the hero that show the skull
     FADE: 0.4,                         // seconds of dark between two maps
     XP_LOSS: 0.03, XP_LOSS_FROM: 20,   // share of a level lost by falling
@@ -242,7 +243,10 @@
     const p = W.player, w = save(W.pl);
     for (const q of W.lords) {
       const g = q.g, m = W.map.monsters[g.first], far = dd(g.x, g.y, p.x, p.z);
-      if (g.dead) { if (!(w.boss[m.name] > now()) && !sees(W, g.hx, g.hy)) raise(W, q); continue; }
+      if (g.dead) {      // a hero who waits at the edge of its ground sees it come back; nobody gets it on his head
+        const seen = sees(W, g.hx, g.hy); if (w.boss[m.name] > now() || (seen && dd(g.hx, g.hy, p.x, p.z) < C.LORD_ROOM)) continue; raise(W, q); if (!seen) continue;
+        G.ring(W, g.hx, g.hy, 260, '#ffd34e', 0.7, 14); G.burst(W, g.hx, g.hy, 70, '#d9c2a0', 34, 380, 0.9); G.shake(W, 9); G.sfxAt(W, 'boom', { x: g.hx, z: g.hy }); continue;
+      }
       if (!q.on) { if (far < 900 && G.walkDist(W, g.x, g.y) < 720) rouse(W, q); continue; }
       const e = q.ents[0]; if (!e) { home(W, q); q.on = false; continue; } if (e.dead) { fell(W, q, e); continue; } g.x = e.x; g.y = e.z; const c = A.toGrid(e.x, e.z); g.u = c.u; g.v = c.v;
       if (dd(e.x, e.z, p.x, p.z) > 1500 && W.t - (e.lastHit || -99) > 5) { q.on = false; W.ents = W.ents.filter(o => o !== e); home(W, q); W.boss = null; }
