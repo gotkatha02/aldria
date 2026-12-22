@@ -97,7 +97,7 @@
 
   // ---------------- 6 โรงกลับรถจักรร้าง: ช่องจอด 7 ช่องเรียงโค้ง   n = ช่องที่เท่าไร (0 ซ้ายสุด)
   Z.STALL = { a0: 196, step: 21.1, r0: 10.4, r1: 14.6 };      // องศา ก้าว
-  S.stall = { n: 7, light: '#ffb45c', glowY: 60, glowR: 150, box: [-420, -420, 420, 220], draw(p, m, n) {
+  S.shed = { n: 7, light: '#ffb45c', glowY: 60, glowR: 150, box: [-420, -420, 420, 220], draw(p, m, n) {
     const Q = Z.STALL, D = PI / 180, a0 = (Q.a0 + n * Q.step) * D, a1 = a0 + Q.step * D, am = (a0 + a1) / 2, R0 = Q.r0 * 64, R1 = Q.r1 * 64, ox = Math.cos(am) * R0, oy = Math.sin(am) * R0, G = (a, r, z) => [Math.cos(a) * r - ox, (Math.sin(a) * r - oy) * 0.5 - z], b = '#9a6252', H0 = 178, H1 = 138, gone = n === 2 || n === 5, l = ink(b, 0.62);
     if (n === 0 || n === 6) { const a = n ? a1 : a0; p.poly([G(a, R0, 0), G(a, R1, 0), G(a, R1, H1), G(a, R0, H0)], n ? tone(b, -0.22) : tone(b, 0.04), 6, l); for (let i = 1; i < 11; i++) p.seg([G(a, R0, i * 15), G(a, R1, i * 15 * H1 / H0)], 2, fade(tone(b, 0.3), 0.5)); }
     // ข้างในกับหลังคา
