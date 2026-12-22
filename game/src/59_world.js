@@ -208,6 +208,7 @@
   // everybody goes home when the hero leaves
   function leave(W) {
     W.gone = true; const pl = W.pl; if (G.pet && G.pet.bring) G.pet.bring(W); pl.stats.kills += W.kills; pl.stats.time = (pl.stats.time || 0) + W.t; W.kills = 0;
+    for (const q of W.lords) if (q.on && q.ents[0] && q.ents[0].dead) fell(W, q, q.ents[0]);      // it fell in the same moment as the hero
     for (const q of W.asleep.concat(W.lords)) if (q.on) { q.on = false; if (q.ents && q.ents.some(e => !e.dead)) home(W, q); } W.map.monsters.length = W.map.own; for (const m of W.map.monsters) m.e = m.view = null; W.map.runs = [];
   }
   const remember = W => { const w = save(W.pl), q = steps(W.map, W.player.x, W.player.z); w.map = W.world.id; w.x = +q[0].toFixed(2); w.y = +q[1].toFixed(2); w.hp = +(W.player.hp / W.player.maxHp).toFixed(3); };
