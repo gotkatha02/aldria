@@ -38,7 +38,7 @@
     play(name, o) {
       o = o || {}; if (!clipDefaults.includes(name)) throw new Error('ไม่มีท่า ' + name); const c = this.clip, loop = !!LOOPS[name]; if (/combo|cast|channel|ready/.test(name)) this.combat = COMBAT; if (loop && c.name === name) { if (o.speed !== undefined) c.speed = o.speed; if (o.dur) c.T = o.dur; return c.T; }
       const N = this.natural(name), T = o.dur || N, m = /^combo([23])$/.exec(name), w = this.sw && this.sw.w; let t = 0; if (moving(name)) { if (moving(c.name)) t = c.t / c.T * T; else { this.way = undefined; this.lw = name === 'run' ? 1 : 0; this.gv = this.pace({ name, speed: o.speed }); t = this.foot(this.lw) * T; } }      // เดินสลับวิ่งไม่เสียจังหวะก้าว
-      this.sw = { k: o.blend === undefined ? SOFT[name] : o.blend > 0 ? cl(o.blend / 0.11, 0.2, 4) : 0, w }; this.clip = { name, t, T, N, loop, speed: o.speed, next: o.next, from: m && c.name === 'combo' + (m[1] - 1) ? m[1] - 2 : undefined, ev: this.hitTimes(name, T), i: 0 }; return T;
+      this.sw = { k: o.blend === undefined ? SOFT[name] : o.blend > 0 ? cl(o.blend / 0.11, 0.2, 4) : 0, w }; this.clip = { name, t, T, N, loop, speed: o.speed, next: o.next, from: m && c.name === 'combo' + (m[1] - 1) ? m[1] - 2 : undefined, ev: this.hitTimes(name, T), i: 0 }; if (!this.time) { this.sw.k = 0; this.armed = this.holds(name); this.grab = this.armed ? 1 : 0; } return T;      // ตัวที่เพิ่งสร้าง เริ่มท่าแรกได้เลย ไม่ต้องรอชักอาวุธ
     }
     on(n, f) { (this.ev[n] = this.ev[n] || []).push(f); return this; }
     off(n, f) { this.ev[n] = (this.ev[n] || []).filter(q => q !== f); return this; }

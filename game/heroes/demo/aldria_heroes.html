@@ -12,18 +12,19 @@ button{font:500 15px/1.25 Mitr,"Noto Sans Thai",sans-serif;color:var(--paper);mi
 button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:var(--ink)}:focus-visible{outline:3px solid #6fd0e8;outline-offset:2px}button i{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:7px;vertical-align:-1px;border:2px solid var(--ink)}
 #who{position:absolute;left:calc(12px + env(safe-area-inset-left));top:12px;pointer-events:none;text-shadow:0 0 6px var(--ink),0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink);line-height:1.25}#who b{display:block;font-weight:600;font-size:clamp(19px,2.4vw,27px)}#who span{font-size:15px}
 .act{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:14px;display:grid;grid-template-columns:repeat(2,68px);gap:9px}.act button{height:60px;padding:0;border:3px solid var(--ink);background:var(--paper);color:var(--ink);box-shadow:0 4px 0 var(--ink)}.act button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}#atk{background:var(--sun)}
+#near{position:absolute;right:calc(12px + env(safe-area-inset-right));top:12px}
 #joy{position:absolute;left:calc(16px + env(safe-area-inset-left));bottom:16px;width:116px;height:116px;border-radius:50%;background:rgba(33,22,31,.42);border:3px solid rgba(255,241,210,.5);touch-action:none;display:none}#joy i{position:absolute;left:33px;top:33px;width:44px;height:44px;border-radius:50%;background:var(--paper);border:3px solid var(--ink)}@media(hover:none),(pointer:coarse){#joy{display:block}}
 section{padding:16px max(16px,env(safe-area-inset-left)) 0}h2{margin:0 0 8px;font-size:17px;font-weight:500;color:var(--soft)}.row{display:flex;flex-wrap:wrap;gap:8px}.row+.row{margin-top:10px}
 .gear{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;margin-top:12px}.gear>span{color:var(--soft);font-size:15px}.gear .row{margin:0}.note{margin:8px 0 0;font-size:14px;color:var(--soft)}.note:empty{display:none}
 #eight{width:100%;height:auto;border-radius:12px;margin-top:12px}#info{margin:14px 0 0;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
 </style></head><body><main>
-<div class="stage"><canvas id="game" aria-label="แมพทดลอง ใช้ WASD จอย หรือแตะพื้นเพื่อเดิน"></canvas><div id="who"><b></b><span></span></div><div id="joy" aria-hidden="true"><i></i></div>
+<div class="stage"><canvas id="game" aria-label="แมพทดลอง ใช้ WASD จอย หรือแตะพื้นเพื่อเดิน"></canvas><div id="who"><b></b><span></span></div><button id="near" aria-pressed="false">ซูม</button><div id="joy" aria-hidden="true"><i></i></div>
 <div class="act"><button id="cast">ร่าย</button><button id="hold" aria-pressed="false">ค้างร่าย</button><button id="dodge">หลบ</button><button id="atk">ตี</button></div></div>
 <section><h2>บาป</h2><div class="row" id="sins"></div></section>
 <section><h2>อาวุธ</h2><div class="row" id="grp"></div><div class="row" id="wps"></div></section>
 <section><h2>ชุด</h2><div class="row" id="sets"></div><div class="gear" id="gear"></div><p class="note" id="note"></p></section>
 <section><h2>แมพ</h2><div class="row" id="maps"></div></section>
-<section><h2>ดูครบ 8 ทิศ</h2><div class="row" id="clips"></div><canvas id="eight" role="img" aria-label="ท่าที่เลือกในทั้ง 8 ทิศ"></canvas><p id="info"></p></section>
+<section><h2>ดูครบ 8 ทิศ</h2><div class="row" id="clips"></div><div class="row"><button id="armed" aria-pressed="false">เดินแบบถืออาวุธ</button><button id="slow" aria-pressed="false">สโลว์ 1/4</button></div><canvas id="eight" role="img" aria-label="ท่าที่เลือกในทั้ง 8 ทิศ"></canvas><p id="info"></p></section>
 </main>
 <script>
 // config.js — ค่าคงที่ทั้งหมดของระบบแมพ ปรับที่นี่ที่เดียว (หน่วยเป็นพิกเซลโลก เว้นแต่เขียนว่า "ช่อง")
@@ -1735,6 +1736,12 @@ section{padding:16px max(16px,env(safe-area-inset-left)) 0}h2{margin:0 0 8px;fon
   const rx = d => { const c = C(d), s = S(d); return [1, 0, 0, 0, c, -s, 0, s, c]; }, ry = d => { const c = C(d), s = S(d); return [c, 0, s, 0, 1, 0, -s, 0, c]; }, rz = d => { const c = C(d), s = S(d); return [c, -s, 0, s, c, 0, 0, 0, 1]; }, I = [1, 0, 0, 0, 1, 0, 0, 0, 1];
   const mv = (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]], mm = (a, b) => { const o = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) o.push(a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j]); return o; };
   const col = (m, i) => [m[i], m[3 + i], m[6 + i]], cols = (a, b, c) => [a[0], b[0], c[0], a[1], b[1], c[1], a[2], b[2], c[2]];
+  // ควอเทอร์เนียน [w x y z] ใช้กับทิศอาวุธ
+  const qm = m => { const t = m[0] + m[4] + m[8]; let q; if (t > 0) { const s = Math.sqrt(t + 1) * 2; q = [s / 4, (m[7] - m[5]) / s, (m[2] - m[6]) / s, (m[3] - m[1]) / s]; } else if (m[0] > m[4] && m[0] > m[8]) { const s = Math.sqrt(1 + m[0] - m[4] - m[8]) * 2; q = [(m[7] - m[5]) / s, s / 4, (m[1] + m[3]) / s, (m[2] + m[6]) / s]; } else if (m[4] > m[8]) { const s = Math.sqrt(1 + m[4] - m[0] - m[8]) * 2; q = [(m[2] - m[6]) / s, (m[1] + m[3]) / s, s / 4, (m[5] + m[7]) / s]; } else { const s = Math.sqrt(1 + m[8] - m[0] - m[4]) * 2; q = [(m[3] - m[1]) / s, (m[2] + m[6]) / s, (m[5] + m[7]) / s, s / 4]; } return q; };
+  const mq = ([w, x, y, z]) => [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y), 2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x), 2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)];
+  const qmul = (a, b) => [a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3], a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2], a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1], a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0]], qinv = q => [q[0], -q[1], -q[2], -q[3]], qn = q => { const l = Math.hypot(...q) || 1; return q.map(v => v / l); };
+  const qlog = q => { if (q[0] < 0) q = q.map(v => -v); const s = Math.hypot(q[1], q[2], q[3]); if (s < 1e-7) return [0, 0, 0]; const k = 2 * Math.atan2(s, q[0]) / s; return [q[1] * k, q[2] * k, q[3] * k]; }, qexp = v => { const a = len(v); if (a < 1e-7) return [1, 0, 0, 0]; const s = Math.sin(a / 2) / a; return [Math.cos(a / 2), v[0] * s, v[1] * s, v[2] * s]; };
+  const slerp = (a, b, t) => qn(qmul(qexp(mul(qlog(qmul(b, qinv(a))), t)), a));
   const SKIN = 0, HAIR = 2, CLOTH = 3, STEEL = 4, GOLD = 5, PANTS = 6, LEATHER = 7, CAPE = 8, WHITE = 9, BLADE = 10, GEM = 11, GLOVE = 12, WOOD = 13, EYE = 18, SHINE = 19, BLUSH = 20;
   const HEAD = 0.76, SLIM = 0.9, TALL = 1.12;                       // ขนาดหัว ความเรียวหน้า ความยาวลำตัว
   const HIPZ = { m: 41.2, f: 40.4 };
@@ -1743,13 +1750,13 @@ section{padding:16px max(16px,env(safe-area-inset-left)) 0}h2{margin:0 0 8px;fon
   class Model {
     constructor() { this.b = new Float32Array(32 * 320); this.reset(0); }
     reset(face, fall, roll) {
-      this.n = 0; this.g = 0; this.head = false; this.R = [C(face), S(face), 0, -S(face), C(face), 0, 0, 0, 1]; this.F = null; this.up = [0, 0, 0];
-      if (fall) { this.F = rx(-fall); this.up = [0, Math.abs(S(fall)) * 40, Math.max(0, S(Math.abs(fall))) * 5]; }
-      if (roll) { const c = [0, 4, 19]; this.F = rx(-roll); this.up = add(sub(c, mv(this.F, c)), [0, 0, 7 * Math.abs(S(roll / 2))]); }              // กลิ้งรอบกลางตัว
+      this.n = 0; this.g = 0; this.head = false; this.abs = false; this.R = [C(face), S(face), 0, -S(face), C(face), 0, 0, 0, 1]; this.F = null; this.up = [0, 0, 0];
+      // ล้ม = หมุนรอบเท้าแล้วเลื่อนให้อยู่กลาง  กลิ้ง = หมุนรอบกลางตัว  ซ้อนกันได้  ความสูงจริงคิดใน hero.rot ให้ส่วนต่ำสุดแตะพื้น
+      if (fall || roll) { const c = [0, 4, 19], R = rx(-roll || 0), o = [0, Math.abs(S(fall || 0)) * 40, Math.max(0, S(Math.abs(fall || 0))) * 5.6]; this.F = rx(-(fall || 0) - (roll || 0)); this.up = add(add(mv(R, sub(o, c)), c), [0, 0, 7 * Math.abs(S((roll || 0) / 2))]); }
       return this;
     }
-    w(p) { return mv(this.R, this.F ? mv(this.F, p) : p); }
-    pt(p) { return mv(this.R, this.F ? add(mv(this.F, p), this.up) : p); }
+    w(p) { if (this.abs) return p; return mv(this.R, this.F ? mv(this.F, p) : p); }
+    pt(p) { if (this.abs) return p; return mv(this.R, this.F ? add(mv(this.F, p), this.up) : p); }
     grp() { return ++this.g; }
     slot(t, m, g, k) { if (this.n >= 320) this.n = 319; const o = this.n++ * 32, b = this.b; b.fill(0, o, o + 32); b[o] = t; b[o + 1] = m; b[o + 2] = g || this.grp(); b[o + 3] = k || 0; b[o + 24] = -1; return o; }
     bound(o, c, r) { const p = this.pt(c), b = this.b; b[o + 28] = p[0]; b[o + 29] = p[1]; b[o + 30] = p[2]; b[o + 31] = r; }
@@ -1768,29 +1775,37 @@ section{padding:16px max(16px,env(safe-area-inset-left)) 0}h2{margin:0 0 8px;fon
   }
 
   const aim = (sw, ab) => [S(ab), S(sw) * C(ab), -C(sw) * C(ab)];   // ทิศแขนขา: แกว่งไปข้างหน้าจากห้อยตรง แล้วกางออกข้าง
-  function reach(sj, to, sgn, U) {                                   // งอศอกให้มือไปถึงจุด
-    const a = 11, b = 10.6, d = sub(to, sj); let L = len(d); const u = mul(d, 1 / (L + 1e-9)); L = Math.min(Math.max(L, 4), a + b - 0.15); const po = mv(U, [sgn * 0.9, -0.5, -0.85]), n = unit(sub(po, mul(u, dot(po, u)))), c = (a * a + L * L - b * b) / (2 * a * L);
+  const soft = (L, a, m) => L <= a ? L : a + (m - a) * (1 - Math.exp(-(L - a) / (m - a)));      // ใกล้สุดเหยียดแล้วค่อยๆ หยุด ข้อต่อไม่ดีด
+  function reach(sj, to, pole) {                                     // งอศอกให้มือไปถึงจุด  pole = ทางที่ศอกชี้
+    const a = 11, b = 10.6, d = sub(to, sj); let L = len(d); const u = mul(d, 1 / (L + 1e-9)); L = Math.max(soft(L, 20.2, a + b - 0.08), 4); const n = unit(sub(pole, mul(u, dot(pole, u)))), c = (a * a + L * L - b * b) / (2 * a * L);
     return [add(add(sj, mul(u, a * c)), mul(n, a * Math.sqrt(Math.max(0, 1 - c * c)))), add(sj, mul(u, L))];
   }
 
-  // หากระดูกทั้งตัวจากท่า P (ยังไม่สร้างรูปทรง จึงเรียกถี่ๆ ได้)
-  function solve(P, sex) {
-    const f = sex === 'f', hip = [P.x, P.y, HIPZ[sex] + P.z], B = rz(P.yaw), T = mm(mm(B, rx(-P.lean)), ry(P.side)), U = mm(T, rz(P.tw)), s = { P, sex, f, hip, B, T, U, sx: f ? 0.88 : 1, sy: f ? 0.9 : 1, legs: [], hands: {}, arms: [] };
+  // ท่าหนึ่งท่า = { v: ตัวเลข 43 ช่อง, q, q2: ทิศอาวุธ (null = เก็บอยู่), st, main }
+  // ช่อง 0-17 ลำตัว ตามชื่อใน CH, 18-22 เท้าขวา, 23-27 เท้าซ้าย [ออกข้าง หน้า สูง เงย หัน], 28-33 มือขวา [จุด 3, ทางศอก 3], 34-39 มือซ้าย, 40 มือรองจับด้ามแค่ไหน (0-1), 41 จับตรงไหนของด้าม, 42 ยกทั้งตัวตอนกลิ้งหรือล้ม
+  const CH = ['x', 'y', 'z', 'yaw', 'tilt', 'hy', 'lean', 'side', 'tw', 'hp', 'hr', 'cape', 'csw', 'fall', 'roll', 'turn', 'sit', 'tuck'], NV = 43, CHEST = [0, 0, 21.5];
+  // หากระดูกทั้งตัวจากท่า (ยังไม่สร้างรูปทรง จึงเรียกถี่ๆ ได้)   pull(s, มือ) -> [จุด, แรงดึง 0-1, ทางศอก] ใช้ตอนเอื้อมชักและเก็บอาวุธ
+  function solve(p, sex, pull) {
+    const v = p.v, f = sex === 'f', P = {}; for (let i = 0; i < 18; i++) P[CH[i]] = v[i]; P.rl = [v[18], v[19], v[20], v[21], v[22]]; P.ll = [v[23], v[24], v[25], v[26], v[27]];
+    const hip = [P.x, P.y, HIPZ[sex] + P.z], B = mm(rz(P.yaw), ry(P.tilt)), T = mm(mm(B, rx(-P.lean)), ry(P.side)), U = mm(T, rz(P.tw)), s = { p, P, sex, f, hip, B, T, U, sx: f ? 0.88 : 1, sy: f ? 0.9 : 1, legs: [], hands: {}, arms: [], main: p.main || 'r' };
     s.at = (x, y, z, A) => add(hip, mv(A || T, [x, y, z * (A === B ? 1 : TALL)]));
     for (const [sgn, key] of [[1, 'rl'], [-1, 'll']]) {
-      const [x, y, h, tp, out] = P[key], hj = add(hip, mv(B, [sgn * 3.9, 0, -1])), th = 18.8, sh = 18; let an = [x * sgn, y, 3.4 + h]; const F = mm(B, rz(-sgn * out)), v = P.sit ? (sgn > 0 ? [0.2, 0.2, 1] : [-1, 0.5, 0.12]) : [0, 1, 0], fw = mv(F, P.sit && P.sit < 1 ? mix3([0, 1, 0], v, P.sit) : v); let d = sub(an, hj), L = len(d);
-      if (L > th + sh - 0.05) { an = add(hj, mul(d, (th + sh - 0.05) / L)); d = sub(an, hj); L = th + sh - 0.05; } if (L < 6) L = 6;
-      const ca = Math.max(-1, Math.min(1, (th * th + L * L - sh * sh) / (2 * th * L))), u = unit(d), n = unit(sub(fw, mul(u, dot(fw, u)))), kn = add(add(hj, mul(u, th * ca)), mul(n, th * Math.sqrt(Math.max(0, 1 - ca * ca)))); s.legs.push({ hj, kn, an, F, tp, n });
+      const [x, y, h, tp, fy] = P[key], hj = add(hip, mv(B, [sgn * 3.9, 0, -1])), th = 18.8, sh = 18, F = rz(fy), w = P.sit ? (sgn > 0 ? [0.2, 0.2, 1] : [-1, 0.5, 0.12]) : [0, 1, 0], fw = mv(F, P.sit && P.sit < 1 ? mix3([0, 1, 0], w, P.sit) : w); let an = [x * sgn, y, 3.4 + h], d = sub(an, hj); const L0 = len(d), L = Math.max(soft(L0, 35.4, th + sh - 0.12), 6); if (L !== L0) an = add(hj, d = mul(d, L / L0));
+      const ca = Math.max(-1, Math.min(1, (th * th + L * L - sh * sh) / (2 * th * L))), u = unit(d), n = unit(sub(fw, mul(u, dot(fw, u)))), kn = add(add(hj, mul(u, th * ca)), mul(n, th * Math.sqrt(Math.max(0, 1 - ca * ca)))); s.legs.push({ hj, kn, an, F, tp, n, h });
     }
-    const order = P.main === 'l' ? [-1, 1] : [1, -1]; for (const sgn of order) { const n = sgn > 0 ? 'r' : 'l', sj = s.at(sgn * (f ? 6.9 : 8.3), 0, 20.4, U), [el, ha] = P.arm(n, sj, sgn, s); s.hands[n] = [ha, unit(sub(ha, el))]; s.arms.push({ sgn, sj, el, ha }); }
+    const O = s.O = add(hip, mv(rx(-P.lean), CHEST)), m = s.main; if (p.q) s.w = mq(p.q);
+    for (const sgn of m === 'l' ? [-1, 1] : [1, -1]) {
+      const n = sgn > 0 ? 'r' : 'l', i = sgn > 0 ? 28 : 34, sj = s.at(sgn * (f ? 6.9 : 8.3), 0, 20.4, U); let to = [O[0] + v[i], O[1] + v[i + 1], O[2] + v[i + 2]], pole = [v[i + 3], v[i + 4], v[i + 5]];
+      if (n !== m && v[40] > 0.001 && s.w) { const o = s.hands[m][0], w = s.w, g = p.off || [0, 0]; to = mix3(to, [0, 1, 2].map(k => o[k] + w[k * 3 + 2] * v[41] + w[k * 3 + 1] * g[0] + w[k * 3] * g[1]), Math.min(1, v[40])); }
+      const q = pull && pull(s, n); if (q) { to = mix3(to, q[0], q[1]); pole = mix3(pole, q[2], q[1]); } const [el, ha] = reach(sj, to, pole); s.hands[n] = [ha, unit(sub(ha, el))]; s.arms.push({ sgn, sj, el, ha });
+    }
     s.neck = s.at(0, 0.7, 25.4, U); s.H = mm(mm(rz(P.yaw + P.hy), rx(-P.hp)), ry(P.hr)); return s;
   }
-  const armAngles = (P, n, sj, sgn, U) => { const a = aim(...P[n + 'a']), b = aim(...P[n + 'f']); a[0] *= sgn; b[0] *= sgn; const el = add(sj, mul(mv(U, a), 11)); return [el, add(el, mul(mv(U, b), 10.6))]; };
 
   function body(M, s) {
-    const { P, f, at, B, T, U, sx, sy } = s, G = s.gear || {}, top = G.top, low = G.bottom; M.head = false;
-    for (const { hj, kn, an, F, tp, n } of s.legs) {
-      const A = mm(F, rx(tp)), sd = unit(sub(an, kn)), on = (a, l) => add(a, mul(sd, l)), foot = m => { M.cone(m, add(an, mv(A, [0, -1.6, -1.2])), add(an, mv(A, [0, 5, -1.3])), 2.5, 2.2); M.box(LEATHER, add(an, mv(A, [0, 1.9, -3.2])), [2.2, 4.8, 0.35], { ax: A, rnd: 0.3 }); };
+    const { P, f, at, B, T, U, sx, sy } = s, G = s.gear || {}, top = G.top, low = G.bottom, K = s.cloth; M.head = false;
+    for (const { hj, kn, an, F, tp, n, h } of s.legs) {
+      const A = mm(F, rx(tp)), sd = unit(sub(an, kn)), on = (a, l) => add(a, mul(sd, l)), tq = tp < 0 ? tp * (0.22 + 0.5 * Math.min(1, Math.max(0, h - 1.5) / 7)) : tp, Q = mm(F, rx(tq)), ball = add(an, mv(A, [0, 3.4, -1.5])), foot = m => { const g = M.grp(), l = M.grp(); M.cone(m, add(an, mv(A, [0, -1.6, -1.2])), ball, 2.5, 2.25, { g }); M.cone(m, ball, add(ball, mv(Q, [0, 1.9, 0.1])), 2.25, 2.1, { g }); M.box(LEATHER, add(an, mv(A, [0, 0.4, -3.2])), [2.2, 3.3, 0.35], { ax: A, rnd: 0.3, g: l }); M.box(LEATHER, add(ball, mv(Q, [0, 1.6, -1.7])), [2.1, 1.9, 0.35], { ax: Q, rnd: 0.3, g: l }); };
       const kz = mul(unit(sub(sd, unit(sub(hj, kn)))), -1), ky = unit(sub(n, mul(kz, dot(n, kz)))), knee = cols(cross(ky, kz), ky, kz), g = M.grp();
       if (low === 'samurai') {                                       // กางเกงฮากามะบาน สนับแข้ง ถุงเท้าขาว
         M.cone(CAPE, hj, kn, 4.8, 4.9, { g, k: 1.5 }); M.cone(CAPE, kn, on(kn, 9), 4.9, 5.4, { g, k: 1.5, clip: [-9, 9.4] }); M.cone(PANTS, on(kn, 6), an, 2.7, 2.5); M.cone(STEEL, on(kn, 10), on(an, -1.4), 3.1, 2.8); M.cone(GOLD, on(kn, 13), on(kn, 13.6), 3.3, 3.3); foot(WHITE);
@@ -1801,10 +1816,11 @@ section{padding:16px max(16px,env(safe-area-inset-left)) 0}h2{margin:0 0 8px;fon
         if (low === 'knight') { const u = unit(sub(kn, hj)); M.cone(STEEL, add(hj, mul(u, 5)), add(kn, mul(u, -3)), 4.7, 3.9); M.cone(GOLD, add(kn, mul(ky, 3)), add(kn, mul(ky, 7)), 1.7, 0.4); }
       }
     }
-    const st = Math.abs(P.rl[1] - P.ll[1]) * 0.22; M.ell(PANTS, at(0, 0, 0, B), [7 * sx + 0.2, 5.2, 5], { ax: B });
+    const st = K ? 0 : Math.abs(P.rl[1] - P.ll[1]) * 0.22; M.ell(PANTS, at(0, 0, 0, B), [7 * sx + 0.2, 5.2, 5], { ax: B });
     const sitting = P.sit > 0.5, fl = f ? 1.13 : 1, tuck = (P.tuck || 0) * 7;
     if (sitting) M.ell(low === 'samurai' ? CAPE : low === 'cowboy' ? PANTS : CLOTH, at(0, 2, 0, B), [8.8 * sx, 8.4, 6], { ax: B });
     else if (low === 'cowboy') M.ell(PANTS, at(0, 0, 0.6, B), [8 * sx * fl + 0.2, 6.2 + (f ? 0.8 : 0), 6], { ax: B });
+    else if (K && K.has('skirt')) skirt(M, s, K, low, fl);
     else if (low === 'samurai') {                                    // แผ่นเกราะรอบเอว ห้อยแยกชิ้น
       M.ell(CAPE, at(0, 0, 0, B), [8.6 * sx * fl, 7 + st * 0.6, 8], { ax: B, clip: [2, -6, 4] }); for (const a of [-118, -62, -20, 20, 62, 118]) { const o = mm(B, rz(-a)), y = 7.2 + st * 0.5; for (const [z, m] of [[-2.2, CLOTH], [-5.4, CLOTH], [-8, GOLD]]) M.box(m, add(s.hip, mv(mm(o, rx(10)), [0, y * (Math.abs(a) > 90 ? 0.92 : 1), z + tuck * 0.8])), [2.7 * sx, 0.55, m === GOLD ? 0.5 : 1.7], { ax: mm(o, rx(10)), rnd: 0.4 }); }
     } else {
@@ -1831,19 +1847,38 @@ section{padding:16px max(16px,env(safe-area-inset-left)) 0}h2{margin:0 0 8px;fon
       else { M.cone(CLOTH, sj, el, 3.2 * t, 2.7 * t); M.cone(STEEL, al(-0.2), sub(ha, mul(d2, 1.4)), 3.15 * t, 2.55 * t); M.cone(GOLD, al(0.1), al(1.1), 3.6 * t, 3.5 * t); const k = top === 'knight' ? 1.24 : 1, ps = [4.1 * t * k, 4.4 * t * k, 4.2 * t * k]; M.ell(STEEL, pc, ps, { ax, clip: [2, -2.3, 9] }); M.ell(GOLD, pc, ps.map(q => q + 0.45), { ax, clip: [2, -2.9, -1.4] }); if (top === 'knight') M.cone(GOLD, add(pc, mv(U, [sgn * 2, 0, 3.6])), add(pc, mv(U, [sgn * 5.4, 0, 7.6])), 1.6, 0.4); }
       M.ell(GLOVE, ha, [2.5 * t, 2.5 * t, 2.7 * t]);
     }
-    if (!sitting && top !== 'samurai') {                              // ผ้าคลุม (คาวบอยเป็นชายเสื้อโค้ตหนัง)
+    if (K && K.has('cape')) sheet(M, K.get('cape'), top === 'cowboy' ? LEATHER : CAPE, 2, 2.65, 1.5, false);
+    else if (!sitting && top !== 'samurai') {                         // ผ้าคลุม (คาวบอยเป็นชายเสื้อโค้ตหนัง)
       const g = M.grp(), n = P.tuck ? [6, 6, 5] : top === 'cowboy' ? [12, 12, 8] : [12, 13, 12], CM = top === 'cowboy' ? LEATHER : CAPE; for (let i = -2; i <= 2; i++) { let q = at(i * 2.7 * sx, -4.6 * sy, 21.6 - Math.abs(i) * 0.5, U); const wv = 1.1 * Math.sin(i * 2.1 + P.csw * 0.35); for (const [L, da, sp, r] of [[n[0], 0.55, 0.75, 2.2], [n[1], 1, 0.95, 2.5], [n[2], 1.55, 0.8, 2.6]]) { const an = 4 + P.cape * da + wv * 2, e = add(q, mv(B, [i * sp + S(P.csw) * L * da * 0.6, -S(an) * L, -C(an) * L])); M.cone(CM, q, e, r - 0.25, r, { g, k: 0.7, flat: [mv(B, [0, 1, 0.1]), 1.35] }); q = e; } }
     }
+  }
+
+  // ---- ผ้าที่จำลองจริง (cloth.js) จุดอยู่ในแกนโลกแล้ว จึงวาดแบบ abs
+  function sheet(M, L, m, r0, r1, flat, ring, g) {
+    M.abs = true; g = g || M.grp(); const n = L.length; for (let i = 0; i < n; i++) { const a = L[i], p = L[ring ? (i + n - 1) % n : Math.max(0, i - 1)], q = L[ring ? (i + 1) % n : Math.min(n - 1, i + 1)], k = a.length - 1; for (let j = 0; j < k; j++) { const N = cross(sub(a[j + 1], a[j]), sub(q[j + 1], p[j + 1])); M.cone(m, a[j], a[j + 1], mix(r0, r1, j / k), mix(r0, r1, (j + 1) / k), { g, k: 0.7, flat: [len(N) > 1e-3 ? N : [0, 1, 0], flat] }); } } M.abs = false;
+  }
+  function skirt(M, s, K, low, fl) {
+    const { at, B, sx, f } = s, L = K.get('skirt');
+    if (low === 'samurai') {
+      M.ell(CAPE, at(0, 0, 0, B), [8.2 * sx * fl, 6.8, 8], { ax: B, clip: [2, -5, 4] }); M.abs = true; for (const a of L) { const c = a.c; for (const [j, t, m, h] of [[0, 0.5, CLOTH, 1.7], [1, 0.42, CLOTH, 1.7], [1, 1, GOLD, 0.5]]) { const d = unit(sub(a[j + 1], a[j])), x = unit(sub(c, mul(d, dot(c, d)))), n = cross(x, d); M.box(m, mix3(a[j], a[j + 1], t), [2.7 * sx, 0.55, h], { ax: cols(x, mul(n, -1), mul(d, -1)), rnd: 0.4 }); } } M.abs = false; return;
+    }
+    const k = low === 'knight'; M.ell(k ? STEEL : CLOTH, at(0, 0, 1, B), [7.9 * sx * fl, 6.5 + (f ? 0.6 : 0), k ? 14 : 9], { clip: [2, k ? -7.6 : -3.4, 3], ax: B }); if (k) M.ell(GOLD, at(0, 0, 1, B), [8.2 * sx * fl, 6.8 + (f ? 0.6 : 0), 14.2], { clip: [2, -8.2, -6.6], ax: B });
+    // ผืนผ้า ชายเดินเส้นรอบเป็นแถบเดียว และแถบขาวกลางหน้าที่ติดไปกับผืนผ้า
+    const n = L.length, tip = a => a[a.length - 1], dir = a => unit(sub(tip(a), a[a.length - 2])), c = mul(L.reduce((q, a) => add(q, tip(a)), [0, 0, 0]), 1 / n), out = p => { const o = sub(p, c); return unit([o[0], o[1], 0]); }; sheet(M, L.map(a => [...a.slice(0, -1), sub(tip(a), mul(dir(a), 1.4))]), CLOTH, 3.1, 4.1, 2.7, true); M.abs = true;
+    const g = M.grp(), m = f && !k ? WHITE : GOLD, e = L.map(a => add(add(tip(a), mul(dir(a), 2.5)), mul(out(tip(a)), 0.5))); for (let i = 0; i < n; i++) { const p = e[i], q = e[(i + 1) % n], w = sub(mix3(p, q, 0.5), mix3(L[i][1], L[(i + 1) % n][1], 0.5)); M.cone(m, p, q, f ? 1.9 : 1.7, f ? 1.9 : 1.7, { g, k: 0.5, flat: [cross(sub(q, p), w), 1.2] }); }
+    const t = M.grp(), A = L[0], E = L[n - 1], z = A.length - 1, mid = j => mix3(A[j], E[j], 0.5), x = unit(A.reduce((q, a, j) => j ? add(q, sub(a, E[j])) : q, [0, 0, 0])), P = []; for (let j = 0; j <= z; j++) { const o = unit(cross(x, sub(mid(Math.min(z, j + 1)), mid(Math.min(z, j + 1) - 1)))); P.push(add(j === z ? add(mid(z), mul(dir(A), 1.2)) : mid(j), mul(o, 2.1))); } for (let j = 0; j < z; j++) M.cone(WHITE, P[j], P[j + 1], 2.5, 2.8, { g: t, k: 0.6, flat: [cross(x, sub(P[j + 1], P[j])), 3.4] }); M.abs = false;
   }
 
   const star = (M, c, U) => { const g = M.grp(); for (let i = 0; i < 5; i++) { const a = i * 72; M.cone(GOLD, c, add(c, mv(U, [S(a) * 2.6, 0.2, C(a) * 2.6])), 1.1, 0.35, { g, flat: [mv(U, [0, 1, 0]), 1.6] }); } };
 
   // หมวก  หน่วยเดียวกับหัว
+  // ปอยผมที่ห้อยหรือยื่นไปข้างหลังไหวตาม s.sway (โคน, ปลาย)
+  const swing = (s, x, y, z) => { const q = s.sway; if (!q) return [0, 0, 0]; const c = v => v < 0 ? 0 : v > 1 ? 1 : v, w = c(c((13 - z) / 26) * (y > 4 ? 0.3 : 1) + c((-13 - y) / 10) * 0.55), t = w * w; return [q[0][0] * w + q[1][0] * t, q[0][1] * w + q[1][1] * t, q[0][2] * w + q[1][2] * t]; };
   function helmet(M, s, kind) {
     const { neck, H: Hd } = s, p = (x, y, z) => add(neck, mul(mv(Hd, [x * SLIM, y, z]), HEAD)); M.head = true;
     if (kind === 'cowboy') { const T = mm(Hd, rx(6)), g = { ax: T, g: M.grp(), k: 1 }; M.ell(LEATHER, p(0, -1.4, 21.4), [20, 18.5, 2], g); for (const q of [1, -1]) M.ell(LEATHER, p(q * 15.4, -1.4, 23.4), [5, 12, 2.2], { ax: mm(T, ry(-q * 34)), g: g.g, k: 1 }); const c = { ax: T, g: M.grp(), k: 2 }; M.ell(LEATHER, p(0, -2, 26), [11.6, 12, 7.4], c); for (const q of [1, -1]) M.ell(LEATHER, p(q * 4.4, -2, 31), [5.4, 9, 4.6], c); M.ell(CAPE, p(0, -2, 24), [12.3, 12.7, 9], { ax: T, clip: [2, -1.4, 1.6] }); M.box(GOLD, p(0, 10.4, 24.6), [1.8, 0.7, 1.5], { ax: T }); }
     if (kind === 'samurai') { M.ell(STEEL, p(0, -2.2, 18.6), [13.4, 13.6, 13], { ax: Hd, clip: [2, 1.4, 20] }); M.ell(GOLD, p(0, -2.2, 18.6), [14, 14.2, 13.4], { ax: Hd, clip: [2, 0.6, 2.4] }); for (const [z, r] of [[14.6, 14.6], [11, 15.8], [7.4, 16.8]]) M.ell(z === 11 ? GOLD : CLOTH, p(0, -7.4, z), [r, r * 0.84, 9], { ax: Hd, clip: [2, z === 11 ? -0.5 : -1.7, z === 11 ? 0.5 : 1.7] }); for (const q of [1, -1]) { const g = { g: M.grp(), k: 0.5, flat: [mv(Hd, [0, 1, 0]), 1.8] }, t = [[1, 11, 22], [7, 12.6, 27], [11.6, 11.8, 34], [11, 10, 41]].map(([x, y, z]) => p(x * q, y, z)); for (let i = 0; i < 3; i++) M.cone(GOLD, t[i], t[i + 1], [2.6, 2.2, 1.7][i], [2.2, 1.7, 0.4][i], g); } M.ell(GEM, p(0, 12, 22), [2.6, 1.6, 2.6], { ax: Hd }); M.cone(GOLD, p(0, -2.4, 30.6), p(0, -2.4, 33), 1.6, 1.1); }
-    if (kind === 'knight') { M.ell(STEEL, p(0, -2.2, 18), [13.2, 13.4, 13.2], { ax: Hd, clip: [2, 1.6, 20] }); M.ell(STEEL, p(0, -4, 15), [13.4, 12.4, 15], { ax: Hd, clip: [1, -13, 1.6] }); for (const q of [1, -1]) M.ell(STEEL, p(q * 11, 2.4, 9.4), [2.2, 5.4, 8], { ax: Hd }); M.ell(GOLD, p(0, -2.2, 18), [13.8, 14, 13.6], { ax: Hd, clip: [2, 1, 2.8] }); M.cone(GOLD, p(0, 11.6, 20), p(0, 12.2, 12.6), 1.3, 0.8); const g = { g: M.grp(), k: 1.5 }, t = [[0, 4, 31], [0, -5, 36], [0, -14, 34], [0, -20, 26], [0, -21, 16]].map(q => p(...q)); for (let i = 0; i < 4; i++) M.cone(CAPE, t[i], t[i + 1], [2, 3.6, 4, 3.4][i], [3.6, 4, 3.4, 0.7][i], g); }
+    if (kind === 'knight') { M.ell(STEEL, p(0, -2.2, 18), [13.2, 13.4, 13.2], { ax: Hd, clip: [2, 1.6, 20] }); M.ell(STEEL, p(0, -4, 15), [13.4, 12.4, 15], { ax: Hd, clip: [1, -13, 1.6] }); for (const q of [1, -1]) M.ell(STEEL, p(q * 11, 2.4, 9.4), [2.2, 5.4, 8], { ax: Hd }); M.ell(GOLD, p(0, -2.2, 18), [13.8, 14, 13.6], { ax: Hd, clip: [2, 1, 2.8] }); M.cone(GOLD, p(0, 11.6, 20), p(0, 12.2, 12.6), 1.3, 0.8); const g = { g: M.grp(), k: 1.5 }, t = [[0, 4, 31], [0, -5, 36], [0, -14, 34], [0, -20, 26], [0, -21, 16]].map(q => add(p(...q), swing(s, ...q))); for (let i = 0; i < 4; i++) M.cone(CAPE, t[i], t[i + 1], [2, 3.6, 4, 3.4][i], [3.6, 4, 3.4, 0.7][i], g); }
     M.head = false;
   }
   // โล่: c = กลางโล่, n = ทิศหน้าโล่
@@ -1866,7 +1901,7 @@ section{padding:16px max(16px,env(safe-area-inset-left)) 0}h2{margin:0 0 8px;fon
   }
 
   function hair(M, s, style, hat) {                                  // hat: ซ่อนปอยที่จะทะลุหมวก
-    const { neck, H: Hd } = s, p = (x, y, z) => add(neck, mul(mv(Hd, [x * SLIM, y, z]), HEAD)); M.head = true; M.grp();
+    const { neck, H: Hd } = s, p = (x, y, z) => { const o = mv(Hd, [x * SLIM, y, z]), w = swing(s, x, y, z); return [neck[0] + o[0] * HEAD + w[0], neck[1] + o[1] * HEAD + w[1], neck[2] + o[2] * HEAD + w[2]]; }; M.head = true; M.grp();
     const lock = (a, b, r1, r2) => { if (!hat || Math.max(a[2], b[2]) < 24.5) M.cone(HAIR, p(...a), p(...b), r1, r2 === undefined ? 0.35 : r2); }, cap = (z, lo) => M.ell(HAIR, p(0, -3, z), [12.2, 11.7, 11.6], { ax: Hd, clip: [2, lo, 20] }), top = (x, y, r) => 17 + 11.6 * Math.sqrt(Math.max(0.02, 1 - (x / 12.2) ** 2 - ((y + 3) / 11.7) ** 2)) - r * 0.82, fringe = (x, y, e, r1, r2) => lock([x, y, top(x, y, r1)], e, r1, r2);
     const strands = (n, lo, r) => { r = r || 1.7; for (let i = 0; i < n; i++) { const t = -118 + 236 * i / (n - 1), g = M.grp(); let q = null; for (const ph of [14, 42, 70, lo]) { const e = p(12 * S(ph) * S(t), -3 - 11.4 * S(ph) * C(t), 17 + 11.3 * C(ph)); if (q) M.cone(HAIR, q, e, r * (ph === 42 ? 0.8 : 1), r, { g }); q = e; } } };
     if (style === 'spiky') {
@@ -1889,7 +1924,65 @@ section{padding:16px max(16px,env(safe-area-inset-left)) 0}h2{margin:0 0 8px;fon
     }
     M.head = false;
   }
-  Object.assign(H, { V3: { add, sub, mul, dot, cross, len, unit, mix, mix3, rx, ry, rz, mv, mm, col, cols, S, C, I }, MAT: { SKIN, HAIR, CLOTH, STEEL, GOLD, PANTS, LEATHER, CAPE, WHITE, BLADE, GEM, GLOVE, WOOD, EYE, SHINE, BLUSH }, Model, solve, body, head, hair, helmet, shield, armAngles, reach, aim, HIPZ, TALL });
+  Object.assign(H, { V3: { add, sub, mul, dot, cross, len, unit, mix, mix3, rx, ry, rz, mv, mm, col, cols, S, C, I, qm, mq, qmul, qinv, qn, qlog, qexp, slerp }, CH, NV, MAT: { SKIN, HAIR, CLOTH, STEEL, GOLD, PANTS, LEATHER, CAPE, WHITE, BLADE, GEM, GLOVE, WOOD, EYE, SHINE, BLUSH }, Model, solve, body, head, hair, helmet, shield, reach, aim, HIPZ, TALL });
+})();
+
+// ==== ผ้าคลุม กระโปรง ผ้าหน้าเอว และผม ที่ไหวตามแรงจริง: แรงโน้มถ่วง ลมจากการวิ่ง แรงเหวี่ยงตอนหมุน และการชนขากับลำตัว
+// จุดทุกจุดอยู่ในแกนโลกเทียบเท้า (x ขวา, y เข้าจอ, z ขึ้น) หน่วยตัวละคร  ไม่แตะ DOM
+(function () {
+  const H = globalThis.AldriaHeroes, { add, sub, mul, unit, mv, S, C } = H.V3, G = 560, DRAG = 0.024;
+  class Cloth {
+    constructor() { this.key = ''; this.S = []; this.t = 0; this.hair = null; this.gust = 0; }
+    has(id) { return this.S.some(s => s.id === id); }
+    get(id) { return this.S.filter(s => s.id === id).map(s => { const o = []; for (let j = 0; j < s.n; j++) { const i = (s.i + j) * 3; o.push([this.p[i], this.p[i + 1], this.p[i + 2]]); } o.c = s.c; return o; }); }
+    // จัดเส้นผ้าตามชุดที่ใส่
+    layout(s) {
+      const g = s.gear || {}, key = [g.top, g.bottom, s.sex].join(); if (key === this.key) return false; this.key = key; this.S = []; this.L = []; let n = 0; const f = s.f, sx = s.sx, sy = s.sy, put = (id, seg, o) => { const q = Object.assign({ id, seg, i: n, n: seg.length + 1, stiff: 0, gap: 1.3, c: [1, 0, 0] }, o); this.S.push(q); n += q.n; return q; }, tie = (a, b, w0, w1, k) => { for (let j = 1; j < a.n; j++) this.L.push([a.i + j, b.i + j, w0 + (w1 - w0) * j / (a.n - 1), k]); };
+      if (g.top !== 'samurai') { const len = g.top === 'cowboy' ? 6.2 : 7.5, c = []; for (let i = -2; i <= 2; i++) c.push(put('cape', [len, len, len, len, len], { a: q => q.at(i * 2.7 * sx, -4.6 * sy, 21.6 - Math.abs(i) * 0.5, q.U), d: q => mv(q.U, [i * 0.05, -0.2, -1]), gap: 1.7, flut: i * 0.9, body: true })); for (let i = 0; i < 4; i++) tie(c[i], c[i + 1], 2.7 * sx, 4.1 * sx, 0.35); }
+      if (g.bottom !== 'cowboy') {
+        const low = g.bottom, c = [], A = low === 'samurai' ? [-118, -62, -20, 20, 62, 118] : Array.from({ length: 10 }, (_, i) => i * 36 + 18), R = [(low === 'samurai' ? 7.6 : 6.9) * sx * (f ? 1.1 : 1), low === 'samurai' ? 6.6 : 5.4 + (f ? 0.5 : 0)], z = low === 'knight' ? -4.6 : low === 'samurai' ? -0.6 : 0.4, seg = low === 'samurai' ? [4.2, 4.4] : low === 'knight' ? [4.4, 4.6] : f ? [5.7, 6.1] : [6.5, 7];
+        for (const a of A) c.push(put('skirt', seg, { a: q => q.at(S(a) * R[0], C(a) * R[1], z, q.B), d: q => mv(q.B, [S(a) * (f ? 0.34 : 0.22), C(a) * (f ? 0.34 : 0.22), -1]), t: q => mv(q.B, [C(a), -S(a), 0]), stiff: low === 'samurai' ? 0.1 : 0.045, gap: 1.5, flut: a * 0.05 })); if (low !== 'samurai') for (let i = 0; i < 10; i++) { const w = 2 * Math.PI * (R[0] + R[1]) / 20; tie(c[i], c[(i + 1) % 10], w, w * 1.45, 0.3); }
+      }
+      this.n = n; this.p = new Float64Array(n * 3); this.q = new Float64Array(n * 3); return true;
+    }
+    rest(s, M) { for (const k of this.S) { let a = M.pt(k.a(s)); const d = unit(M.w(k.d(s))); for (let j = 0; j < k.n; j++) { if (j) a = add(a, mul(d, k.seg[j - 1])); const i = (k.i + j) * 3; for (let x = 0; x < 3; x++) this.p[i + x] = this.q[i + x] = a[x]; } } this.hair = null; }
+    // แคปซูลของขาและลำตัว [ax ay az bx by bz รัศมีa รัศมีb เฉพาะผ้าคลุม]
+    shapes(s, M) { const w = s.f ? 0.9 : 1, o = [], cap = (a, b, r0, r1, only) => { a = M.pt(a); b = M.pt(b); o.push([a[0], a[1], a[2], b[0], b[1], b[2], r0, r1, only]); }; cap(s.at(0, 0, 2), s.at(0, 0, 19, s.U), 6.9 * w, 6.6 * w, true); cap(s.hip, s.at(0, 0, -4, s.B), 8.2 * w, 8.4 * w, true); const hd = z => add(s.neck, mv(s.H, [0, -0.8, z])); cap(hd(2), hd(13), 8, 9.6, true); for (const l of s.legs) { cap(l.hj, l.kn, 4.6, 3.7); cap(l.kn, l.an, 3.9, 3.4); } return o; }
+    // เตรียมผ้าให้ตรงชุด เปลี่ยนชุดแล้วปล่อยให้ผ้าทิ้งตัวก่อนหนึ่งจังหวะ
+    fit(s, M) { if (!this.layout(s)) return; this.rest(s, M); for (let i = 0; i < 45; i++) this.sub(s, M, 1 / 110, [0, 0], [0, 0, 0]); }
+    // vel, acc = ความเร็วและความเร่งของตัวบนพื้นโลก
+    step(s, M, dt, vel, acc) { this.fit(s, M); const n = Math.min(4, Math.max(1, Math.ceil(dt * 105))), h = Math.min(dt / n, 1 / 80); for (let i = 0; i < n; i++) { this.t += h; this.sub(s, M, h, vel, acc); } }
+    // หมุนผ้าทั้งผืนตามตัวเมื่อเกมสั่งหันทันที
+    turn(deg) { const a = C(deg), b = S(deg), f = (p, i) => { const x = p[i], y = p[i + 1]; p[i] = a * x + b * y; p[i + 1] = a * y - b * x; }; if (this.p) for (let i = 0; i < this.p.length; i += 3) { f(this.p, i); f(this.q, i); } if (this.hair) for (const k in this.hair) f(this.hair[k], 0); }
+    sub(s, M, h, vel, acc) {
+      const p = this.p, q = this.q, hh = h * h, damp = Math.exp(-h * 1.6), cap = this.shapes(s, M), fw = M.w(mv(s.U, [0, 1, 0])), bo = M.pt(s.at(0, 0, 14, s.U)), sp = Math.hypot(vel[0], vel[1]), T = this.t, wx = -vel[0] + Math.sin(T * 0.9) * 7, wy = -vel[1] + Math.sin(T * 0.63 + 1) * 5, wz = this.gust * (0.8 + 0.2 * Math.sin(T * 11));   // gust = ลมเวทพัดขึ้นตอนร่าย
+      for (const k of this.S) {
+        const a = M.pt(k.a(s)), d = unit(M.w(k.d(s))); if (k.t) k.c = M.w(k.t(s)); let i = k.i * 3, rx = a[0], ry = a[1], rz = a[2]; const ax = (a[0] - p[i]) * 0.38, ay = (a[1] - p[i + 1]) * 0.38, az = (a[2] - p[i + 2]) * 0.6; p[i] = q[i] = a[0]; p[i + 1] = q[i + 1] = a[1]; p[i + 2] = q[i + 2] = a[2];
+        for (let j = 1; j < k.n; j++) {
+          i += 3; p[i] += ax; q[i] += ax; p[i + 1] += ay; q[i + 1] += ay; p[i + 2] += az; q[i + 2] += az; let vx = p[i] - q[i], vy = p[i + 1] - q[i + 1], vz = p[i + 2] - q[i + 2];   // ผ้าตามตัวไปบางส่วน จะได้ไม่ค้างบนหัวตอนทุบลง
+ const m = Math.hypot(vx, vy, vz); if (m > 5) { const c = 5 / m; vx *= c; vy *= c; vz *= c; }
+          const ux = wx - vx / h, uy = wy - vy / h, uz = wz - vz / h, u = Math.min(420, Math.hypot(ux, uy, uz)) * DRAG, fl = Math.sin(T * (7 + sp * 0.045) - j * 1.25 + k.flut) * (18 + sp * 1.7) * j / k.n; q[i] = p[i]; q[i + 1] = p[i + 1]; q[i + 2] = p[i + 2];
+          p[i] += vx * damp + (ux * u - acc[0] + fl * (sp > 5 ? -vel[1] / sp : 0.5)) * hh; p[i + 1] += vy * damp + (uy * u - acc[1] + fl * (sp > 5 ? vel[0] / sp : 0.5)) * hh; p[i + 2] += vz * damp + (uz * u - G + fl * 0.5) * hh;
+          rx += d[0] * k.seg[j - 1]; ry += d[1] * k.seg[j - 1]; rz += d[2] * k.seg[j - 1]; if (k.stiff) { p[i] += (rx - p[i]) * k.stiff; p[i + 1] += (ry - p[i + 1]) * k.stiff; p[i + 2] += (rz - p[i + 2]) * k.stiff; }
+        }
+      }
+      for (let it = 0; it < 3; it++) {
+        for (const [a, b, w, k] of this.L) { const i = a * 3, j = b * 3, x = p[j] - p[i], y = p[j + 1] - p[i + 1], z = p[j + 2] - p[i + 2], l = Math.hypot(x, y, z) || 1, c = (l - w) / l * 0.5 * (l > w ? k : k * 0.6); p[i] += x * c; p[i + 1] += y * c; p[i + 2] += z * c; p[j] -= x * c; p[j + 1] -= y * c; p[j + 2] -= z * c; }
+        for (const k of this.S) { let i = k.i * 3; for (let j = 1; j < k.n; j++) { const a = i; i += 3; const x = p[i] - p[a], y = p[i + 1] - p[a + 1], z = p[i + 2] - p[a + 2], l = Math.hypot(x, y, z) || 1, c = (l - k.seg[j - 1]) / l, u = j === 1 || it === 2 ? 0 : 0.3; p[a] += x * c * u; p[a + 1] += y * c * u; p[a + 2] += z * c * u; p[i] -= x * c * (1 - u); p[i + 1] -= y * c * (1 - u); p[i + 2] -= z * c * (1 - u); } }
+        for (const k of this.S) for (let j = 1; j < k.n; j++) {
+          const i = (k.i + j) * 3; if (k.body) { const f = (p[i] - bo[0]) * fw[0] + (p[i + 1] - bo[1]) * fw[1] + (p[i + 2] - bo[2]) * fw[2] + 5.4 - j * 0.5; if (f > 0) { p[i] -= fw[0] * f; p[i + 1] -= fw[1] * f; p[i + 2] -= fw[2] * f; q[i] -= fw[0] * f * 0.6; q[i + 1] -= fw[1] * f * 0.6; q[i + 2] -= fw[2] * f * 0.6; } }   // ผ้าคลุมอยู่ฝั่งหลังเสมอ ไม่พลิกมาบังหน้าอก
+          for (const c of cap) { if (c[8] && !k.body) continue; const bx = c[3] - c[0], by = c[4] - c[1], bz = c[5] - c[2], x = p[i] - c[0], y = p[i + 1] - c[1], z = p[i + 2] - c[2]; let t = (x * bx + y * by + z * bz) / (bx * bx + by * by + bz * bz + 1e-9); t = t < 0 ? 0 : t > 1 ? 1 : t; const ox = x - bx * t, oy = y - by * t, oz = z - bz * t, l = Math.hypot(ox, oy, oz) || 1e-3, r = c[6] + (c[7] - c[6]) * t + k.gap; if (l < r) { const e = (r - l) / l; p[i] += ox * e; p[i + 1] += oy * e; p[i + 2] += oz * e; q[i] += (p[i] - q[i]) * 0.12; q[i + 1] += (p[i + 1] - q[i + 1]) * 0.12; q[i + 2] += (p[i + 2] - q[i + 2]) * 0.12; } }
+          if (p[i + 2] < 1.6) p[i + 2] = 1.6;
+        }
+      }
+      // ผม: สปริงสองชั้นที่ท้ายทอย ปลายตามโคน
+      const r = M.pt(add(s.neck, mul(mv(s.H, [0, -13, 4]), 0.76))); if (!this.hair) this.hair = { m: r.slice(), v: [0, 0, 0], a: [0, 0, 0], b: [0, 0, 0], bv: [0, 0, 0], r }; const w = this.hair, rv = [0, 1, 2].map(x => (r[x] - w.r[x]) / h); w.r = r; const W = [wx, wy, wz * 0.9], K = 230, D = 9.5;
+      for (let x = 0; x < 3; x++) { const o = w.m[x] - r[x], rel = W[x] - w.v[x]; w.v[x] += (-K * o - D * (w.v[x] - rv[x]) + rel * Math.min(420, Math.abs(rel)) * 0.034 - (acc[x] || 0) * 0.8) * h; w.m[x] += w.v[x] * h; w.a[x] = w.m[x] - r[x]; w.bv[x] += (-170 * (w.b[x] - w.a[x]) - 7 * w.bv[x]) * h; w.b[x] += w.bv[x] * h; }
+    }
+    // ระยะที่ผมไหวในแกนของตัวละคร [โคน, ปลาย]
+    sway(M) { if (!this.hair) return null; const lim = v => { const l = Math.hypot(...v), k = l > 0.01 ? 6.5 * Math.tanh(l / 6.5) / l : 1; return mul(v, k); }, inv = v => { const R = M.R, a = [R[0] * v[0] + R[3] * v[1] + R[6] * v[2], R[1] * v[0] + R[4] * v[1] + R[7] * v[2], R[2] * v[0] + R[5] * v[1] + R[8] * v[2]], F = M.F; return F ? [F[0] * a[0] + F[3] * a[1] + F[6] * a[2], F[1] * a[0] + F[4] * a[1] + F[7] * a[2], F[2] * a[0] + F[5] * a[1] + F[8] * a[2]] : a; }; return [inv(lim(this.hair.a)), inv(lim(this.hair.b))]; }
+  }
+  H.Cloth = Cloth;
 })();
 
 </script>
@@ -1897,7 +1990,7 @@ section{padding:16px max(16px,env(safe-area-inset-left)) 0}h2{margin:0 0 8px;fon
 // weapons.js: รูปทรงอาวุธ 30 แบบ และที่เก็บตอนไม่สู้  พอร์ตจาก pixel/knights/tools/weapons.py  ไม่แตะ DOM
 // ทิศ (azimuth, elevation): az 0 = ข้างหน้า, + = ขวา  el + = ขึ้น (เกิน 90 = ข้ามหัวไปข้างหลัง)
 (function () {
-  const H = globalThis.AldriaHeroes, { add, sub, mul, dot, cross, unit, rz, mv, cols, S, C, I } = H.V3, { SKIN, STEEL, GOLD, PANTS, LEATHER, CAPE, WHITE, BLADE, GEM, WOOD } = H.MAT, Z = [0, 0, 1];
+  const H = globalThis.AldriaHeroes, { add, sub, mul, dot, cross, unit, rz, mv, col, cols, S, C, I } = H.V3, { SKIN, STEEL, GOLD, PANTS, LEATHER, CAPE, WHITE, BLADE, GEM, WOOD } = H.MAT, Z = [0, 0, 1];
   const sph = (az, el, r) => { r = r === undefined ? 1 : r; return [C(el) * S(az) * r, C(el) * C(az) * r, S(el) * r]; };
   class Grip {                                                       // กรอบของอาวุธ: l ตามแนวด้าม, e ไปทางคม, f ขวางหน้าใบ
     constructor(M, o, d, e, x) { this.M = M; this.o = o; this.d = d; this.e = e; this.x = x; this.ax = cols(x, e, d); }
@@ -1955,7 +2048,7 @@ section{padding:16px max(16px,env(safe-area-inset-left)) 0}h2{margin:0 0 8px;fon
       g.box(GOLD, [1.5, -1.6], [0.8, 1, 7.8], 0.3); const b = st.lit || 0; if (b > 0.05) { const r = (2.4 + b * 0.4) * Math.min(1, b); g.M.ell(GEM, g.p(1.5, -13 - b), [r, r, r]); g.M.cone(GEM, g.p(-3, -8), g.p(-2, -10), 1.2, 0.5); g.M.cone(GEM, g.p(6, -9), g.p(6, -11.6), 1.2, 0.5); }
     },
     lantern(g, st) {
-      g.rod(WOOD, -8, 14, 1.3); g.rod(GOLD, 13, 16, 1.7); const w = st.sway || 0, z = unit([g.d[0] * w, g.d[1] * w, -1]), t = g.p(15), a = cross(z, [0, 1, 0.01]), ax = cols(unit(a), unit(cross(a, z)), z), D = l => add(t, mul(z, l)), l = 4 + (st.lit || 0) * 0.6, M = g.M;
+      g.rod(WOOD, -8, 14, 1.3); g.rod(GOLD, 13, 16, 1.7); const h = st.hang || [0, 0], z = unit([h[0], h[1], -1]), t = g.p(15), a = cross(z, [0, 1, 0.01]), ax = cols(unit(a), unit(cross(a, z)), z), D = l => add(t, mul(z, l)), l = 4 + (st.lit || 0) * 0.6, M = g.M;
       M.cone(GOLD, t, D(4), 0.9, 0.9); M.ell(GOLD, D(5.4), [4.6, 4.6, 2.2], { ax }); M.ell(GEM, D(11), [l, l, 4.6], { ax }); M.box(GOLD, D(16.4), [3.6, 3.6, 0.7], { ax }); for (const q of [45, 135, 225, 315]) { const v = add(mul(unit(a), C(q) * 4.8), mul(unit(cross(a, z)), S(q) * 4.8)); M.cone(GOLD, add(D(6), v), add(D(16), v), 0.9, 0.9); }
     },
     bell(g) { g.rod(LEATHER, -3, 5, 1.2); g.ball(GOLD, [-3.8], 1.7); g.rod(GOLD, 5, 7, 2.2); g.ball(GOLD, [8.4], [3.6, 3.6, 2.6]); g.rod(GOLD, 8, 16.6, 3.4, 5.8, { clip: [0, 8.6] }); g.rod(GOLD, 15, 18, 6.2, 7.4, { clip: [0, 2.4] }); g.rod(LEATHER, 15, 18.2, 5, 5.8, { clip: [0, 2.8] }); g.ball(GEM, [18.4], 2.3); g.line(CAPE, [-3.6, 0], [-9, 3], 1.3, 0.5); g.line(CAPE, [-3.6, 0], [-10, -1.6], 1.3, 0.5); },
@@ -1980,76 +2073,187 @@ section{padding:16px max(16px,env(safe-area-inset-left)) 0}h2{margin:0 0 8px;fon
     }
   };
 
-  // ---- ตอนไม่สู้: สะพายหลัง เหน็บเอว ถือ หรือสวมมือ   name = ท่า, i = จังหวะ
-  function carry(M, w, name, i, s, time) {
-    const { P, U, B, hip, hands, f: fem } = s, f = SHAPE[w.id], how = w.carry, st = Object.assign({ time }, w.st), up = (x, y, z) => add(hip, mv(U, [x, y, z * H.TALL])), lo = (x, y, z) => add(hip, mv(B, [x, y, z])), b = v => mv(B, v), u = v => mv(U, v);
-    if (how === 'worn') { for (const n of 'rl') f(gripTo(M, hands[n][0], hands[n][1], u([1, 0, 0])), st); return; }
-    if ((name === 'sit' || name === 'down' && i > 0.5) && ['back', 'cross', 'dollback'].includes(how)) {      // วางบนพื้นข้างตัว
-      const F = M.F; M.F = null; const [a, e] = H.DATA.ext[w.id] || [-4, 28], d = unit([0.12, 1, 0]), c = [name === 'sit' ? 19 : 27, name === 'sit' ? 4 : -4, 2.2]; st.bar = 1; f(gripTo(M, sub(c, mul(d, (a + e) / 2)), d, Z), st); if (how === 'cross') f(gripTo(M, sub(add(c, [7, 3, 0]), mul(d, (a + e) / 2)), [-0.2, 1, 0], Z), st); M.F = F; return;
+  // ---- ที่เก็บอาวุธตอนไม่สู้: สะพายหลัง เหน็บเอว ลอย  คืนกรอบ [{ o, ax, st }] มือหลักก่อน ให้ hero.js เลื่อนอาวุธระหว่างมือกับที่เก็บได้
+  const gripAt = (M, o, ax) => new Grip(M, o, col(ax, 2), col(ax, 1), col(ax, 0)), at = (o, d, flat, st) => { const g = gripTo(null, o, d, flat); return { o, ax: g.ax, st }; };
+  function socket(w, s, time) {
+    const { U, B, hip, f: fem } = s, how = w.carry, st = Object.assign({ time }, w.st), up = (x, y, z) => add(hip, mv(U, [x, y, z * H.TALL])), lo = (x, y, z) => add(hip, mv(B, [x, y, z])), b = v => mv(B, v), u = v => mv(U, v);
+    if (how === 'back') {
+      if (w.id === 'bow') return [at(up(3, -9, 14), u([0.8, 0, 0.5]), u([0, -1, 0]), st)]; const [a, e] = H.DATA.ext[w.id]; if (w.id === 'gsword') return [at(up(8.6, -9.4, 27), u(unit([-0.5, -0.04, -0.87])), u([0, 1, 0]), st)];      // ด้ามโผล่เหนือไหล่ขวา ชักได้
+      const d = u(unit([0.5, 0, 0.87])); return [at(sub(up(0, w.id === 'hammer' || w.id === 'gaxe' ? -11 : -9.6, 13), mul(d, (a + e) / 2)), d, u([0, 1, 0]), st)];
     }
-    if (how === 'back') { if (w.id === 'bow') return f(gripTo(M, up(3, -9, 14), u([0.8, 0, 0.5]), u([0, -1, 0])), st); const [a, e] = H.DATA.ext[w.id], d = u(unit([0.5, 0, 0.87])); return f(gripTo(M, sub(up(0, w.id === 'hammer' || w.id === 'gaxe' ? -11 : -9.6, 13), mul(d, (a + e) / 2)), d, u([0, 1, 0])), st); }
-    if (how === 'cross') { for (const q of [1, -1]) f(gripTo(M, up(q * 9, -9 - (q > 0 ? 1.6 : 0), 25), u([-q * 0.62, 0, -0.8]), u([0, 1, 0])), st); return; }
-    if (how === 'dollback') return f(gripTo(M, up(0, -9, 20), u([1, 0, 0.1]), u([0, 1, 0])), Object.assign(st, { doll: u([0, -1, -16]), arm: 10, face: 180 }));
-    if (how === 'float') return f(grip(M, add(up(15, -2, 25), [0, 0, Math.sin(time * 6) * 1.4]), 0, 90), Object.assign(st, { float: 1, ph: time * 160 }));
-    if (how === 'hand') return f(grip(M, hands.r[0], 10, name === 'down' || name === 'sit' ? 20 : 10), Object.assign(st, { sway: 0.15 * Math.sin(time * 6) }));
-    if (how === 'hips') { for (const q of [1, -1]) f(gripTo(M, lo(q * 8, 2.6, 2), b([q * 0.2, -0.5, -0.84]), b([1, 0, 0])), st); return; }
-    if (how === 'hip') { if (name === 'sit') return; const g = gripTo(M, lo(-7.4 * (fem ? 0.88 : 1), 1.2, 2.4), b(unit([-0.18, -0.82, -0.56])), b([1, 0, 0])); g.box(LEATHER, [10.5], [0.7, 1.9, 11], 0.5); g.box(GOLD, [0.4], [1, 2.3, 1], 0.4); g.box(GOLD, [21.4], [1, 2.1, 1.2], 0.4); g.box(GOLD, [-1.6], [0.8, 4.4, 0.7], 0.4); g.rod(LEATHER, -2, -7, 1.1); g.ball(GEM, [-8], 1.6); return; }
-    if (how === 'beltbook') return f(gripTo(M, lo(-9.4, 0, -1), b([0, 0.1, 1]), b([1, 0, 0])), Object.assign(st, { shut: 1 }));
-    st.coil = st.out = 1; const d = b(unit([-0.12, -0.3, 0.95])); f(gripTo(M, w.id === 'whip' ? lo(-9.4, -1, 3) : sub(lo(-9.4, -0.6, 6), mul(d, w.tip * 0.8)), d, b([1, 0, 0])), st);
+    if (how === 'cross') return [1, -1].map(q => at(up(q * 9, -9 - (q > 0 ? 1.6 : 0), 25), u([-q * 0.62, 0, -0.8]), u([0, 1, 0]), st));
+    if (how === 'dollback') return [at(up(0, -9, 20), u([1, 0, 0.1]), u([0, 1, 0]), Object.assign(st, { doll: u([0, -1, -16]), arm: 10, face: 180 }))];
+    if (how === 'float') { const g = grip(null, add(up(15, -2, 25), [0, 0, Math.sin(time * 2.2) * 1.8]), 0, 90); return [{ o: g.o, ax: g.ax, st: Object.assign(st, { float: 1, ph: time * 160 }) }]; }
+    if (how === 'hips') return [1, -1].map(q => at(lo(q * 8, 2.6, 2), b([q * 0.2, -0.5, -0.84]), b([1, 0, 0]), st));
+    if (how === 'hip') return [at(lo(-7.4 * (fem ? 0.88 : 1), 1.2, 2.4), b(unit([-0.18, -0.82, -0.56])), b([1, 0, 0]), st)];
+    if (how === 'beltbook') return [at(lo(-9.4, 0, -1), b([0, 0.1, 1]), b([1, 0, 0]), Object.assign(st, { shut: 1 }))];
+    st.coil = st.out = 1; const d = b(unit([-0.12, -0.3, 0.95])); return [at(w.id === 'whip' ? lo(-9.4, -1, 3) : sub(lo(-9.4, -0.6, 6), mul(d, w.tip * 0.8)), d, b([1, 0, 0]), st)];
   }
-  Object.assign(H, { SHAPE, carry, grip, gripTo, sph });
+  // วางอยู่บนพื้นข้างตัว (นั่งหรือล้ม)
+  function ground(w, s, sit) { const [a, e] = H.DATA.ext[w.id] || [-4, w.tip], st = Object.assign({}, w.st, w.id === 'whip' ? { coil: 1 } : w.id === 'tome' ? { shut: 1 } : w.id === 'puppet' ? { bar: 1 } : w.id === 'torch' ? { out: 1 } : null), c = sit ? [19, 4, 2.2] : [27, -6, 2.2], d = unit([0.12, 1, 0]), L = [at(sub(c, mul(d, (a + e) / 2)), d, Z, st)]; if (w.ready[0].ld) L.push(at(sub(sit ? add(c, [7, 3, 0]) : [-25, 2, 2.2], mul(d, (a + e) / 2)), unit([-0.2, 1, 0]), Z, st)); return L; }
+  // ฝักดาบติดเอวเสมอ
+  function sheath(M, w, s) { if (w.carry !== 'hip') return; const q = socket(w, s, 0)[0], g = gripAt(M, q.o, q.ax); g.box(LEATHER, [15], [0.8, 2, 15.4], 0.5); g.box(GOLD, [0.6], [1.1, 2.4, 1], 0.4); g.box(GOLD, [10], [1, 2.25, 0.7], 0.3); g.box(GOLD, [29.6], [1.1, 2.2, 1.5], 0.5); }
+  Object.assign(H, { SHAPE, socket, ground, sheath, gripAt, grip, gripTo, sph });
 })();
 
 </script>
 <script>
-// moves.js: ท่าทั้งหมด  ท่าเดินและท่าทั่วไปเป็นฟังก์ชันของเวลา ท่าอาวุธมาจาก data.js  ไม่แตะ DOM
-// ท่า P = ตัวเลขของลำตัวและเท้า + arm() ที่บอกตำแหน่งศอกกับมือ + wpn ที่บอกว่าถืออาวุธอยู่หรือเก็บไว้
+// moves.js: ท่าทั้งหมดเป็นฟังก์ชันของเวลา  คืนท่า = { v: ตัวเลข 43 ช่อง (ดู model.js), q, q2: ทิศอาวุธในมือ, ex: แส้หรือหุ่น, st: สถานะอาวุธ }
+// เดินและวิ่งคำนวณจากความเร็วจริง ท่าอาวุธมาจาก data.js ร้อยเป็นเส้นโค้งต่อเนื่อง  การต่อจากท่าหนึ่งไปอีกท่าอยู่ใน hero.js  ไม่แตะ DOM
 (function () {
-  const H = globalThis.AldriaHeroes, { add, sub, mul, mix, mix3, rx, mv, S, C } = H.V3, { sph } = H, pi = Math.PI, sn = Math.sin, cs = Math.cos;
-  const cl = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = u => { u = cl(u, 0, 1); return u * u * (3 - 2 * u); };
-  const NUM = ['x', 'y', 'z', 'yaw', 'lean', 'side', 'tw', 'hp', 'hy', 'hr', 'cape', 'csw', 'fall', 'roll', 'turn', 'sit', 'tuck'];
-  const BASE = { x: 0, y: 0, z: 0, yaw: 0, lean: 0, side: 0, tw: 0, ra: [8, 14], rf: [24, 4], la: [8, 14], lf: [24, 4], rl: [4.4, -1, 0, 0, 10], ll: [4.4, 1.6, 0, 0, 10], hp: 0, hr: 0, cape: 8, csw: 0, sit: 0, fall: 0, roll: 0, turn: 0, tuck: 0 };
-  const angleArm = function (n, sj, sgn, s) { return H.armAngles(this, n, sj, sgn, s.U); };
-  const P = o => { const p = Object.assign({}, BASE, o); p.hy = -p.yaw; p.hp = Math.abs(p.hp) < 6 ? 0 : p.hp > 0 ? 12 : -11; p.arm = angleArm; return p; };
+  const H = globalThis.AldriaHeroes, { add, sub, mul, dot, cross, unit, len, mix, mix3, rx, ry, rz, mv, mm, cols, qm, S, C } = H.V3, { sph, aim, HIPZ, TALL, NV } = H, TAU = Math.PI * 2;
+  const cl = (v, a, b) => v < a ? a : v > b ? b : v, smooth = u => { u = cl(u, 0, 1); return u * u * (3 - 2 * u); }, fract = u => u - Math.floor(u), zero = () => new Array(NV).fill(0), tup = q => Array.isArray(q);
+  const herm = (a, ma, b, mb, u) => { const v = u * u, w = v * u; return (2 * w - 3 * v + 1) * a + (w - 2 * v + u) * ma + (3 * v - 2 * w) * b + (w - v) * mb; };
+  // เส้นโค้งผ่านทุกคีย์: ความเร็วต่อเนื่อง ไม่แกว่งเลยค่าคีย์   T = เวลา, Y[คีย์][ช่อง], go = ความเร็วตอนออกตัว
+  function lane(T, Y, go) {
+    const n = T.length, m = Y[0].length, M = Y.map(() => new Float64Array(m)); for (let c = 0; c < m; c++) { for (let k = 1; k < n - 1; k++) { const p = T[k] - T[k - 1], q = T[k + 1] - T[k], a = (Y[k][c] - Y[k - 1][c]) / p, b = (Y[k + 1][c] - Y[k][c]) / q; if (a * b > 0) M[k][c] = 3 * (p + q) / ((2 * q + p) / a + (q + 2 * p) / b); } if (n > 1) M[0][c] = (Y[1][c] - Y[0][c]) / (T[1] - T[0]) * (go === undefined ? 1.4 : go); }
+    return t => { if (t <= T[0]) return Y[0].slice(); if (t >= T[n - 1]) return Y[n - 1].slice(); let k = 0; while (t >= T[k + 1]) k++; const h = T[k + 1] - T[k], o = new Array(m); t = (t - T[k]) / h; for (let i = 0; i < m; i++) o[i] = herm(Y[k][i], M[k][i] * h, Y[k + 1][i], M[k + 1][i] * h, t); return o; };
+  }
 
-  // ---- ท่าทั่วไป (u = จังหวะ 0..1)
-  const foot = u => { u = ((u % 1) + 1) % 1; if (u < 0.5) { const k = u / 0.5, q = Math.max(0, (k - 0.7) / 0.3); return [3, 10 - 20 * k, q ** 1.5 * 3.4, 18 * Math.max(0, 1 - k * 4) - 34 * q, 6]; } const k = (u - 0.5) / 0.5, e = k * k * (3 - 2 * k); return [3, -10 + 20 * e, 3.4 * (1 - k) + 6.6 * sn(pi * k), -34 + 52 * e, 6]; };
-  const POSE = {
-    idle(u) { const b = sn(u * 2 * pi); return P({ z: -0.9 + 0.25 * b, yaw: -9, tw: 5, side: -2.4, lean: -1, rl: [3.6, -1.4, 0, 0, 14], ll: [5, 2.6, 0, 0, 16], ra: [2, 17], rf: [26 + b, -2], la: [-14, 30], lf: [40, -18], cape: 6 + b }); },
-    walk(u) { const c = cs(2 * pi * u), s = sn(2 * pi * u), a = -30 * c; return P({ z: -0.4 - 2.4 * Math.abs(c) ** 1.3, lean: 4, yaw: -5 * c, tw: 9 * c, side: 1.6 * s, rl: foot(u), ll: foot(u + 0.5), ra: [a - 2, 16], rf: [a + 44 + 14 * Math.max(0, a / 30), -6], la: [-a - 2, 16], lf: [-a + 44 + 14 * Math.max(0, -a / 30), -6], cape: 19 + 5 * sn(4 * pi * u + 0.6), csw: 12 * s, hp: -2 }); },
-    run(u) { const c = cs(2 * pi * u), s = sn(2 * pi * u), a = -58 * c, f = v => { const q = foot(v); return [q[0], q[1] * 1.45, q[2] * 1.9 + 2.5 * cl(q[2] - 2, 0, 1), q[3] * 1.3, 3]; }; return P({ z: -0.6 + 2.6 * Math.abs(s) - 1.6 * Math.abs(c), lean: 17, yaw: -9 * c, tw: 15 * c, rl: f(u + 0.04), ll: f(u + 0.54), ra: [a, 16], rf: [a + 74, -8], la: [-a, 16], lf: [-a + 74, -8], cape: 46 + 7 * sn(4 * pi * u), csw: 16 * s, hp: -12 }); },
-    sit(u) { return P({ z: -33 + 0.3 * sn(u * 2 * pi), lean: -5, tw: -6, sit: 1, rl: [5.4, 13, 0, 0, 12], ll: [1.6, 11.6, -0.6, 0, 40], ra: [48, 16], rf: [64, -14], la: [-26, 30], lf: [-10, 12], cape: 0 }); }
+  // ---- แกนลำตัวของท่า และแขนที่บอกเป็นมุม -> ช่องมือในท่า
+  function frame(v, sex) { const hip = [v[0], v[1], HIPZ[sex] + v[2]], T = mm(mm(mm(rz(v[3]), ry(v[4])), rx(-v[6])), ry(v[7])), U = mm(T, rz(v[8])); return { hip, U, O: add(hip, mv(rx(-v[6]), [0, 0, 21.5])), sj: s => add(hip, mv(U, [s * (sex === 'f' ? 6.9 : 8.3), 0, 20.4 * TALL])) }; }
+  const elbowOut = (U, s, el) => mv(U, [s * 0.9, -0.5 + cl(((el || 0) - 25) / 45, 0, 1.3), -0.85]);
+  function hand(F, v, s, pos, pole) { const i = s > 0 ? 28 : 34, h = sub(pos, F.O); for (let k = 0; k < 3; k++) { v[i + k] = h[k]; v[i + 3 + k] = pole[k]; } }
+  function arm(F, v, s, a, b) {                                      // a, b = [แกว่งไปหน้า, กางออก] ของต้นแขนและปลายแขน  คืนทิศปลายแขน
+    const p = aim(a[0], a[1]), q = aim(b[0], b[1]); p[0] *= s; q[0] *= s; const o = F.sj(s), f = mv(F.U, q), e = mul(mv(F.U, p), 11), h = add(e, mul(f, 10.6)), d = unit(h); hand(F, v, s, add(o, h), unit(add(sub(e, mul(d, dot(e, d))), mul(elbowOut(F.U, s), 0.05)))); return f;
+  }
+  // อาวุธในมือที่ปล่อยตามปลายแขน: b = มุมข้อมือ (0 = พุ่งตามแขน, 90 = ตั้งฉากไปทางนิ้วโป้ง)
+  function wrist(U, f, b, roll) { const n = unit(cross(mv(U, [1, 0, 0]), f)), d = add(mul(f, C(b)), mul(n, S(b))); let e = sub(mul(f, S(b)), mul(n, C(b))), x = cross(e, d); if (roll) { const c = C(roll), s = S(roll); [e, x] = [add(mul(e, c), mul(x, s)), sub(mul(x, c), mul(e, s))]; } return qm(cols(x, e, d)); }
+  const axes = (az, el, e) => H.grip(null, [0, 0, 0], az, el, e).ax, toQ = d => qm(axes(d[0], d[1], d[2]));
+
+  // ---- เดินและวิ่ง   v = ความเร็วพื้น (หน่วยต่อวินาที), w = 0 เดิน 1 วิ่ง
+  // L = ระยะที่ตัวเคลื่อนไปตอนเท้าติดพื้น, D = สัดส่วนเวลาที่เท้าติดพื้น, T = เวลาหนึ่งรอบ  เท้าจึงไม่ไถลที่ทุกความเร็ว
+  const WALK = 76, RUN = 169, gait = (v, w) => { v = Math.max(v, 14); const L = mix(Math.min(34, 33 * (v / WALK) ** 0.55), Math.min(37, 31 * (v / RUN) ** 0.5), w), D = mix(0.62, cl(0.3 * (RUN / v) ** 0.3, 0.24, 0.42), w); return { L, D, T: L / (v * D), A: Math.min(1, L / 28) }; };
+  const pitchW = lane([0, 0.22, 0.52, 0.82, 1], [[-50], [-47], [-10], [16], [18]], 0.6), pitchR = lane([0, 0.2, 0.5, 0.8, 1], [[-62], [-88], [-42], [3], [6]], 1);
+  function stance(s, g, w) {                                         // ส้นลงก่อน เต็มเท้า แล้วยกส้นหมุนบนปลายเท้า  จุดที่แตะพื้นอยู่กับที่เสมอ
+    const Y = g.L * (0.43 - s), a = mix(0.2, 0.14, w), b = mix(0.48, 0.38, w), t = g.A * (s < a ? mix(18, 6, w) * (1 - s / a) ** 2 : s > b ? -mix(50, 62, w) * ((s - b) / (1 - b)) ** 1.7 : 0), c = C(t), q = S(t); return t >= 0 ? [Y - 2.6 + 2.6 * c - 3.4 * q, 2.6 * q + 3.4 * c - 3.4, t] : [Y + 4.2 - 4.2 * c - 3.4 * q, -4.2 * q + 3.4 * c - 3.4, t];
+  }
+  function foot(p, g, w) {                                           // p = จังหวะของเท้าข้างนั้น 0 = ส้นแตะพื้น  คืน [หน้าหลัง, สูง, เงย]
+    p = fract(p); if (p < g.D) return stance(p / g.D, g, w); const k = (p - g.D) / (1 - g.D), r = (1 - g.D) / g.D, e = 1e-3, a = stance(1, g, w), z = stance(1 - e, g, w), b = stance(0, g, w), n = stance(e, g, w), m = i => [(a[i] - z[i]) / e * r, (n[i] - b[i]) / e * r], my = m(0), up = (k ** 1.25 * (1 - k) ** 2.1) / 0.1386;
+    return [herm(a[0], my[0], b[0], my[1] * mix(0.9, 0.5, w), k), Math.max(0, herm(a[1], mix(3, 14, w), b[1], mix(-3, -7, w), k) + g.A * mix(2.4, 11.5, w) * up), g.A * mix(pitchW(k)[0], pitchR(k)[0], w)];
+  }
+  // ท่าก้าวทั้งตัว  o = { u: จังหวะ, w, v, d: ทิศที่เดินเทียบกับหน้า (เรเดียน + = ขวา), sex }
+  function stride(o) {
+    const { u, w, sex } = o, f = sex === 'f', g = gait(o.v, w), A = g.A, c1 = p => Math.cos(TAU * (u - p)), c2 = p => Math.cos(2 * TAU * (u - p)), v = zero(), lag = mix(0.03, 0.045, w), d = o.d || 0, cd = Math.cos(d), sd = Math.sin(d);
+    v[0] = A * c1(0.29) * mix(f ? 1.7 : 1.2, 0.6, w); v[1] = mix(0.3, 0.7, w) * c2(0.3); v[2] = mix(-2.3 - 1.05 * A * c2(0.06), -3.8 - 2.9 * c2(0.14), w); v[3] = A * mix(7, 9, w) * c1(0); v[4] = -A * mix(f ? 5.5 : 3.6, f ? 5 : 4, w) * c1(0.17); v[5] = -v[3]; v[6] = mix(1.5, 17, w) + mix(0.8, 2, w) * c2(0.19); v[7] = -v[4] * 1.15; v[8] = -A * mix(15, 23, w) * c1(lag); v[9] = mix(-2, -9, w) + mix(0.8, 1.6, w) * c2(0.1); v[10] = A * mix(1, 1.4, w) * c1(0.2);
+    v[11] = mix(19, 46, w) + 5 * c2(0.2); v[12] = 13 * Math.sin(TAU * u);
+    for (const s of [1, -1]) { const q = foot(s > 0 ? u : u + 0.5, g, w), i = s > 0 ? 18 : 23; v[i] = mix(f ? 2 : 2.8, f ? 1.7 : 2.2, w) + s * q[0] * sd; v[i + 1] = q[0] * cd; v[i + 2] = q[1]; v[i + 3] = q[2]; v[i + 4] = -s * mix(7, 4, w) - d * 180 / Math.PI * 0.75; }
+    // แขนแกว่งสวนกับขา ศอกงอมากตอนมาข้างหน้า
+    const arms = {}, k = A * c1(lag); for (const s of [1, -1]) { const q = -s * k, a = mix(3, 8, w) + mix(23, 45, w) * q; arms[s > 0 ? 'r' : 'l'] = [[a, mix(f ? 8 : 11, 15, w)], [a + mix(25 + 13 * q, 84 + 15 * q, w), mix(3 - 7 * q, -5 - 15 * q, w)]]; } return { v, arms, k, c2, g };
+  }
+  // ถืออาวุธในมือตอนเดินวิ่ง  a, f = มุมแขน, p = หรือบอกจุดมือเทียบอก, D = ทิศอาวุธ [az, el, หมุน], s = แกว่งตามก้าว, b = เด้งตามก้าว, g = มืออีกข้างจับด้าม, w = ค่าตอนเดิน
+  const trail = (x, w) => Object.assign({ a: [-38, 22], f: [-20, 14], D: [161, -15, 0], s: 0.2, b: 4, lean: 3, w: Object.assign({ a: [-14, 17], f: [4, 9], D: [158, -38, 0] }, w) }, x), rest = x => Object.assign({ p: [9.4, 10.5, -2.5], D: [167, 36, 8], b: 3 }, x);
+  const HOLD = {
+    sword: trail(), axe: trail({ D: [163, -20, 0] }), mace: trail({ D: [163, -20, 0] }), star: trail({ a: [-34, 30], f: [-14, 24], D: [150, -20, 8], w: { a: [-10, 24], f: [6, 16], D: [150, -34, 8] } }), spear: { a: [-30, 18], f: [44, 8], D: [3, 3, 0], s: 0.14, b: 3, w: { a: [-10, 14], f: [40, 6], D: [4, 22, 0] } },
+    gsword: rest(), gaxe: rest({ D: [164, 40, 6] }), hammer: rest({ D: [164, 38, 8] }), scythe: rest({ D: [166, 40, -20] }), halberd: trail({ D: [170, -15, 0], b: 3 }, { D: [168, -20, 0] }), staff: { a: [-28, 20], f: [42, 10], D: [5, 8, 0], s: 0.16, b: 4, w: { a: [-8, 14], f: [36, 6], D: [4, 24, 0] } },
+    twin: trail({ dual: 1, a: [-42, 24], f: [-26, 18], lean: 5 }), dagger: trail({ dual: 1, a: [-40, 26], f: [-6, 20], D: [150, -8, 0], lean: 7 }), sickle: trail({ dual: 1, a: [-40, 26], f: [-20, 20], D: [156, -14, 0], lean: 5 }),
+    bow: { a: [-22, 20], f: [6, 14], D: [-78, -24, 72], s: 0.35, b: 4, w: { a: [-6, 14], f: [14, 8] } }, xbow: { p: [8.6, 9.6, -7], D: [-50, 34, 0], g: 9, b: 3 }, shotgun: { p: [8.6, 9.4, -7.5], D: [-48, 36, 0], g: 13, b: 3 }, pistol: { wrist: 14, s: 1, dual: 1 },
+    scepter: { a: [-6, 18], f: [58, 8], D: [10, 60, 0], s: 0.25, b: 5 }, orb: { a: [2, 16], f: [82, 4], D: [4, 74, 0], s: 0.2, b: 4 }, tome: { a: [12, 12], f: [74, -20], D: [30, 62, 0], s: 0.12, b: 3, st: { shut: 1 } }, lantern: { a: [18, 16], f: [66, 4], D: [6, 14, 0], s: 0.2, b: 4 }, bell: { a: [-2, 18], f: [44, 6], D: [6, -58, 0], s: 0.4, b: 7 },
+    lute: { p: [9.4, 7.6, -9], D: [-66, 26, 0], g: 22, b: 3 }, torch: { a: [10, 20], f: [92, 8], D: [6, 62, 0], s: 0.2, b: 4 }, whip: { wrist: 50, s: 0.6 }, puppet: { a: [26, 16], f: [78, 2], D: [0, 0, 0], s: 0.2, b: 4 }
   };
-  const HURT = [P({ z: -2, y: -1.4, lean: -13, hp: 9, ra: [52, 34], rf: [92, 10], la: [46, 36], lf: [84, 12], rl: [4.6, -5, 0, 0, 14], ll: [4.6, 4.6, 1.4, 14, 8], cape: 4 }), P({ z: -3.4, y: -3, lean: -19, hp: 15, tw: -9, ra: [66, 40], rf: [104, 14], la: [58, 42], lf: [96, 16], rl: [4.8, -7, 0, 0, 16], ll: [4.8, 3.4, 2.4, 20, 8], cape: 2 }), P({ z: -3, y: -1.6, lean: 9, hp: 17, ra: [26, 18], rf: [62, -16], la: [30, 18], lf: [70, -26], rl: [4.8, -6, 0, 0, 16], ll: [4.6, 3, 0, 0, 8], cape: 15 })];
-  const DOWN = [P({ z: -9, lean: -12, hp: 10, fall: -20, rl: [4.6, 3, 0, 0, 10], ll: [4.6, 5, 0, 0, 10], ra: [70, 40], rf: [110, 20], la: [60, 44], lf: [100, 24] }), P({ z: -3, fall: -62, hp: 8, ra: [60, 50], rf: [86, 36], la: [50, 54], lf: [80, 40], cape: 0 }), P({ z: -1, fall: -86, hp: -2, hr: 8, ra: [20, 62], rf: [30, 70], la: [10, 48], lf: [16, 20], rl: [4.8, 1, 0, -20, 20], ll: [6, 7, 5, -20, 24], cape: 0 })];
-  // กลิ้งหลบ: ย่อเก็บขา หมุนหนึ่งรอบ แล้วกางออกลงเท้า
-  const TUCK = P({ z: -24, lean: 52, hp: 12, tuck: 1, rl: [5, 9, 5, 10, 8], ll: [5, 11, 6, 10, 8], ra: [70, 20], rf: [104, -34], la: [66, 20], lf: [100, -34], cape: 20 }), LEAP = P({ z: -12, lean: 30, hp: -11, rl: [4.6, -12, 1, -34, 8], ll: [4.6, 9, 3, 8, 6], ra: [96, 16], rf: [110, 4], la: [84, 18], lf: [100, 4], cape: 40 }), LAND = P({ z: -13, lean: 22, rl: [5, -11, 1, -24, 10], ll: [4.8, 8, 0, 0, 6], ra: [-20, 26], rf: [30, 8], la: [30, 24], lf: [70, -10], cape: 30 });
-  const dodge = u => { const p = u < 0.2 ? mixP(LEAP, TUCK, smooth(u / 0.2)) : u < 0.7 ? mixP(TUCK, TUCK, 0) : mixP(TUCK, LAND, smooth((u - 0.7) / 0.22)); p.roll = 360 * cl((u - 0.06) / 0.76, 0, 1) ** 0.9; return p; };
-
-  // ---- ผสมสองท่า: ตัวเลขผสมตรงๆ ส่วนแขนผสมที่ตำแหน่งศอกกับมือ
-  function mixP(a, b, t) {
-    if (t <= 0) return Object.assign({}, a); if (t >= 1) return Object.assign({}, b); const p = { main: b.main, wpn: b.wpn, depth: Math.max(a.depth || 0, b.depth || 0) + 1 }; for (const k of NUM) p[k] = mix(a[k], b[k], t); p.rl = a.rl.map((v, i) => mix(v, b.rl[i], t)); p.ll = a.ll.map((v, i) => mix(v, b.ll[i], t));
-    p.arm = (n, sj, sgn, s) => { const u = a.arm(n, sj, sgn, s), v = b.arm(n, sj, sgn, s); return [mix3(u[0], v[0], t), mix3(u[1], v[1], t)]; }; return p;
+  const lerp = (a, b, t) => a.map((x, i) => mix(x, b[i], t));
+  function travel(o) {
+    const g = stride(o), { v, arms, k, c2 } = g, w = o.weapon, h = o.armed && w && HOLD[w.id]; if (!h) { const F = frame(v, o.sex), P = { v }; for (const s of [1, -1]) { const n = s > 0 ? 'r' : 'l', d = arm(F, v, s, ...arms[n]); if (w) P[(w.main === n) ? 'q' : 'q2'] = wrist(F.U, d, 76); } if (w) fill(w, P, o); return P; }
+    v[6] += (h.lean || 0) * o.w; const F = frame(v, o.sex), m = w.main === 'l' ? -1 : 1, n = m > 0 ? 'r' : 'l', off = m > 0 ? 'l' : 'r', q = h.w || h, P = { v }, tw = v[3] + v[8], at = (x, y) => lerp(q[x] || h[x], h[x], o.w), put = s => {
+      const A = arms[s > 0 ? 'r' : 'l']; if (h.p) { const z = 0.7 * c2(0.24), t = rz(tw * 0.8); hand(F, v, s, add(F.O, mv(t, [h.p[0] * s, h.p[1], h.p[2] + z])), elbowOut(F.U, s)); return null; } if (!h.a) return arm(F, v, s, lerp([4, 14], A[0], h.s), lerp([36, 4], A[1], h.s)); const e = -s * k * (h.s || 0) * mix(23, 40, o.w), b = 1.5 * c2(0.3), a = at('a'), f = at('f'); return arm(F, v, s, [a[0] + e, a[1]], [f[0] + e + b, f[1]]); };
+    const turn = (s, d) => { if (h.wrist !== undefined) return wrist(F.U, d, h.wrist); const D = at('D'), c = mm(rz(tw * 0.55), rx((h.b || 0) * c2(0.3) - 2 * s * k)); return qm(mm(c, axes(D[0] * m * s, D[1], D[2] * m * s))); };
+    P.q = turn(m, put(m)); if (h.dual) P.q2 = turn(-m, put(-m)); else if (h.g !== undefined) { hand(F, v, -m, add(F.O, [-m * 8, 10, -6]), elbowOut(F.U, -m)); v[40] = 1; v[41] = h.g; } else if (o.shield) arm(F, v, -m, lerp([24, 26], arms[off][0], 0.16), lerp([84, -26], arms[off][1], 0.12)); else arm(F, v, -m, ...arms[off]); fill(w, P, o); if (h.st) P.st = Object.assign({}, P.st, h.st); if (w.id === 'torch') P.st = Object.assign({}, P.st, { wind: mix(0.8, 2.4, o.w) }); return P;
   }
 
-  // ---- ท่าอาวุธ: คีย์จาก data.js -> ท่าเต็ม
-  const tup = q => Array.isArray(q), CAPE = 16;
+  // ---- ค่าเสริมของแส้ (จุด 8 จุดเทียบมือ) และหุ่นเชิด
+  const NW = 8, resample = p => { p = [[0, 0, 0], ...p]; const l = [0]; for (let i = 1; i < p.length; i++) l.push(l[i - 1] + len(sub(p[i], p[i - 1]))); const o = []; for (let j = 1; j <= NW; j++) { const t = l[l.length - 1] * j / NW; let i = 1; while (i < p.length - 1 && l[i] < t) i++; o.push(...mix3(p[i - 1], p[i], cl((t - l[i - 1]) / (l[i] - l[i - 1] || 1), 0, 1))); } return o; }, points = e => { const o = []; for (let i = 0; i < e.length; i += 3) o.push([e[i], e[i + 1], e[i + 2]]); return o; };
+  const extra = (w, st) => w.id === 'whip' && st.whip ? resample(st.whip) : w.id === 'puppet' ? [...(st.doll || [0, 8, -27]), st.arm === undefined ? 40 : st.arm, st.leg === undefined ? 2 : st.leg, st.face || 0] : null;
+  const unextra = (w, e) => w.id === 'whip' ? { whip: points(e) } : { doll: e.slice(0, 3), arm: e[3], leg: e[4], face: e[5] };
+  function fill(w, P, o) {                                           // แส้ลากพื้น หุ่นห้อยตาม ตอนไม่ได้ออกท่า
+    P.st = Object.assign({}, w.st, w.group === 'magic' && w.ready[0].st); const u = o && o.u || 0, k = o && o.v ? cl(o.v / RUN, 0, 1.2) : 0; if (w.id === 'whip') { const e = []; for (let j = 1; j <= NW; j++) { const t = j / NW, y = 8 * t * (1 - k) - 52 * k * t * t, wv = Math.sin(TAU * (u * 2 - t * 0.9)); e.push(...[4 * t + wv * 2.5 * k * t + 14 * (1 - k) * t * t, y, -37 * Math.min(1, t * 1.9) ** 0.8 + (wv * 2 + 1) * k * t * 2.4]); } P.ex = e; }
+    if (w.id === 'puppet') { const q = Math.sin(TAU * u); P.ex = [3 + 5 * k + 2 * q * k, 6 - 11 * k, -26 + 2 * k, 30 + 26 * q * k, 2 + 5 * k * Math.cos(TAU * u), 0]; }
+  }
+
+  // ---- ท่าทั่วไป: แขนบอกเป็นมุม  k = ค่าลำตัว, r, l = เท้า, a = [ต้นแขนขวา, ปลายแขนขวา, ต้นแขนซ้าย, ปลายแขนซ้าย]
+  const NAMES = H.CH, flat = k => [...NAMES.map(n => k[n] || 0), ...k.r, ...k.l, ...k.a[0], ...k.a[1], ...k.a[2], ...k.a[3]];
+  function limbs(b, o) { const v = zero(); for (let i = 0; i < 28; i++) v[i] = b[i]; const F = frame(v, o.sex), P = { v }, w = o.weapon; for (const s of [1, -1]) { const i = s > 0 ? 28 : 32, d = arm(F, v, s, [b[i], b[i + 1]], [b[i + 2], b[i + 3]]); if (w) P[(w.main === 'r') === s > 0 ? 'q' : 'q2'] = wrist(F.U, d, w.id === 'pistol' || w.carry === 'worn' ? 12 : 72); } if (w) fill(w, P); return P; }
+  const idle = (u, o) => {                                           // ยืนพักขา: น้ำหนักลงขาขวา หายใจ แล้วค่อยๆ ถ่ายน้ำหนัก
+    const b = Math.sin(TAU * u), s = Math.sin(TAU * u / 2 + 0.6), f = o.sex === 'f', P = limbs(flat({ x: 1 + 0.5 * s, z: -1.1 + 0.28 * b, yaw: -9 + 1.5 * s, tilt: f ? -5 - s : -3 - s, side: (f ? 5 : 3) + s, tw: 6 - 1.5 * s, lean: -2.2 + 0.9 * b, hy: 9 - 1.5 * s + 4 * Math.sin(TAU * u / 4), hp: -1.4 * b, hr: 1.2 * s, cape: 7 + b, r: [3.2, -2, 0, 0, -20], l: [5.2, 3.6, 0, 0, 14], a: [[0.5 - b, 13 + 0.8 * b], [22 + 2 * b, 1], [-12 - b, 26 + b], [38 + b, -16]] }), o), w = o.weapon;
+    if (w && w.carry === 'hand') { const F = frame(P.v, o.sex); arm(F, P.v, 1, [14, 13], [54 + 1.5 * b, 3]); P.q = toQ([8, 10 + b, 0]); } return P;
+  };
+  const sit = (u, o) => { const b = Math.sin(TAU * u); return limbs(flat({ z: -33 + 0.3 * b, lean: -5 + 0.8 * b, tw: -6, sit: 1, hp: -b, hy: 3 * Math.sin(TAU * u / 2), r: [5.4, 13, 0, 0, -12], l: [1.6, 11.6, -0.6, 0, 40], a: [[48, 16], [64 + b, -14], [-26, 30], [-10, 12]] }), o); };
+  const film = L => { const g = lane(L.map(k => k.t), L.map(flat), 1); return (u, o) => limbs(g(cl(u, 0, 1)), o); };
+  const hurt = film([
+    { t: 0, z: -3, y: -2, lean: -12, side: 3, tw: -10, yaw: -8, hy: 8, hp: -10, cape: 4, r: [4.8, -6, 1, 0, -26], l: [4.6, 6, 1.6, 14, 4], a: [[44, 34], [84, 14], [40, 36], [78, 14]] },
+    { t: 0.24, z: -4.8, y: -4, lean: -21, side: 5, tw: -18, yaw: -12, hy: 6, hp: -19, hr: 4, cape: 2, r: [5.4, -11, 0, 0, -36], l: [4.8, 5, 2.2, 22, 4], a: [[62, 46], [98, 20], [52, 48], [88, 22]] },
+    { t: 0.6, z: -7.6, y: -1.6, lean: 14, side: -2, tw: -6, yaw: -14, hy: 14, hp: 12, cape: 15, r: [6, -10, 0, 0, -44], l: [4.6, 7, 0, 0, -2], a: [[14, 20], [66, -14], [22, 18], [78, -28]] },
+    { t: 1, z: -6.8, lean: 10, yaw: -18, tw: -4, hy: 18, hp: 2, cape: 14, r: [6.2, -9, 0, 0, -50], l: [4.6, 9, 0, 0, -6], a: [[6, 20], [62, -6], [16, 20], [66, -16]] }]);
+  const down = film([                                                // โดนแรง เข่าทรุด ก้นลงก่อน หลังตาม ขาลอยแล้วตก
+    { t: 0, z: -5, y: -1, lean: -14, hp: -12, fall: -6, tw: 8, r: [4.8, 2, 0, 0, -12], l: [4.6, 4, 2, 10, 8], a: [[52, 40], [92, 20], [44, 44], [84, 24]] },
+    { t: 0.2, z: -12, lean: -4, hp: -14, fall: -26, tw: 12, side: 4, r: [5, 7, 0, 6, -12], l: [4.8, 8, 3, 18, 10], a: [[74, 48], [112, 30], [66, 52], [104, 34]] },
+    { t: 0.42, z: -13, lean: 16, hp: 10, fall: -66, tw: 6, side: 2, r: [5.4, 16, 6, 10, -14], l: [5.2, 14, 9, 16, 14], a: [[60, 60], [80, 48], [54, 62], [76, 52]] },
+    { t: 0.6, z: -3, lean: 2, hp: -6, hr: 4, fall: -86, r: [5.4, 15, 6, -6, -18], l: [6, 18, 10, -10, 20], a: [[30, 66], [44, 66], [24, 60], [34, 46]] },
+    { t: 0.76, z: -1, lean: 4, hp: 6, hr: 7, fall: -83, r: [5.2, 4, 2, -16, -20], l: [6.2, 11, 7, -18, 22], a: [[24, 60], [40, 74], [16, 54], [26, 32]] },
+    { t: 1, z: -1, hp: -3, hr: 11, hy: -14, fall: -87, r: [5.2, 1, 0, -22, -24], l: [6.6, 9, 6, -20, 24], a: [[18, 62], [28, 72], [10, 48], [16, 20]] }]);
+  const rollIn = lane([0, 0.07, 0.36, 0.62, 0.86, 1], [[0], [6], [138], [262], [356], [360]], 0.4), dodgeB = film([   // กลิ้งหลบ: พุ่ง ม้วนเก็บขา แล้วลงเท้าย่อรับ
+    { t: 0, z: -11, y: 1, lean: 30, hp: -14, cape: 34, r: [4.6, -13, 1.4, -44, -6], l: [4.6, 8, 2, 4, 4], a: [[86, 16], [104, 2], [78, 18], [96, 2]] },
+    { t: 0.16, z: -17, y: 3, lean: 46, hp: 2, tuck: 0.6, cape: 30, r: [4.8, -9, 6, -56, -4], l: [4.8, 5, 8, -20, 4], a: [[96, 18], [112, -10], [90, 20], [106, -10]] },
+    { t: 0.32, z: -24, lean: 56, hp: 18, tuck: 1, cape: 20, r: [5, 8, 6, 4, -6], l: [5, 10, 7, 4, 6], a: [[72, 22], [106, -34], [68, 22], [102, -34]] },
+    { t: 0.62, z: -24, lean: 54, hp: 16, tuck: 1, cape: 20, r: [5, 7, 5, 8, -6], l: [5, 11, 6, 8, 6], a: [[70, 22], [104, -34], [66, 22], [100, -34]] },
+    { t: 0.84, z: -17, lean: 34, hp: -6, tuck: 0.2, cape: 30, r: [5.4, -8, 1, -30, -14], l: [4.8, 9, 0.4, 4, 4], a: [[10, 34], [50, 6], [48, 26], [86, -12]] },
+    { t: 1, z: -11.5, lean: 20, yaw: -12, hy: 12, hp: -6, cape: 26, r: [6, -11, 0.4, -10, -34], l: [4.7, 9.4, 0, 0, -2], a: [[-14, 26], [34, 10], [30, 24], [72, -10]] }]);
+  // จุดต่ำสุดของตัวเมื่อหมุนด้วย F (ใช้หาว่าต้องยกตัวเท่าไรให้แตะพื้นพอดี)
+  function lowest(s, F) { let low = 1e9; const z = (p, r) => { low = Math.min(low, F[6] * p[0] + F[7] * p[1] + F[8] * p[2] - r); }; z(add(s.neck, mv(s.H, [0, 0, 10])), 9); z(s.at(0, -2, 17, s.U), 4.6); z(s.hip, 7); for (const a of s.arms) { z(a.sj, 4.4); z(a.el, 2.8); z(a.ha, 2.4); } for (const l of s.legs) { z(l.kn, 3.4); z(l.an, 3.4); } return low; }
+  // ความสูงที่ต้องยกตลอดท่ากลิ้งและล้ม คิดครั้งเดียวต่อเพศแล้วเกลี่ยให้เรียบ ตัวจึงกลิ้งบนพื้นโดยไม่สะดุด
+  const LIFT = {}; function lift(name, sex, u) { const id = name + sex; if (!LIFT[id]) { const N = 48, L = [], R = []; for (let i = 0; i <= N; i++) { const P = name === 'dodge' ? roll(i / N, { sex }) : down(i / N, { sex }), v = P.v, k = Math.max(smooth(Math.abs(v[13]) / 25), smooth(Math.min(Math.abs(v[14]), Math.abs(360 - v[14])) / 40)), low = lowest(H.solve(P, sex), rx(-v[13] - v[14])); L.push(low < 0 ? -low : -low * k); } for (let i = 0; i <= N; i++) { let a = 0, b = 0; for (let j = -5; j <= 5; j++) { const q = cl(i + j, 0, N), w = Math.exp(-j * j / 9); a += Math.max(L[q], L[cl(q - 1, 0, N)], L[cl(q + 1, 0, N)]) * w; b += w; } R.push([a / b * smooth(Math.min(i, N - i) / 3 + (name === 'down' && i > 9 ? 1 : 0))]); } LIFT[id] = lane(R.map((_, i) => i / N), R); } return LIFT[id](cl(u, 0, 1))[0]; }
+  const roll = (u, o) => { const P = dodgeB(u, o); P.v[14] = rollIn(cl(u, 0, 1))[0]; return P; }, fall = (u, o) => { const P = down(u, o); P.v[42] = lift('down', o.sex, u); return P; };
+  function dodge(u, o) { const P = roll(u, o), w = o.weapon; P.v[42] = lift('dodge', o.sex, u); if (w && w.id !== 'pistol') { const k = smooth(u / 0.16) * (1 - smooth((u - 0.8) / 0.2)), m = w.main === 'l' ? -1 : 1, s = n => toQ([90 * m * n - 8, 4, 90]); P.q = H.V3.slerp(P.q, s(1), k); P.q2 = H.V3.slerp(P.q2, s(-1), k); } return P; }
+
+  // ---- ท่าอาวุธ: คีย์จาก data.js
+  const FREE = { r: [26, -34, 13], l: [-26, -34, 13] }, CAPE = 16, FY = { rdy: [-50, -6], lungeL: [-26, 2], lungeR: [-2, 26], wide: [-30, 18], close: [-24, 6], side: [-88, -44], air: [-10, 6], kneel: [-14, 4], pass_: [-6, 18] };
+  const wrap = (a, b) => a + ((((b - a) % 360) + 540) % 360) - 180, other = { r: 'l', l: 'r' };
+  // มือว่างช่วยถ่วง: ยื่นไปข้างหน้าตอนง้าง ดึงกลับข้างหลังตอนฟาด
+  function balance(M, s) { const a = cl(M[0] * -s / -70 + Math.max(0, (M[1] - 30) / 50) * 0.9 - Math.max(0, (M[2] - 16) / 4.6) * 0.95, -1, 1), p = a > 0 ? lerp([-32, -28, 13.5], [-12, -6, 17], a) : lerp([-32, -28, 13.5], [-104, -36, 15], -a); return [p[0] * s, p[1], p[2]]; }
+  const tiptoe = t => -4.2 * S(t) + 3.4 * C(t) - 3.4;               // ข้อเท้าสูงเท่าไรให้ปลายเท้าแตะพื้นพอดี
   function key(w, k) {                                               // เติมค่าที่ละไว้ และคิดการบิดตัวจากมือ
-    const o = Object.assign({ L: null, LD: null, e: 0, le: null, feet: 'rdy', lean: 9, z: -6.6, y: 0, x: 0, air: 0, turn: 0, s: 0, ls: 0, fx: null, yaw: null, tw: null, cape: null, st: null }, k), two = !!o.LD; let az = tup(o.R) ? o.R[0] : 0; if (two) az = (az + o.L[0]) / 2;
-    const [fr, fl] = H.DATA.feet[o.feet], up = q => [q[0], q[1], q[2] + o.air, q[3], q[4]], yaw = o.yaw !== null ? o.yaw : (two ? -4 : -14) - 0.3 * az; let cape = o.cape !== null ? o.cape : 12 + Math.abs(o.lean) * 0.8 + (o.s || o.ls ? 20 : 0) + o.air * 1.2; if (cape < 30) cape += CAPE;
-    o.P = Object.assign({}, BASE, { z: o.z + o.air, x: o.x, y: o.y, lean: o.lean, yaw, tw: o.tw !== null ? o.tw : cl(-0.36 * az, -36, 38), hy: -yaw, rl: up(fr), ll: up(fl), cape, csw: cl(-az * 0.28, -30, 30), hp: o.lean < -5 ? 12 : o.lean > 17 ? -11 : 0, turn: o.turn }); o.st = Object.assign({}, w.st, o.st); if (o.le === null) o.le = -o.e; return o;
+    const o = Object.assign({ L: null, LD: null, e: 0, le: null, feet: 'rdy', lean: 9, z: -6.6, y: 0, x: 0, air: 0, turn: 0, s: 0, ls: 0, fx: null, yaw: null, tw: null, cape: null, st: null }, k), two = !!o.LD, m = w.main, M = m === 'l' ? 'L' : 'R', N = m === 'l' ? 'R' : 'L'; let az = tup(o.R) ? o.R[0] : 0; if (two) az = (az + o.L[0]) / 2;
+    const yaw = o.yaw !== null ? o.yaw : (two ? -4 : -14) - 0.3 * az, own = o.yaw !== null || o.tw !== null; let cape = o.cape !== null ? o.cape : 12 + Math.abs(o.lean) * 0.8 + (o.s || o.ls ? 20 : 0) + o.air * 1.2; if (cape < 30) cape += CAPE; if (o.le === null) o.le = -o.e; o.st = Object.assign({}, w.st, o.st);
+    o.b = [o.x, o.y, o.z + o.air, yaw, own ? 0 : cl(-az * 0.035, -4, 4), o.lean, own ? 0 : cl(az * 0.075, -7, 7), o.tw !== null ? o.tw : cl(-0.36 * az, -36, 38), o.lean < -5 ? 8 : o.lean > 17 ? -10 : -1, cape, cl(-az * 0.28, -30, 30), o.turn];
+    const [yr, yl] = FY[o.feet], put = (f, y) => [f[0], f[1], (f[3] < 0 && o.feet !== 'air' ? tiptoe(f[3]) : f[2]) + o.air, f[3], y]; o.r = put(H.DATA.feet[o.feet][0], yr); o.l = put(H.DATA.feet[o.feet][1], yl); o.hm = o[M]; const n = o[N], g = typeof n === 'number'; o.ho = g || !n ? null : n; o.g = g ? [1, n] : [0, null]; if (!n && !g) o.ho = w.free && w.free[other[m]] || (w.group === 'one' || w.group === 'magic' || w.group === 'range' || w.group === 'line' ? balance(o.hm, m === 'r' ? 1 : -1) : FREE[other[m]]);
+    o.d = [o.D[0], o.D[1], o.e]; o.ld = two ? [o.LD[0], o.LD[1], o.le] : null; o.ex = extra(w, o.st); return o;
   }
-  const wrap = (a, b) => a + ((((b - a) % 360) + 540) % 360) - 180, mixV = (a, b, t) => typeof a === 'number' && typeof b === 'number' ? mix(a, b, t) : Array.isArray(a) && Array.isArray(b) ? a.map((v, i) => mixV(v, b[i] === undefined ? v : b[i], t)) : t < 0.5 ? a : b;
-  const FREE = { r: [26, -34, 13], l: [-26, -34, 13] };
-  // ตำแหน่งมือของคีย์หนึ่ง  main = มือที่กุมอาวุธ
-  function place(w, k, n, s, D, e) { const q = n === 'r' ? k.R : k.L, m = w.main; if (typeof q === 'number') { const o = s.hands[n === 'r' ? 'l' : 'r'][0]; return H.grip(null, o, D[0], D[1], e).p(q, ...(n !== m ? w.off : [0, 0])); } return add(add(s.hip, mv(rx(-k.lean), [0, 0, 21.5])), sph(...(q || w.free && w.free[n] || FREE[n]))); }
-  function mixK(w, a, b, t) {                                        // ท่าระหว่างคีย์ a กับ b
-    const p = mixP(a.P, b.P, t), D = [mix(a.D[0], b.D[0], t), mix(a.D[1], b.D[1], t)], e = mix(a.e, wrap(a.e, b.e), t), lean = mix(a.lean, b.lean, t), st = {}; for (const k of new Set([...Object.keys(a.st), ...Object.keys(b.st)])) st[k] = a.st[k] === undefined ? b.st[k] : b.st[k] === undefined ? (typeof a.st[k] === 'number' ? mix(a.st[k], 0, t) : a.st[k]) : mixV(a.st[k], b.st[k], t);
-    if (b.st.gone !== undefined || a.st.gone !== undefined) st.gone = b.st.gone ? 1 : 0;
-    const A = Object.assign({}, a, { lean }), B = Object.assign({}, b, { lean }); p.main = w.main; delete p.depth;
-    p.arm = (n, sj, sgn, s) => { const qa = n === 'r' ? a.R : a.L, qb = n === 'r' ? b.R : b.L, z = w.free && w.free[n] || FREE[n], xa = qa || z, xb = qb || z; const to = tup(xa) && tup(xb) ? place(w, Object.assign({}, B, { [n === 'r' ? 'R' : 'L']: xa.map((v, i) => mix(v, xb[i], t)) }), n, s, D, e) : mix3(place(w, A, n, s, D, e), place(w, B, n, s, D, e), t); return H.reach(sj, to, sgn, s.U); };
-    const la = a.LD || b.LD, lb = b.LD || a.LD; p.wpn = { D, e, st, LD: la ? [mix(la[0], lb[0], t), mix(la[1], lb[1], t)] : null, le: mix(a.le, wrap(a.le, b.le), t) }; return p;
+  function tidy(K, w) {                                              // เติมค่ามือรองที่ไม่ได้ใช้ให้ต่อเนื่อง
+    const near = (i, f) => { for (let d = 0; d < K.length; d++) for (const j of [i - d, i + d]) if (K[j] && f(K[j])) return K[j]; return null; }; let e = K[0].d[2], q = K[0].ld ? K[0].ld[2] : 0; return K.map((k, i) => { const o = Object.assign({}, k); o.ho = k.ho || (near(i, x => x.ho) || { ho: FREE[other[w.main]] }).ho; o.g = [k.g[0], k.g[1] !== null ? k.g[1] : (near(i, x => x.g[0]) || { g: [0, 0] }).g[1]]; e = wrap(e, k.d[2]); o.d = [k.d[0], k.d[1], e]; const l = k.ld || (near(i, x => x.ld) || {}).ld; if (l) { q = wrap(q, l[2]); o.ld = [l[0], l[1], q]; } o.ex = k.ex || (near(i, x => x.ex) || {}).ex; return o; });
   }
+  // ค่าของคีย์ -> ท่าเต็ม
+  function compose(w, b, r, l, hm, ho, g, d, ld, st, ex) {
+    const v = zero(), m = w.main === 'l' ? -1 : 1, U = mm(mm(mm(mm(rz(b[3]), ry(b[4])), rx(-b[5])), ry(b[6])), rz(b[7])), put = (s, h) => { const i = s > 0 ? 28 : 34, p = sph(h[0], h[1], h[2]), e = elbowOut(U, s, h[1]); for (let k = 0; k < 3; k++) { v[i + k] = p[k]; v[i + 3 + k] = e[k]; } };
+    v[0] = b[0]; v[1] = b[1]; v[2] = b[2]; v[3] = b[3]; v[4] = b[4]; v[5] = -b[3]; v[6] = b[5]; v[7] = b[6]; v[8] = b[7]; v[9] = b[8]; v[11] = b[9]; v[12] = b[10]; v[15] = b[11]; for (let i = 0; i < 5; i++) { v[18 + i] = r[i]; v[23 + i] = l[i]; } put(m, hm); put(-m, ho); v[40] = g[0]; v[41] = g[1]; const P = { v, q: toQ(d), st }; if (ld) P.q2 = toQ(ld); if (ex) P.ex = ex; return P;
+  }
+  const SNAP = new Set(['arrow', 'gone', 'shut']), HEAVY = /shock|quake|heavy|crack|chord|dollbig/;
+  class Track {                                                      // ท่าหนึ่งท่า: จังหวะโดนตรงกับเหตุการณ์ hit เสมอ
+    constructor(w, keys, from) {
+      this.w = w; const K = tidy([from || w.ready[0], ...keys], w), n = K.length, T = [0], X = [K[0]], at = [0], start = [0]; let t = 0, was = false; this.jolt = [];
+      for (let i = 1; i < n; i++) {
+        const k = K[i], hit = !!(k.s || k.ls || k.fx), nx = K[i + 1], go = nx && (nx.s || nx.ls || nx.fx), last = i === n - 1, a = k.fx || hit && !was ? Math.min(0.05, k.t) : hit ? (last ? k.t * 0.78 : k.t) : last ? k.t * 0.8 : go ? k.t * 0.8 : k.t * 0.97; start.push(t); at.push(t + a); T.push(t + a); X.push(k); if (k.fx && HEAVY.test(k.fx)) this.jolt.push(t + a);
+        if (go && !hit && !last && k.t > 0.05) { const p = K[i - 1], z = w.group === 'range' ? 0 : 0.07, more = (x, y) => x.map((c, j) => c + (c - y[j]) * z); T.push(t + k.t * 0.98); X.push(Object.assign({}, k, { b: more(k.b, p.b).map((c, j) => j === 11 ? k.b[11] : c), hm: more(k.hm, p.hm).map((c, j) => j === 2 ? k.hm[2] : c), d: [k.d[0] + (k.d[0] - p.d[0]) * z, k.d[1] + (k.d[1] - p.d[1]) * z, k.d[2]] })); }   // ง้างสุดแล้วยังไหลต่อนิดหนึ่ง ไม่ค้างแข็ง
+        if (last && k.t > 0.14 && a < k.t * 0.5) { const e = w.ready[0], z = (x, y) => x.map((c, j) => c + (y[j] - c) * 0.1); T.push(t + k.t * 0.92); X.push(Object.assign({}, k, { b: z(k.b, e.b).map((c, j) => j === 11 ? k.b[11] : c), hm: z(k.hm, e.hm), ho: z(k.ho, e.ho), d: [k.d[0], k.d[1] + (e.d[1] - k.d[1]) * 0.06, k.d[2]] })); }
+        t += k.t; was = hit;
+      }
+      this.T = t; const N = T.length, shift = f => { const o = T.map((q, i) => i ? q + f(X[i], i) : 0); for (let i = 1; i < N; i++) if (o[i] <= o[i - 1] + 0.004) o[i] = o[i - 1] + 0.004; return o; }, hot = k => k.s || k.ls || k.fx;
+      this.b = lane(shift((k, i) => i && X[i - 1] && hot(X[i - 1]) && T[i] - T[i - 1] > 0.12 && i === N - 1 ? 0 : hot(k) ? -0.016 : i < N - 1 ? -0.01 : 0), X.map(k => k.b)); this.hm = lane(T, X.map(k => k.hm)); this.ho = lane(shift(k => hot(k) ? 0 : 0.008), X.map(k => k.ho)); this.g = lane(T, X.map(k => k.g)); this.d = lane(shift(k => hot(k) ? 0 : 0.012), X.map(k => k.d)); if (X[0].ld) this.ld = lane(shift(k => hot(k) ? 0 : 0.012), X.map(k => k.ld)); if (X[0].ex) this.ex = lane(T, X.map(k => k.ex));
+      // เท้า: ก้าวโดยยกเท้า ออกตัวก่อนและลงพอดีจังหวะโดน
+      const step = f => { const S = [0], Y = [K[0][f]], L = []; for (let i = 1; i < n; i++) { const p = K[i - 1][f], q = K[i][f], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (p.every((c, j) => Math.abs(c - q[j]) < 0.01)) continue; let z = i; while (!hot(K[i]) && K[z + 1] && !hot(K[z + 1]) && K[z + 1][f].every((c, j) => Math.abs(c - q[j]) < 0.01)) z++; const e = at[i] - (hot(K[i]) ? 0.006 : 0) + 0.55 * (at[z] - at[i]), s = Math.max(S[S.length - 1], Math.min(e - 0.03, e - Math.max(0.1, e - at[i - 1]) - (f === 'l' ? 0.01 : 0))); if (s > S[S.length - 1] + 0.004) { S.push(s); Y.push(p); } S.push(Math.max(e, S[S.length - 1] + 0.02)); Y.push(q); if (d > 2 && p[2] < 4 && q[2] < 4) L.push([S[S.length - 2], S[S.length - 1], q[1] > p[1] ? Math.min(4.4, d * 0.34) : Math.min(0.35, d * 0.05)]); } const g = lane(S, Y, 0); return t => { const o = g(t); for (const [a, b, h] of L) if (t > a && t < b) { const u = (t - a) / (b - a); o[2] += h * Math.sin(Math.PI * u) ** 1.2; } return o; }; }; this.r = step('r'); this.l = step('l');
+      const names = new Set(); for (const k of K) for (const s of Object.keys(k.st)) if (typeof k.st[s] === 'number') names.add(s); this.st = [...names].map(s => { const V = K.map(k => k.st[s] === undefined ? (s === 'cock' || s === 'flame' ? 1 : 0) : k.st[s]); if (SNAP.has(s)) { const E = V.map((_, i) => K[i].fx ? at[i] - 1e-4 : start[i]); return [s, t => { let i = 0; while (i < n - 1 && t >= E[i + 1]) i++; return V[i]; }]; } const g = lane(at.map((q, i) => i ? Math.max(q, at[i - 1] + 0.004) : 0), V.map(q => [q])); return [s, t => g(t)[0]]; }); this.s = K.map((k, i) => ({ t: start[i], s: k.s === 1, ls: k.ls === 1 }));
+    }
+    slash(t) { let i = 0; while (i < this.s.length - 1 && t >= this.s[i + 1].t) i++; return this.s[i]; }
+    at(t) {
+      const st = {}, b = this.b(t), d = this.d(t), hm = this.hm(t); for (const [n, f] of this.st) st[n] = f(t); for (const j of this.jolt) if (t > j) { const s = t - j, k = Math.exp(-15 * s) * Math.sin(42 * s); b[2] -= 1.8 * k; b[5] += 3 * k; d[1] += 5 * k; hm[1] += 2.5 * k; }   // แรงสะเทือนตอนทุบ
+      const r = this.r(t), l = this.l(t), tn = b[11]; if (tn > 1 && tn < 359) { const p = tn / 180 * TAU; r[2] += 2.6 * Math.max(0, Math.sin(p)); l[2] += 2.6 * Math.max(0, -Math.sin(p)); } return compose(this.w, b, r, l, hm, this.ho(t), this.g(t), d, this.ld && this.ld(t), st, this.ex && this.ex(t));
+    }
+  }
+  // ตั้งท่า: โยกน้ำหนักเบาๆ มือช้ากว่าตัว อาวุธช้ากว่ามือ
+  function sway(w, r, u, amp) {
+    const b = p => Math.sin(TAU * (u - p)) * amp, A = r[0], B = r[1], pick = (k, p) => A[k] && A[k].map((x, i) => x + (B[k][i] - x) * b(p)), o = pick('b', 0), s = Math.sin(TAU * u / 2); o[0] += 0.55 * s; o[1] += 0.4 * b(0.2); o[5] += 0.9 * b(0.3); o[7] += 1.6 * s; const st = Object.assign({}, A.st); for (const k in B.st) if (typeof B.st[k] === 'number' && A.st[k] !== undefined) st[k] = A.st[k] + (B.st[k] - A.st[k]) * b(0); const g = A.g[0] ? A.g : [0, 0];
+    return compose(w, o, A.r, A.l, pick('hm', 0.07), pick('ho', 0.1) || FREE[other[w.main]], g, pick('d', 0.13), pick('ld', 0.16), st, A.ex && A.ex.map((x, i) => x + (B.ex[i] - x) * b(0.1 + i * 0.01)));
+  }
+  const guard = (w, u) => sway(w, w.ready, u, 1.15);
+  function channel(w, u) { const A = w.channel[0], B = w.channel[1], k = 0.5 - 0.5 * Math.cos(TAU * u), M = {}; for (const n of ['b', 'hm', 'ho', 'd', 'ld', 'r', 'l', 'ex']) M[n] = A[n] && B[n] && lerp(A[n], B[n], k); M.b[10] = Math.sin(2 * TAU * u) * 8; M.b[2] += 0.7 * Math.sin(2 * TAU * u); M.b[0] += 0.6 * Math.sin(TAU * u); const st = {}; for (const n of Object.keys(A.st)) st[n] = typeof A.st[n] === 'number' && typeof B.st[n] === 'number' ? mix(A.st[n], B.st[n], k) : A.st[n]; return compose(w, M.b, M.r, M.l, M.hm, M.ho || FREE[other[w.main]], A.g[0] ? A.g : [0, 0], M.d, M.ld, st, M.ex); }
 
   // ---- ท่าร่ายและค้างท่าร่าย สร้างให้ทุกอาวุธจากวิธีจับ
   const mir = q => [-q[0], q[1], q[2]], CASTD = { tome: [-14, 12], lantern: [0, 16], puppet: [0, 0], bow: [0, 58], lute: [0, 80], bell: [6, 50] };
@@ -2059,17 +2263,18 @@ section{padding:16px max(16px,env(safe-area-inset-left)) 0}h2{margin:0 0 8px;fon
     const cast = book ? [mk(0.14, [16, -26, 14], 0, [20, -40, 12], { lean: 16, z: -11 }), mk(0.1, [14, 0, 18], 0, [20, 50, 18], { lean: -3, z: -2, st: { lit: 2 }, cape: 36, ...open }), mk(0.34, [14, 8, 18], 0, [14, 66, 19], { lean: -7, z: -1, st: { lit: 3 }, fx: 'cast', cape: 46, ...open })]
       : [mk(0.14, [24, -40, 13], [10, 58], [-24, -40, 13], { lean: 16, z: -12 }), mk(0.1, [14, 40, 18], [4, 80], [-52, 10, 17], { lean: 0, z: -3, s: 1, st: lit, cape: 34, free: 1, ...open }), mk(0.34, [12, 58, 19], [2, 88], [-54, 26, 18], { lean: -7, z: -1, fx: 'cast', st: lit, cape: 46, free: 1, ...open })];
     const ch = o => book ? mk(0.6, [14, -8 + o * 2, 17], 0, [18, 20 + o * 6, 18], { feet: 'wide', yaw: 0, tw: 0, lean: 6, z: -8 + o * 0.8, st: { lit: 3 + o }, cape: 40 + o * 8 }) : mk(0.6, [10, -2 + o * 2, 17], [2, dual ? 60 : 84], [-16, -6 - o * 2, 18], { feet: 'wide', yaw: 0, tw: 0, lean: 6, z: -8 + o * 0.8, st: Object.assign({}, lit, lit.lit ? { lit: 2 + o * 0.6 } : {}), cape: 40 + o * 8 });
-    return { cast, channel: [ch(-1), ch(1)] };
+    return { cast, channel: tidy([ch(-1), ch(1)], w) };
   }
   const CACHE = {};
-  function weapon(id) {                                              // ข้อมูลอาวุธพร้อมคีย์ที่คิดแล้ว
-    if (CACHE[id]) return CACHE[id]; const d = H.DATA.weapons.find(q => q.id === id); if (!d) return null; const w = Object.assign({}, d); w.ready = d.ready.map(k => key(w, k)); w.moves = d.moves.map(m => m.map(k => key(w, k))); const c = casts(w); w.cast = c.cast; w.channel = c.channel; return CACHE[id] = w;
+  function weapon(id, free) {                                        // ข้อมูลอาวุธพร้อมคีย์ที่คิดแล้ว  free = ท่ามือว่าง (ตอนถือโล่)
+    const n = id + (free ? '+' : ''); if (CACHE[n]) return CACHE[n]; const d = H.DATA.weapons.find(q => q.id === id); if (!d) return null; const w = Object.assign({}, d, free && { free }); w.ready = tidy(d.ready.map(k => key(w, k)), w); w.moves = d.moves.map(m => m.map(k => key(w, k))); const c = casts(w); w.cast = c.cast; w.channel = c.channel; w.tracks = {}; return CACHE[n] = w;
   }
-  const guard = (w, u) => { const b = sn(u * 2 * pi), r = w.ready; return mixK(w, r[0], b > 0 ? r[1] : r[2], Math.abs(b)); };
-  // ลำดับคีย์ -> ท่าที่เวลา t (วินาทีตามเดิม)  คีย์ฟาดวิ่งเต็มช่วง คีย์อื่นถึงท่าแล้วค้าง
-  function seq(w, keys, t, from) { let i = 0, a = from || w.ready[0]; while (i < keys.length - 1 && t >= keys[i].t) { t -= keys[i].t; a = keys[i++]; } const k = keys[i], hit = k.s || k.ls || k.fx, u = cl(t / (k.t * (hit ? Math.min(1, 0.05 / k.t) : 0.78)), 0, 1); let A = a; if (a.P.turn - k.P.turn > 180) A = Object.assign({}, a, { P: Object.assign({}, a.P, { turn: a.P.turn - 360 }) }); return mixK(w, A, k, hit ? u : smooth(u)); }
-  const steps = (L, t, T) => { const f = cl(t / T, 0, 0.9999) * L.length, i = f | 0; return i === 0 ? mixP(L[0], L[0], 0) : mixP(L[i - 1], L[i], smooth((f - i) * 1.8)); };
-  Object.assign(H, { POSE, mixP, mixK, key, weapon, guard, seq, dodge, hurt: (t, T) => steps(HURT, t, T), down: (t, T) => { const f = cl(t / T, 0, 1) * 2; return f < 1 ? mixP(DOWN[0], DOWN[1], smooth(f)) : mixP(DOWN[1], DOWN[2], smooth(f - 1)); }, seconds: L => L.reduce((s, k) => s + k.t, 0), smooth, clamp: cl, KEYS: { HURT, DOWN } });
+  // ท่าโจมตี name = 0-2 หรือ 'cast'  from = ท่าก่อนหน้าในคอมโบ (0-1) ถ้าต่อกัน
+  function track(w, name, from) { const id = name + '<' + from; return w.tracks[id] || (w.tracks[id] = new Track(w, name === 'cast' ? w.cast : w.moves[name], from === undefined ? null : w.moves[from][w.moves[from].length - 1])); }
+  // จุดของฝ่าเท้าที่ใกล้พื้นที่สุด [หน้าหลัง, สูง] จากช่องเท้าในท่า
+  const contact = (v, i) => { const y = v[i + 1], z = 3.4 + v[i + 2], c = C(v[i + 3]), s = S(v[i + 3]), a = [y - 2.6 * c + 3.4 * s, z - 2.6 * s - 3.4 * c], b = [y + 4.2 * c + 3.4 * s, z + 4.2 * s - 3.4 * c]; return v[i + 3] < -1 ? b : v[i + 3] > 1 ? a : [y, Math.min(a[1], b[1])]; };
+  const still = (w, k) => compose(w, k.b, k.r, k.l, k.hm, k.ho || FREE[other[w.main]], k.g[0] ? k.g : [0, 0], k.d, k.ld, k.st, k.ex);      // ท่าของคีย์เดียว
+  Object.assign(H, { still, contact, lane, frame, gait, foot, stride, travel, idle, sit, hurt, down: fall, dodge, lowest, key, weapon, track, guard, channel, unextra, wrist, HOLD, WALK, RUN, seconds: L => L.reduce((s, k) => s + k.t, 0), smooth, clamp: cl });
 })();
 
 </script>
@@ -2192,7 +2397,7 @@ float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rg
 // hero.js: คำสั่งที่เกมเรียก  AldriaHeroes.load({ sin, weapon }) -> Hero   ดูวิธีใช้ใน ../README.md
 // ส่วนที่คิดเวลา ท่า และเหตุการณ์ไม่แตะ DOM ใช้ใน node ได้ มีแค่ draw() ที่ต้องมี canvas
 (function () {
-  const H = globalThis.AldriaHeroes, { add, mul, mix } = H.V3, { CP } = H.PROJ, cl = H.clamp, TAU = Math.PI * 2;
+  const H = globalThis.AldriaHeroes, { add, mul, mix, mix3, unit, mv, mm, col, qm, qmul, qinv, qlog, qexp } = H.V3, { CP } = H.PROJ, cl = H.clamp, TAU = Math.PI * 2;
   const SINS = {
     'เกียจคร้าน': { id: 'sloth', color: '#4aa3bf', sex: 'm', hair: 'part', hairColor: '#a98763', weapon: 'lantern' }, 'ตะกละ': { id: 'gluttony', color: '#df8338', sex: 'm', hair: 'spiky', hairColor: '#7a4d33', weapon: 'scythe' }, 'โลภ': { id: 'greed', color: '#d6b233', sex: 'f', hair: 'pony', hairColor: '#ecc66a', weapon: 'pistol' },
     'ราคะ': { id: 'lust', color: '#d9608f', sex: 'f', hair: 'long', hairColor: '#8e4160', weapon: 'bow' }, 'ริษยา': { id: 'envy', color: '#4aa364', sex: 'f', hair: 'bob', hairColor: '#3f6d66', weapon: 'dagger' }, 'โทสะ': { id: 'wrath', color: '#cf4540', sex: 'm', hair: 'knot', hairColor: '#b9472f', weapon: 'gsword' }, 'หยิ่งผยอง': { id: 'pride', color: '#8b72cf', sex: 'm', hair: 'long', hairColor: '#d9dbe8', weapon: 'sword' }
@@ -2203,17 +2408,23 @@ float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rg
   const REALMS = { 'คาวบอย': 'cowboy', 'ซามูไร': 'samurai', 'อัศวิน': 'knight' }, SLOTS = ['helmet', 'top', 'bottom', 'shield'], SHIELD = { free: { l: [-24, -14, 15], r: [26, -34, 13] } };
   const LIGHT = [null, '#b98d55', '#6f8a63', '#a8834f', '#7d6a6a', '#6f6a92', '#8a5a5e', '#4c559c'];       // สีบรรยากาศของดัน 1-7
   const UNIT = 1.42;                                                 // พิกเซลโลกต่อหน่วยตัวละคร: ยืนสูง 120 เท่ากับ PLAYER_HEIGHT ของแมพ
-  const LOOPS = { idle: 1.6, ready: 0.9, walk: 0.73, run: 0.57, channel: 1.2, sit: 1.8 }, ONCE = { dodge: 0.45, hurt: 0.4, down: 0.8 }, STRIDE = { walk: 40 * UNIT, run: 72 * UNIT };
-  const COMBAT = 4, clipDefaults = ['idle', 'ready', 'walk', 'run', 'dodge', 'combo1', 'combo2', 'combo3', 'cast', 'channel', 'hurt', 'down', 'sit'];
+  const LOOPS = { idle: 3.2, ready: 1.15, walk: H.gait(H.WALK, 0).T, run: H.gait(H.RUN, 1).T, channel: 1.4, sit: 3 }, ONCE = { dodge: 0.45, hurt: 0.4, down: 0.9 }, DASH = 300;
+  const COMBAT = 4, clipDefaults = ['idle', 'ready', 'walk', 'run', 'dodge', 'combo1', 'combo2', 'combo3', 'cast', 'channel', 'hurt', 'down', 'sit'], moving = n => n === 'walk' || n === 'run', near = a => ((a % TAU) + TAU * 1.5) % TAU - Math.PI, ease = (h, t) => 1 - Math.exp(-h / t);
+  // ความนุ่มตอนต่อท่า: ช่องไหนตามเร็วแค่ไหน (วินาทีที่ส่วนต่างหายไปราวครึ่ง) คูณด้วยความนุ่มของท่าใหม่
+  const HALF = Array.from({ length: H.NV }, (_, i) => i < 18 ? 0.072 : i < 28 ? 0.056 : i < 40 ? 0.06 : 0.05), SOFT = { dodge: 0.6, hurt: 0.5, down: 0.8, combo1: 0.75, combo2: 0.75, combo3: 0.75, cast: 0.9, channel: 1.2, ready: 1.15, idle: 1.9, walk: 1.15, run: 1, sit: 2.2 }, CAP = Array.from({ length: H.NV }, (_, i) => i === 14 || i === 15 ? 2600 : i > 2 && i < 18 || [21, 22, 26, 27].includes(i) ? 1400 : i === 42 ? 700 : 420);
 
   class Hero {
-    constructor(o) { this.M = new H.Model(); this.ev = {}; this.time = 0; this.dir = this.want = Math.PI / 2; this.combat = 0; this.blink = 2; this.hist = []; this.light = null; this.trail = true; this.set(o || {}); this.clip = { name: 'idle', t: 0, T: LOOPS.idle, loop: true, rate: 1 }; this.from = null; }
+    constructor(o) {
+      this.M = new H.Model(); this.ev = {}; this.time = 0; this.dir = this.want = Math.PI / 2; this.spin = 0; this.combat = 0; this.blink = 2; this.hist = []; this.light = null; this.trail = true; this.grab = this.fall = this.lw = this.drive = this.tp = this.lead = 0; this.pull = this.soak = 1; this.lift = [0, 0]; this.arc = {}; this.gv = H.RUN; this.vel = [0, 0]; this.acc = [0, 0, 0]; this.hang = [0, 0, 0, 0]; this.cloth = H.Cloth ? new H.Cloth() : null;
+      this.clip = { name: 'idle', t: 0, T: LOOPS.idle, N: LOOPS.idle, loop: true }; this.sw = { k: 0 }; this.set(o || {}); this.armed = this.holds('idle'); this.grab = this.armed ? 1 : 0;
+    }
     // เปลี่ยนบาป อาวุธ ผม สี ได้ทุกเมื่อ เห็นผลเฟรมถัดไป
     set(o) {
       const S = o.sin ? SINS[o.sin] || Object.values(SINS).find(s => s.id === o.sin) : this.look ? null : SINS['โทสะ']; if (o.sin && !S) throw new Error('ไม่รู้จักบาป ' + o.sin); const L = Object.assign({}, this.look, S, S && { sin: Object.keys(SINS).find(k => SINS[k] === S) });
-      for (const k of ['sex', 'hair', 'hairColor', 'color']) if (o[k]) L[k] = o[k]; let id = this.w && this.w.id; if (o.weapon) { id = weaponId(o.weapon); if (!id) throw new Error('ไม่รู้จักอาวุธ ' + o.weapon); } else if (!id) id = L.weapon;
-      if (!this.w || this.w.id !== id) { this.w = H.weapon(id); this.hist.length = 0; this.from = null; if (this.clip && !this.clip.loop && /combo|cast/.test(this.clip.name)) this.play('ready'); } if (o.gear) { const g = Object.assign({}, L.gear); for (const k of SLOTS) if (k in o.gear) { const v = o.gear[k]; g[k] = !v ? null : REALMS[v] || (Object.values(REALMS).includes(v) ? v : null); if (v && !g[k]) throw new Error('ไม่รู้จักชุด ' + v); } L.gear = g; }
-      this.shielded = !!(L.gear && L.gear.shield && this.w.group === 'one'); this.w = this.shielded ? Object.assign({}, H.weapon(this.w.id), SHIELD) : H.weapon(this.w.id); this.look = L; this.pal = H.palette(L.color, L.hairColor); this.cache = null; this.swing = this.w.group === 'magic' ? L.color : '#bfc3cf'; return this;
+      for (const k of ['sex', 'hair', 'hairColor', 'color']) if (o[k]) L[k] = o[k]; const was = this.w && this.w.id; let id = was; if (o.weapon) { id = weaponId(o.weapon); if (!id) throw new Error('ไม่รู้จักอาวุธ ' + o.weapon); } else if (!id) id = L.weapon;
+      if (o.gear) { const g = Object.assign({}, L.gear); for (const k of SLOTS) if (k in o.gear) { const v = o.gear[k]; g[k] = !v ? null : REALMS[v] || (Object.values(REALMS).includes(v) ? v : null); if (v && !g[k]) throw new Error('ไม่รู้จักชุด ' + v); } L.gear = g; }
+      this.look = L; this.shielded = !!(L.gear && L.gear.shield && H.weapon(id).group === 'one'); this.w = H.weapon(id, this.shielded && SHIELD.free); this.pal = H.palette(L.color, L.hairColor); this.cache = null; this.swing = this.w.group === 'magic' ? L.color : '#bfc3cf';
+      if (was && was !== id) { this.hist.length = 0; if (!this.clip.loop && /combo|cast/.test(this.clip.name)) this.play('ready'); this.sw = this.sw || { k: 1 }; this.sw.w = 1; } return this;
     }
     keys(name) { const m = /^combo([123])$/.exec(name); return m ? this.w.moves[m[1] - 1] : name === 'cast' ? this.w.cast : null; }
     // ความยาวตามธรรมชาติของท่า (วินาที)
@@ -2221,62 +2432,108 @@ float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rg
     // จังหวะที่อาวุธโดนของท่า [{ t, kind }] เมื่อเล่นจบใน dur วินาที  ให้ระบบต่อสู้คำนวณล่วงหน้าได้
     hitTimes(name, dur) { const K = this.keys(name), N = this.natural(name), r = (dur || N) / N, o = []; let t = 0; for (const k of K || []) { if (k.fx) o.push({ t: (t + Math.min(0.05, k.t)) * r, kind: k.fx }); t += k.t; } return o; }
     play(name, o) {
-      o = o || {}; if (!clipDefaults.includes(name)) throw new Error('ไม่มีท่า ' + name); const c = this.clip, loop = !!LOOPS[name]; if (/combo|cast|channel|ready/.test(name)) this.combat = COMBAT; if (loop && c && c.name === name) { if (o.speed !== undefined) c.speed = o.speed; if (o.dur) c.T = o.dur; return c.T; }
-      const N = this.natural(name), T = o.dur || N, prev = this.pose(), b = o.blend !== undefined ? o.blend : name === 'dodge' ? 0.05 : /combo/.test(name) ? Math.min(0.07, T * 0.18) : name === 'hurt' ? 0.04 : 0.11; this.from = prev.depth > 2 || !(b > 0) ? null : { P: prev, t: 0, T: b };
-      const m = /^combo([23])$/.exec(name), chain = m && c.name === 'combo' + (m[1] - 1) ? this.w.moves[m[1] - 2] : null; this.clip = { name, t: 0, T, N, loop, speed: o.speed, next: o.next, from: chain && chain[chain.length - 1], ev: this.hitTimes(name, T), i: 0 }; return T;
+      o = o || {}; if (!clipDefaults.includes(name)) throw new Error('ไม่มีท่า ' + name); const c = this.clip, loop = !!LOOPS[name]; if (/combo|cast|channel|ready/.test(name)) this.combat = COMBAT; if (loop && c.name === name) { if (o.speed !== undefined) c.speed = o.speed; if (o.dur) c.T = o.dur; return c.T; }
+      const N = this.natural(name), T = o.dur || N, m = /^combo([23])$/.exec(name), w = this.sw && this.sw.w; let t = 0; if (moving(name)) { if (moving(c.name)) t = c.t / c.T * T; else { this.way = undefined; this.lw = name === 'run' ? 1 : 0; this.gv = this.pace({ name, speed: o.speed }); t = this.foot(this.lw) * T; } }      // เดินสลับวิ่งไม่เสียจังหวะก้าว
+      this.sw = { k: o.blend === undefined ? SOFT[name] : o.blend > 0 ? cl(o.blend / 0.11, 0.2, 4) : 0, w }; this.clip = { name, t, T, N, loop, speed: o.speed, next: o.next, from: m && c.name === 'combo' + (m[1] - 1) ? m[1] - 2 : undefined, ev: this.hitTimes(name, T), i: 0 }; if (!this.time) { this.sw.k = 0; this.armed = this.holds(name); this.grab = this.armed ? 1 : 0; } return T;      // ตัวที่เพิ่งสร้าง เริ่มท่าแรกได้เลย ไม่ต้องรอชักอาวุธ
     }
     on(n, f) { (this.ev[n] = this.ev[n] || []).push(f); return this; }
     off(n, f) { this.ev[n] = (this.ev[n] || []).filter(q => q !== f); return this; }
     emit(n, d) { for (const f of this.ev[n] || []) f(d, this); }
     // มุมบนพื้นโลกเป็นเรเดียน: 0 = ขวา, π/2 = ลงล่างจอ (เท่ากับ Math.atan2(dy, dx) ในพิกัดโลก)
-    face(a, now) { this.want = a; if (now) this.dir = a; return this; }
+    face(a, now) { this.want = a; if (now) { if (this.cloth) this.cloth.turn((a - this.dir) * 180 / Math.PI); if (this.f0 !== undefined) this.f0 += (a - this.dir) * 180 / Math.PI; this.dir = a; this.spin = 0; } return this; }
     get busy() { return !this.clip.loop && this.clip.t < this.clip.T; }
+    pace(c) { return this.real && this.clip === c ? Math.hypot(this.real[0], this.real[1]) : c.speed === undefined ? (c.name === 'walk' ? H.WALK : H.RUN) : c.speed / UNIT; }
+    foot(w) { const p = this.P, g = H.gait(this.gv, w); let best = 0, low = 1e9; if (p) for (let i = 0; i < 20; i++) { const a = H.foot(i / 20, g, w), b = H.foot(i / 20 + 0.5, g, w), k = (a[0] - p.v[19]) ** 2 + (b[0] - p.v[24]) ** 2 + 0.6 * ((a[1] - p.v[20]) ** 2 + (b[1] - p.v[25]) ** 2); if (k < low) { low = k; best = i / 20; } } return best; }      // ออกตัวจากจังหวะที่ใกล้เท้าตอนนี้ที่สุด
 
-    update(dt) {
-      this.time += dt; this.combat = Math.max(0, this.combat - dt); if ((this.blink -= dt) < -0.12) this.blink = 1.6 + Math.random() * 3; let d = ((this.want - this.dir) % TAU + TAU * 1.5) % TAU - Math.PI; this.dir += d * (1 - Math.exp(-dt * 22)); if (Math.abs(d) < 0.01) this.dir = this.want;
-      const c = this.clip, t0 = c.t; c.t += dt * (c.speed !== undefined && STRIDE[c.name] ? cl(c.speed * c.T / STRIDE[c.name] / 1.0, 0.4, 1.9) : 1); if (this.from && (this.from.t += dt) >= this.from.T) this.from = null;
-      if (this.trail && this.keys(c.name)) for (let t = t0; t < Math.min(c.t, c.T); t += 0.008) this.mark(t, this.time - (c.t - t)); this.hist = this.hist.filter(h => this.time - h.at < 0.13);
+    // vx, vy (ไม่ใส่ก็ได้) = ความเร็วจริงบนพื้นโลก ถ้าใส่ เท้า ผ้า และการเอนตัวจะตรงแม้ตอนชนกำแพงหรือโดนผลัก
+    update(dt, vx, vy) { this.time += dt; if ((this.blink -= dt) < -0.12) this.blink = 1.6 + Math.random() * 3; this.real = vx === undefined ? null : [vx / UNIT, vy / UNIT]; const n = Math.max(1, Math.min(14, Math.ceil(dt / 0.0092 - 0.01))); for (let i = 0; i < n; i++) this.tick(dt / n, this.time - dt * (n - 1 - i) / n); const h = this.hist; let k = 0; while (k < h.length && this.time - h[k].at >= 0.13) k++; if (k) h.splice(0, k); }
+    holds(name) { const w = this.w; return w.carry === 'hand' || w.carry === 'worn' || /combo|cast|channel|ready/.test(name) || (moving(name) ? this.combat > 0 : /dodge|hurt|down/.test(name) && !!this.armed); }
+    tick(h, now) {
+      this.combat = Math.max(0, this.combat - h); if (this.sw) this.join(); let y = 1.386 / 0.048, x = -near(this.want - this.dir), j = this.spin + x * y, e = Math.exp(-y * h); this.dir = this.want + (x + j * h) * e; this.spin = (this.spin - j * y * h) * e;
+      const c = this.clip, go = moving(c.name), v = go ? this.pace(c) : 0, u = c.t / c.T, way = this.course(), sp = go ? v : this.real ? Math.hypot(...this.real) : c.name === 'dodge' ? DASH * (1 - 0.6 * u) : this.drive / UNIT, wx = this.real ? this.real[0] : sp * Math.cos(way), wy = this.real ? -this.real[1] : -sp * Math.sin(way);
+      { const k = ease(h, 0.07), q = ease(h, 0.045), ax = (wx - this.vel[0]) * k, ay = (wy - this.vel[1]) * k; this.vel[0] += ax; this.vel[1] += ay; this.acc[0] += (cl(ax / h, -1600, 1600) - this.acc[0]) * q; this.acc[1] += (cl(ay / h, -1600, 1600) - this.acc[1]) * q; }
+      if (go && this.way !== undefined) this.way += near(way - this.way) * ease(h, 0.045); const on = this.holds(c.name); if (on !== this.armed) { this.armed = on; if (go) { this.sw = { k: 1.3 }; this.join(); } } const fast = /combo|cast/.test(c.name), still = /down|sit|dodge/.test(c.name); this.grab = cl(this.grab + (on ? h / (fast ? 0.12 : 0.3) : -h / 0.42), 0, 1); this.pull += ((fast ? 0.45 : 1) - this.pull) * ease(h, 0.05); this.soak += ((still ? 0 : fast || c.name === 'hurt' ? 0.35 : 1) - this.soak) * ease(h, 0.05); this.lead += (cl(near(this.want - this.dir) * 32, -42, 42) * (still ? 0 : 1) - this.lead) * ease(h, 0.05); const lie = c.name === 'sit' || c.name === 'down' && u > 0.34; if (lie && this.fall === 0) this.seat = c.name === 'sit'; this.fall = cl(this.fall + (lie ? h / 0.36 : -h / 0.2), 0, 1);
+      const t0 = c.t; if (go) { this.lw += ((c.name === 'run' ? 1 : 0) - this.lw) * ease(h, 0.09); this.gv += (v - this.gv) * ease(h, 0.08); const g = H.gait(this.gv, this.lw); c.t += h * Math.max(0.4, v * g.D / g.L) * c.T; } else c.t += h;
+      this.relax(h, this.raw(c, c.t)); const K = this.keys(c.name), sl = K && c.t < c.T && H.track(this.w, c.name === 'cast' ? 'cast' : c.name[5] - 1, c.from).slash(c.t * c.N / c.T), s = this.cloth && !this.lite || sl && (sl.s || sl.ls) ? this.solve(this.out) : null, M = s && this.rot(this.out); if (s && sl && this.trail && c.name !== 'cast') this.mark(sl, s, M, now); if (s && this.cloth && !this.lite) { const f = this.dir * 180 / Math.PI - this.out.v[15], w = this.f0 === undefined || this.dirs8 ? 0 : near((f - this.f0) / 180 * Math.PI) * 180 / Math.PI; this.f0 = f; if (Math.abs(w) > 0.01) this.cloth.turn(w * 0.55); this.cloth.gust += ((c.name === 'channel' ? 170 : c.name === 'cast' && u > 0.28 ? 230 : 0) - this.cloth.gust) * ease(h, 0.09); this.cloth.step(s, M, h, this.vel, this.acc); this.swingBy(s, M, h); }
       while (c.ev && c.i < c.ev.length && c.t >= c.ev[c.i].t) { const e = c.ev[c.i++]; this.emit(e.kind === 'cast' ? 'cast' : 'hit', { clip: c.name, kind: e.kind, n: c.i, of: c.ev.length, tip: this.tip() }); if (this.clip !== c) return; }
-      if (c.loop) { if (c.name === 'walk' || c.name === 'run') { const a = t0 / c.T * 2 | 0, b = c.t / c.T * 2 | 0; if (a !== b) this.emit('step', { clip: c.name, foot: b % 2 ? 'l' : 'r' }); } }
-      else if (c.t >= c.T && !c.done) { c.done = true; this.emit('end', { clip: c.name }); if (this.clip === c && c.name !== 'down') this.play(c.next || (this.combat > 0 || c.name === 'hurt' ? 'ready' : 'idle')); }
+      if (go) { const a = Math.floor(t0 / c.T * 2), b = Math.floor(c.t / c.T * 2); if (a !== b) this.emit('step', { clip: c.name, foot: b % 2 ? 'l' : 'r' }); } else if (!c.loop && c.t >= c.T && !c.done) { c.done = true; this.emit('end', { clip: c.name }); if (this.clip === c && c.name !== 'down') this.play(c.next || (this.combat > 0 || c.name === 'hurt' ? 'ready' : 'idle')); }
     }
-    raw(c, t) {
-      const w = this.w, u = t / c.T, K = this.keys(c.name); let P; if (K) P = H.seq(w, K, cl(t, 0, c.T) * c.N / c.T, c.from); else if (c.name === 'ready') P = H.guard(w, u); else if (c.name === 'channel') { const q = 0.5 - 0.5 * Math.cos(u * TAU); P = H.mixK(w, w.channel[0], w.channel[1], q); P.csw = Math.sin(u * TAU * 2) * 8; }
-      else if (c.name === 'dodge') P = H.dodge(cl(u, 0, 1)); else if (c.name === 'hurt') P = H.hurt(t, c.T); else if (c.name === 'down') P = H.down(t, c.T); else { P = H.POSE[c.name](u); if (this.combat > 0 && (c.name === 'walk' || c.name === 'run') && w.carry !== 'worn') { const g = H.guard(w, u * 2); P = Object.assign({}, P, { arm: g.arm, main: g.main, wpn: g.wpn, yaw: P.yaw * 0.6 - 8, tw: P.tw * 0.5 }); P.hy = -P.yaw; } }
-      return P;
+    course() { return this.real && Math.hypot(this.real[0], this.real[1]) > 4 ? Math.atan2(this.real[1], this.real[0]) : this.want; }      // ทิศที่ตัวเคลื่อนที่จริง
+    raw(c, t) { const w = this.w, u = t / c.T, o = { weapon: w, sex: this.look.sex }; if (this.keys(c.name)) return H.track(w, c.name === 'cast' ? 'cast' : c.name[5] - 1, c.from).at(cl(t, 0, c.T) * c.N / c.T); if (c.name === 'ready') return H.guard(w, u); if (c.name === 'channel') return H.channel(w, u); if (moving(c.name)) { if (this.way === undefined) this.way = this.course(); return H.travel(Object.assign(o, { u, w: this.lw, v: this.gv, d: near(this.way - this.dir), armed: this.armed, shield: this.shielded && this.armed })); } return H[c.name](u, o); }
+    // เริ่มท่าใหม่: จำส่วนต่างของท่าและความเร็วเดิมไว้ แล้วค่อยๆ คลายใน relax  จึงไม่มีการกระตุกแม้เปลี่ยนท่ากลางคัน
+    join() {
+      const j = this.sw, c = this.clip, T = this.raw(c, c.t), P = this.P; this.sw = null; if (!P || !(j.k > 0)) { this.P = T; this.V = new Float64Array(H.NV); this.off = null; this.out = this.over(T); return; }
+      const e = 0.004, N = this.raw(c, c.t + e * (moving(c.name) ? c.T / H.gait(this.gv, this.lw).T : 1)), X = new Float64Array(H.NV), V = new Float64Array(H.NV); for (let i = 0; i < H.NV; i++) { X[i] = P.v[i] - T.v[i]; V[i] = cl(this.V[i], -CAP[i], CAP[i]) - cl((N.v[i] - T.v[i]) / e, -CAP[i], CAP[i]); if (i === 14 || i === 15) X[i] -= 360 * Math.round((X[i] + V[i] * 0.08) / 360); }      // หมุนค้างอยู่ให้หมุนต่อทางเดิม
+      const o = this.off = { X, V, k: j.k }; for (const n of ['q', 'q2']) if (P[n] && T[n] && !j.w) { const w = qlog(qmul(N[n], qinv(T[n]))), a = this['w' + n] || [0, 0, 0]; o[n] = [qlog(qmul(P[n], qinv(T[n]))), a.map((x, i) => cl(x, -30, 30) - cl(w[i] / e, -30, 30))]; } if (P.ex && T.ex && P.ex.length === T.ex.length && !j.w) o.ex = [P.ex.map((x, i) => x - T.ex[i]), T.ex.map(() => 0)]; this.P = this.sum(T);
     }
-    pose() { let P = this.raw(this.clip, this.clip.t); const f = this.from; if (f) { let a = f.P; if (Math.abs(a.turn - P.turn) > 180 || Math.abs(a.roll - P.roll) > 180) a = Object.assign({}, a, { turn: a.turn % 360, roll: a.roll % 360 }); if (Math.abs(a.turn - P.turn) > 180) a.turn -= 360 * Math.sign(a.turn - P.turn); if (Math.abs(a.roll - P.roll) > 180) a.roll -= 360 * Math.sign(a.roll - P.roll); P = H.mixP(a, P, H.smooth(f.t / f.T)); } return P; }
-    // จุดปลายอาวุธในพิกัดตัวละคร  side 'l' = มืออีกข้าง
-    end(P, s, side) {
-      const w = this.w, m = w.main, o = m === 'r' ? 'l' : 'r', hand = s.hands[side ? o : m][0], k = P.wpn; if (!k) return hand; const D = side ? k.LD : k.D; if (!D) return hand; const d = H.sph(D[0], D[1]); if (!side) { if (k.st.whip) return add(hand, k.st.whip[k.st.whip.length - 1]); if (k.st.doll) return add(add(hand, k.st.doll), [0, 0, 8]); if (w.id === 'orb') return add(hand, mul(d, 9.5 + (k.st.up || 0))); if (w.id === 'lantern') return add(add(hand, mul(d, 15)), [0, 0, -11]); } return add(hand, mul(d, w.tip));
+    sum(T) { const o = this.off; if (!o) return T; const P = Object.assign({}, T, { v: T.v.map((x, i) => x + o.X[i]) }); for (const n of ['q', 'q2']) if (o[n] && T[n]) P[n] = qmul(qexp(o[n][0]), T[n]); if (o.ex && T.ex) P.ex = T.ex.map((x, i) => x + o.ex[0][i]); return P; }
+    relax(h, T) {
+      const o = this.off, was = this.P, V = this.V; if (o) { let big = 0; const go = (X, W, n, hl) => { const y = 1.386 / (hl * o.k), e = Math.exp(-y * h); for (let i = n[0]; i < n[1]; i++) { const j = W[i] + X[i] * y; X[i] = (X[i] + j * h) * e; W[i] = (W[i] - j * y * h) * e; big = Math.max(big, Math.abs(X[i])); } }; go(o.X, o.V, [0, 18], HALF[0]); go(o.X, o.V, [18, 28], HALF[18]); go(o.X, o.V, [28, 40], HALF[28]); go(o.X, o.V, [40, 42], HALF[40]); go(o.X, o.V, [42, 43], HALF[0]); for (const n of ['q', 'q2']) if (o[n]) go(o[n][0], o[n][1], [0, 3], 0.055); if (o.ex) o.ex[0].forEach((_, i) => go(o.ex[0], o.ex[1], [i, i + 1], 0.05 + 0.004 * i)); if (big < 0.002) this.off = null; }
+      const P = this.P = this.sum(T); for (let i = 0; i < H.NV; i++) V[i] = (P.v[i] - was.v[i]) / h; for (const n of ['q', 'q2']) this['w' + n] = P[n] && was[n] ? mul(qlog(qmul(P[n], qinv(was[n]))), 1 / h) : null;
+      // แรงก้าวไปข้างหน้าของท่าโจมตี (หน่วยโลกต่อวินาที): เท้าที่รับน้ำหนักอยู่กับพื้น ตัวจึงเคลื่อนไปเท่าที่เท้าถอยเทียบตัว  เกมจะใช้หรือไม่ก็ได้
+      if (this.keys(this.clip.name)) { let d = 0, k = 0; for (const n of [18, 23]) { const a = H.contact(P.v, n), b = H.contact(was.v, n), w = Math.exp(-3 * Math.max(0, a[1], b[1])); d += (b[0] - a[0]) / h * w; k += w; } this.drive += ((k > 0.02 ? cl(d / k * UNIT, 0, 260) : this.drive) - this.drive) * ease(h, 0.025); } else this.drive = 0;
+      [18, 23].forEach((n, i) => { const q = this.off ? Math.min(4.5, Math.hypot(this.off.V[n], this.off.V[n + 1]) * 0.026 * (this.off.V[n + 1] < 0 ? 0.45 : 1)) : 0; this.lift[i] += (q - this.lift[i]) * ease(h, 0.022); }); this.tp += Math.abs(this.spin) * h; this.out = this.over(P);
     }
-    mark(t, at) { const c = this.clip, P = this.raw(c, t), K = this.keys(c.name), N = t * c.N / c.T; let i = 0, q = N; while (i < K.length - 1 && q >= K[i].t) q -= K[i++].t; const k = K[i]; if (!(k.s === 1 || k.ls === 1) || !P.wpn || c.name === 'cast') return; const s = H.solve(P, this.look.sex), R = this.rot(P), f = (p, r) => this.world(p, R), h = {}; for (const [n, on, side] of [['a', k.s === 1, ''], ['b', k.ls === 1 && P.wpn.LD, 'l']]) if (on) { const e = this.end(P, s, side), g = s.hands[side ? (this.w.main === 'r' ? 'l' : 'r') : this.w.main][0]; h[n] = [f(e), f([mix(g[0], e[0], 0.45), mix(g[1], e[1], 0.45), mix(g[2], e[2], 0.45)])]; } h.at = at; h.k = K.indexOf(k); h.c = c; this.hist.push(h); }
-    faceDeg() { let a = this.dir * 180 / Math.PI + 90; return this.dirs8 ? Math.round(a / 45) * 45 : a; }
-    rot(P) { return this.M.reset(this.faceDeg() - P.turn, P.fall, P.roll); }
-    world(p, M) { const q = M.pt(p); return { x: q[0] * UNIT, y: -q[1] * UNIT, z: q[2] * CP * UNIT }; }
-    // ปลายอาวุธเทียบเท้า หน่วยโลกเดียวกับแมพ (จอ: sx + x, sy + y*0.5 - z)
-    tip(side) { const P = this.pose(), s = H.solve(P, this.look.sex); return this.world(this.end(P, s, side), this.rot(P)); }
+    // สิ่งที่ซ้อนบนทุกท่า: เอนตามแรงออกตัว เบรก และเลี้ยว  หัวหันนำ  ยกเท้าตอนขยับจุดยืน
+    over(P) {
+      const v = P.v.slice(), k = this.soak, a = this.dir, A = this.acc, f = A[0] * Math.cos(a) - A[1] * Math.sin(a), s = -A[0] * Math.sin(a) - A[1] * Math.cos(a), bank = cl(s * 0.0065, -11, 11) * k; v[6] += cl(f * 0.0085, -11, 10) * k; v[2] -= Math.abs(cl(f * 0.002, -2.4, 2.4)) * k; v[4] += bank * 0.45; v[7] += bank * 0.6; v[0] += bank * 0.14; v[5] -= this.lead; v[20] += this.lift[0]; v[25] += this.lift[1];
+      const w = Math.min(1, Math.abs(this.spin) / 5) * k; if (w > 0.02 && !moving(this.clip.name)) { const q = Math.sin(this.tp * 2.6); v[20] += 3 * w * Math.max(0, q); v[25] += 3 * w * Math.max(0, -q); } return Object.assign({}, P, { v });
+    }
+    pose() { if (this.sw) { this.join(); this.out = this.over(this.P); } return this.out; }
+    // มือเอื้อมไปที่เก็บอาวุธตอนชักและเก็บ
+    solve(P, still) {
+      const g = still ? (this.armed ? 1 : 0) : this.grab, w = this.w; let S = null; const k = g > 0 && g < 1 && w.carry !== 'worn' && w.carry !== 'hand' ? H.smooth(g / 0.42) * (1 - H.smooth((g - 0.58) / 0.42)) * this.pull * Math.max(0, 1 - this.fall * 4) : 0; P.main = w.main; P.off = w.off;
+      const r = H.solve(P, this.look.sex, k > 0.001 ? (s, n) => { S = S || H.socket(w, s, this.time); const q = S[n === w.main ? 0 : 1], o = n === 'r' ? 1 : -1; return q && [q.o, k, H.V3.mv(s.U, q.o[2] > s.hip[2] + 18 ? [o * 0.8, 0.1, 0.5] : [o * 0.7, -0.7, 0.1])]; } : null); r.gear = this.look.gear || {}; return r;
+    }
+    // หมุนอาวุธจากกรอบ a ไป b  จำทางที่หมุนไว้ จะได้ไม่พลิกกลับทางกลางคัน
+    twist(id, a, b, t, still) { if (t <= 0) return a; if (t >= 1) return b; const p = qm(a), was = this.arc[id]; let w = qlog(qmul(qm(b), qinv(p))); const l = Math.hypot(...w); if (was && l > 0.2) { const u = mul(w, 1 - TAU / l), d = q => Math.hypot(q[0] - was[0], q[1] - was[1], q[2] - was[2]); if (d(u) < d(w)) w = u; } if (!still) this.arc[id] = w; return H.V3.mq(qmul(qexp(mul(w, t)), p)); }
+    // กรอบอาวุธตอนนี้ (มือหลัก, มือรอง) ในแกนที่ยืนบนพื้นแล้ว: ในมือ ที่เก็บ หรือบนพื้น ไหลต่อกันตาม grab และ fall
+    frames(P, s, M, still) {
+      const w = this.w, F = M.F, up = o => F ? add(mv(F, o), M.up) : o, tw = a => F ? mm(F, a) : a, m = w.main, o = m === 'r' ? 'l' : 'r', st = Object.assign({ time: this.time }, w.st, P.st, P.ex && H.unextra(w, P.ex)), g = still ? (this.armed ? 1 : 0) : this.grab, z = still ? (this.clip.name === 'sit' || this.clip.name === 'down' && this.clip.t > this.clip.T * 0.7 ? 1 : 0) : this.fall;
+      if (w.carry === 'worn') return ['r', 'l'].map(n => ({ o: up(s.hands[n][0]), ax: tw(H.gripTo(null, s.hands[n][0], s.hands[n][1], mv(s.U, [1, 0, 0])).ax), st })); let L = [{ o: s.hands[m][0], ax: H.V3.mq(P.q), st }]; if (w.ready[0].ld) L.push({ o: s.hands[o][0], ax: H.V3.mq(P.q2), st: Object.assign({}, st, st.l) });
+      if (!(g > 0 && g < 1)) this.arc.g0 = this.arc.g1 = null; if (!(z > 0 && z < 1)) this.arc.z0 = this.arc.z1 = null;
+      if (g < 1) { const K = H.socket(w, s, this.time), a = H.smooth((g - 0.4) / 0.24), b = H.smooth((g - 0.4) / 0.58); L = L.map((f, i) => ({ o: mix3(K[i].o, f.o, a), ax: this.twist('g' + i, K[i].ax, f.ax, b, still), st: a < 0.5 ? K[i].st : f.st })); } L = L.map(f => ({ o: up(f.o), ax: tw(f.ax), st: f.st }));
+      if (z > 0) { const G = H.ground(w, s, still ? this.clip.name === 'sit' : this.seat), a = H.smooth(z), b = Math.min(1, z * 1.35); L = L.map((f, i) => ({ o: [mix(f.o[0], G[i].o[0], a), mix(f.o[1], G[i].o[1], a), mix(f.o[2], G[i].o[2], b * b) + 3 * Math.max(0, Math.sin((b === 1 ? (z - 0.74) / 0.26 : 0) * Math.PI))], ax: this.twist('z' + i, f.ax, G[i].ax, a, still), st: a < 0.5 ? f.st : G[i].st })); }
+      if (w.id === 'lantern' || w.id === 'puppet') { const q = this.hang, r = M.R, x = [r[0] * q[0] + r[3] * q[1], r[1] * q[0] + r[4] * q[1]]; L[0].st = Object.assign({}, L[0].st, w.id === 'lantern' ? { hang: x } : L[0].st.doll && !L[0].st.face ? { doll: add(L[0].st.doll, [x[0] * 14, x[1] * 14, 0]) } : null); } return L;
+    }
+    swingBy(s, M, h) { if (this.w.id !== 'lantern' && this.w.id !== 'puppet') return; const p = M.pt(s.hands[this.w.main][0]), q = this.hang, l = this.hp || p, lv = this.hv || [0, 0], v = [(p[0] - l[0]) / h, (p[1] - l[1]) / h]; for (let i = 0; i < 2; i++) { const a = cl((v[i] - lv[i]) / h + this.acc[i], -5000, 5000); q[i + 2] += (-95 * q[i] - 5.5 * q[i + 2] - a * 0.045 - this.vel[i] * 0.09) * h; q[i] = cl(q[i] + q[i + 2] * h, -1.1, 1.1); } this.hp = p; this.hv = v; }
+    // ปลายอาวุธจากกรอบ
+    end(f) { const w = this.w, st = f.st, d = col(f.ax, 2); if (st.whip) return add(f.o, st.whip[st.whip.length - 1]); if (st.doll) return add(add(f.o, st.doll), [0, 0, 8]); if (w.id === 'orb') return add(f.o, mul(d, 9.5 + (st.up || 0))); if (w.id === 'lantern') return add(add(f.o, mul(d, 15)), [0, 0, -11]); return add(f.o, mul(d, w.tip)); }
+    mark(k, s, M, at) { const L = this.frames(this.out, s, M), h = { at, c: this.clip }; for (const [n, on, f] of [['a', k.s, L[0]], ['b', k.ls, L[1]]]) if (on && f) { const e = this.end(f); h[n] = [this.world(e, M), this.world(mix3(f.o, e, 0.45), M)]; } this.hist.push(h); }
+    faceDeg() { const a = this.dir * 180 / Math.PI + 90, r = this.dirs8 ? Math.round(a / 45) * 45 : a; if (this.dirs8 && this.cloth && this.was8 !== undefined && this.was8 !== r) this.cloth.turn(r - this.was8); this.was8 = this.dirs8 ? r : undefined; return r; }
+    rot(P) { const v = P.v, M = this.M.reset(this.faceDeg() - v[15], v[13], v[14]); if (M.F) M.up[2] = Math.max(v[42], -1.5 - H.lowest(H.solve(P, this.look.sex), M.F)); return M; }
+    world(p, M) { const q = mv(M.R, p); return { x: q[0] * UNIT, y: -q[1] * UNIT, z: q[2] * CP * UNIT }; }
+    // ปลายอาวุธเทียบเท้า หน่วยโลกเดียวกับแมพ (จอ: sx + x, sy + y*0.5 - z)  side 'l' = มืออีกข้าง
+    tip(side) { const P = this.pose(), M = this.rot(P), s = this.solve(P), L = this.frames(P, s, M), f = L[side ? 1 : 0], h = s.hands[side ? (this.w.main === 'r' ? 'l' : 'r') : this.w.main][0]; return this.world(f && this.grab > 0.4 ? this.end(f) : M.F ? add(mv(M.F, h), M.up) : h, M); }
 
-    build(P) {
-      const L = this.look, w = this.w, s = H.solve(P, L.sex), M = this.rot(P), c = this.clip, k = P.wpn, G = s.gear = L.gear || {}; H.body(M, s); const strike = this.keys(c.name) && c.t > c.T * 0.25 && c.t < c.T * 0.8, look = c.name === 'down' || c.name === 'hurt' || this.blink < 0 ? 'shut' : strike || c.name === 'dodge' ? 'shout' : ''; H.head(M, s, look); H.hair(M, s, L.hair, G.helmet); if (G.helmet) H.helmet(M, s, G.helmet);
-      if (this.shielded) { const v = q => H.V3.mv(s.U, q); if (k) { const n = v([-0.45, 1, 0.1]); H.shield(M, add(s.hands.l[0], mul(H.V3.unit(n), 3.2)), n, G.shield, [0, 0, 1]); } else if (c.name !== 'sit' && c.name !== 'down') H.shield(M, add(s.hip, v([0, w.carry === 'back' ? -12.5 : -9, 15.5])), v([0, -1, 0.05]), G.shield, v([0, 0, 1])); }
-     
-      if (k) { const st = Object.assign({ time: this.time }, k.st), f = H.SHAPE[w.id], m = w.main; f(H.grip(M, s.hands[m][0], k.D[0], k.D[1], k.e), st); if (k.LD) f(H.grip(M, s.hands[m === 'r' ? 'l' : 'r'][0], k.LD[0], k.LD[1], k.le), Object.assign({}, st, st.l)); } else H.carry(M, w, c.name, c.t / c.T * 2, s, this.time); return M;
+    // still = ภาพนิ่ง ไม่ใช้ผ้าจำลอง (ตัววาดสำรอง)
+    build(P, still) {
+      const L = this.look, w = this.w, M = this.rot(P), s = this.solve(P, still), c = this.clip, G = s.gear, v = q => mv(s.U, q); if (!still && this.cloth && !this.lite) { this.cloth.fit(s, M); s.cloth = this.cloth; s.sway = this.cloth.sway(M); }
+      H.body(M, s); const strike = this.keys(c.name) && c.t > c.T * 0.25 && c.t < c.T * 0.8, look = c.name === 'down' || c.name === 'hurt' || this.blink < 0 ? 'shut' : strike || c.name === 'dodge' ? 'shout' : ''; H.head(M, s, look); H.hair(M, s, L.hair, G.helmet); if (G.helmet) H.helmet(M, s, G.helmet);
+      const g = still ? (this.armed ? 1 : 0) : this.grab; if (this.shielded && !(g < 0.5 && (c.name === 'sit' || c.name === 'down'))) { const k = H.smooth((g - 0.3) / 0.55), n1 = unit(v([-0.45, 1, 0.1])), n = unit(add(mix3(v([0, -1, 0.05]), n1, k), v([-0.9 * Math.sin(Math.PI * k), 0, 0]))), a = add(s.hip, v([0, w.carry === 'back' ? -12.5 : -9, 15.5])), b = add(s.hands.l[0], mul(n1, 3.2)); H.shield(M, add(mix3(a, b, k), v([-11 * Math.sin(Math.PI * k), 0, 0])), n, G.shield, mix3(v([0, 0, 1]), [0, 0, 1], k)); }
+      H.sheath(M, w, s); const F = M.F, fr = this.frames(P, s, M, still); M.F = null; for (const f of fr) H.SHAPE[w.id](H.gripAt(M, f.o, f.ax), f.st); M.F = F; return M;
     }
     amb() { const l = this.light; if (!l) return [0, 0, 0, 0]; const n = parseInt(l.color.slice(1), 16); return [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255, l.amount === undefined ? 0.09 : l.amount]; }
     // วาดที่ (sx, sy) = เท้า  scale = พิกเซลของ ctx ต่อหน่วยโลก (ตัวเดียวกับที่ MapRenderer ส่งให้ player)
     draw(ctx, sx, sy, scale) {
       scale = scale || 1; const m = ctx.getTransform(), z = Math.hypot(m.a, m.b) || 1; let k = UNIT * scale * z, R = H.renderer(this.force), r; const u = UNIT * scale, up = Math.sin(this.dir) < -0.2; if (up) this.drawTrail(ctx, sx, sy, scale);
       if (!R.soft) try { r = R.render(this.build(this.pose()), this.pal, Math.min(k, 6), this.amb()); if (k > 6) k = 6; } catch (e) { R = H.renderer('soft'); }
-      if (R.soft) r = this.softDraw(R, k = Math.min(k, 2)); const q = u / k; ctx.drawImage(r.cv, r.sx, r.sy, r.w, r.h, sx + r.x * q, sy + r.y * q, r.w * q, r.h * q); if (!up) this.drawTrail(ctx, sx, sy, scale);
+      if (R.soft) { this.lite = true; r = this.softDraw(R, k = Math.min(k, 2)); } const q = u / k; ctx.drawImage(r.cv, r.sx, r.sy, r.w, r.h, sx + r.x * q, sy + r.y * q, r.w * q, r.h * q); if (!up) this.drawTrail(ctx, sx, sy, scale);
     }
     softDraw(R, k) {                                                 // เครื่องที่ไม่มี WebGL2: 12 ภาพต่อวินาที 8 ทิศ เก็บภาพที่วาดแล้วไว้ใช้ซ้ำ
-      const c = this.clip, L = this.look, n = Math.max(1, Math.round(c.T * 12)), i = c.loop ? Math.floor(c.t / c.T * n) % n : Math.min(n - 1, Math.floor(c.t / c.T * n)), a = ((Math.round(this.dir / TAU * 8) % 8) + 8) % 8, id = [c.name, i, a, k.toFixed(2), this.combat > 0, (this.light || {}).color].join(); const C = this.cache || (this.cache = new Map()); let r = C.get(id); if (r) return r;
-      const d = this.dir, t = c.t, f = this.from; this.dir = a / 8 * TAU; c.t = (i + 0.5) / n * c.T; this.from = null; r = R.render(this.build(this.pose()), this.pal, k, this.amb()); this.dir = d; c.t = t; this.from = f; if (C.size > 260) C.delete(C.keys().next().value); C.set(id, r); return r;
+      const c = this.clip, n = Math.max(1, Math.round(c.T * 12)), i = c.loop ? Math.floor(c.t / c.T * n) % (c.name === 'idle' ? n * 4 : c.name === 'ready' || c.name === 'sit' ? n * 2 : n) : Math.min(n - 1, Math.floor(c.t / c.T * n)), a = ((Math.round(this.dir / TAU * 8) % 8) + 8) % 8, id = [c.name, i, a, k.toFixed(2), this.armed, (this.light || {}).color].join(); const C = this.cache || (this.cache = new Map()); let r = C.get(id); if (r) return r;
+      const d = this.dir, t = c.t; this.dir = a / 8 * TAU; c.t = (i + 0.5) / n * c.T; r = R.render(this.build(this.raw(c, c.t), true), this.pal, k, this.amb()); this.dir = d; c.t = t; if (C.size > 260) C.delete(C.keys().next().value); C.set(id, r); return r;
     }
-    drawTrail(g, sx, sy, scale) {
-      const h = this.hist; if (!this.trail || h.length < 2) return; g.save(); g.lineJoin = g.lineCap = 'round';
-      for (const n of ['a', 'b']) { let run = []; const flush = () => { if (run.length > 2) { const X = p => sx + p.x * scale, Y = p => sy + (p.y * 0.5 - p.z) * scale, life = q => 1 - (this.time - q.at) / 0.13, N = run.length; g.beginPath(); run.forEach(q => g.lineTo(X(q[n][0]), Y(q[n][0]))); for (let i = N - 1; i >= 0; i--) { const q = run[i], w = cl(life(q), 0, 1) * (i / N) * 0.95, a = q[n][0], b = q[n][1]; g.lineTo(mix(X(a), X(b), w), mix(Y(a), Y(b), w)); } g.closePath(); g.lineWidth = 4 * scale; g.strokeStyle = '#33232d'; g.stroke(); g.fillStyle = this.swing; g.fill(); g.beginPath(); run.forEach(q => g.lineTo(X(q[n][0]), Y(q[n][0]))); g.lineWidth = 2 * scale; g.strokeStyle = '#ece4d8'; g.stroke(); } run = []; }; for (const q of h) { if (!q[n] || run.length && q.c !== run[0].c) flush(); if (q[n]) run.push(q); } flush(); } g.restore();
+    drawTrail(g, sx, sy, scale) {                                    // วงดาบ: ร้อยจุดปลายอาวุธเป็นโค้งเนียน
+      const h = this.hist; if (!this.trail || h.length < 2) return; g.save(); g.lineJoin = g.lineCap = 'round'; const X = p => sx + p.x * scale, Y = p => sy + (p.y * 0.5 - p.z) * scale;
+      for (const n of ['a', 'b']) {
+        let run = []; const flush = () => {
+          const N = run.length, R = []; if (N > 2) {
+            for (let i = 0; i < N; i++) { const [a, b, c, d] = [run[Math.max(0, i - 1)], run[i], run[Math.min(N - 1, i + 1)], run[Math.min(N - 1, i + 2)]]; for (let s = 0; s < (i < N - 1 ? 3 : 1); s++) { const t = s / 3; R.push(b.map((v, k) => 0.5 * (2 * v + (c[k] - a[k]) * t + (2 * a[k] - 5 * v + 4 * c[k] - d[k]) * t * t + (3 * v - a[k] - 3 * c[k] + d[k]) * t * t * t))); } }
+            const Q = R.length; g.beginPath(); for (const q of R) g.lineTo(q[0], q[1]); for (let i = Q - 1; i >= 0; i--) { const q = R[i], w = cl(q[4], 0, 1) * (i / Q) * 0.95; g.lineTo(mix(q[0], q[2], w), mix(q[1], q[3], w)); } g.closePath(); g.lineWidth = 4 * scale; g.strokeStyle = '#33232d'; g.stroke(); g.fillStyle = this.swing; g.fill(); g.beginPath(); for (const q of R) g.lineTo(q[0], q[1]); g.lineWidth = 2 * scale; g.strokeStyle = '#ece4d8'; g.stroke();
+          } run = [];
+        }; let c = null; for (const q of h) { if (!q[n] || q.c !== c) flush(); c = q.c; if (q[n]) run.push([X(q[n][0]), Y(q[n][0]), X(q[n][1]), Y(q[n][1]), 1 - (this.time - q.at) / 0.13]); } flush();
+      } g.restore();
     }
   }
   H.Hero = Hero; H.SINS = SINS; H.HAIRS = HAIRS; H.LIGHT = LIGHT; H.REALMS = REALMS; H.SLOTS = SLOTS; H.UNIT = UNIT; H.CLIPS = clipDefaults; H.weaponId = weaponId; H.create = o => new Hero(o); H.load = async o => new Hero(o);
@@ -2289,11 +2546,11 @@ float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rg
 // หน้าทดลองอัศวิน: เดินบนแมพจริงทั้ง 7 ดัน  ดูเป็นตัวอย่างการต่ออัศวินเข้ากับ MapRenderer
 (async function () {
   const A = AldriaMaps, H = AldriaHeroes, C = A.CONFIG, $ = id => document.getElementById(id), D = A.DATA.dungeons, cv = $('game'), R = new A.MapRenderer(cv);
-  let st = { sin: 'โทสะ', weapon: 'gsword', d: 1, clip: 'run', grp: 'two', gear: {} }; try { Object.assign(st, JSON.parse(localStorage.getItem('aldria-heroes') || '{}')); } catch (e) {} if (!H.SINS[st.sin] || !H.weaponId(st.weapon)) { st.sin = 'โทสะ'; st.weapon = 'gsword'; } if (!st.gear || Object.values(st.gear).some(v => v && !H.REALMS[v])) st.gear = {}; if (!(st.d >= 1 && st.d <= 7)) st.d = 1; if (!H.CLIPS.includes(st.clip)) st.clip = 'run';
-  const hero = await H.load(st), show = await H.load(st); show.trail = false; show.blink = 1e9; let map, fog, x, y, path = [], target = null, fx = [], queued = 0;
+  let st = { sin: 'โทสะ', weapon: 'gsword', d: 1, clip: 'run', grp: 'two', gear: {}, armed: false, slow: false, near: false }; const VIEW = [C.VIEW_MIN, C.VIEW_MAX]; try { Object.assign(st, JSON.parse(localStorage.getItem('aldria-heroes') || '{}')); } catch (e) {} if (!H.SINS[st.sin] || !H.weaponId(st.weapon)) { st.sin = 'โทสะ'; st.weapon = 'gsword'; } if (!st.gear || Object.values(st.gear).some(v => v && !H.REALMS[v])) st.gear = {}; if (!(st.d >= 1 && st.d <= 7)) st.d = 1; if (!H.CLIPS.includes(st.clip)) st.clip = 'run';
+  const hero = await H.load(st), show = await H.load(st); show.trail = false; show.blink = 1e9; let map, fog, x, y, vx = 0, vy = 0, path = [], target = null, fx = [], queued = 0;
   if (/soft/.test(location.search)) hero.force = show.force = 'soft';
   function enter(d) { map = A.generate({ dungeon: d, floor: 1, seed: 7 }); fog = new A.Fog(map); fog.all(); R.setMap(map, fog); x = map.spawn.x; y = map.spawn.y; path = []; target = null; hero.light = show.light = H.scene(d); size(); }
-  const size = () => { const b = cv.parentElement; R.resize(b.clientWidth, b.clientHeight, devicePixelRatio || 1); };
+  const size = () => { const b = cv.parentElement; [C.VIEW_MIN, C.VIEW_MAX] = VIEW.map(v => v / (st.near ? 1.9 : 1)); R.resize(b.clientWidth, b.clientHeight, devicePixelRatio || 1); };
   // ---- เอฟเฟกต์เล็กๆ ตรงจุดที่โดน ให้เห็นว่า on('hit') และ tip() ตรงที่
   hero.on('hit', e => { const far = ['range', 'magic'].includes(hero.w.group), a = hero.dir, p = e.tip; fx.push({ t: 0, x: x + p.x, y: y + p.y, z: p.z, r: /shock|quake|heavy|crack|chord/.test(e.kind) ? 34 : 20 }); if (far) fx.push({ t: 0, x: x + p.x, y: y + p.y, z: p.z, vx: Math.cos(a) * 900, vy: Math.sin(a) * 900, c: hero.look.color }); });
   hero.on('cast', () => fx.push({ t: 0, x, y, z: 0, ring: 1, c: hero.look.color })); hero.on('end', e => { if (/^combo[12]$/.test(e.clip) && queued) { queued--; hero.play('combo' + (+e.clip[5] + 1)); } else queued = 0; });
@@ -2303,7 +2560,7 @@ float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rg
   const free = () => !hero.busy && hero.clip.name !== 'down', attack = () => { if (/^combo/.test(hero.clip.name) && hero.busy) { queued = Math.min(2, queued + 1); return; } if (!free()) return; path = []; target = null; hold = false; queued = 2; hero.play('combo1'); }, dodge = () => { if (hero.clip.name === 'dodge') return; const m = move(); if (m) hero.face(Math.atan2(m[1], m[0]), true); dash = [Math.cos(hero.want), Math.sin(hero.want)]; queued = 0; hold = false; path = []; target = null; hero.play('dodge'); };
   function move() { let a = 0, b = 0; for (const k in keys) { a += dir[k][0]; b += dir[k][1]; } if (joy) { a = joy[0]; b = joy[1]; } if (!a && !b && path.length) { a = path[0].x - x; b = path[0].y - y; while (path.length && Math.hypot(a, b) < 14) { path.shift(); if (!path.length) { target = null; return null; } a = path[0].x - x; b = path[0].y - y; } } const l = Math.hypot(a, b); return l > 0.08 ? [a / l, b / l] : null; }
   addEventListener('keydown', e => { if (dir[e.code]) { keys[e.code] = 1; path = []; target = null; e.preventDefault(); } else if (e.code === 'KeyJ') attack(); else if (e.code === 'KeyL' || e.code === 'ShiftLeft') dodge(); else if (e.code === 'KeyK' && free()) hero.play('cast'); }); addEventListener('keyup', e => { delete keys[e.code]; }); addEventListener('blur', () => { for (const k in keys) delete keys[k]; joy = null; });
-  $('atk').onclick = attack; $('dodge').onclick = dodge; $('cast').onclick = () => { if (free()) { hold = false; hero.play('cast'); ui(); } }; $('hold').onclick = () => { hold = !hold; if (!hold) hero.play('ready'); ui(); };
+  $('atk').onclick = attack; $('dodge').onclick = dodge; $('cast').onclick = () => { if (free()) { hold = false; hero.play('cast'); ui(); } }; $('near').onclick = () => { st.near = !st.near; size(); ui(); }; $('hold').onclick = () => { hold = !hold; if (!hold) hero.play('ready'); ui(); };
   cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(), p = R.toWorld(e.clientX - r.left, e.clientY - r.top); path = A.findPath(map, x, y, p.x, p.y) || []; target = path.length ? path[path.length - 1] : null; hold = false; ui(); });
   const J = $('joy'), jm = e => { const b = J.getBoundingClientRect(), a = e.clientX - b.left - b.width / 2, c = e.clientY - b.top - b.height / 2, l = Math.hypot(a, c) || 1, q = Math.min(1, l / 42); joy = [a / l * q, c / l * q]; J.firstChild.style.transform = `translate(${joy[0] * 38}px,${joy[1] * 38}px)`; path = []; target = null; }; J.onpointerdown = e => { J.setPointerCapture(e.pointerId); jm(e); }; J.onpointermove = e => { if (joy) jm(e); }; J.onpointerup = J.onpointercancel = () => { joy = null; J.firstChild.style.transform = ''; };
   // ---- ปุ่มเลือก
@@ -2311,19 +2568,21 @@ float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rg
   function ui() {
     $('sins').innerHTML = Object.entries(H.SINS).map(([n, s]) => b('sin', n, n, s.color, n === st.sin)).join(''); $('grp').innerHTML = H.DATA.groups.map(g => b('grp', g[0], g[1], 0, g[0] === st.grp)).join(''); $('wps').innerHTML = H.DATA.weapons.filter(w => w.group === st.grp).map(w => b('weapon', w.id, w.th, 0, w.id === hero.w.id)).join(''); $('maps').innerHTML = D.map(d => b('d', d.no, d.name, 0, d.no === st.d)).join('');
     $('sets').innerHTML = REALM.map(([k, n]) => b('set', k, k ? 'ครบชุด' + n : 'ชุดเริ่มต้น', 0, H.SLOTS.every(s => (st.gear[s] || '') === k))).join(''); $('gear').innerHTML = H.SLOTS.map(s => `<span>${GEAR[s]}</span><div class="row">${REALM.map(([k, n]) => b('slot', s + '|' + k, n, 0, (st.gear[s] || '') === k)).join('')}</div>`).join(''); $('note').textContent = st.gear.shield && hero.w.group !== 'one' ? 'โล่ใช้ได้เฉพาะอาวุธประชิดมือเดียว: ดาบ ขวาน กระบอง หอก' : '';
-    $('clips').innerHTML = H.CLIPS.map(c => b('clip', c, TH[c] || `${c[5]} ${hero.w.names[c[5] - 1]}`, 0, c === st.clip)).join(''); $('who').firstChild.textContent = 'อัศวิน' + st.sin; $('who').lastChild.textContent = hero.w.th; $('hold').setAttribute('aria-pressed', hold); try { localStorage.setItem('aldria-heroes', JSON.stringify(st)); } catch (e) {}
+    $('clips').innerHTML = H.CLIPS.map(c => b('clip', c, TH[c] || `${c[5]} ${hero.w.names[c[5] - 1]}`, 0, c === st.clip)).join(''); for (const k of ['armed', 'slow', 'near']) $(k).setAttribute('aria-pressed', !!st[k]); $('who').firstChild.textContent = 'อัศวิน' + st.sin; $('who').lastChild.textContent = hero.w.th; $('hold').setAttribute('aria-pressed', hold); try { localStorage.setItem('aldria-heroes', JSON.stringify(st)); } catch (e) {}
   }
-  document.querySelector('main').addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; const d = t.dataset; if (d.sin) { st.sin = d.sin; hero.set({ sin: d.sin }); show.set({ sin: d.sin }); } else if (d.set !== undefined || d.slot) { if (d.slot) { const [s, k] = d.slot.split('|'); st.gear[s] = k; } else for (const s of H.SLOTS) st.gear[s] = d.set; hero.set({ gear: st.gear }); show.set({ gear: st.gear }); } else if (d.grp) st.grp = d.grp; else if (d.weapon) { st.weapon = d.weapon; hero.set({ weapon: d.weapon }); show.set({ weapon: d.weapon }); hero.play('ready'); } else if (d.d) { st.d = +d.d; enter(st.d); } else if (d.clip) { st.clip = d.clip; show.play(d.clip); show.clip.t = 0; } else return; ui(); });
+  document.querySelector('main').addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; const d = t.dataset; if (d.sin) { st.sin = d.sin; hero.set({ sin: d.sin }); show.set({ sin: d.sin }); } else if (d.set !== undefined || d.slot) { if (d.slot) { const [s, k] = d.slot.split('|'); st.gear[s] = k; } else for (const s of H.SLOTS) st.gear[s] = d.set; hero.set({ gear: st.gear }); show.set({ gear: st.gear }); } else if (d.grp) st.grp = d.grp; else if (d.weapon) { st.weapon = d.weapon; hero.set({ weapon: d.weapon }); show.set({ weapon: d.weapon }); hero.play('ready'); } else if (d.d) { st.d = +d.d; enter(st.d); } else if (d.clip) { st.clip = d.clip; rest = 9; } else if (t.id === 'armed' || t.id === 'slow') st[t.id] = !st[t.id]; else return; ui(); });
   // ---- 8 ทิศ
   const ec = $('eight'), eg = ec.getContext('2d'); let seen = true, et = 0; new IntersectionObserver(q => { seen = q[0].isIntersecting; }).observe(ec);
-  function strip(dt) { et += dt; if (!seen || et < 0.03) return; const w = ec.clientWidth, cols = w < 640 ? 4 : 8, cw = 180, ch = 215, k = Math.min(1.1, w * Math.min(2, devicePixelRatio || 1) / cols / cw), W = Math.round(cw * cols * k), Q = Math.round(ch * 8 / cols * k); if (ec.width !== W || ec.height !== Q) { ec.width = W; ec.height = Q; } if (!show.clip.loop && show.clip.t + et >= show.clip.T + (st.clip === 'down' ? 0.6 : 0)) { show.clip.t = 0; show.clip.done = false; show.clip.i = 0; } else if (show.clip.name !== st.clip) show.play(st.clip); else show.update(et); if (show.clip.name !== st.clip) show.play(st.clip); et = 0;
+  let rest = 0; function strip(dt) { et += dt; if (!seen || et < 0.015) return; const w = ec.clientWidth, cols = w < 640 ? 4 : 8, cw = 180, ch = 215, k = Math.min(1.1, w * Math.min(2, devicePixelRatio || 1) / cols / cw), W = Math.round(cw * cols * k), Q = Math.round(ch * 8 / cols * k); if (ec.width !== W || ec.height !== Q) { ec.width = W; ec.height = Q; }
+    const loop = /idle|ready|walk|run|channel|sit/.test(st.clip); if (/walk|run/.test(st.clip)) show.combat = st.armed ? 9 : 0; if (loop) { rest = 0; show.play(st.clip); } else if (show.clip.name === st.clip) { rest = 0; if (st.clip === 'down' && show.clip.t > show.clip.T + 0.8) show.play('ready'); } else if ((rest += et) > 0.55) { rest = 0; show.play(st.clip); } show.update(et); et = 0;
     eg.setTransform(k, 0, 0, k, 0, 0); eg.fillStyle = H.LIGHT[st.d]; eg.fillRect(0, 0, 9999, 9999); for (let i = 0; i < 8; i++) { const X = i % cols * cw + cw / 2, Y = (i / cols | 0) * ch + ch - (st.clip === 'down' ? 86 : 58); eg.fillStyle = 'rgba(25,12,30,.36)'; eg.beginPath(); eg.ellipse(X, Y, st.clip === 'down' ? 44 : 24, st.clip === 'down' ? 19 : 10, 0, 0, 7); eg.fill(); show.face(Math.PI / 2 + i * Math.PI / 4, true); show.draw(eg, X, Y, 1); } }
   // ---- ลูป
   let last = 0, ms = 0, fps = 60; function step(dt) {
-    const m = move(); let vx = 0, vy = 0, sp = C.PLAYER_SPEED; if (hero.clip.name === 'dodge') { sp = 520 * (1 - 0.6 * hero.clip.t / hero.clip.T); vx = dash[0] * sp; vy = dash[1] * sp; } else if (free()) { if (m) { if (hold) { hold = false; ui(); } const slow = joy && Math.hypot(...joy) < 0.55; sp *= slow ? 0.45 : 1; vx = m[0] * sp; vy = m[1] * sp; hero.face(Math.atan2(vy, vx)); hero.play(slow ? 'walk' : 'run', { speed: sp }); } else if (hold) hero.play('channel'); else if (/walk|run|channel/.test(hero.clip.name)) hero.play(hero.combat > 0 ? 'ready' : 'idle'); else if (hero.clip.name === 'ready' && hero.combat <= 0) hero.play('idle'); }
-    if (vx || vy) { const p = A.move(map, x, y, vx * dt, vy * dt, C.PLAYER_RADIUS); if (path.length && Math.hypot(p.x - x, p.y - y) < sp * dt * 0.1) { path = []; target = null; } x = p.x; y = p.y; } hero.update(dt);
+    const m = move(); let tx = 0, ty = 0, sp = C.PLAYER_SPEED, soft = 0.055; if (hero.clip.name === 'dodge') { sp = 520 * (1 - 0.6 * hero.clip.t / hero.clip.T); tx = dash[0] * sp; ty = dash[1] * sp; soft = 0.02; } else if (free()) { if (m) { if (hold) { hold = false; ui(); } const slow = joy && Math.hypot(...joy) < 0.55; sp *= slow ? 0.45 : 1; tx = m[0] * sp; ty = m[1] * sp; hero.face(Math.atan2(ty, tx)); hero.play(slow ? 'walk' : 'run', { speed: sp }); } else if (hold) hero.play('channel'); else if (/walk|run|channel/.test(hero.clip.name)) hero.play(hero.combat > 0 ? 'ready' : 'idle'); else if (hero.clip.name === 'ready' && hero.combat <= 0) hero.play('idle'); }
+    else if (hero.drive) { tx = Math.cos(hero.dir) * hero.drive; ty = Math.sin(hero.dir) * hero.drive; soft = 0.004; }                          // ก้าวตามแรงฟัน เท้าหลังจึงไม่ไถล
+    const e = 1 - Math.exp(-dt / soft); vx += (tx - vx) * e; vy += (ty - vy) * e; if (!tx && !ty && Math.hypot(vx, vy) < 4) vx = vy = 0; let rx = 0, ry = 0; if (vx || vy) { const p = A.move(map, x, y, vx * dt, vy * dt, C.PLAYER_RADIUS); rx = (p.x - x) / dt; ry = (p.y - y) / dt; if (path.length && Math.hypot(rx, ry) < sp * 0.1 && Math.hypot(vx, vy) > sp * 0.5) { path = []; target = null; } x = p.x; y = p.y; } hero.update(dt, rx, ry);      // ส่งความเร็วจริง ชนกำแพงแล้วขาจะช้าลงเอง
   }
-  function frame(t) { const dt = Math.min(0.05, Math.max(0.001, (t - last) / 1000 || 0.016)); fps += (1000 / Math.max(1, t - last) - fps) * 0.05; last = t; step(dt); R.draw({ x, y, dt, target, player: (g, sx, sy, s) => { const a = performance.now(); hero.draw(g, sx, sy, s); ms += (performance.now() - a - ms) * 0.05; drawFx(g, sx, sy, s, dt); } }); strip(dt); if ((frame.n = (frame.n || 0) + 1) % 30 === 0) $('info').textContent = `วาดตัวละคร ${ms.toFixed(1)} มิลลิวินาที · ${Math.round(fps)} เฟรมต่อวินาที · ${H.renderer(hero.force).soft ? 'ตัววาดสำรอง' : 'WebGL'}`; if (!frame.stop) requestAnimationFrame(frame); }
+  function frame(t) { const dt = Math.min(0.05, Math.max(0.001, (t - last) / 1000 || 0.016)); fps += (1000 / Math.max(1, t - last) - fps) * 0.05; last = t; const slow = st.slow ? 0.25 : 1; step(dt * slow); R.draw({ x, y, dt, target, player: (g, sx, sy, s) => { const a = performance.now(); hero.draw(g, sx, sy, s); ms += (performance.now() - a - ms) * 0.05; drawFx(g, sx, sy, s, dt * slow); } }); strip(dt * slow); if ((frame.n = (frame.n || 0) + 1) % 30 === 0) $('info').textContent = `วาดตัวละคร ${ms.toFixed(1)} มิลลิวินาที · ${Math.round(fps)} เฟรมต่อวินาที · ${H.renderer(hero.force).soft ? 'ตัววาดสำรอง' : 'WebGL'}`; if (!frame.stop) requestAnimationFrame(frame); }
   enter(st.d); ui(); show.play(st.clip); new ResizeObserver(size).observe(cv.parentElement); requestAnimationFrame(frame); window.DEMO = { hero, show, st, step, frame, ui, enter, H, warp(a, c) { x = a; y = c; R.cam.set = false; }, pos: () => [x, y] };
 })();
 
