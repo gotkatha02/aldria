@@ -6,8 +6,9 @@
   let map = null, job = null, plain = false, sky = null;
 
   // ------------------------------------------------------------ คืนดาวตก: แผ่นภาพทับฉากไว้ จนกว่าเมืองจะพร้อม
-  const paint = () => { if (!sky || !K || !K.scenery) return; const d = Math.min(2, window.devicePixelRatio || 1), w = innerWidth, h = innerHeight; sky.width = Math.round(w * d); sky.height = Math.round(h * d); K.scenery.title(sky.getContext('2d'), sky.width, sky.height, h > w); };
-  const night = on => { if (!on) { if (sky) { const q = sky; sky = null; q.classList.add('out'); setTimeout(() => q.remove(), 1200); } return; } if (sky) return; sky = document.createElement('canvas'); sky.id = 'wsky'; document.getElementById('cv').after(sky); paint(); }; addEventListener('resize', paint);
+  const paint = () => { if (!sky || !K || !K.scenery) return; const d = G.thrift ? 1 : Math.min(2, window.devicePixelRatio || 1), w = innerWidth, h = innerHeight; sky.width = Math.round(w * d); sky.height = Math.round(h * d); K.scenery.title(sky.getContext('2d'), sky.width, sky.height, h > w); };
+  const night = on => { if (!on) { if (sky) { const q = sky; sky = null; q.classList.add('out'); setTimeout(() => q.remove(), 1200); } return; } if (sky) return; sky = document.createElement('canvas'); sky.id = 'wsky'; document.getElementById('cv').after(sky); const q = sky; requestAnimationFrame(() => requestAnimationFrame(() => { if (sky === q) paint(); })); };      // ปุ่มขึ้นก่อน ฟ้าตามมาเฟรมถัดไป
+  addEventListener('resize', paint);
 
   // ------------------------------------------------------------ เมืองหลวงรอบหลุมดาว   กล้องเลื่อนให้หลุมอยู่กลางที่ว่างข้างปุ่ม
   X.poster = () => job || (job = (async () => { if (map && B.ready(C.CAPITAL, eye(), true)) return; if (!(await B.start()) || !X.has(C.CAPITAL) || X.oldTown()) { plain = true; return; } map = await B.prepare(C.CAPITAL, eye(), null, true); if (!map) plain = true; })().catch(() => { plain = true; }).finally(() => { job = null; }));
