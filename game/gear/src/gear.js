@@ -3,13 +3,13 @@
 // ชิ้น (piece) = { kind: โครงของ game/heroes (cowboy samurai knight robe ninja coat hunter) หรือชื่ออื่น = ไม่มีโครง, paint: { วัสดุ: '#สี' }, add(k): ของที่ปั้นเพิ่ม }
 //   ตัดใหม่ทั้งชิ้น: make(t) วาดด้วยช่างตัดเสื้อ H.Tailor แทนโครง  sew(w) ผ้าที่พลิ้วจริงของชิ้นนั้น (H.Sew ใน game/heroes/src/model.js)  ใช้ร่วมกับ kind และ add ได้
 (function () {
-  const H = globalThis.AldriaHeroes, { add, sub, mul, unit, cross, mix3, mv, mm, rx, ry, rz, cols, S, C } = H.V3, X = H.MAT, HEAD = 0.76, SLIM = 0.9;
+  const H = globalThis.AldriaHeroes, { add, sub, mul, unit, cross, mix3, mv, mm, rx, ry, rz, cols, S, C } = H.V3, X = H.MAT;
   const SLOTS = ['helmet', 'top', 'bottom', 'shield', 'weapon', 'accessory'], SETS = {}, POWERS = {}, DYES = {}, STAGES = [3, 5, 8, 10], G = globalThis.AldriaGear = {};
 
   // ---------------- เครื่องมือปั้น: พิกัด x ขวา y หน้า z ขึ้น   h* = เทียบหัว  u* = เทียบอก  b* = เทียบสะโพก  l* = เทียบแกนโลก
   // c = แท่ง (จุดต้น จุดปลาย รัศมีต้น ปลาย)  e = วงรี (กลาง ขนาด)  b = กล่อง   วัสดุใช้ k.X.STEEL ฯลฯ  A B C D = สีเสริมมีเส้น  GLOW GLOW2 GLOW3 = สีเรืองไม่มีเงา
   function kit(M, s, hero, grips, item) {
-    const frame = (org, ax, k) => p => add(org, mul(mv(ax, [p[0] * (k === 1 ? 1 : SLIM), p[1], p[2]]), k)), hp = frame(s.neck, s.H, HEAD), up = p => s.at(p[0], p[1], p[2], s.U), bp = p => s.at(p[0], p[1], p[2], s.B), lp = p => p;
+    const frame = (org, ax, k) => p => add(org, mul(mv(ax, [p[0] * (k === 1 ? 1 : H.SLIM), p[1], p[2]]), k)), hp = frame(s.neck, s.H, H.HEAD), up = p => s.at(p[0], p[1], p[2], s.U), bp = p => s.at(p[0], p[1], p[2], s.B), lp = p => p;
     const k = { M, s, X, hero, item: item || {}, grips, time: hero.time, icon: !!hero.forIcon, sex: s.f ? 'f' : 'm', V3: H.V3, hp, up, bp };
     const make = (n, pt, ax, head) => {
       const on = f => (...a) => { M.head = head; f(...a); M.head = false; }, turn = q => { q = Object.assign({}, q); q.ax = q.ax ? mm(ax, q.ax) : ax; return q; };

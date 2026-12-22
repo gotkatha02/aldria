@@ -2,12 +2,12 @@
 //   หนึ่งชื่อ = หนึ่งแถว R(ชื่อ, สี, () => { ทรงพื้นฐาน + ของตกแต่ง })  ลงทะเบียนเป็น SETS['หมวก/' + ชื่อ] = { helmet }  AldriaGear.look() เลือกไปใช้ให้เอง
 //   พิกัดเทียบหัว: x ขวามือตัวละคร  y ข้างหน้า  z ขึ้น   ตา z 11  หน้าผาก z 20  ยอดผม z 28.6  ผมรอบหัวรัศมี 12
 (function () {
-  const G = globalThis.AldriaGear, H = globalThis.AldriaHeroes, { SETS } = G, { add, sub, mul, dot, mm, mv, rx, ry, rz, S, C } = H.V3, HEAD = 0.76, HATS = {};
+  const G = globalThis.AldriaGear, H = globalThis.AldriaHeroes, { SETS } = G, { add, sub, mul, dot, mm, mv, rx, ry, rz, S, C } = H.V3, HATS = {};
   let K, X, T, SH, D0;                                               // ชุดเครื่องมือของเฟรมนี้  วัสดุ  เวลา  เปลือกที่ผมต้องอยู่ข้างใน  โดมล่าสุด
   const both = f => { f(1); f(-1); }, each = (n, f, a0, st) => { for (let i = 0; i < n; i++) f((a0 || 0) + i * (st || 360 / n), i); }, wob = (f, a, p) => a * Math.sin(T * f + (p || 0)), lerp = (a, b, t) => a + (b - a) * t, lerp3 = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
 
   // ================= รูปทรงพื้นฐาน  m = ชื่อวัสดุ (A B C D = ผ้าหรือของทั่วไป  STEEL GOLD BLADE = โลหะมีเงาวาว  GLOW = เรือง  EYE = หมึก) =================
-  const e = (m, c, h, q) => K.he(X[m], c, h, q), c = (m, a, b, r0, r1, q) => K.hc(X[m], a, b, r0, r1, q && q.clip ? Object.assign({}, q, { clip: q.clip.map(v => v * HEAD) }) : q), b = (m, p, h, q) => K.hb(X[m], p, h, q);
+  const e = (m, c, h, q) => K.he(X[m], c, h, q), c = (m, a, b, r0, r1, q) => K.hc(X[m], a, b, r0, r1, q && q.clip ? Object.assign({}, q, { clip: q.clip.map(v => v * H.HEAD) }) : q), b = (m, p, h, q) => K.hb(X[m], p, h, q);
   const fl = t => ({ flat: K.hflat(t) }), sl = t => ({ flat: K.hside(t) }), tl = t => ({ flat: [mv(K.s.H, [0, 0, 1]), t || 2] }), nl = (v, t) => ({ flat: [mv(K.s.H, v), t || 2] }), grp = () => K.M.grp();
   const path = (m, P, r, q) => K.path(K.hc, X[m], P, P.map((_, i) => typeof r === 'number' ? r : r.length === P.length ? r[i] : lerp(r[0], r[1], i / (P.length - 1))), q);
   // วงแนวนอนรอบหัว  a0-a1 = มุม (0 = หน้า 90 = ขวา)
@@ -33,9 +33,9 @@
     for (let i = 0, n = M.n; i < n; i++) {
       const o = i * 32, m = B[o + 1]; if (B[o + 23] || m !== X.HAIR && m !== X.GEM) continue;
       if (B[o] > 0.5) { if (m === X.GEM) { const p = to(o + 4), f = fix(p, 1.2); if (Math.hypot(f[0] - p[0], f[1] - p[1], f[2] - p[2]) > 0.2) { const w = from([0, 0, 13]); B.set(w, o + 4); B.set(w, o + 28); } } continue; }
-      const a = to(o + 4), z = to(o + 7), r0 = B[o + 10] / HEAD, r1 = B[o + 11] / HEAD, ts = [0, 1]; for (const [n, q] of cuts) { const t = (q - a[n]) / (z[n] - a[n]); if (t > 0.06 && t < 0.94) ts.push(t); } ts.sort((p, q) => p - q);
+      const a = to(o + 4), z = to(o + 7), r0 = B[o + 10] / H.HEAD, r1 = B[o + 11] / H.HEAD, ts = [0, 1]; for (const [n, q] of cuts) { const t = (q - a[n]) / (z[n] - a[n]); if (t > 0.06 && t < 0.94) ts.push(t); } ts.sort((p, q) => p - q);
       let moved = 0; const P = ts.map(t => { const p = [0, 1, 2].map(j => lerp(a[j], z[j], t)), r = lerp(r0, r1, t), f = fix(p, r); moved = Math.max(moved, Math.hypot(f[0] - p[0], f[1] - p[1], f[2] - p[2])); return [f, r]; }); if (moved < 0.05) continue;
-      for (let j = 0; j < P.length - 1; j++) { let u = o; if (j) { if (M.n >= H.MAX) break; u = M.n++ * 32; B.copyWithin(u, o, o + 32); } const p = from(P[j][0]), q = from(P[j + 1][0]); B.set(p, u + 4); B.set(q, u + 7); B[u + 10] = P[j][1] * HEAD; B[u + 11] = P[j + 1][1] * HEAD; B.set(mul(add(p, q), 0.5), u + 28); B[u + 31] = Math.hypot(...sub(p, q)) / 2 + Math.max(B[u + 10], B[u + 11]) + 1; }
+      for (let j = 0; j < P.length - 1; j++) { let u = o; if (j) { if (M.n >= H.MAX) break; u = M.n++ * 32; B.copyWithin(u, o, o + 32); } const p = from(P[j][0]), q = from(P[j + 1][0]); B.set(p, u + 4); B.set(q, u + 7); B[u + 10] = P[j][1] * H.HEAD; B[u + 11] = P[j + 1][1] * H.HEAD; B.set(mul(add(p, q), 0.5), u + 28); B[u + 31] = Math.hypot(...sub(p, q)) / 2 + Math.max(B[u + 10], B[u + 11]) + 1; }
     }
   }
 
