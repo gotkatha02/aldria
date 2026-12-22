@@ -275,7 +275,9 @@
   G.spotHere = W => {
     if (!W || !W.world) return spotHere(W); const p = W.player, map = W.map; if (!p || p.dead) return null; let best = null, bd = 1e9;
     for (const s of map.spots) { if (s.state || s.type === 'talk') continue; const d = dd(s.x, s.y, p.x, p.z), r = s.r || (map.safe ? 125 : 100); if (d <= r && d < bd) { bd = d; best = s; } }
-    for (const n of map.npcs) { if (n.role !== 'talk' || !(n.hello || n.quester)) continue; const at = n.now || n, d = dd(at.x, at.y, p.x, p.z) + 24; if (d < 150 && d < bd) { bd = d; best = n.talk || (n.talk = { id: 'npc' + n.id, type: 'talk', npc: n, name: n.name || '', label: 'คุยกับ' + (n.name || 'คนนี้').split(' ')[0] }); } }
+    for (const n of map.npcs) {
+      if (n.role !== 'talk' && n.spot >= 0) { const d = dd(n.x, n.y, p.x, p.z), s = d < 110 && d < bd && map.spots.find(q => q.id === n.spot); if (s && !s.state) { bd = d; best = s; } continue; }      // their place is a step in front of them; beside or behind them counts too
+      if (n.role !== 'talk' || !(n.hello || n.quester)) continue; const at = n.now || n, d = dd(at.x, at.y, p.x, p.z) + 24; if (d < 150 && d < bd) { bd = d; best = n.talk || (n.talk = { id: 'npc' + n.id, type: 'talk', npc: n, name: n.name || '', label: 'คุยกับ' + (n.name || 'คนนี้').split(' ')[0] }); } }
     return best;
   };
   // the person at a spot, or the one who only talks

@@ -35,7 +35,7 @@
   // ที่หมายของภารกิจที่ติดตามอยู่ เป็นจุดบนแมพนี้
   const near = (W, L) => { const p = W.player; let b = null, d = 1e9; for (const q of L) { const k = G.dd(q.x, q.y, p.x, p.z); if (k < d) { d = k; b = q; } } return b && { x: b.x, y: b.y }; };
   function point(W, m) {
-    const map = W.map, step = Q.step(inv(), m.quest) || {}; if (m.kind === 'gate') { const q = map.warps.find(v => v.key === m.gate); return q && { x: q.x, y: q.y }; } if (m.kind === 'person') { const q = map.npcs.find(v => v.quester === m.who); if (q) { const n = q.now || q; return { x: n.x, y: n.y }; } }
+    const map = W.map, step = Q.step(inv(), m.quest) || {}; if (m.kind === 'gate') { const q = map.warps.find(v => v.key === m.gate); return q && { x: q.x, y: q.y }; } if (m.kind === 'person') { const q = map.npcs.find(v => v.quester === m.who); if (q) { const n = (q.role !== 'talk' && map.spots.find(v => v.id === q.spot)) || q.now || q; return { x: n.x, y: n.y }; } }
     if (m.kind === 'mob') return near(W, map.monsters.filter(v => !v.dead && v.name === m.name).map(v => (v.e ? { x: v.e.x, y: v.e.z } : v))); if (m.kind === 'map') return near(W, map.spots.filter(v => v.gather && !v.state && (step.k === 'chest' ? v.gather === 'chest' : v.gather === step.kind))); if (m.kind === 'service') { const q = map.npcs.find(v => v.role === 'smithy'); if (q) return { x: q.x, y: q.y }; } return m.x != null && map.at ? map.at(m.x, m.y) : null;
   }
   let marksAt = 0, marksW = null, marks = []; function look(W) {      // ทุกครึ่งวินาทีพอ
