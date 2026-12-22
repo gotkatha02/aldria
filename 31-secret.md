@@ -2,6 +2,7 @@
 
 - สาขา: `order/31-secret`
 - ไฟล์ที่แก้ได้: game/secret, ไฟล์ใหม่ใน game/maps/art ที่ชื่อขึ้นต้นด้วย secret_, จุดเรียกใน game/src/56_floor.js เฉพาะบรรทัดที่เรียก AldriaSecret
+- เริ่มจากสาขา: `origin/world-base` ส่ง PR เข้า `world-base`
 - เริ่มได้เมื่อ: เริ่มได้เลย
 - วิธีจอง ส่งต่อ และส่งงาน: อ่าน [README.md](README.md) ก่อน
 

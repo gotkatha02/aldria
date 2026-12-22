@@ -2,6 +2,7 @@
 
 - สาขา: `order/9-mobs2` (ต่อจากใบ 3 แชทเดิมทำได้เร็วสุด แต่แชทไหนก็รับได้)
 - ไฟล์ที่แก้ได้: game/mobs, game/scenes/src/bosses.js, จุดเรียกเฟสบอสใน game/src/54_monsters.js กับ 30_views.js
+- เริ่มจากสาขา: `origin/world-base` ส่ง PR เข้า `world-base`
 - เริ่มได้เมื่อ: เริ่มได้เลย
 - วิธีจอง ส่งต่อ และส่งงาน: อ่าน [README.md](README.md) ก่อน
 

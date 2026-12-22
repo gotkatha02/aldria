@@ -2,6 +2,7 @@
 
 - สาขา: `order/25-app`
 - ไฟล์ที่แก้ได้: game/app, ส่วนรับปุ่มใน game/src/70_main.js, game/tools/assemble.py เฉพาะส่วนสร้างไฟล์เว็บ
+- เริ่มจากสาขา: `origin/world-base` ส่ง PR เข้า `world-base`
 - เริ่มได้เมื่อ: เริ่มได้เลย
 - วิธีจอง ส่งต่อ และส่งงาน: อ่าน [README.md](README.md) ก่อน
 

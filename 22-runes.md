@@ -2,6 +2,7 @@
 
 - สาขา: `order/22-runes`
 - ไฟล์ที่แก้ได้: game/runes, จุดดรอปรูนใน game/src/56_floor.js, หน้าเลือกรูนใน 62_gemboard.js, G.cfgOf ใน 10_rules.js เฉพาะเรื่องรูน
+- เริ่มจากสาขา: `origin/world-base` ส่ง PR เข้า `world-base`
 - เริ่มได้เมื่อ: เริ่มได้เลย
 - วิธีจอง ส่งต่อ และส่งงาน: อ่าน [README.md](README.md) ก่อน
 
