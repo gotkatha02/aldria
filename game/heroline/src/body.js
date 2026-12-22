@@ -4,21 +4,29 @@
   class Body extends L.Pen {
     // วาดทั้งตัวที่ 0,0 = เท้า   yaw 0 = หันหน้าเข้าหาจอ ถึง PI = หันหลัง   S = พิกเซลจริงต่อหน่วย (ใช้กับอาวุธ)
     paint(g, P, yaw, S, kit) {
-      this.g = g; this.P = P; const o = this.o, a = yaw + P.turn; this.R = Object.assign({ a, ca: cos(a), sa: sin(a) }, P.R); this.turnTo(0); const { ca, sa } = this, tw = P.tw || 0, back = cos(a + tw) < -0.05, side = Math.abs(sin(a + tw)); g.lineJoin = g.lineCap = 'round';
+      this.g = g; this.P0 = P; const o = this.o, a = yaw + P.turn; this.R = Object.assign({ a, ca: cos(a), sa: sin(a) }, P.R); this.turnTo(0); const { ca, sa } = this, tw = P.tw || 0, back = cos(a + tw) < -0.05, _ = 0; void _; g.lineJoin = g.lineCap = 'round';
       if (!this.C) { const R = (k, c, d) => { this[k] = ramp(c); this['l' + k.toLowerCase()] = ink(c, d); }; R('C', o.c, 0.62); R('D', o.c2, 0.62); R('S', o.steel, 0.6); R('G', o.trim, 0.62); R('U', o.under, 0.5); R('T', o.leather, 0.62); R('K', o.skin, 0.6); R('W', CREAM, 0.62); R('H', o.hair, 0.62); this.star0 = o.star; }
-      const W = P.W || [], put = (w, x) => { const q = this.pr(w.o); if (kit) kit.weapon(g, w, ca, sa, q[0], q[1] + (x || 0), S); }, mid = P.R.hz * ca - P.R.hx * sa + (P.R.lz * ca - P.R.lx * sa) * 0.6, deep = w => { if (!kit) return 0; const e = kit.reach(w); return this.pr(w.o)[2] + 0.35 * (this.pr(e.tip)[2] - this.pr(w.o)[2]) - mid; };
+      const W = kit && kit.suit && P.src ? kit.regrip(P) : P.W || [], put = (w, x) => { const q = this.pr(w.o); if (kit) kit.weapon(g, w, ca, sa, q[0], q[1] + (x || 0), S); }, mid = P.R.hz * ca - P.R.hx * sa + (P.R.lz * ca - P.R.lx * sa) * 0.6, deep = w => { if (!kit) return 0; const e = kit.reach(w); return this.pr(w.o)[2] + 0.35 * (this.pr(e.tip)[2] - this.pr(w.o)[2]) - mid; };
       for (const w of W) if (w.at === 'ground') put(w); g.save(); if (P.spin) { g.translate((P.slide || 0), -(P.lift || 0) - P.pivot); g.rotate(P.spin * rad); g.translate(0, P.pivot); }
       const sling = () => { for (const w of W) if (w.at === 'back') put(w); }, hips = f => { for (const w of W) if (w.at === 'hip' && (deep(w) + (w.o[0] * -sa + 0) * 0 >= 0) === f) put(w); }, held = W.filter(w => w.at === 'hand').map(w => ({ w, d: deep(w) }));
+      const suit = kit && kit.suit; if (suit) {    // ใส่ชุดของระบบเดิม: ตัวทั้งตัวจากตัวปั้น หัวจากที่นี่
+        if (!back) { sling(); this.turnTo(tw).mane(P); this.turnTo(0); } for (const h of held) if (h.d < 1) put(h.w); kit.wear(g, P, ca, sa, S); if (back) sling(); this.top(P, tw, S, kit, true); for (const h of held) if (h.d >= 1) put(h.w); g.restore(); return this; }
       if (!back) { sling(); this.turnTo(tw).behind(P); this.mane(P); this.turnTo(0); }
       hips(false); for (const i of [0, 1].sort((u, v) => this.pr(P.rl[u][2])[2] - this.pr(P.rl[v][2])[2] + (this.pr(P.rl[u][1])[2] - this.pr(P.rl[v][1])[2]) * 0.3)) this.leg(i, P);
       const arms = [0, 1].map(i => ({ i, d: (this.pr(P.ra[i][0])[2] + this.pr(P.ra[i][2])[2]) * 0.6 - mid * 1.2 })), rear = arms.filter(q => q.d < -1), front = arms.filter(q => q.d >= -1);
       for (const q of rear) this.arm(q.i, P); for (const h of held) if (h.d < 1) put(h.w); this.body(P); hips(true);
       if (back) { for (const q of front) this.arm(q.i, P); this.turnTo(tw).behind(P); this.turnTo(0); sling(); }
-      g.save(); this.turnTo(tw).collar(P, false); const n = this.pt(0, -76, 0), ly = P.look === undefined ? tw : P.look; this.turnTo(ly); const c1 = this.ca, s1 = this.sa; g.translate(n[0] + s1 * 1.5, n[1] + 84.3 + P.head); if (P.roll) { g.translate(0, -84); g.rotate(clamp((P.roll[0] * c1 + P.roll[1] * s1), -20, 20) * rad); g.translate(0, 84); }
-      const q = Math.abs(s1); if (q > 0.9 && c1 > -0.5) { const y = Math.atan2(s1, c1) - Math.sign(s1) * 0.36 * (q - 0.9) / 0.1; this.ca = cos(y); this.sa = sin(y); } this.head(P); g.restore(); this.turnTo(tw).collar(P, true); this.turnTo(0); void side;
+      this.top(P, tw, S, kit);
       for (const h of held) if (h.d >= 1) put(h.w); if (!back) for (const q of front) this.arm(q.i, P); g.restore(); return this;
     }
 
+    // หัว คอ และหมวก
+    top(P, tw, S, kit, bare) {
+      const g = this.g;
+      g.save(); if (!bare) this.turnTo(tw).collar(P, false); const n = this.neckAt(tw), ly = P.look === undefined ? tw : P.look; this.turnTo(ly); const c1 = this.ca, s1 = this.sa; g.translate(n[0] + s1 * 1.5, n[1] + 84.3 + P.head); if (P.roll) { g.translate(0, -84); g.rotate(clamp((P.roll[0] * c1 + P.roll[1] * s1), -20, 20) * rad); g.translate(0, 84); }
+      const q = Math.abs(s1); if (q > 0.9 && c1 > -0.5) { const y = Math.atan2(s1, c1) - Math.sign(s1) * 0.36 * (q - 0.9) / 0.1; this.ca = cos(y); this.sa = sin(y); } this.hide = kit && kit.hat ? kit.hides : 0; if (this.hide || kit && kit.hat) kit.cap(g, this, S, true); this.head(P); if (kit && kit.hat) kit.cap(g, this, S, false); g.restore(); this.turnTo(0);
+    }
+    neckAt(tw) { this.turnTo(tw || 0); return this.pt(0, -76, 0); }
     // ---------------- ขา
     leg(i, P) {
       const { U, S, G, T, C, D, lu, ls, lg, lt, lc, ld } = this, [hip, kn, an, toe, heel] = P.rl[i].map(q => this.pr(q)), k = this.o.leg, fem = this.o.fem, L4 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];

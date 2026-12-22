@@ -4,7 +4,7 @@
 (function (root) {
   const L = root.AldriaHeroLine, { sin, cos, PI, TAU, rad, clamp, lerp, raw } = L.M, KX = 1.3, KY = 1.17, KZ = 1.3, cv = q => [-q[0] * KX, -q[2] * KY, q[1] * KZ];
   const I9 = [1, 0, 0, 0, 1, 0, 0, 0, 1], FLAT = { F: null, R: I9, up: [0, 0, 0] };
-  L.cv = cv; L.K = [KX, KY, KZ];
+  L.FLAT = FLAT; L.cv = cv; L.K = [KX, KY, KZ];
 
   // ---- ยืน เดิน วิ่ง  u = 0-1 หนึ่งรอบ (จังหวะเดินแบบภาพ 8 เฟรมของเกมออนไลน์คลาสสิก)
   function own(name, u) {
@@ -43,9 +43,9 @@
       P = own(name, u); if (h.w.carry === 'hand') armed = true; const old = mv && armed ? H.travel(Object.assign(o, { u, w: name === 'run' ? 1 : 0, v: name === 'run' ? H.RUN * 0.8 : H.WALK, d: 0, armed: true, shield: false })) : armed ? H.idle(u, o) : H.idle(0, o); p = fix(old); s = H.solve(p, o.sex);
       if (armed && h.w.carry !== 'worn') { const Q = from(H, h, p, s), k = [0, P.R.drop - Q.R.drop, P.R.hz - Q.R.hz]; const near = h.w.group === 'two' || p.v[40] > 0.5 || (h.w.ready[0].ld ? 1 : 0), m = h.w.main === 'r' ? 1 : 0, sh = q => [q[0], q[1] + k[1] * 0.6, q[2] + k[2]]; for (const i of near ? [0, 1] : [m]) P.ra[i] = [P.ra[i][0], sh(Q.ra[i][1]), sh(Q.ra[i][2])]; arms(H, h, p, s, P, true, u * c.N); for (const q of P.W) q.o = sh(q.o); }
       else { arms(H, h, p, s, P, armed, u * c.N); if (h.w.carry === 'worn') P.W.forEach((q, i) => { q.o = P.ra[i ? 0 : 1][2].slice(); const a = P.ra[i ? 0 : 1], d = [a[2][0] - a[1][0], a[2][1] - a[1][1], a[2][2] - a[1][2]]; q.ax = H.gripTo(null, [0, 0, 0], [-d[0] / KX, d[2] / KZ, -d[1] / KY], [1, 0, 0.01]).ax; }); }
-      return P;
+      P.src = mv && !armed ? fix(H.travel(Object.assign({}, o, { u, w: name === 'run' ? 1 : 0, v: name === 'run' ? H.RUN * 0.8 : H.WALK, d: 0 }))) : p; return P;
     }
-    p = fix(h.raw(c, u * c.T)); s = H.solve(p, o.sex); P = from(H, h, p, s); arms(H, h, p, s, P, name === 'sit' ? false : hold, u * c.N, name === 'down' && u >= 0.35); const strike = /combo|cast/.test(name); P.act = strike ? 1 : 0; P.shout = strike && u > 0.2 && u < 0.75 || name === 'dodge' ? 1 : 0; P.shut = name === 'down' && u > 0.3 || name === 'hurt' ? 1 : 0; if (strike) P.cape[1] -= 5 * sin(Math.min(1, u) * PI); return P;
+    p = fix(h.raw(c, u * c.T)); s = H.solve(p, o.sex); P = from(H, h, p, s); P.src = p; arms(H, h, p, s, P, name === 'sit' ? false : hold, u * c.N, name === 'down' && u >= 0.35); const strike = /combo|cast/.test(name); P.act = strike ? 1 : 0; P.shout = strike && u > 0.2 && u < 0.75 || name === 'dodge' ? 1 : 0; P.shut = name === 'down' && u > 0.3 || name === 'hurt' ? 1 : 0; if (strike) P.cape[1] -= 5 * sin(Math.min(1, u) * PI); return P;
   };
   const mixN = (a, b, t) => typeof b === 'number' ? lerp(typeof a === 'number' ? a : b, b, t) : b;
   L.blend = (H, A, B, t) => {
