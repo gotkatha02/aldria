@@ -147,7 +147,8 @@
     // ---------- เกมเรียก ----------
     number(x, y, v, o) { o = o || {}; this.ink.q.add(x, y, v, { crit: o.crit, key: o.key, kind: o.kind, color: o.color || (o.kind ? '' : o.crit && !o.element ? '#ffd34e' : EL[o.element] || '') }); }
     loot(it) { if (it) { K.addLoot(this.lootL, it, this.t, this.lootMax); this.lootTick(); } }
-    say(t, sub) { const e = this.e; txt(e.sayB, t); txt(e.sayS, sub || ''); e.say.classList.remove('go'); void e.say.offsetWidth; e.say.classList.add('go'); }
+    // ป้ายกลางจอกว้างได้ถึงปุ่มข้างแผนที่เท่านั้น ข้อความยาวขึ้นบรรทัดใหม่แทนที่จะมุดใต้ปุ่ม
+    say(t, sub) { const e = this.e, W = this.L.W, y0 = e.say.offsetTop, near = [...e.tr.querySelectorAll('button')].filter(b => b.offsetParent).map(b => { let x = 0, y = 0; for (let n = b; n && n !== this.sheet; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } return { x, y, b: y + b.offsetHeight }; }).filter(q => q.b > y0 && q.y < y0 + 78), x = Math.min(W - 12, ...near.map(q => q.x - 6)); e.say.style.width = Math.round(Math.max(200, Math.min(560, 2 * x - W))) + 'px'; txt(e.sayB, t); txt(e.sayS, sub || ''); e.say.classList.remove('go'); void e.say.offsetWidth; e.say.classList.add('go'); }
     clear() { this.ink.q.clear(); this.ink.draw(0); this.lootL.length = 0; this.lootTick(); this.e.say.classList.remove('go'); this.lag = this.blag = 1; this.bossId = null; if (this.fullOn) this.bigMap(false); this.play.hidden = this.marks.hidden = true; cls(this.low, 'on', false); }
     // ตั้งค่า: เปลี่ยนแล้วมีผลทันที จำไว้ในเครื่อง และแจ้งเกมทาง onSettings
     get settings() { return Object.assign({}, this.set0); }
