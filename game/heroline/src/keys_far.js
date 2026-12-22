@@ -247,4 +247,64 @@
       if (c === 'combo2' && u > 0.24 && u < 0.98) whirl(g, i, u < 0.7 ? 125 : 40, 3, u < 0.7 ? 0.95 : 0.6); },
     draw(g, i) { if (!(i.w.st.gone > 0.5)) rim(g, i, '#ffffff', 0.5, 80); } };
 
+  // แส้: นักปราบสัตว์ร้าย  ขดหลวมข้างตัว สะบัดแล้วห่วงวิ่งจากโคนไปปลาย   เส้นแส้คิดจากเวลาใน pose() ทั้งหมด ไม่ได้ร้อยจากคีย์ จึงโค้งเรียบทุกเฟรม
+  const WN = 20, mixP = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t), step = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+  // เดินจากมือทีละข้อ  dir(s) = [az, el] ของข้อที่ s (0 โคน 1 ปลาย) len = ความยาวทั้งเส้น  floor = พื้นต่ำกว่ามือเท่าไร
+  const lash = (H, len, dir, floor) => { const o = []; let x = 0, y = 0, z = 0; for (let k = 0; k < WN; k++) { const d = dir((k + 0.5) / WN), q = H.sph(d[0], d[1], len / WN); x += q[0]; y += q[1]; z = Math.max(z + q[2], floor); o.push(x, y, z); } return o; };
+  // เส้นในระนาบตั้งที่หันไปทาง az:  a = 0 ออกหน้า 90 ขึ้น 180 ย้อนหลัง   lat(s) = ส่ายข้าง ให้มองจากหน้าตรงแล้วไม่เป็นเส้นแข็ง
+  const plane = (az, f, lat) => s => { const a = f(s), c = Math.cos(a * D2R), w = lat ? lat(s) : 0; return [c >= 0 ? az + w : az + 180 - w, Math.asin(Math.sin(a * D2R)) / D2R]; };
+  // ขดหลวม: บ่วงใหญ่รอบเดียวห้อยใต้มือ แล้วหางทิ้งลงลากพื้น (แส้ตามชื่อไอเท็มมีแค่สิบกว่าข้อ ขดหลายรอบจะเป็นเหลี่ยม)   sw = แกว่ง
+  const BEND = [[0, 172], [0.6, 532], [0.74, 622], [0.88, 596], [1, 545]], coil = (H, sw, floor) => lash(H, 100, plane(-45, s => { let k = 1; while (BEND[k][0] < s) k++; const [a, b] = [BEND[k - 1], BEND[k]]; return sw + a[1] + (b[1] - a[1]) * (s - a[0]) / (b[0] - a[0]); }), floor);
+  // เกลียวเหนือมือ แกนเอนไปทาง az  หมุนไป u รอบ  รัศมี r0 -> r1  n รอบ สูง h
+  const helix = (u, az, r0, r1, n, h, lean) => { const o = [], b = az * D2R; for (let k = 1; k <= WN; k++) { const s = k / WN, a = (u + s * n) * 2 * Math.PI, r = (r0 + (r1 - r0) * s) * Math.min(1, s * 5), up = 3 + h * s; o.push(Math.cos(a) * r + Math.sin(b) * up * lean, Math.sin(a) * r + Math.cos(b) * up * lean, up); } return o; };
+  K.whip = { size: 1.05,
+    ready: [
+      { t: 0.2, R: [60, -36, 16.6], D: [-20, -40], L: [-34, -22, 15.6], lean: 7, z: -7, yaw: -26, tw: -6 },
+      { t: 0.2, R: [60, -34.6, 16.6], D: [-20, -40], L: [-34, -20, 15.6], lean: 6, z: -6, yaw: -26, tw: -7 },
+      { t: 0.2, R: [60, -37.4, 16.6], D: [-20, -40], L: [-34, -24, 15.6], lean: 8, z: -8, yaw: -26, tw: -5 } ],
+    moves: [
+      [ // สะบัดข้ามไหล่ไปข้างหน้า ปลายดีดกลับ
+        { t: 0.1, R: [92, 14, 18.6], D: [130, 30], L: [-26, -8, 17], lean: 2, z: -8, y: -1, yaw: -24, tw: -26 },
+        { t: 0.09, R: [66, 54, 19.6], D: [150, 70], L: [-20, 0, 18.4], lean: -8, z: -6, y: -3, yaw: -26, tw: -32, cape: 40 },
+        { t: 0.05, R: [2, 4, 20.6], D: [0, 4], L: [-104, -26, 16], feet: 'lungeR', lean: 21, z: -10, y: 5, yaw: -8, tw: 24, fx: 'whip' },
+        { t: 0.08, R: [0, -10, 20.6], D: [0, -8], L: [-110, -28, 16], feet: 'lungeR', lean: 22, z: -10.6, y: 5, yaw: -8, tw: 26 },
+        { t: 0.12, R: [36, -20, 17], D: [10, -20], L: [-50, -26, 15], lean: 8, z: -7.6, y: 1, yaw: -14, tw: 6 } ],
+      [ // หวดขวางครึ่งวง กวาดจากขวาไปซ้ายจนพันรอบตัว
+        { t: 0.11, R: [118, 2, 19.6], D: [140, 6], L: [-16, -4, 18.6], feet: 'wide', lean: 2, z: -10, y: -1, yaw: -26, tw: -38 },
+        { t: 0.05, R: [44, -4, 20.6], D: [50, 0], L: [-60, -14, 17], feet: 'wide', lean: 12, z: -11, yaw: -12, tw: -10 },
+        { t: 0.05, R: [-10, -6, 20.6], D: [-10, 0], L: [-100, -20, 17], feet: 'wide', lean: 15, z: -11, y: 1, yaw: -4, tw: 20, fx: 'whip' },
+        { t: 0.06, R: [-66, -8, 19.6], D: [-70, 2], L: [-124, -20, 17], feet: 'wide', lean: 15, z: -11, y: 1, yaw: 0, tw: 38 },
+        { t: 0.13, R: [-84, -2, 18.4], D: [-110, 6], L: [-130, -26, 16], feet: 'wide', lean: 9, z: -9, yaw: 2, tw: 42 } ],
+      [ // ควงบ่วงเหนือหัว กระโดด แล้วฟาดพื้นเป็นคลื่น
+        { t: 0.13, R: [96, 46, 19.8], D: [100, 76], L: [-44, -14, 17.4], lean: -1, z: -4, yaw: -14, tw: -14, cape: 34 },
+        { t: 0.08, R: [100, 50, 20], D: [110, 78], L: [-50, -6, 18], lean: -5, z: -7, y: -1, yaw: -18, tw: -22, cape: 38 },
+        { t: 0.09, R: [64, 66, 20], D: [165, 64], L: [-30, 14, 18.6], feet: 'air', lean: -13, y: -2, air: 13, yaw: -22, tw: -30, cape: 48 },
+        { t: 0.05, R: [2, -8, 20.6], D: [0, -10], L: [-110, -14, 17.6], feet: 'lungeR', lean: 27, z: -14, y: 5, yaw: -6, tw: 28, fx: 'crack', cape: 46 },
+        { t: 0.2, R: [2, -20, 20.4], D: [0, -14], L: [-104, -26, 17], feet: 'lungeR', lean: 25, z: -14, y: 5, yaw: -8, tw: 24 } ] ],
+    cast: [
+      { t: 0.14, R: [96, -34, 17.4], D: [120, -10], L: [-24, -30, 14.6], feet: 'wide', lean: 15, z: -13, yaw: -20, tw: -12 },
+      { t: 0.1, R: [112, 26, 19.8], D: [124, 66], L: [-54, -10, 17.6], feet: 'wide', lean: 2, z: -6, yaw: -12, tw: 0, cape: 36 },
+      { t: 0.11, R: [110, 38, 19.8], D: [124, 74], L: [-60, 4, 19], feet: 'wide', lean: -8, z: -3.4, yaw: -8, tw: 10, fx: 'cast', cape: 50 },
+      { t: 0.23, R: [112, 30, 19.4], D: [124, 70], L: [-54, -14, 17.6], feet: 'wide', lean: -1, z: -6, yaw: -10, tw: 4, cape: 42 } ],
+    channel: [
+      { t: 0.6, R: [112, 26, 19.6], D: [124, 68], L: [-48, -12, 17.6], feet: 'wide', lean: 4, z: -8.8, yaw: -10, tw: 2, cape: 34 },
+      { t: 0.6, R: [112, 30, 19.6], D: [124, 72], L: [-48, -16, 17.6], feet: 'wide', lean: 2, z: -7.2, yaw: -10, tw: 4, cape: 50 } ],
+    hold: { a: [6, 24], f: [44, 6], D: [-20, -40, 0], s: 0.4, b: 4, w: { a: [4, 20], f: [26, 8] } },
+    pose(p, i) {
+      const H = i.H, v = p.v, u = i.u, c = i.name, fl = -(H.HIPZ[i.h.look.sex] + v[2] + 21.5 * Math.cos(v[6] * D2R) + v[30] - 1.5), sin = Math.sin, W2 = Math.PI * 2;
+      if (c === 'ready') p.ex = coil(H, 5 * sin(u * W2), fl); else if (c === 'walk') p.ex = coil(H, 9 * sin(u * W2 * 2), fl); else if (c === 'run') p.ex = coil(H, -14 + 13 * sin(u * W2 * 2), fl);
+      else if (c === 'channel') p.ex = helix(u * 3, 132, 6, 14, 1.7, 25, 0.62);
+      else if (c === 'cast') { const t = u * 0.58, g = step(0.1, 0.25, t); const z = g * (1 + 0.4 * step(0.24, 0.3, t) * (1 - step(0.3, 0.5, t))); p.ex = mixP(coil(H, 0, fl), helix(t * 3.4, 132, 6 * z, 14 * z, 1.7, 25 * g, 0.62), step(0.05, 0.2, t)); }
+      else if (c === 'combo1') {
+        const t = u * 0.44, back = plane(0, s => 100 + 40 * step(0, 0.19, t) + (150 - 60 * step(0.02, 0.19, t)) * s), roll = plane(0, s => { const s0 = step(0.185, 0.246, t) * 1.5 - 0.3, k = step(s0 - 0.05, s0 + 0.34, s); return (1 - k) * 4 + k * 168; }), sag = plane(0, s => { const k = step(0.24, 0.31, t), d = step(0.3, 0.44, t); return 3 - 10 * k - (26 * k + 22 * d) * s * s * 1.6 + 95 * Math.max(0, s - 0.8) * 5 * (1 - k) * 0.6 + 14 * sin(s * 9 - t * 46) * (1 - d) * k; }, s => 26 * sin(s * 5.6 - 1 + t * 7) * step(0.24, 0.34, t));
+        p.ex = t < 0.19 ? mixP(coil(H, 0, fl), lash(H, 84, back, fl), step(0, 0.09, t)) : t < 0.246 ? lash(H, 92, roll, fl) : lash(H, 92 - 22 * step(0.32, 0.44, t), sag, fl); }
+      else if (c === 'combo2') {
+        const t = u * 0.4, b = v[28] || v[29] ? Math.atan2(v[28], v[29]) / D2R : 0, lag = t < 0.11 ? 30 - 40 * step(0, 0.11, t) : 105 * step(0.1, 0.16, t) - 62 * step(0.17, 0.225, t) - 20 * step(0.23, 0.3, t), dir = s => [b + lag * s * s * 1.5 + 8 * step(0.27, 0.4, t) * -s, 5 * sin(s * 6 - t * 30) - 10 * s];
+        p.ex = mixP(coil(H, 0, fl), lash(H, 90, dir, fl), step(0, 0.08, t)); }
+      else if (c === 'combo3') {
+        const t = u * 0.55, ring = helix(t * 4.6, 130, 12, 15, 1.35, 9, 0.8), back = plane(0, s => 118 + 80 * s), roll = plane(0, s => { const s0 = step(0.297, 0.356, t) * 1.5 - 0.3, k = step(s0 - 0.05, s0 + 0.34, s); return (1 - k) * -9 + k * 165; }), wave = plane(0, s => { const k = step(0.36, 0.5, t); return (1 - k) * (-20 + 14 * s) - k * 52 * (1 - s) ** 1.4 + 40 * (1 - step(0.36, 0.55, t)) * sin(s * 12 - t * 60) * Math.min(1, s * 2.4); }, s => 30 * sin(s * 6.4 - 1 + t * 5) * step(0.35, 0.44, t));
+        p.ex = t < 0.07 ? mixP(coil(H, 0, fl), ring, step(0, 0.07, t)) : t < 0.21 ? ring : t < 0.3 ? mixP(ring, lash(H, 92, back, fl), step(0.2, 0.28, t)) : t < 0.356 ? lash(H, 98, roll, fl) : lash(H, 98, wave, fl); }
+      return p; },
+    draw(g, i) { rim(g, i, '#fff0dc', 0.75, 150); const d = since(i.h, i.P.clip, i.P.u, k => k !== 'cast'); if (d < 0.05) { const e = i.w.st.whip, q = e && e[e.length - 1]; if (q) glint(g, i, i.at(q), 13 * (1 - d * 10)); } } };
+
 })(typeof self !== 'undefined' ? self : globalThis);
