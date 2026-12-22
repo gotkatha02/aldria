@@ -1,0 +1,12 @@
+// tools/page.js — เปิดระบบโลกใน Chrome แบบไม่มีหน้าจอ ใช้ร่วมกันทุกเครื่องมือ   ต้องมี playwright (NODE_PATH) และ Chrome (ตัวแปร CHROME)
+const fs = require('fs'), path = require('path'), R = path.join(__dirname, '../..');
+const has = f => fs.existsSync(path.join(R, f)), zones = () => fs.readdirSync(path.join(R, 'world/zones')).filter(d => /^z\d\d/.test(d)).sort();
+// ลำดับไฟล์: ระบบแมพเดิม แล้วระบบโลก แล้วโซน (ภาพก่อน แมพทีหลัง)
+const core = [...['config', 'grid', 'layouts', 'data', 'town', 'gen', 'nav', 'spots', 'pit'].map(f => `maps/src/${f}.js`), ...['kit', 'common', 'spots', 'looks', 'mobs', 'town'].map(f => `maps/art/${f}.js`), ...['render', 'minimap'].map(f => `maps/view/${f}.js`), 'world/src/atlas.js', 'world/src/build.js', ...['brush', 'nature', 'homes', 'props', 'folk'].map(f => `world/art/${f}.js`), ...['ground', 'zone'].map(f => `world/view/${f}.js`), 'world/art/base.js'];
+const files = only => core.concat(zones().filter(z => !only || only.includes(z)).flatMap(z => { const L = fs.readdirSync(path.join(R, 'world/zones', z)).filter(f => /\.js$/.test(f)).sort((a, b) => (/^map/.test(a) - /^map/.test(b)) || (a < b ? -1 : 1)); return L.map(f => `world/zones/${z}/${f}`); })).filter(has);
+async function open(o) {
+  o = o || {}; const { chromium } = require('playwright'), b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-gpu'] }), p = await b.newPage({ viewport: { width: o.w || 1280, height: o.h || 720 } }), err = []; p.on('pageerror', e => err.push(e.stack || String(e))); p.on('console', m => { if (m.type() === 'error') err.push(m.text()); });
+  await p.setContent('<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#222}</style><canvas id="c"></canvas>'); for (const f of files(o.zones)) { await p.addScriptTag({ content: fs.readFileSync(path.join(R, f), 'utf8') + `\n//# sourceURL=${f}` }); if (err.length) break; }
+  return { b, p, err, close: () => b.close() };
+}
+module.exports = { open, files, zones, R };
