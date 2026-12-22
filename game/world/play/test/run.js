@@ -42,6 +42,10 @@ test('ออกจากประตูแล้วหันกลับเข�
   for (const [map, k] of [['z01_f1', 'w'], ['z02_f1', 'e'], ['z01_town', 'w']]) { hero(20); const W = X.enter(map, { gate: k }), g = W.map.warps.find(q => q.key === k); calmDown(W); X.bot = { aim: { x: g.x, y: g.y } }; run(6, () => G.W !== W); X.bot = {}; ok(G.W.world.id === g.to, `${map}.${k} หันกลับแล้วประตูไม่ทำงาน`); }
 });
 
+test('ไล่ฝูงเองหรือเดินผ่านประตูไปที่อื่น ไม่หลุดออกจากแมพ', () => {
+  hero(20); const W = X.enter('z05_f2', { gate: 'e' }), g = W.map.warps.find(q => q.key === 'e'); calmDown(W); W.hold = 0; put(W, g.x, g.y); X.bot = { hunt: true }; run(1); ok(G.W === W, 'ไล่ฝูงเองแล้วออกประตู'); X.bot = { aim: { x: W.map.spawn.x, y: W.map.spawn.y } }; run(1); ok(G.W === W, 'เดินผ่านประตูไปที่อื่นแล้วหลุดออกไป'); put(W, g.x, g.y); X.bot = { aim: { x: g.x, y: g.y } }; run(1); ok(G.W !== W, 'ตั้งใจเข้าประตูแล้วไม่ข้าม'); X.bot = {};
+});
+
 test('เดินไปหาคนที่มีภารกิจหรือให้บริการ ถึงแล้วปุ่มเป็นของคนนั้น', () => {
   hero(60); for (const id of Object.keys(K.MAPS)) { const W = X.enter(id, { heal: true }), p = W.player, m = W.map; for (const n of m.npcs) { if (!n.quester && n.role === 'talk') continue; const L = A.findPath(m, m.spawn.x, m.spawn.y, n.x, n.y), e = L[L.length - 1]; if (!ok(e, `${id} ไม่มีทางไปหา ${n.name}`)) continue; const q = A.move(m, e.x, e.y, 0, 0, 22); p.x = q.x; p.z = q.y; const s = G.spotHere(W); ok(s && X.whoAt(W, s) === n, `${id} ไปหา ${n.name} แล้วปุ่มเป็นของ ${s ? s.name : 'ไม่มีใคร'}`); } } hero(1);
 });

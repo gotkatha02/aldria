@@ -263,7 +263,9 @@
   // ------------------------------------------------------------------ gates
   // the gate the hero stands in is told once; he must step out before it works again
   function gates(W, dt) {
-    const p = W.player, g = K.gateAt(W.map, p.x, p.z); W.hold = Math.max(0, W.hold - dt); if (!g) { W.inGate = null; return; } if (W.hold > 0 || W.inGate === g || p.dead) return; W.inGate = g;
+    const p = W.player, g = K.gateAt(W.map, p.x, p.z); W.hold = Math.max(0, W.hold - dt); if (!g) { W.inGate = null; return; } if (W.hold > 0 || W.inGate === g || p.dead) return;
+    if (W.byBot || (W.path && W.goTo && K.gateAt(W.map, W.goTo.x, W.goTo.z) !== g)) return;      // hunting by himself or on the way to somewhere else: he only passes by
+    W.inGate = g;
     if (!has(g.to)) { G.tell('gateShut', { to: g.to, name: g.title, lv: g.lv }); return; } W0.cross(W, g);
   }
   const warp = (W, g) => G.tell('warp', { from: W.world.id, to: g.to, gate: g.key, zone: (infoOf(g.to) || {}).zone });

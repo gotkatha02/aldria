@@ -10,7 +10,7 @@
   // ตีไม่โดนสักทีใน 3 วิ (มอนอยู่อีกฝั่งน้ำ) เลิกสนใจแล้วเดินต่อ 5 วิ
   function vain(W, near) { const T = W.trip = W.trip || {}; if (!near) { T.sum = null; return false; } let s = 0; for (const e of W.ents) if (e.team === 'm' && !e.dead) s += e.hp; if (T.sum == null || s < T.sum - 0.5) { T.sum = s; T.at = W.t; } else if (s > T.sum) T.sum = s; if (W.t - T.at > 3) { T.skip = W.t + 5; T.at = W.t + 5; } return W.t < (T.skip || 0); }
   X.botStep = (W, input) => {
-    const B = X.bot || {}, p = W.player; input.mx = input.mz = 0; if (!p || p.dead || W.over || W.gone) return; const enemy = G.nearestEnemy(W, p.x, p.z, 520), near = !B.hunt && vain(W, enemy) ? null : enemy, loot = W.loot.some(l => !l.gold && l.t > 0.4 && G.dd(l.x, l.z, p.x, p.z) < 420), hot = W.warns.length || W.zones.length;
+    const B = X.bot || {}, p = W.player; input.mx = input.mz = 0; W.byBot = !!B.hunt || !!(B.aim && X.K.gateAt(W.map, B.aim.x, B.aim.y) !== X.K.gateAt(W.map, p.x, p.z)); if (!p || p.dead || W.over || W.gone) return; const enemy = G.nearestEnemy(W, p.x, p.z, 520), near = !B.hunt && vain(W, enemy) ? null : enemy, loot = W.loot.some(l => !l.gold && l.t > 0.4 && G.dd(l.x, l.z, p.x, p.z) < 420), hot = W.warns.length || W.zones.length;
     if (!W.safe && (B.hunt || near || loot || hot || p.hp < p.maxHp * 0.5)) { const c = G.botClear, r = p.hp / p.maxHp; G.botClear = B.hunt ? 1 : 0; G.botInput(W, input); G.botClear = c; if (B.hunt || input.mx || input.mz || (near && r > 0.2)) return; if (r < 0.5 && !near) return; }
     if (B.aim) walk(W, input, B.aim);
   };
