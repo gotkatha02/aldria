@@ -1,52 +1,17 @@
-// 70_main.js — the game: save and load (old saves too), a new knight, the town -> dungeon -> town loop, input (keyboard,
+// 70_main.js — the game: a new knight (saves are game/saves), the town -> dungeon -> town loop, input (keyboard,
 // mouse, touch stick), the frame loop and pause.
 'use strict';
 (function () {
   const UI = G.UI, A = G.lib('AldriaMaps', '../maps/src');
-  const SAVE = 'aldria_save';
   G.VERSION = 2;
 
-  // ------------------------------------------------------------------ save
+  // ------------------------------------------------------------------ a new knight; G.save, G.load and the 12 saves are game/saves
   // style: the title of the planner's sample build the hero follows ('' = none, plain sword); inv: the save of game/items
   G.blankHero = (sin, style) => {
     const p = G.D.presets.find(q => q.title === style && q.sin === sin) || null, weapon = p ? p.weapon : 'ดาบ';
     const pl = { v: G.VERSION, sin, style: p ? p.title : '', level: 1, xp: 0, inv: G.newBag(weapon, 1), gems: [], runes: {}, nodes: [], asc: null, notables: [], cleared: 0, autoBuild: true, stats: { runs: 0, deaths: 0, kills: 0, bosses: 0, time: 0 }, created: Date.now() };
     if (style && !p) pl.anyWeapon = true;               // heroes of the simulators (tools/sim_core.js): every skill with the weapon in hand
     return pl;
-  };
-  G.save = () => { if (G.pl) G.store.set(SAVE, G.pl); };
-  G.load = () => {
-    let s = G.store.get(SAVE, null); if (!s || !s.sin) return null;
-    if (s.v !== 2) { G.store.set(SAVE + '_v1', s); s = G.oldSave(s); }                 // the side-view prototype's save is kept beside the new one
-    const b = G.blankHero(s.sin, s.style); try { s.inv = G.sys.load(JSON.stringify(s.inv)); } catch (e) { console.warn(e); s.inv = G.mendBag(s.inv, b.inv); }
-    return Object.assign(b, s, { stats: Object.assign(b.stats, s.stats || {}) });
-  };
-  // a bag the item system refuses: keep every single item it does accept
-  G.mendBag = (S, fresh) => {
-    const sys = G.sys, out = fresh; if (!S || typeof S !== 'object') return out; const num = v => (Number.isFinite(v) && v >= 0 ? v : 0);
-    out.gold = num(S.gold); for (const k in out.mats) out.mats[k] = num((S.mats || {})[k]); for (const k in out.tokens) out.tokens[k] = num((S.tokens || {})[k]); for (const k in S.codex || {}) if (G.PWR.has(k)) out.codex[k] = Math.max(0, Math.min(2, S.codex[k] | 0));
-    if (S.wardrobe && typeof S.wardrobe === 'object') out.wardrobe = S.wardrobe;
-    if (S.player) sys.setPlayer(out, { lv: G.clamp(S.player.lv | 0, 1, 99), weapon: sys.TYPES.includes(S.player.weapon) ? S.player.weapon : undefined });
-    const good = it => it && !sys.checkItem(it).length; for (const it of S.bag || []) if (good(it)) sys.put(out, it); for (const k of sys.SLOTS) { const it = (S.equip || {})[k]; if (good(it) && it.slot === k) { sys.put(out, it); sys.equip(out, it.id); } } return out;
-  };
-  // the save of the side-view prototype: same sin, level, dungeons and skills; every item comes along
-  const OLD_SLOT = { w: 'w', a: 'a', h: 'h', t: 't', b: 'b', s: 's' }, OLD_MAT = { scrap: 'iron', dust: 'powder', crystal: 'crystal', core: 'core' };
-  G.oldItem = o => {
-    const sys = G.sys, slot = sys.SLOT[OLD_SLOT[o.slot]], w = o.slot === 'w' ? (sys.TYPES.includes(o.wtype) ? o.wtype : 'ดาบ') : null, type = w || (o.slot === 'h' || o.slot === 's' ? null : 'เกราะหนัก'), lv = G.clamp(Math.round(o.lv) || 1, 1, 99), rar = G.clamp(o.rarity | 0, 0, 4);
-    const base = sys.makeItem(Math.random, { slot, type, lv, rar, set: rar === 4 ? o.set : undefined }), pool = sys.affixPool(slot, type).map(a => a.key), aff = [];
-    for (const a of (o.aff || []).slice(0, sys.C.AFFIX_COUNT[rar])) {
-      if (!pool.includes(a[0]) || aff.some(x => x.k === a[0])) continue; const full = sys.affixFull(a[0], lv), star = a[3] === '★', q = full ? a[1] / full : 0.75, row = { k: a[0], q: star ? sys.C.GREATER_ROLL : G.clamp(q > 1.001 ? q / 1.25 : q, sys.C.ROLL_MIN, 1) };
-      if (star) row.g = 1; else if (q > 1.001 && (o.plus || 0) >= 5) row.b = 1; if (a[0] === 'res') row.el = sys.D.elements.includes(a[2]) ? a[2] : sys.D.elements[0]; aff.push(row);
-    }
-    const it = Object.assign(base, { plus: Math.min(o.plus || 0, sys.C.MAX_PLUS[rar]) }); if (aff.length) it.aff = aff; if (o.name) it.name = o.name; if (rar === 3 && o.pow && G.PWR.has(o.pow[0]) && G.PWR.get(o.pow[0]).slots.includes(slot)) it.pow = [o.pow[0], Math.min(o.pow[1] | 0, sys.tierAt(lv))]; if (o.locked) it.lock = true;
-    return sys.checkItem(it).length ? base : it;
-  };
-  G.oldSave = s => {
-    const n = G.blankHero(s.sin, ''), S = n.inv, sys = G.sys; Object.assign(n, { level: G.clamp(s.level | 0, 1, 99), gems: s.gems || [], runes: s.runes || {}, asc: s.asc || null, notables: s.notables || [], cleared: s.cleared | 0, pitBest: s.pitBest | 0, autoBuild: s.autoBuild !== false, kit: s.kit || null, created: s.created || Date.now(), from: 1 });
-    n.nodes = (s.nodes || []).filter(id => G.E.NODE.has(id)); Object.assign(n.stats, s.stats || {}); n.xp = Math.min(s.xp | 0, G.xpNeed(n.level) - 1); S.gold = Math.max(0, Math.round(s.gold || 0)); for (const k in OLD_MAT) S.mats[OLD_MAT[k]] = Math.max(0, (s.mats || {})[k] | 0);
-    for (const k in s.seals || {}) { const q = G.D.sets.find(x => x.name === k); if (q && q.sin in S.tokens) S.tokens[q.sin] = s.seals[k] | 0; } for (const k in s.codex || {}) if (G.PWR.has(k)) S.codex[k] = G.clamp(s.codex[k] | 0, 0, 2);
-    sys.setPlayer(S, { lv: n.level, weapon: sys.TYPES.includes(s.wtype) ? s.wtype : 'ดาบ' }); for (const o of s.bag || []) try { sys.put(S, G.oldItem(o)); } catch (e) { console.warn(e); }
-    for (const k of ['w', 'h', 't', 'b', 'a', 's']) if (s.equip && s.equip[k]) try { const it = sys.put(S, G.oldItem(s.equip[k])); sys.equip(S, it.id); } catch (e) { console.warn(e); } return n;
   };
 
   // ------------------------------------------------------------------ build helpers
@@ -74,7 +39,7 @@
     return { pl: G.pl, dungeon: no, dif: { hp: d.hp || 1, dmg: d.dmg || 1, elite_mods: d.elite_mods || 1 }, difIndex: difIndex || 0, seed: (Date.now() & 0xffffff) >>> 0, stats: G.statsOf(G.pl), anim: G.heroFigure(), floor: 1, hpCarry: 1, totals: blankTotals() };
   };
   const blankTotals = () => ({ kills: 0, xp: 0, gold: 0, items: [], levels: 0, t: 0 });
-  function place(W) { G.W = W; if (G.stageR && W.map) { G.stageR.cam.set = false; } if (G.knight) G.knight.h.light = window.AldriaHeroes ? window.AldriaHeroes.scene(W.map ? W.map.dungeon : 0) : null; UI.show('play'); UI.hud(); G.paused = false; acc = 0; }
+  function place(W) { G.W = W; if (G.stageR && W.map) { G.stageR.cam.set = false; } if (G.knight) G.knight.h.light = window.AldriaHeroes ? window.AldriaHeroes.scene(W.map ? W.map.dungeon : 0) : null; UI.blank(); UI.show('play'); UI.hud(); G.paused = false; acc = 0; }
 
   // ------------------------------------------------------------------ scenes (game/scenes): while one plays it draws the
   // whole picture and the fight stands still. Without the module everything goes on without them
@@ -82,7 +47,7 @@
   G.playScene = (id, o) => new Promise(done => {
     const S = window.AldriaScenes, cv = document.getElementById('cv'); if (!S || !G.stageR) { done({ skipped: true }); return; }
     let over = false; const end = e => { if (over) return; over = true; G.cine = null; document.body.classList.remove('cine'); done(e || {}); };
-    try { const s = S.play(id, Object.assign({ ctx: cv.getContext('2d'), dpr: G.stageR.dpr, reduced: G.calm ? true : undefined, onSound: n => G.sfx(n), onEnd: end }, o)); if (!over) { G.cine = s; document.body.classList.add('cine'); const b = document.getElementById('banner'); if (b) b.classList.remove('go'); } } catch (e) { console.error(e); end({ skipped: true }); }
+    try { const s = S.play(id, Object.assign({ ctx: cv.getContext('2d'), dpr: G.stageR.dpr, reduced: G.calm ? true : undefined, onSound: n => G.sfx(n), onEnd: end }, o)); if (!over) { G.cine = s; document.body.classList.add('cine'); } } catch (e) { console.error(e); end({ skipped: true }); }
   });
   const seen = (k, set) => { const pl = G.pl; if (!pl) return true; pl.seen = pl.seen || {}; const was = !!pl.seen[k]; if (set) pl.seen[k] = 1; return was; };
   const actors = (W, e) => ({ map: W.map, renderer: G.stageR, hero: G.knight && G.knight.h, mob: e.view, heroAt: { x: W.player.x, y: W.player.z }, mobAt: { x: e.x, y: e.z } });
@@ -119,9 +84,8 @@
     const first = run.pl.stats.runs <= 1 && f === 1;
     if (f !== 4) banner(d.name + ' · ชั้น ' + f, first ? (TOUCH ? 'ลากนิ้วฝั่งซ้ายเพื่อเดิน ตัวละครตีเอง แตะปุ่มขวาใช้สกิล' : 'คลิกพื้นหรือ WASD เดิน ตัวละครตีเอง · 1–5 สกิล · Space หลบ') : f === 2 ? 'มีอีลิทสามตัวเฝ้าทางแยก' : f === 3 ? 'มินิบอสเฝ้าทางไปห้องบอส' : 'มอน Lv ' + W.monLevel);
   }
-  function banner(a, b, kind) {
-    const el = document.getElementById('banner'); if (!el) return; el.innerHTML = '<b>' + G.esc(a) + '</b><span>' + G.esc(b || '') + '</span>';
-    el.classList.toggle('ult', kind === 'ult'); el.classList.toggle('boss', kind === 'boss'); el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  function banner(a, b) {
+    if (UI.say) UI.say(a, b);
   }
   G.banner = banner; G.say = t => UI.say && UI.say(t);
 
@@ -138,9 +102,8 @@
     const town = home;
     if (!o.win) {
       pl.stats.deaths++; G.save(); G.song(null);
-      const btns = [G.el('button', { class: 'primary', onclick: town }, 'กลับเมือง')];
-      if (W.kind === 'boss') btns.unshift(G.el('button', { onclick: () => { run.hpCarry = 1; run.stats = G.statsOf(pl); run.totals = blankTotals(); travel('ห้องบอส', '', async () => enterFloor(4)); } }, 'สู้บอสอีกครั้ง'));
-      UI.results({ title: o.reason === 'หมดเวลา' ? 'หมดเวลา' : 'พ่ายแพ้…', sub: 'ไม่เสียของ ทุกอย่างที่เก็บได้อยู่ในกระเป๋าแล้ว' + (W.kind === 'boss' ? ' · บอสสูงกว่าคุณ 2 เลเวล ลงดันซ้ำเก็บของและตีบวกก่อนก็ได้' : ''), rows: summaryRows(t), items: t.items, buttons: btns });
+      UI.fallen({ by: W.lastBlow, reason: o.reason === 'หมดเวลา' ? o.reason : null, tip: (t.items.length ? 'ของที่เก็บได้ ' + t.items.length + ' ชิ้นอยู่ในกระเป๋าครบ' : 'ไม่เสียของ ทุกอย่างยังอยู่ครบ') + (W.kind === 'boss' ? ' · ลงดันซ้ำเก็บของกับตีบวกก่อน แล้วค่อยกลับมาก็ได้' : ''), onTown: town, onLog: () => UI.showLog(t.log), retryLabel: 'สู้บอสอีกครั้ง',
+        onRetry: W.kind === 'boss' ? () => { run.hpCarry = 1; run.stats = G.statsOf(pl); run.totals = blankTotals(); travel('ห้องบอส', '', async () => enterFloor(4)); } : null });
       return;
     }
     if (o.next) {      // between floors: heal a little, carry on
@@ -151,14 +114,14 @@
     if (o.pit) {
       const P = run.pit, before = pl.pitBest || 0; pl.pitBest = Math.max(before, P); pl.stats.bosses++; G.save();
       const unl = [20, 35, 50, 65].map((v, i) => (P >= v && before < v ? G.MON.difficulty[i + 2].name : null)).filter(Boolean);
-      UI.results({ title: 'ผ่านหลุมดาวตกระดับ ' + P + '!', sub: unl.length ? 'ปลดความยาก: ' + unl.join(' · ') : 'ระดับสูงสุดที่ผ่าน: ' + pl.pitBest, rows: summaryRows(t), items: t.items, buttons: [G.el('button', { onclick: () => G.startPit(Math.min(150, P + 1)) }, 'ระดับ ' + Math.min(150, P + 1)), G.el('button', { class: 'primary', onclick: town }, 'กลับเมือง')] });
+      UI.results(Object.assign(sum(t), { kind: 'pit', title: 'ผ่านหลุมดาวตกระดับ ' + P + '!', sub: 'ระดับสูงสุดที่ผ่าน: ' + pl.pitBest, unlocks: unl.map(n => 'ความยาก ' + n), onAgain: () => G.startPit(Math.min(150, P + 1)), againLabel: 'ระดับ ' + Math.min(150, P + 1), onTown: town }));
       return;
     }
     if (o.boss) {
       const first = run.dungeon > (pl.cleared || 0), gift = G.firstClear(pl, run.dungeon); if (gift) t.items.push(gift); pl.stats.bosses++; if (pl.autoBuild !== false) G.autoBuild(pl); G.save();
-      const rows = summaryRows(t); if (t.seal) rows.push(['ตราบอส', 'ตรา' + t.seal[0] + ' +' + t.seal[1] + ' (มี ' + pl.inv.tokens[t.seal[0]] + ')']); const unl = [];
+      const q = sum(t), rows = q.rows; if (t.seal) rows.push(['ตราบอส', 'ตรา' + t.seal[0] + ' +' + t.seal[1] + ' (มี ' + pl.inv.tokens[t.seal[0]] + ')']); const unl = [];
       if (first) { if (gift) unl.push('รางวัลปราบครั้งแรก: ' + gift.name); if (run.dungeon < 7) unl.push('ปลดดัน ' + (run.dungeon + 1) + ': ' + G.dunInfo(run.dungeon + 1).name); else unl.push('ปลดหลุมดาวตก'); if ([1, 4].includes(run.dungeon)) unl.push('ช่องรูนเพิ่ม 1 ช่อง'); if ([3, 5].includes(run.dungeon)) unl.push('ช่องสกิลเพิ่ม 1 ช่อง'); if ([2, 4, 6, 7].includes(run.dungeon)) unl.push('แต้มแขนงบาป +2'); if (run.dungeon === 1) unl.push('ความยาก "ยาก"'); }
-      UI.results({ title: 'ปราบ' + (W.bossDef ? W.bossDef.name : 'บอส') + 'แล้ว!', sub: unl.join(' · '), rows, items: t.items, buttons: [G.el('button', { onclick: () => G.startRun(run.dungeon, run.difIndex) }, 'ลงซ้ำ'), G.el('button', { class: 'primary', onclick: town }, 'กลับเมือง')] });
+      UI.results(Object.assign(q, { kind: 'dungeon', title: 'ปราบ' + (W.bossDef ? W.bossDef.name : 'บอส') + 'แล้ว!', sub: G.dunInfo(run.dungeon).name + ' · ' + G.MON.difficulty[run.difIndex || 0].name, unlocks: unl, onAgain: () => G.startRun(run.dungeon, run.difIndex), againLabel: 'ลงซ้ำ', onTown: town }));
     }
   }
   // reactions, clones, shields and interrupts of all floors together
@@ -178,10 +141,9 @@
     if (s.cut) rows.push(['ตัดท่าศัตรู', s.cut + ' ครั้ง']);
     return rows;
   }
-  function summaryRows(t) {
+  function sum(t) {
     const tot = Object.values(t.dmgBy || {}).reduce((a, b) => a + b, 0);
-    const by = Object.entries(t.dmgBy || {}).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => ['· ' + k, G.fmt(v) + ' (' + Math.round(v / Math.max(1, tot) * 100) + '%)']);
-    return [['เวลา', Math.floor(t.t / 60) + ' นาที ' + Math.round(t.t % 60) + ' วิ'], ['ฆ่ามอน', t.kills], ['XP', G.fmt(t.xp) + (t.levels ? ' (เลเวลอัป ' + t.levels + ')' : '')], ['ทอง', G.fmt(t.gold)], ['ไอเท็ม', t.items.length], ...(t.parts ? [['ชิ้นส่วนมอน', Object.entries(t.parts).sort((a, b) => b[1] - a[1]).map(([k, v]) => G.partName(k) + ' ×' + v).join(' · ')]] : []), ...ninjaRows(t, tot), ...(by.length ? [['ดาเมจรวม', G.fmt(tot)]].concat(by) : [])];
+    return { items: t.items, damage: Object.entries(t.dmgBy || {}), onLog: () => UI.showLog(t.log), rows: [['เวลา', Math.floor(t.t / 60) + ' นาที ' + Math.round(t.t % 60) + ' วิ'], ['ฆ่ามอน', t.kills], ['XP', G.fmt(t.xp) + (t.levels ? ' (เลเวลอัป ' + t.levels + ')' : '')], ['ทอง', G.fmt(t.gold)], ...(t.parts ? [['ชิ้นส่วนมอน', Object.entries(t.parts).sort((a, b) => b[1] - a[1]).map(([k, v]) => G.partName(k) + ' ×' + v).join(' · ')]] : []), ...ninjaRows(t, tot), ['ดาเมจรวม', G.fmt(tot)]] };
   }
   // straight into a floor (4 = the boss) with the hero as he is: tests and pictures
   G.jumpTo = (no, f, difIndex) => travel(G.dunInfo(no).name, '', async prog => { await G.loadMobs(no, G.stageR ? G.stageR.s : 1.2, prog); G.run = newRun(no, difIndex); G.song('d' + no); enterFloor(f); });
@@ -194,7 +156,7 @@
   G.upright = on => { document.body.classList.toggle('upright', !!on); G.store.set('aldria_upright', on ? 1 : 0); };
   const turnFirst = W => tall.matches && W.kind !== 'town' && !document.body.classList.contains('upright');
 
-  G.pause = on => { if (G.cine) return; const box = document.getElementById('pause'); if (!G.W) return; G.paused = on; if (box) { box.hidden = !on; if (on && UI.pauseMenu) UI.pauseMenu(box); } };
+  G.pause = on => { if (G.cine) return; if (!G.W || UI.cur !== 'play') return; G.paused = on; UI.pause(on); };
 
   // ------------------------------------------------------------------ input
   const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -204,15 +166,16 @@
     if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
     if (G.cine) { G.cine.key(e.code); e.preventDefault(); return; }
     if (UI.cur !== 'play') { if (e.code === 'Escape' && UI.cur === 'town' && G.W) UI.closePage(); return; }
+    if (UI.screen.screen) { if (e.code === 'KeyP' && !e.repeat) G.pause(false); return; }      // a full screen has the keys
     if (KEYMAP[e.code]) { input.keys.add(KEYMAP[e.code]); e.preventDefault(); }
-    if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'KeyK') { input.dodge = true; e.preventDefault(); }
-    const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4 }[e.code]; if (n != null) input.skill = n;
+    if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'KeyK') { input.dodge = true; UI.screen.press('dodge'); e.preventDefault(); }
+    const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4 }[e.code]; if (n != null) { input.skill = n; UI.screen.press(n); }
     if (e.repeat) return;
     if (e.code === 'Escape' || e.code === 'KeyP') G.pause(!G.paused);
     if (e.code === 'KeyE' || e.code === 'KeyF') UI.use();
     if (e.code === 'Tab' || e.code === 'KeyM') { UI.bigMap(); e.preventDefault(); }
     if (e.code === 'KeyI') UI.town('items'); if (e.code === 'KeyC') UI.town('hero'); if (e.code === 'KeyT') UI.town('tree'); if (e.code === 'KeyG') UI.town('skills');
-    if (e.code === 'KeyQ' && G.W && G.W.player) { G.W.player.auto = !G.W.player.auto; UI.hud(); }
+    if (e.code === 'KeyQ') UI.toggle('auto');
   });
   window.addEventListener('keyup', e => { if (KEYMAP[e.code]) input.keys.delete(KEYMAP[e.code]); });
   window.addEventListener('blur', () => input.keys.clear());
@@ -233,25 +196,25 @@
   }
   // touch: a stick where the thumb lands on the left half; mouse: click or hold to walk
   function setupPointer() {
-    const area = document.getElementById('stickArea'), knob = document.getElementById('stick'), cv = document.getElementById('cv'); let id = null, ox = 0, oy = 0, held = false, lastGo = 0;
+    const area = document.getElementById('stickArea'), cv = document.getElementById('cv'); let id = null, ox = 0, oy = 0, held = false, lastGo = 0;
     const down = e => {
       if (G.cine) { G.cine.tap(e.clientX, e.clientY); return; }
       if (e.pointerType === 'mouse') { if (e.button) return; held = true; area.setPointerCapture(e.pointerId); go(e, true); return; }
-      if (e.clientX > innerWidth * 0.5 || id != null) return; id = e.pointerId; ox = e.clientX; oy = e.clientY; area.setPointerCapture(id); knob.hidden = false; knob.style.left = ox + 'px'; knob.style.top = oy + 'px'; input.stick = { x: 0, y: 0 };
+      if (e.clientX > innerWidth * 0.5 || id != null) return; id = e.pointerId; ox = e.clientX; oy = e.clientY; area.setPointerCapture(id); input.stick = { x: 0, y: 0, ox, oy };
     };
-    const go = (e, now) => { const t = performance.now(); if (!G.W || !G.W.map || G.paused || (!now && t - lastGo < 110)) return; lastGo = t; const b = cv.getBoundingClientRect(), q = G.toFloor(e.clientX - b.left, e.clientY - b.top); G.walkTo(G.W, q.x, q.z); };
+    const go = (e, now) => { const t = performance.now(); if (!G.W || !G.W.map || G.paused || (!now && t - lastGo < 110)) return; lastGo = t; const b = cv.getBoundingClientRect(), q = G.toFloor(e.clientX - b.left, e.clientY - b.top), l = now && G.lootAt(G.W, q.x, q.z); if (l) G.walkTo(G.W, l.x, l.y); else G.walkTo(G.W, q.x, q.z); };
     const move = e => {
       if (e.pointerType === 'mouse') { const b = cv.getBoundingClientRect(); if (G.stageR && G.stageR.view) input.aim = G.toFloor(e.clientX - b.left, e.clientY - b.top); if (held) go(e); return; }
-      if (e.pointerId !== id) return; let dx = e.clientX - ox, dy = e.clientY - oy; const d = Math.hypot(dx, dy), m = 50; if (d > m) { if (d > m * 1.7) { ox += dx * (1 - m * 1.7 / d); oy += dy * (1 - m * 1.7 / d); knob.style.left = ox + 'px'; knob.style.top = oy + 'px'; } dx = dx / d * m; dy = dy / d * m; }      // the stick follows a thumb that wanders off
-      knob.firstChild.style.transform = `translate(${dx}px,${dy}px)`; input.stick = d < 8 ? { x: 0, y: 0 } : { x: dx / m, y: dy / m };
+      if (e.pointerId !== id) return; let dx = e.clientX - ox, dy = e.clientY - oy; const d = Math.hypot(dx, dy), m = 50; if (d > m) { if (d > m * 1.7) { ox += dx * (1 - m * 1.7 / d); oy += dy * (1 - m * 1.7 / d); } dx = dx / d * m; dy = dy / d * m; }      // the stick follows a thumb that wanders off
+      input.stick = d < 8 ? { x: 0, y: 0, ox, oy } : { x: dx / m, y: dy / m, ox, oy };
     };
-    const up = e => { if (e.pointerType === 'mouse') { held = false; return; } if (e.pointerId !== id) return; id = null; input.stick = null; knob.hidden = true; knob.firstChild.style.transform = ''; };
+    const up = e => { if (e.pointerType === 'mouse') { held = false; return; } if (e.pointerId !== id) return; id = null; input.stick = null; };
     area.addEventListener('pointerdown', down); area.addEventListener('pointermove', move); area.addEventListener('pointerup', up); area.addEventListener('pointercancel', up); area.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !held) input.aim = null; });
   }
 
   // ------------------------------------------------------------------ the title: the seven knights in front of the fallen star
   G.titleScene = () => {
-    const H = window.AldriaHeroes; if (!H || !G.stageR) return null; const map = A.generate({ dungeon: 'town', cleared: 7 }), fog = new A.Fog(map); fog.all(); const last = G.store.get(SAVE, null), sins = G.D.sins.map(s => s.name), first = last && sins.includes(last.sin) ? last.sin : 'โทสะ', order = [first, ...sins.filter(s => s !== first)];
+    const H = window.AldriaHeroes; if (!H || !G.stageR) return null; const map = A.generate({ dungeon: 'town', cleared: 7 }), fog = new A.Fog(map); fog.all(); const last = G.saves.heroes().find(h => h.current), sins = G.D.sins.map(s => s.name), first = last && sins.includes(last.sin) ? last.sin : 'โทสะ', order = [first, ...sins.filter(s => s !== first)];
     const at = [[0, 0], [-128, -16], [128, -16], [-252, -46], [252, -46], [-368, -92], [368, -92]], x0 = map.spawn.x, z0 = map.spawn.y + 6;
     const figures = order.map((s, i) => { const st = G.stylesOf(s)[i % 2], k = new G.Knight({ sin: s, weapon: st.weapon, gear: { helmet: null, top: null, bottom: null, shield: st.items && st.items.shield ? 'อัศวิน' : null } }); k.play('idle_gd'); k.h.face(Math.PI / 2 - at[i][0] * 0.0009, true); return { k, x: x0 + at[i][0], z: z0 + at[i][1], t: 1.2 + i * 1.7 }; });
     return { map, fog, x: x0, y: z0, figures, tick(dt) { for (const f of this.figures) { f.t -= dt; if (f.t <= 0 && !f.k.h.busy) { f.t = 5 + Math.random() * 6; f.k.play(['attack1', 'attack3', 'cast', 'attack2'][Math.floor(Math.random() * 4)]); } f.k.update(dt); } } };
@@ -285,7 +248,7 @@
       if (acc > STEP * 6) acc = 0; if (W.over) { drawn = Math.min(real, 0.1); if (W.player.anim) W.player.anim.update(drawn, 0, 0); }
     }
     G.drawWorld(W, drawn, real);
-    UI.hudTick();
+    UI.hudTick(real);
     if (W.over && !W.endHandled) { W.endHandled = true; setTimeout(() => { if (G.W === W) endFloor(W); }, W.over.win ? (W.over.next ? 60 : 500) : 1700); }
   }
   const size = () => { G.sizeStage(innerWidth, innerHeight, Math.min(2, window.devicePixelRatio || 1)); };
@@ -293,7 +256,7 @@
   G.boot = async () => {
     const canvas = document.getElementById('cv'); G.stage(canvas); size(); window.addEventListener('resize', size); setupPointer();
     if (G.store.get('aldria_upright', 0)) document.body.classList.add('upright');
-    if (G.store.get('aldria_slow', 0)) G.setThrift(1); G.calm = G.store.get('aldria_calm', false) || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (G.store.get('aldria_slow', 0)) G.setThrift(1);
     try { await Promise.race([Promise.all([document.fonts.load('600 17px Mitr', 'ก'), document.fonts.load('17px Sarabun', 'ก')]), new Promise(r => setTimeout(r, 900))]); } catch (e) { /* system font */ }
     requestAnimationFrame(frame); UI.title(); setTimeout(() => { try { A.generate({ dungeon: 1, floor: 1, seed: 1 }); } catch (e) { /* only to warm up */ } }, 300);
   };

@@ -563,7 +563,7 @@
     p.hp -= d; p.flash = 0.1; G.sfx(d > p.maxHp * 0.12 ? 'hurt_big' : 'hurt');
     W.dmgTaken = (W.dmgTaken || 0) + d; W.lowHp = Math.min(W.lowHp == null ? 1 : W.lowHp, Math.max(0, p.hp) / p.maxHp);
     const who = (o.from && o.from.name) || (o.flat ? 'แรงระเบิด' : 'พื้นอันตราย'), how = o.how || (o.telegraphed ? 'ท่าวงแดง' : o.dot ? 'พื้นอันตราย' : 'ตีธรรมดา'), by = W.hurtBy = W.hurtBy || {}; by[who + ' · ' + how] = (by[who + ' · ' + how] || 0) + d; W.lastBlow = o.from && o.from.name ? who + ' (' + how + ')' : who;
-    W.nums.push({ x: p.x, z: p.z, y: p.h * 0.85, t: 0, life: 0.7, text: '-' + G.fmt(Math.max(1, Math.round(d))), col: '#ff5a5a', size: o.lethal ? 26 : 17, vy: 60 });
+    W.nums.push({ x: p.x, z: p.z, y: p.h * 0.85, t: 0, life: 0.7, v: Math.max(1, Math.round(d)), kind: 'hurt', crit: !!o.lethal, key: p, col: '#ff5a5a', vy: 60 });
     if (o.status) G.playerStatus(W, o.status);
     // the gold toad's shots knock gold out of your pockets: 2% of what you carry lies on the ground, pick it back up
     if (o.from && o.from.spill && p.pl.inv && p.pl.inv.gold > 20) {

@@ -1,15 +1,15 @@
 // 58_draw.js — one frame of the fight on the map renderer of game/maps: red warnings and fields on the floor, everyone in
-// depth order between the walls, the skill effects of 46_vfx.js in their three layers, then bars, numbers and names.
+// depth order between the walls, the skill effects of 46_vfx.js in their three layers, then bars and names (plates, numbers and arrows are the screen's: 66_hud.js).
 // The renderer keeps the camera; W.cam is told where it stands, so G.toScreen works everywhere.
 'use strict';
 (function () {
   const V = G.VIEW, TS = (W, x, z, y) => G.toScreen(W, x, z, y), TILT = 0.5;
-  let A = null, R = null, FX = null, shown = null, U = 1;                       // U: how many world px one CSS px is (small screens: more)
+  let A = null, R = null, FX = null, shown = null;
 
   G.stage = canvas => { A = window.AldriaMaps; R = G.stageR = new A.MapRenderer(canvas); const q = G.store.get('aldria_q', null); if (q != null) R.quality = lastQ = q;
     const label = R.label.bind(R); R.label = (t, c, z) => label(shown && (shown.figures || (shown.boss && t === shown.boss.look)) ? '' : t, c, z);      // the boss's name stands on the bar at the top
     if (G.Vfx) G.Vfx.midLayer = true; FX = G.foeFx = window.AldriaFoeFx && AldriaFoeFx.plug ? AldriaFoeFx.plug(G, R) : null; return R; };      // FX: what enemies do on the floor and in the air (game/foefx)
-  G.sizeStage = (w, h, dpr) => { if (R) { R.resize(w, h, dpr); U = 1 / R.zoom; } };
+  G.sizeStage = (w, h, dpr) => { if (R) { R.resize(w, h, dpr); } };
   G.toFloor = (px, py) => { const q = R.toWorld(px, py); return { x: q.x, z: q.y }; };
   // the canvas in world px with the renderer's camera; at = where a figure was asked to be drawn (behind walls the
   // renderer draws figures on a sheet of its own first)
@@ -39,7 +39,7 @@
     const p = W.player; if (!R || !p || !W.map) return; watch(real); turn++;
     if (shown !== W) { shown = W; R.setMap(W.map, W.fog); W.mini = new A.Minimap(W.map, W.fog); }
     const sh = W.cam.shake, dx = sh > 0 && !G.calm ? (Math.random() - 0.5) * sh : 0, dy = sh > 0 && !G.calm ? (Math.random() - 0.5) * sh * 0.7 : 0;
-    W.frameDt = dt; W.lateMid = false; U = 1 / R.zoom; R.cam.x += dx; R.cam.y += dy; V.w = R.cv.width / R.s; V.h = R.cv.height / R.s;
+    W.frameDt = dt; W.lateMid = false; R.cam.x += dx; R.cam.y += dy; V.w = R.cv.width / R.s; V.h = R.cv.height / R.s;
     // in a boss fight the camera leans towards the boss, so a tall one is not cut off
     const b = W.boss && !W.boss.dead && !W.boss.decoy && !W.safe ? W.boss : null, k = b && G.dd(b.x, b.z, p.x, p.z) < 1100 ? 1 : 0, L = W.lean || (W.lean = [0, 0]), ease = Math.min(1, dt * 2.5), f = Math.exp(-Math.max(dt, 0.0001) * 9);
     L[0] += (k * G.clamp(b ? (b.x - p.x) * 0.3 : 0, -190, 190) - L[0]) * ease; L[1] += (k * G.clamp(b ? (b.z - p.z) * TILT * 0.4 - b.h * 0.3 : 0, -V.h * 0.2, V.h * 0.12) - L[1]) * ease;
@@ -73,8 +73,7 @@
     else { for (const w of W.warns) warn(g, W, w, calm); if (W.breath) breath(g, W, W.breath); if (W.safeSpots) for (const s of W.safeSpots) safeSpot(g, W, s); }
     for (const e of W.ents) if (!e.dead && e.kind === 'normal' && e.mods.length) { const [x, y] = TS(W, e.x, e.z); g.strokeStyle = 'rgba(125,196,255,.8)'; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y, e.r * 1.5, e.r * 0.75, 0, 0, G.TAU); g.stroke(); }
     for (const a of W.allies) if (!a.dead) { const [x, y] = TS(W, a.x, a.z), c = a.spirit ? '#7fe8a0' : '#8a4aff'; g.fillStyle = G.rgba(c, 0.3); g.beginPath(); g.ellipse(x, y, 34, 17, 0, 0, G.TAU); g.fill(); }
-    for (const l of W.loot) if (l.item && l.t >= 0) { const [x, y] = TS(W, l.x, l.z), c = G.RARITY[l.item.rar].col, q = 0.5 + 0.5 * Math.sin(l.t * 4); g.fillStyle = G.rgba(c, 0.22 + 0.14 * q); g.beginPath(); g.ellipse(x, y, 26, 13, 0, 0, G.TAU); g.fill(); }
-    arrows(W, g);
+    const L = loots(W); if (L.list.length) { g.setTransform(1, 0, 0, 1, 0, 0); L.floor(g, R.ox, R.oy, R.s); inView(W, g); }
     if (G.Vfx && G.Vfx.ok) effects(W, g, 0);
   }
   function bubbles(g, W, zn, a) {
@@ -106,14 +105,6 @@
   }
   function safeSpot(g, W, s) {
     const [x, y] = TS(W, s.x, s.z), q = 0.5 + 0.5 * Math.sin(W.t * 6); g.beginPath(); g.ellipse(x, y, s.r, s.r * TILT, 0, 0, G.TAU); g.fillStyle = 'rgba(120,255,180,' + (0.16 + 0.14 * q) + ')'; g.fill(); g.lineWidth = 5; g.strokeStyle = '#123a26'; g.stroke(); g.lineWidth = 3; g.strokeStyle = '#8affc0'; g.stroke();
-  }
-  // arrows round the hero's feet: the way out (it follows the corridors), and what an event wants next
-  function arrows(W, g) {
-    const p = W.player, one = (a, col, far) => { const [x, y] = TS(W, p.x + Math.cos(a) * 104, p.z + Math.sin(a) * 104), b = Math.sin(W.t * 5) * 5; g.save(); g.translate(x, y); g.scale(1, TILT); g.rotate(a); g.translate(b, 0); g.beginPath(); g.moveTo(30, 0); g.lineTo(-14, -24); g.lineTo(-4, 0); g.lineTo(-14, 24); g.closePath(); g.fillStyle = col; g.strokeStyle = '#33232d'; g.lineWidth = 6; g.lineJoin = 'round'; g.stroke(); g.fill(); g.restore(); void far; };
-    const run = W.map.runs && W.map.runs.find(r => r.type !== 'shrine' && r.aim); if (run && G.dd(p.x, p.z, run.aim.x, run.aim.y) > 150) one(Math.atan2(run.aim.y - p.z, run.aim.x - p.x), '#ff9de0');
-    if (!G.exitShown(W) || G.dd(p.x, p.z, W.exit.x, W.exit.y) < 170) return;
-    const f = W.exitField, w = W.map.w; let c = A.cellAt(W.map, p.x, p.z); for (let i = 0; i < 5 && c >= 0 && f.prev[c] >= 0; i++) c = f.prev[c];
-    if (c >= 0) { const q = A.toWorld((c % w) + 0.5, Math.floor(c / w) + 0.5), a = Math.atan2(q.y - p.z, q.x - p.x), d = W.arrowA == null ? a : W.arrowA + Math.atan2(Math.sin(a - W.arrowA), Math.cos(a - W.arrowA)) * Math.min(1, (W.frameDt || 0.016) * 8); W.arrowA = d; one(d, '#ffd23a'); }
   }
   // the way out is shown once it was seen, or when most of the floor is cleared
   G.exitShown = W => !!W.exit && !W.exit.locked && W.kind !== 'town' && (W.kind === 'boss' || W.fog.sees(W.exit.x, W.exit.y) || (W.asleep.length && (W.cleared || 0) / W.asleep.length > 0.6));
@@ -149,7 +140,7 @@
     if (window.AldriaMinions) window.AldriaMinions.game.actors(G, W, L, R.s);
     if (W.shades && W.shades.length) { W.shades = W.shades.filter(q => W.t - q.t0 < q.life); for (const q of W.shades) L.push({ x: q.x, y: q.z, z: q.y, w: 260, h: 240, draw: (g, x, y, s) => shade(W, g, q, x, y, s) }); }
     if (G.pet) G.pet.draw(W, L);                                         // AldriaPets
-    for (const l of W.loot) if (l.t >= 0 && !l.taken) L.push({ x: l.x, y: l.z, w: 60, h: 60, draw: (g, x, y, s) => loot(W, g, l, x, y, s) });
+    L.push(...loots(W).actors());
     if (FX) L.push(...FX.actors());
     for (const q of W.proj) if (!q.vfx && !(FX && q.team === 'm')) L.push({ x: q.x, y: q.z, z: q.y, w: 120, h: 60, draw: (g, x, y, s) => shot(g, q, x, y, s) });
     for (const c of (!FX && W.cages) || []) { const k = Math.min(1, (W.t - c.t0) * 5, (c.until - W.t) * 4); for (let i = 0; i < 14; i++) { const a = i / 14 * G.TAU; L.push({ x: c.x + Math.cos(a) * c.r, y: c.z + Math.sin(a) * c.r, w: 80, h: 90, draw: (g, x, y, s) => stone(g, x, y, s, k, i) }); } }
@@ -169,13 +160,14 @@
     (W.shades = W.shades || []).push({ x, z, y: ((i * 5) % 3) * 18, dx: Math.cos(a) * 60, dz: Math.sin(a) * 60, t0: W.t, life: 0.34, c });
   };
   function shade(W, g, q, x, y, s) { const k = G.clamp((W.t - q.t0) / q.life, 0, 1), e = G.easeOut(k); g.globalAlpha = 0.95 * (1 - k * k); g.drawImage(q.c, x + q.dx * e * s - q.c.width / 2, y + q.dz * TILT * e * s - q.y * s - q.c.height * 0.72); g.globalAlpha = 1; }
-  function loot(W, g, l, x, y, s) {
-    g.save(); g.translate(x, y); g.scale(s, s); g.lineJoin = 'round'; g.strokeStyle = '#33232d';
-    if (l.gold) { const b = Math.abs(Math.sin(Math.min(l.t, 1.2) * 8)) * 12 * Math.max(0, 1 - l.t); g.translate(0, -5 - b); const sq = 0.45 + 0.55 * Math.abs(Math.cos(l.t * 5 + l.x)); g.fillStyle = '#ffcf3a'; g.lineWidth = 3; g.beginPath(); g.ellipse(0, 0, 8 * sq, 8, 0, 0, G.TAU); g.stroke(); g.fill(); g.fillStyle = '#fff2b0'; g.beginPath(); g.ellipse(-2 * sq, -2, 2.4 * sq, 2.4, 0, 0, G.TAU); g.fill(); g.restore(); return; }
-    const c = G.RARITY[l.item.rar].col, k = Math.min(1, l.t / 0.35), hop = Math.sin(k * Math.PI) * 60, big = l.item.rar >= 3;
-    if (l.item.rar >= 1) { const H2 = big ? 260 : 120, w = big ? 16 : 9, gr = g.createLinearGradient(0, -H2, 0, 0); gr.addColorStop(0, G.rgba(c, 0)); gr.addColorStop(1, G.rgba(c, big ? 0.75 : 0.45)); g.fillStyle = gr; g.fillRect(-w, -H2, w * 2, H2); }
-    const ic = G.iconImg(l.item); if (ic) g.drawImage(ic, -19, -38 - hop - (k >= 1 ? 3 * Math.sin(l.t * 3) : 0), 38, 38); g.restore();
+  // things on the ground look and are named as in game/items/loot.js; the rules keep them in W.loot (pets carry them too)
+  function loots(W) {
+    const L = W.ground || (W.ground = new window.AldriaLoot.Ground({})); if (L.at0 === W.t && L.n0 === W.loot.length) return L; L.t += W.t - (L.at0 || W.t); L.at0 = W.t; L.n0 = W.loot.length; L.filter((W.pl && W.pl.inv.lootMin) || 0);
+    let n = 0, moved = false; for (const l of W.loot) { if (l.taken) continue; let q = l.q; if (!q) { q = l.q = { id: L.next++, item: l.item, gold: l.gold, x: l.x, y: l.z, x0: l.x0 == null ? l.x : l.x0, y0: l.z0 == null ? l.z : l.z0, ph: (l.x * 7 + l.z * 3) % 6.28, lx: l.x, ly: l.z }; moved = true; }
+      q.t = l.t; q.x = l.x; q.y = l.z; if (l.item && Math.abs(q.lx - q.x) + Math.abs(q.ly - q.y) > 8) { q.lx = q.x; q.ly = q.y; moved = true; } if (L.list[n] !== q) { L.list[n] = q; moved = true; } n++; }
+    if (L.list.length !== n) { L.list.length = n; moved = true; } if (moved) L.rev++; return L;
   }
+  G.lootAt = (W, x, z) => { const q = loots(W).find(x, z, 6); return q && !q.gold ? q : null; };
   function shot(g, q, x, y, s) {
     const c = q.col || '#fff', Y = y - q.y * s, sp = Math.hypot(q.vx, q.vz) || 1, ux = q.vx / sp, uy = q.vz * TILT / sp; g.save(); g.lineCap = 'round';
     g.fillStyle = 'rgba(25,12,30,.3)'; g.beginPath(); g.ellipse(x, y, 11 * s, 5 * s, 0, 0, G.TAU); g.fill();
@@ -187,13 +179,6 @@
   // ------------------------------------------------------------------ over everyone
   const FONT = '"Mitr", "Sarabun", sans-serif';
   function word(g, t, x, y, col, size, line) { g.font = '600 ' + Math.round(size) + 'px ' + FONT; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = line || Math.max(4, size * 0.22); g.strokeStyle = 'rgba(36,18,28,.92)'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); }
-  // damage numbers repeat a lot and outlined text is slow to draw: each one is written once and kept
-  const WORDS = new Map();
-  function stamp(g, t, x, y, col, size) {
-    const q = Math.max(8, Math.round(size * R.s)), id = t + col + q; let e = WORDS.get(id);
-    if (!e) { const cv = document.createElement('canvas'), c = cv.getContext('2d'), f = '600 ' + q + 'px ' + FONT; c.font = f; const w = Math.ceil(c.measureText(t).width + q * 0.5 + 4); cv.width = w; cv.height = Math.ceil(q * 1.9); c.font = f; word(c, t, w / 2, q * 1.35, col, q); e = { cv, y: q * 1.35 }; if (WORDS.size > 300) WORDS.delete(WORDS.keys().next().value); WORDS.set(id, e); }
-    const s = R.s; g.drawImage(e.cv, x - e.cv.width / 2 / s, y - e.y / s, e.cv.width / s, e.cv.height / s);
-  }
   // the hero can always be found: behind a crowd he shines through it
   function through(W, g) {
     const p = W.player; if (p.dead || p.vanish > 0 || W.safe || !W.heroS) return; let n = 0;
@@ -202,7 +187,7 @@
     const [x, y] = TS(W, p.x, p.z); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = W.veil * (p.stealth ? 0.5 : 1); p.anim.draw(g, x * R.s, (y - W.heroUp) * R.s, W.heroS); g.restore();
   }
   function top(W, g) {
-    const p = W.player, fx = G.Vfx && G.Vfx.ok; g.save(); inView(W, g); const T = G.clamp(U * 0.86, 0.9, 1.7);
+    const p = W.player, fx = G.Vfx && G.Vfx.ok; g.save(); inView(W, g);
     through(W, g); if (W.dimT > 0) { W.dimT -= W.frameDt; g.fillStyle = 'rgba(10,4,26,' + (0.42 * Math.min(1, W.dimT * 3)).toFixed(3) + ')'; g.fillRect(0, 0, V.w, V.h); }
     if (fx) { if (W.lateMid) effects(W, g, 'mid'); effects(W, g, 1); } if (FX) { FX.top(g); inView(W, g); }
     for (const f of W.fx) drawFx(g, W, f);
@@ -213,18 +198,15 @@
       if (e.st.silence > 0) talisman(g, W, e, x, y); const y1 = y - e.h - 12;
       if (e.boss) { if (e.singing > 0) word(g, '♪', x + e.r * 0.7, y1 - 10 + Math.sin(W.t * 8) * 8, '#ffb0e0', 34); continue; }
       const named = e.kind !== 'normal' || e.mods.length;
-      if (named) { bar(g, x - 48, y1 - 4, 96, 8, e.hp / e.maxHp, e.kind === 'miniboss' ? '#ff9a3c' : '#ff5a4a'); if (e.eliteNames && e.eliteNames.length) word(g, e.eliteNames.join(' · '), x, y1 - 32, '#bfe0ff', 13 * T, 4); }
+      if (named) { if (!G.plated || !G.plated.has(e)) bar(g, x - 34, y1, 68, 7, e.hp / e.maxHp, e.kind === 'miniboss' ? '#ffb03c' : '#7dc4ff'); }      // the nearest ones have a plate of the screen (66_hud.js)
       else if (e.hp < e.maxHp && !e.dummy) bar(g, x - 21, y1, 42, 5, e.hp / e.maxHp, '#ff5a4a');
-      badges(g, W, e, x, y1 - (named ? 52 : 14), named ? 24 : 19);
+      badges(g, W, e, x, y1 - 14, named ? 24 : 19);
     }
     for (const a of W.allies) if (!a.dead && !a.rush) { const [x, y] = TS(W, a.x, a.z); bar(g, x - 20, y - a.h - 10, 40, 5, a.hp / a.maxHp, a.spirit ? '#7fe8a0' : '#b98aff'); g.fillStyle = '#efe6ff'; g.fillRect(x - 20, y - a.h - 4, 40 * G.clamp(a.life / a.full, 0, 1), 2); }
-    const put = []; for (const l of W.loot) if (l.item && l.t > 0.3 && !l.taken) {      // names step up when they would cover each other
-      const [x, y] = TS(W, l.x, l.z), q = 14 * T, w = l.item.name.length * q * 0.27; let yy = y - 46; if (x < -90 || x > V.w + 90) continue;
-      for (let i = 0; i < 6 && put.some(o => Math.abs(o[0] - x) < o[2] + w && Math.abs(o[1] - yy) < q * 1.25); i++) yy -= q * 1.3; put.push([x, yy, w]); stamp(g, l.item.name, x, yy, G.RARITY[l.item.rar].col, q);
-    }
+    const L = loots(W); if (L.list.length) { g.setTransform(1, 0, 0, 1, 0, 0); L.over(g, R.ox, R.oy, R.s, R.dpr); inView(W, g); }
     for (const n of W.nums) {
-      const [x, y] = TS(W, n.x, n.z, n.y); if (x < -60 || x > V.w + 60) continue; const a = 1 - Math.max(0, (n.t - n.life * 0.6) / (n.life * 0.4)), sc = n.t < 0.08 ? 1 + (0.08 - n.t) * 6 : 1; g.globalAlpha = a;
-      if (n.big) { drawReactionName(g, n, x, y); continue; } if (sc > 1) { g.save(); g.translate(x, y); g.scale(sc, sc); stamp(g, n.text, 0, 0, n.col, n.size * T); g.restore(); } else stamp(g, n.text, x, y, n.col, n.size * T);
+      const [x, y] = TS(W, n.x, n.z, n.y); if (x < -60 || x > V.w + 60) continue; const a = 1 - Math.max(0, (n.t - n.life * 0.6) / (n.life * 0.4)); g.globalAlpha = a;
+      if (n.big) drawReactionName(g, n, x, y);
     }
     g.globalAlpha = 1; g.restore();
   }
@@ -367,13 +349,5 @@
   }
 
   // the small map: a corner of the screen, or the whole screen see-through
-  G.drawMini = (W, cv, big) => { if (!W.mini) return; const g = cv.getContext('2d'), p = W.player; g.clearRect(0, 0, cv.width, cv.height); W.mini.draw(g, cv.width, cv.height, p.x, p.z, big ? (innerWidth < 900 ? 27 : 46) : 23, big ? 0.7 : 1, big ? (innerWidth < 900 ? 1 : 0.55) : 1.3); };
-
-  // item icons as images for the canvas
-  const IMG = {};
-  G.iconImg = it => {
-    const src = G.itemIcon(it, 56);
-    if (IMG[src]) return IMG[src].complete ? IMG[src] : null;
-    const im = new Image(); im.src = src; IMG[src] = im; return null;
-  };
+  G.drawMini = (W, g, w, h, big) => { if (!W || !W.mini) return; const p = W.player; W.mini.draw(g, w, h, p.x, p.z, big ? (innerWidth < 900 ? 27 : 46) : 23, big ? 0.7 : 1, big ? (innerWidth < 900 ? 1 : 0.55) : 1.3); };
 })();
