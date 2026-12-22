@@ -216,5 +216,14 @@
     items.forEach((it, i) => { const q = at(i + 2); W.loot.push({ x: q.x, z: q.z, x0: x, z0: z, t: 0, item: it }); if (it.rar >= 3) G.shake(W, 4); G.sfxAt(W, 'drop', q, it.rar); });
     return items;
   };
+  // the first time a dungeon's boss falls: the next dungeon opens, and one legendary that suits the build, the best of a dozen
+  G.firstClear = (pl, no) => {
+    if (no <= (pl.cleared || 0)) return null; pl.cleared = no; const sys = G.sys, S = pl.inv, w = G.weaponOf(pl), line = sys.D.armourLine[w]; let best = null, bs = -1e9;
+    for (let i = 0; i < 14; i++) {
+      const slot = sys.SLOTS[i % (sys.usesShield(w) ? 6 : 5)], worn = S.equip[slot], it = sys.makeItem(() => G.rng(), { slot, type: slot === sys.SLOT.w ? w : slot === sys.SLOT.h || slot === sys.SLOT.s ? null : line, lv: G.clamp(pl.level, 1, 99), rar: 3 });
+      const c = G.compareItem(pl, it), v = (c.ok ? c.score : -1) - (worn && worn.rar >= 3 ? 0.25 : 0); if (v > bs) { bs = v; best = it; }
+    }
+    return best ? sys.put(S, best) : null;
+  };
   G.rollLoot = (W, e) => { if (e.golden) G.dropAt(W, e.x, e.z, ['elite', 'elite'], e.L); else G.dropAt(W, e.x, e.z, [e.kind], e.L); };
 })();

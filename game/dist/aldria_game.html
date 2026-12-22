@@ -366,6 +366,8 @@ input[type=search] { width: 100%; font-size: 16px; background: rgba(12,4,18,.55)
 #title .logo p { color: #f3e6ff; text-shadow: 0 1px 3px #000, 0 0 6px #33232d; margin-top: .3em; font-size: clamp(15px, 4vh, 24px); }
 #title .menu { flex-direction: row; justify-content: center; min-width: 0; } #title .menu .big { min-width: 180px; border: 3px solid var(--ink); } #title .foot { display: none; }
 
+.purse { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 6px; color: var(--dim); font-size: .95em; } .purse b { color: #ffe9b0; }
+
 </style>
 </head>
 <body>
@@ -7726,7 +7728,7 @@ G.NINJA = {"version":1,"about":"กติกาสายนินจาที่
   const RUN = 1500, RUNS = 4;
   const killXp = mL => (3 + 0.9 * mL) * 1.4;
   G.xpFor = (kind, mL) => Math.round(killXp(mL) * ({ normal: 1, elite: 12, miniboss: 25, boss: 80 }[kind] || 1));
-  G.xpNeed = L => Math.round(killXp(L) * RUN * RUNS / 14 * Math.min(1.25, 0.3 + 0.1 * L));
+  G.xpNeed = L => Math.round(killXp(L) * RUN * RUNS / 14 * Math.min(1.08, 0.3 + 0.1 * L));
   G.slotsAt = E.slotsAt; G.socketsAt = E.socketsAt; G.tierAt = E.tierAt; G.treePointsAt = E.treePointsAt;
   G.ascPointsAt = E.ascPointsAt; G.affixCountAt = E.affixCountAt;
   // boss kills open what the design says (GDD 4: slots at dungeon 3 and 5, sockets at 1 and 4, ascendancy 2/4/6/7);
@@ -7870,6 +7872,12 @@ G.NINJA = {"version":1,"about":"กติกาสายนินจาที่
       G.wear(pl, { slot, type: slot === SL.w ? w : slot === SL.h || slot === SL.s ? null : lineOf(w), lv: L, rar: it.pow ? 3 : it.aff.length ? 2 : 0, aff: it.aff.map(a => Object.assign({ k: a[0], q }, a[1] ? { el: a[1] } : {})), pow: it.pow ? [it.pow, G.E.tierAt(L)] : null });
     }
   };
+
+  G.buildOf = (pl, over) => { const c = G.cfgOf(pl, over); return { sin: c.sin, gems: c.gems, runes: c.runes, nodes: c.nodes, asc: c.asc, notables: c.notables }; };
+  // what wearing this item would change for this build (damage, toughness, skills lost); game/items does the sum
+  G.compareItem = (pl, it) => { const b = { sin: pl.sin, gems: pl.gems.filter(Boolean).slice(0, G.unlocks(pl).slots), nodes: pl.nodes || [], asc: null, notables: [] }, c = G.cfgOf(pl); b.asc = c.asc; b.notables = c.notables; b.nodes = c.nodes; b.runes = {}; const ti = G.tierAt(pl.level), n = G.unlocks(pl).sockets; for (const g of b.gems) b.runes[g] = ((pl.runes || {})[g] || []).slice(0, n).map(r => [r, ti]); return sys.compare(pl.inv, it, b); };
+  // wear the best piece of every slot (score: damage × toughness, the same as the green arrows)
+  G.autoEquip = pl => { let n = 0; for (const s of sys.SLOTS) { let best = null, bv = 0.004; for (const it of pl.inv.bag.filter(x => x.slot === s)) { const c = G.compareItem(pl, it); if (c.ok && c.score > bv) { bv = c.score; best = it; } } if (best && sys.equip(pl.inv, best.id).ok) n++; } if (n && G.refreshHero) G.refreshHero(); return n; };
 
   // ------------------------------------------------------------------ small pictures: the shared icon set when it is there
   // (order 7: AldriaItemIcons.draw(ctx, item, size)), else a simple one per slot
@@ -10025,7 +10033,7 @@ fit();
     if (d <= 0.01) { W.nums.push({ x: p.x, z: p.z, y: p.h * 0.85, t: 0, life: 0.7, text: 'กัน ' + G.fmt(before), col: '#bfe6ff', size: 16, vy: 60 }); G.sfx('block'); return; }
     p.hp -= d; p.flash = 0.1; G.sfx(d > p.maxHp * 0.12 ? 'hurt_big' : 'hurt');
     W.dmgTaken = (W.dmgTaken || 0) + d; W.lowHp = Math.min(W.lowHp == null ? 1 : W.lowHp, Math.max(0, p.hp) / p.maxHp);
-    const who = (o.from && o.from.name) || (o.flat ? 'แรงระเบิด' : 'พื้นอันตราย'), how = o.telegraphed ? 'ท่าวงแดง' : o.dot ? 'พื้นอันตราย' : 'ตีธรรมดา', by = W.hurtBy = W.hurtBy || {}; by[who + ' · ' + how] = (by[who + ' · ' + how] || 0) + d; W.lastBlow = o.from && o.from.name ? who + ' (' + how + ')' : who;
+    const who = (o.from && o.from.name) || (o.flat ? 'แรงระเบิด' : 'พื้นอันตราย'), how = o.how || (o.telegraphed ? 'ท่าวงแดง' : o.dot ? 'พื้นอันตราย' : 'ตีธรรมดา'), by = W.hurtBy = W.hurtBy || {}; by[who + ' · ' + how] = (by[who + ' · ' + how] || 0) + d; W.lastBlow = o.from && o.from.name ? who + ' (' + how + ')' : who;
     W.nums.push({ x: p.x, z: p.z, y: p.h * 0.85, t: 0, life: 0.7, text: '-' + G.fmt(Math.max(1, Math.round(d))), col: '#ff5a5a', size: o.lethal ? 26 : 17, vy: 60 });
     if (o.status) G.playerStatus(W, o.status);
     // the gold toad's shots knock gold out of your pockets: 2% of what you carry lies on the ground, pick it back up
@@ -10455,10 +10463,12 @@ fit();
     }
     const ranged = e.role === 'ยิงไกล' || !e.melee || e.role === 'สนับสนุน';
     if (ranged && d < 560 && e.los !== false) {
-      if (!myTurn(W, e)) return; e.atkT = e.interval; e.windup = 0.4; look(e, p); act(e, undefined, 0.4);
+      if (!myTurn(W, e)) return; const big = e.boss || e.kind === 'miniboss', T = big ? 0.55 : 0.4; e.atkT = e.interval; e.windup = T; look(e, p); act(e, undefined, T); const aim = e.dir;
+      // big ones show the line of the shot first, so there is time to step off it even up close
+      if (big) G.addWarn(W, { shape: 'line', x: e.x, z: e.z, ang: aim, len: 520, wid: 46, tele: T, col: '#ff9a5a', src: e, onFire: () => {} });
       e.onWind = () => {
         if (e.dead) return;
-        const a = G.angTo(e, p), sp = 360; G.turn(e, a); G.sfxAt(W, 'atk_shot', e);
+        const a = big ? aim : G.angTo(e, p), sp = big ? 460 : 360; G.turn(e, a); G.sfxAt(W, 'atk_shot', e);
         G.addProj(W, { team: 'm', x: e.x + Math.cos(a) * e.r, z: e.z + Math.sin(a) * e.r, y: Math.min(90, e.h * 0.5), vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, r: 16, life: 2.2, dmg: e.hit,
           magic: e.magic, el: e.element, col: G.elCol(e.element), kind: 'mon', src: e });
       };
@@ -10674,7 +10684,8 @@ fit();
     // the charm song pulls the hero in; walking against it helps, a dash breaks it
     if (e.singing > 0) {
       e.singing -= dt; if (p) { if (p.dodgeT > 0 && p.pull) { p.pull = null; e.singing = Math.min(e.singing, 0.01); } else p.pull = { x: e.x, z: e.z, v: 145 }; }
-      if (p && d < e.r + 46) { G.hurtPlayer(W, e.hit * 5, { magic: true, el: 'น้ำ', from: e }); e.singing = 0; } if (e.singing <= 0 && p) p.pull = null;
+      // the kiss at the end of the pull: never more than half the HP, and not in the first second, so a hero who stood close can still step away
+      if (p && e.singing < 2 && d < e.r + 46) { G.hurtPlayer(W, Math.min(e.hit * 5, p.maxHp * 0.5 / Math.max(0.2, G.takenMult(p.st, W.monLevel, true))), { magic: true, el: 'น้ำ', from: e, how: 'เพลงเสน่ห์' }); e.singing = 0; } if (e.singing <= 0 && p) p.pull = null;
     }
     void held;
   };
@@ -10701,8 +10712,8 @@ fit();
     act(e, sk.key, T); e.windup = T + 2; W.safeSpots = spots.map(q => ({ x: q.x, z: q.y, r: 70 })); G.sfx('lava_warn');
     const x = e.x, z = e.z, hidden = (a, b) => !!W.map && A.behindCover(W.map, x, z, a, b), inFire = q => !hidden(q.x, q.z) && G.inCone({ x: q.x, z: q.z, r: 10 }, x, z, ang, 1500, half);
     G.addWarn(W, Object.assign({}, base, { shape: 'cone', x, z, ang, half, len: 1500, tele: T, dmg: 0, lethal: false, breath: true, hidden, shake: 10, onFire: () => {
-      G.sfx('lava'); W.breath = { x, z, ang, half, until: W.t + 2, t0: W.t, hidden };
-      for (let i = 0; i < 8; i++) G.later(W, i * 0.25, () => { if (e.dead) return; if (!p.dead && inFire(p)) { const d = p.maxHp * 1.3 / 8; if (!(p.iframe > 0)) { p.hp -= G.absorb(W, d); p.lastHurt = W.t; p.flash = 0.1; W.dmgTaken = (W.dmgTaken || 0) + d; W.nums.push({ x: p.x, z: p.z, y: p.h, t: 0, life: 0.6, text: '-' + G.fmt(d), col: '#ff5a2a', size: 20, vy: 60 }); if (p.hp <= 0) { p.hp = 1; G.hurtPlayer(W, p.maxHp * 9, { dot: true, flat: true }); } } } for (const a of W.allies) if (!a.dead && inFire(a)) G.hurtAlly(W, a, 1e9, { lethal: true }); });
+      G.sfx('lava'); W.breath = { x, z, ang, half, until: W.t + 2, t0: W.t, hidden, hits: inFire };
+      for (let i = 0; i < 8; i++) G.later(W, i * 0.25, () => { if (!e.dead && !p.dead && inFire(p) && !(p.iframe > 0)) G.hurtPlayer(W, p.maxHp * 1.3 / 8, { dot: true, flat: true, from: e, how: 'ลมหายใจลาวา' }); });
       G.later(W, 2, () => { W.breath = null; W.safeSpots = null; const P = (W.map && W.map.mechanics.pillars) || []; P.forEach((q, i) => { if (q.hits > 0 && G.inCone({ x: q.x, z: q.y, r: 60 }, x, z, ang, 1500, half)) { if (!A.hitPillar(W.map, i)) { G.shake(W, 10); G.burst(W, q.x, q.y, 60, '#8a7a74', 26, 320, 0.8); G.floatText(W, q.x, q.y, 120, 'เสาพัง!', '#ffb08a', 22); } else G.floatText(W, q.x, q.y, 120, 'เสาร้าว', '#ffd9a0', 17); } }); });
     } }));
     return true;
@@ -11103,6 +11114,15 @@ fit();
     const n = gold > 0 ? Math.min(8, 1 + Math.floor(gold / 18)) : 0; for (let i = 0; i < n; i++) { const q = at(i); W.loot.push({ x: q.x, z: q.z, t: -W.rng() * 0.1, gold: Math.max(1, Math.round(gold / n)) }); }
     items.forEach((it, i) => { const q = at(i + 2); W.loot.push({ x: q.x, z: q.z, x0: x, z0: z, t: 0, item: it }); if (it.rar >= 3) G.shake(W, 4); G.sfxAt(W, 'drop', q, it.rar); });
     return items;
+  };
+  // the first time a dungeon's boss falls: the next dungeon opens, and one legendary that suits the build, the best of a dozen
+  G.firstClear = (pl, no) => {
+    if (no <= (pl.cleared || 0)) return null; pl.cleared = no; const sys = G.sys, S = pl.inv, w = G.weaponOf(pl), line = sys.D.armourLine[w]; let best = null, bs = -1e9;
+    for (let i = 0; i < 14; i++) {
+      const slot = sys.SLOTS[i % (sys.usesShield(w) ? 6 : 5)], worn = S.equip[slot], it = sys.makeItem(() => G.rng(), { slot, type: slot === sys.SLOT.w ? w : slot === sys.SLOT.h || slot === sys.SLOT.s ? null : line, lv: G.clamp(pl.level, 1, 99), rar: 3 });
+      const c = G.compareItem(pl, it), v = (c.ok ? c.score : -1) - (worn && worn.rar >= 3 ? 0.25 : 0); if (v > bs) { bs = v; best = it; }
+    }
+    return best ? sys.put(S, best) : null;
   };
   G.rollLoot = (W, e) => { if (e.golden) G.dropAt(W, e.x, e.z, ['elite', 'elite'], e.L); else G.dropAt(W, e.x, e.z, [e.kind], e.L); };
 })();
@@ -12752,17 +12772,18 @@ fit();
 (function () {
   const UI = G.UI, el = G.el, sys = G.sys, SL = sys.SLOT, TH = { [SL.b]: 'กางเกง', [SL.s]: 'โล่' };
   const slotName = s => TH[s] || s;
-  G.buildOf = (pl, over) => { const c = G.cfgOf(pl, over); return { sin: c.sin, gems: c.gems, runes: c.runes, nodes: c.nodes, asc: c.asc, notables: c.notables }; };
-  const cmp = (pl, it) => { const b = { sin: pl.sin, gems: pl.gems.filter(Boolean).slice(0, G.unlocks(pl).slots), nodes: pl.nodes || [], asc: null, notables: [] }, c = G.cfgOf(pl); b.asc = c.asc; b.notables = c.notables; b.nodes = c.nodes; b.runes = {}; const ti = G.tierAt(pl.level), n = G.unlocks(pl).sockets; for (const g of b.gems) b.runes[g] = ((pl.runes || {})[g] || []).slice(0, n).map(r => [r, ti]); return sys.compare(pl.inv, it, b); };
+  const cmp = G.compareItem;
   const done = (pl, r, ok) => { if (!r.ok) { UI.toast(r.msg); G.sfx('ui_error'); return false; } if (ok) { UI.toast(ok); } G.save(); return true; };
   const wearIt = (pl, it) => { const r = sys.equip(pl.inv, it.id); if (done(pl, r)) { G.sfx('equip'); if (it.slot === SL.w && pl.autoBuild !== false) G.autoBuild(pl); G.refreshHero(); } };
-  // wear the best piece of every slot (score: damage × toughness, the same as the green arrows)
-  G.autoEquip = pl => { let n = 0; for (const s of sys.SLOTS) { let best = null, bv = 0.004; for (const it of pl.inv.bag.filter(x => x.slot === s)) { const c = cmp(pl, it); if (c.ok && c.score > bv) { bv = c.score; best = it; } } if (best && sys.equip(pl.inv, best.id).ok) n++; } if (n && G.refreshHero) G.refreshHero(); return n; };
 
+  // the same stat twice on one line (the armour's own and its kind's) reads better as one number
+  const summed = L => { const out = []; for (const t of L) { const m = /^(.*) \+([\d.]+)(%?)$/.exec(t), o = m && out.find(q => q.k === m[1] && q.u === m[3]); if (o) o.v += +m[2]; else out.push(m ? { k: m[1], v: +m[2], u: m[3] } : { t }); } return out.map(q => q.t || q.k + ' +' + +q.v.toFixed(1) + q.u); };
+  // what the smith and the shop take, with how much is left
+  const purse = S => el('p', { class: 'purse' }, ...[['ทอง', S.gold]].concat(Object.entries(G.MATS).map(([k, n]) => [n, S.mats[k] || 0])).map(([n, v]) => el('span', {}, n + ' ', el('b', {}, G.fmt(v)))));
   UI.itemCard = (it, opt) => {
     opt = opt || {}; const d = sys.describe(it), c = G.RARITY[it.rar].col;
     const card = el('div', { class: 'icard', style: '--rc:' + c }, el('div', { class: 'ihead' }, el('img', { src: G.itemIcon(it, 56), alt: '' }), el('div', {}, el('b', { style: 'color:' + c }, d.title), el('div', { class: 'dim small' }, d.rarity + ' · ' + d.sub + (d.quality == null ? '' : ' · คุณภาพ ' + d.quality + '%')))),
-      el('div', { class: 'base' }, d.base.join(' · ')), ...d.affixes.map(a => el('div', { class: 'aff' + (a.greater ? ' star' : '') }, (a.greater ? '★ ' : '') + a.text + (a.boost ? ' (ตีบวก +' + a.boost * 25 + '%)' : ''), el('span', { class: 'q' }, ' ' + a.quality + '%'))));
+      el('div', { class: 'base' }, summed(d.base).join(' · ')), ...d.affixes.map(a => el('div', { class: 'aff' + (a.greater ? ' star' : '') }, (a.greater ? '★ ' : '') + a.text + (a.boost ? ' (ตีบวก +' + a.boost * 25 + '%)' : ''), el('span', { class: 'q' }, ' ' + a.quality + '%'))));
     if (d.power) card.append(el('div', { class: 'pow' }, el('b', {}, d.power.name + ' ' + d.power.tier), el('div', {}, d.power.text)));
     if (d.set) card.append(el('div', { class: 'set' }, el('b', {}, d.set.name), el('div', {}, '2 ชิ้น: ' + d.set.two), el('div', {}, '3 ชิ้น: ' + d.set.three)));
     if (opt.cmp) card.append(opt.cmp); if (opt.buttons) card.append(el('div', { class: 'row' }, opt.buttons)); return card;
@@ -12801,7 +12822,7 @@ fit();
   UI.tabSmith = (body, pl) => {
     const S = pl.inv, redo = () => UI.town('smith'); if (itemPage(body, pl, redo, 'smith')) return;
     const all = sys.SLOTS.map(s => S.equip[s]).filter(Boolean).concat(S.bag), it = all.find(x => x.id === UI.smithSel) || all[0]; if (it) UI.smithSel = it.id;
-    const list = el('div', { class: 'bag small' }, ...all.map(x => cell(x, x === it, () => { UI.smithSel = x.id; redo(); }))), right = el('div', { class: 'detail' });
+    body.append(purse(S)); const list = el('div', { class: 'bag small' }, ...all.map(x => cell(x, x === it, () => { UI.smithSel = x.id; redo(); }))), right = el('div', { class: 'detail' });
     if (it) {
       right.append(UI.itemCard(it)); const up = sys.costs.upgrade(it), worn = S.equip[it.slot] === it;
       const go = i => { const r = sys.upgrade(S, it.id, i); if (done(pl, r, 'ตีบวกเป็น +' + (it.plus + (r.ok ? 0 : 1)))) { G.sfx('forge'); G.refreshHero(); redo(); } };
@@ -12821,7 +12842,7 @@ fit();
     const S = pl.inv, redo = () => UI.town('shop'); if (itemPage(body, pl, redo, 'shop')) return; const w = G.weaponOf(pl), line = sys.D.armourLine[w], c = sys.costs.shop();
     const buy = (slot, type, f, cost, label) => el('button', { disabled: poor(S, cost) ? 'disabled' : null, onclick: () => { const r = f(); if (done(pl, r, r.ok ? 'ได้ ' + r.item.name : '')) { G.sfx('pickup'); sel = r.item.id; redo(); } } }, label);
     const types = el('select', { 'aria-label': 'ประเภทอาวุธ' }, ...sys.TYPES.map(t => el('option', { value: t, selected: t === (UI.shopType || w) ? 'selected' : null }, t))); types.onchange = () => { UI.shopType = types.value; };
-    body.append(el('h3', {}, 'ร้านเลือกประเภท'), el('p', { class: 'dim' }, 'อีพิคแน่นอน มีโอกาส ' + Math.round(sys.C.SHOP_LEGENDARY * 100) + '% เป็นตำนาน เลเวลเท่าคุณ · ชิ้นละ ' + costText(S, c) + ' (มี ' + (S.mats.crystal || 0) + ')'),
+    body.append(purse(S), el('h3', {}, 'ร้านเลือกประเภท'), el('p', { class: 'dim' }, 'อีพิคแน่นอน มีโอกาส ' + Math.round(sys.C.SHOP_LEGENDARY * 100) + '% เป็นตำนาน เลเวลเท่าคุณ · ชิ้นละ ' + costText(S, c) + ' (มี ' + (S.mats.crystal || 0) + ')'),
       el('div', { class: 'row' }, el('span', {}, 'อาวุธ '), types, el('button', { disabled: poor(S, c) ? 'disabled' : null, onclick: () => { const r = sys.shop(S, SL.w, types.value); if (done(pl, r, r.ok ? 'ได้ ' + r.item.name : '')) { G.sfx('pickup'); redo(); } } }, 'ซื้อ')),
       el('div', { class: 'row' }, ...[SL.h, SL.t, SL.b, SL.a, SL.s].filter(s => s !== SL.s || sys.usesShield(w)).map(s => buy(s, line, () => sys.shop(S, s, s === SL.h || s === SL.s ? null : line), c, slotName(s)))),
       el('h3', {}, 'แลกของเซ็ตบอสด้วยตรา'), el('p', { class: 'dim' }, 'ปราบบอสได้ตราของบาปนั้นทุกครั้ง'));
@@ -13002,9 +13023,9 @@ fit();
       return;
     }
     if (o.boss) {
-      const first = run.dungeon > (pl.cleared || 0); if (first) pl.cleared = run.dungeon; pl.stats.bosses++; if (pl.autoBuild !== false) G.autoBuild(pl); G.save();
+      const first = run.dungeon > (pl.cleared || 0), gift = G.firstClear(pl, run.dungeon); if (gift) t.items.push(gift); pl.stats.bosses++; if (pl.autoBuild !== false) G.autoBuild(pl); G.save();
       const rows = summaryRows(t); if (t.seal) rows.push(['ตราบอส', 'ตรา' + t.seal[0] + ' +' + t.seal[1] + ' (มี ' + pl.inv.tokens[t.seal[0]] + ')']); const unl = [];
-      if (first) { if (run.dungeon < 7) unl.push('ปลดดัน ' + (run.dungeon + 1) + ': ' + G.dunInfo(run.dungeon + 1).name); else unl.push('ปลดหลุมดาวตก'); if ([1, 4].includes(run.dungeon)) unl.push('ช่องรูนเพิ่ม 1 ช่อง'); if ([3, 5].includes(run.dungeon)) unl.push('ช่องสกิลเพิ่ม 1 ช่อง'); if ([2, 4, 6, 7].includes(run.dungeon)) unl.push('แต้มแขนงบาป +2'); if (run.dungeon === 1) unl.push('ความยาก "ยาก"'); }
+      if (first) { if (gift) unl.push('รางวัลปราบครั้งแรก: ' + gift.name); if (run.dungeon < 7) unl.push('ปลดดัน ' + (run.dungeon + 1) + ': ' + G.dunInfo(run.dungeon + 1).name); else unl.push('ปลดหลุมดาวตก'); if ([1, 4].includes(run.dungeon)) unl.push('ช่องรูนเพิ่ม 1 ช่อง'); if ([3, 5].includes(run.dungeon)) unl.push('ช่องสกิลเพิ่ม 1 ช่อง'); if ([2, 4, 6, 7].includes(run.dungeon)) unl.push('แต้มแขนงบาป +2'); if (run.dungeon === 1) unl.push('ความยาก "ยาก"'); }
       UI.results({ title: 'ปราบ' + (W.bossDef ? W.bossDef.name : 'บอส') + 'แล้ว!', sub: unl.join(' · '), rows, items: t.items, buttons: [G.el('button', { onclick: () => G.startRun(run.dungeon, run.difIndex) }, 'ลงซ้ำ'), G.el('button', { class: 'primary', onclick: town }, 'กลับเมือง')] });
     }
   }
@@ -13150,7 +13171,7 @@ fit();
   const clear = (W, p, x, z) => (!W.map ? z > 0 && z < G.VIEW.band : A.walkable(W.map, x, z) && A.lineClear(W.map, p.x, p.z, x, z, 20));
   const danger = (W, q, but) => {
     let d = 0; for (const w of W.warns) if (!w.fired && w !== but && w.shape !== 'room' && (w.dmg || w.lethal || w.onFire) && G.unitInWarn(w, q)) d += 3;
-    for (const zn of W.zones) if (zn.team === 'm' && G.dd(q.x, q.z, zn.x, zn.z) < zn.r + 14) d += 1.5; return d;
+    if (W.breath && W.breath.hits(q)) d += 4; for (const zn of W.zones) if (zn.team === 'm' && G.dd(q.x, q.z, zn.x, zn.z) < zn.r + 14) d += 1.5; return d;
   };
   // the nearest safe step out of what is about to land here
   function stepOut(W, p) {
@@ -13189,27 +13210,40 @@ fit();
     for (let i = 0; i < 16; i++) { const a = i / 16 * G.TAU, c = Math.cos(a), n = Math.sin(a), len = G.reachTo(W, p.x, p.z, a, 420, 22), x = p.x + c * len, z = p.z + n * len; let s = len * 0.6 - danger(W, { x: p.x + c * 90, z: p.z + n * 90, r: 30 }) * 200; for (const e of L) s -= 9000 / Math.max(40, G.dd(e.x, e.z, p.x + c * Math.min(len, 160), p.z + n * Math.min(len, 160))); if (keep) s += (c * keep[0] + n * keep[1]) * 70; if (s > bs) { bs = s; best = [c, n]; } }
     W.bot.way2 = best; return best;
   }
+  // a shot about to hit: step across its path
+  function sidestep(W, p) {
+    if (W.t < (W.bot.stepT || 0)) return W.bot.step; let best = null, bt = 0.55;
+    for (const q of W.proj) {
+      if (q.team === 'p' || q.arc) continue; const dx = p.x - q.x, dz = p.z - q.z, v2 = q.vx * q.vx + q.vz * q.vz; if (v2 < 1) continue; const t = (dx * q.vx + dz * q.vz) / v2; if (t < 0 || t > bt) continue;
+      const mx = dx - q.vx * t, mz = dz - q.vz * t; if (Math.hypot(mx, mz) > q.r + p.r * 0.6 + 12) continue; if (q.botSeen == null) q.botSeen = W.rng() < (G.botSkill == null ? 0.85 : G.botSkill); if (!q.botSeen) continue;
+      const n = Math.sqrt(v2), s = (mx * -q.vz + mz * q.vx) >= 0 ? 1 : -1; for (const k of [s, -s]) { const c = [-q.vz / n * k, q.vx / n * k]; if (clear(W, p, p.x + c[0] * 60, p.z + c[1] * 60) && !danger(W, { x: p.x + c[0] * 60, z: p.z + c[1] * 60, r: p.r })) { best = c; bt = t; break; } }
+    }
+    if (best) { W.bot.step = best; W.bot.stepT = W.t + 0.16; } return best;
+  }
   G.botInput = (W, input) => {
     const p = W.player; input.mx = input.mz = 0; if (!p || p.dead || W.over) return; const B = W.bot || (W.bot = { stuckT: 0, side: 1 });
     let mv = null, flee = false;
     // 1. a death move: to the nearest place that is safe
     const room = W.warns.find(w => !w.fired && w.shape === 'room' && seen(W, w)), safe = W.safeSpots || (room && room.safe) || null;
-    if (safe && safe.length && (room || W.breath)) {
+    if (safe && safe.length) {
       let q = null, bd = 1e9; for (const s of safe) { const d = W.map ? A.distField ? G.walkDist(W, s.x, s.z) : 0 : G.dd(p.x, p.z, s.x, s.z), k = Math.min(d, 1e8) + G.dd(p.x, p.z, s.x, s.z) * 0.01; if (k < bd) { bd = k; q = s; } }
       const need = room ? !(room.safeAt ? room.safeAt(p.x, p.z) : G.dd(p.x, p.z, q.x, q.z) < q.r * 0.6) : G.dd(p.x, p.z, q.x, q.z) > q.r * 0.6; mv = need ? go(W, p, q.x, q.z, Math.min(24, q.r * 0.4)) : [0, 0]; flee = true;
       if (need && room && G.dd(p.x, p.z, q.x, q.z) > 200 && p.dodgeCd <= 0) input.dodge = true;
     }
+    // the charm song: away from the singer, and a dodge to break it
+    if (!mv && p.pull && W.boss) { const a = Math.atan2(p.z - W.boss.z, p.x - W.boss.x); mv = [Math.cos(a), Math.sin(a)]; flee = true; if (p.dodgeCd <= 0) input.dodge = true; }
     // 2. red warnings and burning ground under the hero
     if (!mv) {
-      const hot = W.warns.find(w => !w.fired && w.shape !== 'room' && (w.dmg || w.lethal || w.onFire) && seen(W, w) && G.unitInWarn(w, { x: p.x, z: p.z, r: p.r + 8 })), burn = !hot && W.zones.some(zn => zn.team === 'm' && G.dd(p.x, p.z, zn.x, zn.z) < zn.r + 10);
+      const hot = W.warns.find(w => !w.fired && w.shape !== 'room' && (w.dmg || w.lethal || w.onFire) && seen(W, w) && G.unitInWarn(w, { x: p.x, z: p.z, r: p.r + 8 })), burn = !hot && (!!(W.breath && W.breath.hits(p)) || W.zones.some(zn => zn.team === 'm' && G.dd(p.x, p.z, zn.x, zn.z) < zn.r + 10));
       if (hot || burn) {
         const q = stepOut(W, p); if (q) { const d = G.dd(p.x, p.z, q.x, q.z); mv = [(q.x - p.x) / d, (q.z - p.z) / d]; B.way = mv; B.wayT = W.t + 0.35; flee = true; const left = hot ? hot.tele - hot.t : 9; if (hot && p.dodgeCd <= 0 && (left < d / 200 + 0.05 || (hot.lethal && left < 0.7))) input.dodge = true; }
       } else if (B.way && W.t > B.wayT) B.way = null;
     }
+    if (!mv) { const q = sidestep(W, p); if (q) mv = q; }
     // hurt: back off until the wounds close, and rest before waking the next pack
     if (!mv && W.map) {
       const f = p.hp / p.maxHp, near = G.nearestEnemy(W, p.x, p.z, 420), big = W.boss && !W.boss.dead; if (B.rest ? f > 0.8 : f > 0.34) B.rest = false; else if (f < 0.34) B.rest = true;
-      if (B.rest && near && !big) { const q = runFrom(W, p, near); if (q) { mv = q; flee = true; if (p.dodgeCd <= 0 && G.dd(near.x, near.z, p.x, p.z) < near.r + 70) input.dodge = true; } } else if (!near && f < 0.7 && !W.ents.some(e => e.team === 'm' && !e.dead && G.dd(e.x, e.z, p.x, p.z) < 760)) mv = [0, 0];
+      if (big && f < 0.34 && W.t > (B.breakT || 0)) { B.breakT = W.t + 26; B.away = W.t + 8; } if (B.rest && near && (!big || W.t < B.away)) { const q = runFrom(W, p, near); if (q) { mv = q; flee = true; if (p.dodgeCd <= 0 && G.dd(near.x, near.z, p.x, p.z) < near.r + 70) input.dodge = true; } } else if (!near && f < 0.7 && !W.ents.some(e => e.team === 'm' && !e.dead && G.dd(e.x, e.z, p.x, p.z) < 760)) mv = [0, 0];
     }
     // 3. fight: the nearest awake enemy, at the reach of the main attack; ranged heroes step back when it gets close
     if (!mv) {
@@ -13249,8 +13283,10 @@ fit();
   // three floors and the boss; stops at a death unless o.retry
   G.playRun = (no, o) => {
     const run = G.run = G.testRun(no, o), out = []; for (let f = (o && o.from) || 1; f <= 4; f++) { let r = G.playFloor(run, f, o); out.push(r); if (!r.win && o && o.retry) { run.hpCarry = 1; r = G.playFloor(run, f, o); out.push(r); } if (!r.win) break; }
-    const last = out[out.length - 1]; if (last.win && last.floor === 4) G.pl.cleared = Math.max(G.pl.cleared || 0, no); return out;
+    const last = out[out.length - 1]; if (last.win && last.floor === 4) G.firstClear(G.pl, no); return out;
   };
+  // the meteor pit: floors until the bar is full, then its guardian
+  G.playPit = (P, o) => { const run = G.run = Object.assign(G.testRun(1, o), { pit: P, dif: G.pitDif(P) }), out = []; for (let i = 0; i < 9; i++) { const r = G.playFloor(run, 1, Object.assign({ max: 960 }, o)); r.pit = +(run.pitTime || 0).toFixed(0); r.guard = !!r.W.pitBoss; out.push(r); if (!r.win || r.guard) break; } return out; };
   // damage check: dummies in front of the hero for `secs`, their HP bar running down like a boss's (some skills finish
   // off the weak); returns dealt / (sheet DPS x time). n > 3 = the pack value
   G.dpsCheck = (sin, level, secs, o) => {
@@ -13259,7 +13295,7 @@ fit();
     return { sin: G.pl.sin, style: G.pl.style, level: G.pl.level, n, sheet: Math.round(sheet), game: Math.round(dps), ratio: +(dps / sheet).toFixed(2), main: st.main, by: Object.fromEntries(Object.entries(W.dmgBy || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, +(v / Math.max(1, W.dealt)).toFixed(2)])) };
   };
   // a hero of a sin at a level with the build of a style, wearing what a typical player wears at that level
-  G.testHero = (sin, level, style) => { const pl = G.blankHero(sin, style); pl.level = level; pl.cleared = Math.max(0, G.E.dungeonForLevel(level) - 1); G.sys.setPlayer(pl.inv, { lv: level }); G.autoBuild(pl); if (level > 1) G.typicalGear(pl); else G.starterGear(pl, G.weaponOf(pl)); G.autoBuild(pl); return pl; };
+  G.testHero = (sin, level, style) => { const pl = G.blankHero(sin, style); pl.level = level; pl.cleared = G.MON.dungeons.find(d => level <= d.lv[1]).no - 1; G.sys.setPlayer(pl.inv, { lv: level }); G.autoBuild(pl); if (level > 1) G.typicalGear(pl); else G.starterGear(pl, G.weaponOf(pl)); G.autoBuild(pl); return pl; };
   // jump straight into a floor of a dungeon at a level (tests and pictures); floor 4 = the boss
   G.debugJump = (no, floor, level, sin, style) => { G.pl = G.testHero(sin || 'หยิ่งผยอง', level || G.dunInfo(no).lv[0], style); G.pl.cleared = Math.max(G.pl.cleared, no - 1); return G.jumpTo ? G.jumpTo(no, floor) : null; };
 })();

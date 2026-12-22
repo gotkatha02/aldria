@@ -88,3 +88,5 @@
 #title .logo h1 { font-family: "Chonburi", "Sarabun", serif; font-weight: 400; font-size: clamp(44px, 13vh, 118px); line-height: 1; letter-spacing: .06em; background: none; -webkit-text-fill-color: #ffe9b0; color: #ffe9b0; -webkit-text-stroke: 0; filter: none; text-shadow: 0 3px 0 #33232d, 0 0 26px rgba(255,150,70,.55), 0 0 4px #33232d; }
 #title .logo p { color: #f3e6ff; text-shadow: 0 1px 3px #000, 0 0 6px #33232d; margin-top: .3em; font-size: clamp(15px, 4vh, 24px); }
 #title .menu { flex-direction: row; justify-content: center; min-width: 0; } #title .menu .big { min-width: 180px; border: 3px solid var(--ink); } #title .foot { display: none; }
+
+.purse { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 6px; color: var(--dim); font-size: .95em; } .purse b { color: #ffe9b0; }

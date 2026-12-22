@@ -27,6 +27,12 @@
     }
   };
 
+  G.buildOf = (pl, over) => { const c = G.cfgOf(pl, over); return { sin: c.sin, gems: c.gems, runes: c.runes, nodes: c.nodes, asc: c.asc, notables: c.notables }; };
+  // what wearing this item would change for this build (damage, toughness, skills lost); game/items does the sum
+  G.compareItem = (pl, it) => { const b = { sin: pl.sin, gems: pl.gems.filter(Boolean).slice(0, G.unlocks(pl).slots), nodes: pl.nodes || [], asc: null, notables: [] }, c = G.cfgOf(pl); b.asc = c.asc; b.notables = c.notables; b.nodes = c.nodes; b.runes = {}; const ti = G.tierAt(pl.level), n = G.unlocks(pl).sockets; for (const g of b.gems) b.runes[g] = ((pl.runes || {})[g] || []).slice(0, n).map(r => [r, ti]); return sys.compare(pl.inv, it, b); };
+  // wear the best piece of every slot (score: damage × toughness, the same as the green arrows)
+  G.autoEquip = pl => { let n = 0; for (const s of sys.SLOTS) { let best = null, bv = 0.004; for (const it of pl.inv.bag.filter(x => x.slot === s)) { const c = G.compareItem(pl, it); if (c.ok && c.score > bv) { bv = c.score; best = it; } } if (best && sys.equip(pl.inv, best.id).ok) n++; } if (n && G.refreshHero) G.refreshHero(); return n; };
+
   // ------------------------------------------------------------------ small pictures: the shared icon set when it is there
   // (order 7: AldriaItemIcons.draw(ctx, item, size)), else a simple one per slot
   const ICON = {}, GROUP = {}; for (const g of G.D.weapons) for (const t of g.types) GROUP[t] = g.group;

@@ -15,7 +15,7 @@
   const RUN = 1500, RUNS = 4;
   const killXp = mL => (3 + 0.9 * mL) * 1.4;
   G.xpFor = (kind, mL) => Math.round(killXp(mL) * ({ normal: 1, elite: 12, miniboss: 25, boss: 80 }[kind] || 1));
-  G.xpNeed = L => Math.round(killXp(L) * RUN * RUNS / 14 * Math.min(1.25, 0.3 + 0.1 * L));
+  G.xpNeed = L => Math.round(killXp(L) * RUN * RUNS / 14 * Math.min(1.08, 0.3 + 0.1 * L));
   G.slotsAt = E.slotsAt; G.socketsAt = E.socketsAt; G.tierAt = E.tierAt; G.treePointsAt = E.treePointsAt;
   G.ascPointsAt = E.ascPointsAt; G.affixCountAt = E.affixCountAt;
   // boss kills open what the design says (GDD 4: slots at dungeon 3 and 5, sockets at 1 and 4, ascendancy 2/4/6/7);

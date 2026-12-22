@@ -121,8 +121,10 @@
   // three floors and the boss; stops at a death unless o.retry
   G.playRun = (no, o) => {
     const run = G.run = G.testRun(no, o), out = []; for (let f = (o && o.from) || 1; f <= 4; f++) { let r = G.playFloor(run, f, o); out.push(r); if (!r.win && o && o.retry) { run.hpCarry = 1; r = G.playFloor(run, f, o); out.push(r); } if (!r.win) break; }
-    const last = out[out.length - 1]; if (last.win && last.floor === 4) G.pl.cleared = Math.max(G.pl.cleared || 0, no); return out;
+    const last = out[out.length - 1]; if (last.win && last.floor === 4) G.firstClear(G.pl, no); return out;
   };
+  // the meteor pit: floors until the bar is full, then its guardian
+  G.playPit = (P, o) => { const run = G.run = Object.assign(G.testRun(1, o), { pit: P, dif: G.pitDif(P) }), out = []; for (let i = 0; i < 9; i++) { const r = G.playFloor(run, 1, Object.assign({ max: 960 }, o)); r.pit = +(run.pitTime || 0).toFixed(0); r.guard = !!r.W.pitBoss; out.push(r); if (!r.win || r.guard) break; } return out; };
   // damage check: dummies in front of the hero for `secs`, their HP bar running down like a boss's (some skills finish
   // off the weak); returns dealt / (sheet DPS x time). n > 3 = the pack value
   G.dpsCheck = (sin, level, secs, o) => {
@@ -131,7 +133,7 @@
     return { sin: G.pl.sin, style: G.pl.style, level: G.pl.level, n, sheet: Math.round(sheet), game: Math.round(dps), ratio: +(dps / sheet).toFixed(2), main: st.main, by: Object.fromEntries(Object.entries(W.dmgBy || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, +(v / Math.max(1, W.dealt)).toFixed(2)])) };
   };
   // a hero of a sin at a level with the build of a style, wearing what a typical player wears at that level
-  G.testHero = (sin, level, style) => { const pl = G.blankHero(sin, style); pl.level = level; pl.cleared = Math.max(0, G.E.dungeonForLevel(level) - 1); G.sys.setPlayer(pl.inv, { lv: level }); G.autoBuild(pl); if (level > 1) G.typicalGear(pl); else G.starterGear(pl, G.weaponOf(pl)); G.autoBuild(pl); return pl; };
+  G.testHero = (sin, level, style) => { const pl = G.blankHero(sin, style); pl.level = level; pl.cleared = G.MON.dungeons.find(d => level <= d.lv[1]).no - 1; G.sys.setPlayer(pl.inv, { lv: level }); G.autoBuild(pl); if (level > 1) G.typicalGear(pl); else G.starterGear(pl, G.weaponOf(pl)); G.autoBuild(pl); return pl; };
   // jump straight into a floor of a dungeon at a level (tests and pictures); floor 4 = the boss
   G.debugJump = (no, floor, level, sin, style) => { G.pl = G.testHero(sin || 'หยิ่งผยอง', level || G.dunInfo(no).lv[0], style); G.pl.cleared = Math.max(G.pl.cleared, no - 1); return G.jumpTo ? G.jumpTo(no, floor) : null; };
 })();

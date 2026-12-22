@@ -4,17 +4,18 @@
 (function () {
   const UI = G.UI, el = G.el, sys = G.sys, SL = sys.SLOT, TH = { [SL.b]: 'กางเกง', [SL.s]: 'โล่' };
   const slotName = s => TH[s] || s;
-  G.buildOf = (pl, over) => { const c = G.cfgOf(pl, over); return { sin: c.sin, gems: c.gems, runes: c.runes, nodes: c.nodes, asc: c.asc, notables: c.notables }; };
-  const cmp = (pl, it) => { const b = { sin: pl.sin, gems: pl.gems.filter(Boolean).slice(0, G.unlocks(pl).slots), nodes: pl.nodes || [], asc: null, notables: [] }, c = G.cfgOf(pl); b.asc = c.asc; b.notables = c.notables; b.nodes = c.nodes; b.runes = {}; const ti = G.tierAt(pl.level), n = G.unlocks(pl).sockets; for (const g of b.gems) b.runes[g] = ((pl.runes || {})[g] || []).slice(0, n).map(r => [r, ti]); return sys.compare(pl.inv, it, b); };
+  const cmp = G.compareItem;
   const done = (pl, r, ok) => { if (!r.ok) { UI.toast(r.msg); G.sfx('ui_error'); return false; } if (ok) { UI.toast(ok); } G.save(); return true; };
   const wearIt = (pl, it) => { const r = sys.equip(pl.inv, it.id); if (done(pl, r)) { G.sfx('equip'); if (it.slot === SL.w && pl.autoBuild !== false) G.autoBuild(pl); G.refreshHero(); } };
-  // wear the best piece of every slot (score: damage × toughness, the same as the green arrows)
-  G.autoEquip = pl => { let n = 0; for (const s of sys.SLOTS) { let best = null, bv = 0.004; for (const it of pl.inv.bag.filter(x => x.slot === s)) { const c = cmp(pl, it); if (c.ok && c.score > bv) { bv = c.score; best = it; } } if (best && sys.equip(pl.inv, best.id).ok) n++; } if (n && G.refreshHero) G.refreshHero(); return n; };
 
+  // the same stat twice on one line (the armour's own and its kind's) reads better as one number
+  const summed = L => { const out = []; for (const t of L) { const m = /^(.*) \+([\d.]+)(%?)$/.exec(t), o = m && out.find(q => q.k === m[1] && q.u === m[3]); if (o) o.v += +m[2]; else out.push(m ? { k: m[1], v: +m[2], u: m[3] } : { t }); } return out.map(q => q.t || q.k + ' +' + +q.v.toFixed(1) + q.u); };
+  // what the smith and the shop take, with how much is left
+  const purse = S => el('p', { class: 'purse' }, ...[['ทอง', S.gold]].concat(Object.entries(G.MATS).map(([k, n]) => [n, S.mats[k] || 0])).map(([n, v]) => el('span', {}, n + ' ', el('b', {}, G.fmt(v)))));
   UI.itemCard = (it, opt) => {
     opt = opt || {}; const d = sys.describe(it), c = G.RARITY[it.rar].col;
     const card = el('div', { class: 'icard', style: '--rc:' + c }, el('div', { class: 'ihead' }, el('img', { src: G.itemIcon(it, 56), alt: '' }), el('div', {}, el('b', { style: 'color:' + c }, d.title), el('div', { class: 'dim small' }, d.rarity + ' · ' + d.sub + (d.quality == null ? '' : ' · คุณภาพ ' + d.quality + '%')))),
-      el('div', { class: 'base' }, d.base.join(' · ')), ...d.affixes.map(a => el('div', { class: 'aff' + (a.greater ? ' star' : '') }, (a.greater ? '★ ' : '') + a.text + (a.boost ? ' (ตีบวก +' + a.boost * 25 + '%)' : ''), el('span', { class: 'q' }, ' ' + a.quality + '%'))));
+      el('div', { class: 'base' }, summed(d.base).join(' · ')), ...d.affixes.map(a => el('div', { class: 'aff' + (a.greater ? ' star' : '') }, (a.greater ? '★ ' : '') + a.text + (a.boost ? ' (ตีบวก +' + a.boost * 25 + '%)' : ''), el('span', { class: 'q' }, ' ' + a.quality + '%'))));
     if (d.power) card.append(el('div', { class: 'pow' }, el('b', {}, d.power.name + ' ' + d.power.tier), el('div', {}, d.power.text)));
     if (d.set) card.append(el('div', { class: 'set' }, el('b', {}, d.set.name), el('div', {}, '2 ชิ้น: ' + d.set.two), el('div', {}, '3 ชิ้น: ' + d.set.three)));
     if (opt.cmp) card.append(opt.cmp); if (opt.buttons) card.append(el('div', { class: 'row' }, opt.buttons)); return card;
@@ -53,7 +54,7 @@
   UI.tabSmith = (body, pl) => {
     const S = pl.inv, redo = () => UI.town('smith'); if (itemPage(body, pl, redo, 'smith')) return;
     const all = sys.SLOTS.map(s => S.equip[s]).filter(Boolean).concat(S.bag), it = all.find(x => x.id === UI.smithSel) || all[0]; if (it) UI.smithSel = it.id;
-    const list = el('div', { class: 'bag small' }, ...all.map(x => cell(x, x === it, () => { UI.smithSel = x.id; redo(); }))), right = el('div', { class: 'detail' });
+    body.append(purse(S)); const list = el('div', { class: 'bag small' }, ...all.map(x => cell(x, x === it, () => { UI.smithSel = x.id; redo(); }))), right = el('div', { class: 'detail' });
     if (it) {
       right.append(UI.itemCard(it)); const up = sys.costs.upgrade(it), worn = S.equip[it.slot] === it;
       const go = i => { const r = sys.upgrade(S, it.id, i); if (done(pl, r, 'ตีบวกเป็น +' + (it.plus + (r.ok ? 0 : 1)))) { G.sfx('forge'); G.refreshHero(); redo(); } };
@@ -73,7 +74,7 @@
     const S = pl.inv, redo = () => UI.town('shop'); if (itemPage(body, pl, redo, 'shop')) return; const w = G.weaponOf(pl), line = sys.D.armourLine[w], c = sys.costs.shop();
     const buy = (slot, type, f, cost, label) => el('button', { disabled: poor(S, cost) ? 'disabled' : null, onclick: () => { const r = f(); if (done(pl, r, r.ok ? 'ได้ ' + r.item.name : '')) { G.sfx('pickup'); sel = r.item.id; redo(); } } }, label);
     const types = el('select', { 'aria-label': 'ประเภทอาวุธ' }, ...sys.TYPES.map(t => el('option', { value: t, selected: t === (UI.shopType || w) ? 'selected' : null }, t))); types.onchange = () => { UI.shopType = types.value; };
-    body.append(el('h3', {}, 'ร้านเลือกประเภท'), el('p', { class: 'dim' }, 'อีพิคแน่นอน มีโอกาส ' + Math.round(sys.C.SHOP_LEGENDARY * 100) + '% เป็นตำนาน เลเวลเท่าคุณ · ชิ้นละ ' + costText(S, c) + ' (มี ' + (S.mats.crystal || 0) + ')'),
+    body.append(purse(S), el('h3', {}, 'ร้านเลือกประเภท'), el('p', { class: 'dim' }, 'อีพิคแน่นอน มีโอกาส ' + Math.round(sys.C.SHOP_LEGENDARY * 100) + '% เป็นตำนาน เลเวลเท่าคุณ · ชิ้นละ ' + costText(S, c) + ' (มี ' + (S.mats.crystal || 0) + ')'),
       el('div', { class: 'row' }, el('span', {}, 'อาวุธ '), types, el('button', { disabled: poor(S, c) ? 'disabled' : null, onclick: () => { const r = sys.shop(S, SL.w, types.value); if (done(pl, r, r.ok ? 'ได้ ' + r.item.name : '')) { G.sfx('pickup'); redo(); } } }, 'ซื้อ')),
       el('div', { class: 'row' }, ...[SL.h, SL.t, SL.b, SL.a, SL.s].filter(s => s !== SL.s || sys.usesShield(w)).map(s => buy(s, line, () => sys.shop(S, s, s === SL.h || s === SL.s ? null : line), c, slotName(s)))),
       el('h3', {}, 'แลกของเซ็ตบอสด้วยตรา'), el('p', { class: 'dim' }, 'ปราบบอสได้ตราของบาปนั้นทุกครั้ง'));
