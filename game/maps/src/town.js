@@ -27,19 +27,22 @@
     for (let i = 13; i <= 19; i++) { x.set(c + i, c + 4, T.FENCE, 0); if (i > 13) x.set(c + i, c + 12, T.FENCE, 0); } for (let i = 4; i <= 12; i++) x.set(c + 19, c + i, T.FENCE, 0);
     const pave = (a, b, d, e, k, r) => x.line(a, b, d, e, r, 0, 0, (u, v) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const q = (v + j) * w + u + i; if (x.t[q] === F && x.kind[q] === 0) x.kind[q] = k; } });
     const world = (u, v) => { const q = toWorld(u, v); return { u, v, x: q.x, y: q.y }; }, spots = [], add = s => { s.id = spots.length; spots.push(s); return s; };
-    // ประตู 7 บาน เรียงโค้งจากซ้ายไปขวาด้านบนของจอ
+    // ประตู 7 บาน เรียงโค้งจากซ้ายไปขวาด้านบนของจอ ห่างกันพอไม่ให้ป้ายทับกัน
     for (let i = 0; i < 7; i++) {
-      const D = DATA.dungeons[i], a = (-165 + 25 * i) / 360, dx = G.cosT(a) * TOWN.GATE_R, dy = G.sinT(a) * TOWN.GATE_R, u = Math.floor(c + 0.5 + (dx + dy) / (2 * K)), v = Math.floor(c + 0.5 + (dy - dx) / (2 * K));
-      add(Object.assign({ type: 'dungeon', dungeon: D.no, name: D.name, sin: D.sin, color: CONFIG.SIN_COLOR[D.sin], lv: D.lv, r: TOWN.GATE_REACH, locked: D.no > cleared + 1, cleared: D.no <= cleared }, world(u + 0.5, v + 0.5))); pave(c, c, u, v, 1, 1);
+      const D = DATA.dungeons[i], dx = (i - 3) * TOWN.GATE_GAP, dy = -TOWN.GATE_R * Math.sqrt(1 - dx * dx / 1e6), u = Math.floor(c + 0.5 + (dx + dy) / (2 * K)), v = Math.floor(c + 0.5 + (dy - dx) / (2 * K));
+      add(Object.assign({ type: 'dungeon', dungeon: D.no, name: D.name, sin: D.sin, color: CONFIG.SIN_COLOR[D.sin], lv: D.lv, r: TOWN.GATE_REACH, locked: D.no > cleared + 1, cleared: D.no <= cleared }, world(u + 0.5, v + 0.5))); x.disc(u, v, 3.4, F, 0); pave(c, c, u, v, 1, 1);
     }
     add(Object.assign({ type: 'pit', name: 'หลุมดาวตก', color: '#b56ae0', r: TOWN.PIT_REACH, locked: cleared < 7 }, world(c + 3.8, c + 3.8)));      // ยืนหน้าปากหลุม
     const npcs = PLACES.map((p, i) => { const s = add(Object.assign({ type: p.type, name: p.name, r: TOWN.REACH }, world(c + p.at[0], c + p.at[1]))); pave(c, c, Math.floor(s.u), Math.floor(s.v), 1, 1); return Object.assign({ id: i, name: p.who, role: p.type, hello: p.hello, spot: s.id }, world(c + p.npc[0], c + p.npc[1])); });
     x.disc(c, c, 7.4, F, 2); for (const [type, u, v, s] of BUILDINGS) { const b = x.object(type, c + u, c + v, s); if (type === 'crater') b.n = cleared; }
-    x.settle(); const start = (c + 6) * w + c + 6, walk = new Uint8Array(x.n); let walkable = 0; for (let q = 0; q < x.n; q++) if (isWalk(x.t[q])) { walk[q] = 1; walkable++; }
+    // ซอกแคบที่ถูกตัดออกเป็นพุ่มเตี้ย ไม่ใช่ต้นไม้สูง และแนวป่าด้านหน้า (ล่างจอ) เป็นพุ่มเตี้ย ร้านจะได้ไม่ถูกบัง
+    const was = x.t.slice(); x.settle(); const bush = []; for (let q = 0; q < x.n; q++) if (isWalk(was[q]) && !isWalk(x.t[q])) { x.t[q] = T.PILLAR; if ((q % w + (q / w | 0)) % 2 === 0) bush.push(['bush', q % w - c + 0.5, (q / w | 0) - c + 0.5]); }
+    for (let v = 1; v < w - 1; v++) for (let u = 1; u < w - 1; u++) { const q = v * w + u; if (x.t[q] !== T.THICK) continue; for (let j = 0; j <= 5 && x.t[q] === T.THICK; j++) for (let i = 0; i <= 5; i++) if (i + j && u >= i && v >= j && (isWalk(x.t[q - j * w - i]) || x.t[q - j * w - i] === T.BUILDING)) { x.t[q] = T.WALL; break; } }
+    const start = (c + 6) * w + c + 6, walk = new Uint8Array(x.n); let walkable = 0; for (let q = 0; q < x.n; q++) if (isWalk(x.t[q])) { walk[q] = 1; walkable++; }
     const dist = x.bfs(walk, [start]), map = { version: 1, seed: 'town', dungeon: 'town', name: TOWN.NAME, floor: 'town', safe: true, difficulty: 0, mods: {}, level: 1, w, h: w, tile: CONFIG.TILE, indoor: false, kinds: ['หญ้า', 'ทางหิน', 'ลานหิน', 'ลานทราย'],
       cells: x.t, kind: x.kind, rooms: [{ id: 0, kind: 'plaza', u: c + 6, v: c + 6, r: 7 }], objects: x.objects, lines: [], spawn: world(c + 6.5, c + 6.5), spawnCell: start, exitCell: start, exits: [], groups: [], monsters: [], spots, npcs,
       dummies: DUMMIES.map(([u, v, big]) => Object.assign({ big: !!big }, world(c + u, c + v))), secrets: [], mechanics: { type: 'none' }, walkable, walk, walkNoSecret: walk, secretMask: new Uint8Array(x.n), dist, maxDist: dist.reduce((a, b) => Math.max(a, b), 0), nodes: [], look: [], runs: [], tries: 1 };
-    map.props = props({}, map, map.npcs.concat(map.dummies)).concat(DECOR.map(([k, u, v], n) => Object.assign({ k, n }, world(c + u, c + v)))); return map;
+    map.props = props({}, map, map.npcs.concat(map.dummies)).concat(DECOR.concat(bush).map(([k, u, v], n) => Object.assign({ k, n }, world(c + u, c + v)))); return map;
   }
   const api = { town }; if (node) module.exports = api; else root.AldriaMaps = Object.assign(root.AldriaMaps || {}, api);
 })(typeof self !== 'undefined' ? self : this);

@@ -1,0 +1,56 @@
+// demo/fight.js — การต่อสู้จำลองของหน้าทดลอง (ตัวเลขสมมติ เกมจริงใช้ของตัวเอง)
+// ดูไฟล์นี้เป็นตัวอย่างว่าผลของ Spots แต่ละช่องเอาไปใช้ยังไง: apply(out)
+(function (root) {
+  const A = root.AldriaMaps, C = A.CONFIG, hyp = Math.hypot, LIFE = { normal: 2, elite: 45, miniboss: 90, boss: 260 }, TOUCH = { normal: 2.2, elite: 7, miniboss: 10, boss: 12 };
+  class Fight {
+    // ui = { say(ข้อความ), loot(ของที่ตก), down() }
+    constructor(map, spots, ui) { this.map = map; this.spots = spots; this.ui = ui; this.awake = new Set(); this.goals = new Map(); this.dead = []; this.fx = []; this.nums = []; this.allies = []; this.buffs = []; this.hp = 100; this.atk = 0; this.hurtT = 9; this.dodgeCd = 0; this.dash = null; this.field = null; this.fieldT = 0; this.kills = 0; }
+    set() { const s = { move: 1, attackSpeed: 1, area: 1, size: 1 }; for (const b of this.buffs) for (const k in b.set) s[k] = typeof b.set[k] === 'number' && s[k] !== undefined && k !== 'dodgeCd' ? s[k] * b.set[k] : b.set[k]; return s; }
+    // ---- ผลจาก start / tick / done ----
+    apply(out, p) {
+      for (const m of out.spawn) this.awake.add(m); for (const m of out.gone) { this.awake.delete(m); this.pop(m.x, m.y, '#cbb8e6'); } this.buffs = out.buffs; this.goals.clear(); for (const g of out.goals) this.goals.set(g.id, g);
+      for (const h of out.hits) { this.fx.push({ k: 'boom', x: h.x, y: h.y, r: h.r, t: 0, d: 0.42, c: h.team === 'mob' ? '#ff9a3c' : '#ff6ad0' }); if (h.team !== 'mob' && hyp(p.x - h.x, p.y - h.y) < h.r + 10 && !this.dash) this.hurt(h.pct * 100); for (const m of this.awake) if (hyp(m.x - h.x, m.y - h.y) < h.r + 16) this.strike(m, (h.mob || h.pct) * this.life(m), true); }
+      for (const q of out.pull) { this.fx.push({ k: 'pull', x: q.x, y: q.y, r: q.r, t: 0, d: 0.5, c: '#b07bff' }); for (const m of this.awake) { const d = hyp(m.x - q.x, m.y - q.y); if (d < q.r && d > 50) m.drag = { x: (q.x - m.x) / d * q.speed, y: (q.y - m.y) / d * q.speed, t: Math.min(0.5, (d - 46) / q.speed) }; } }
+      for (const a of out.allies) this.allies.push({ name: a.name, x: a.x, y: a.y, left: a.dur, atk: 0.4 }); for (const d of out.drops) this.ui.loot(d); for (const c of out.cost) if (c.hp) this.hurt(this.hp * c.hp, true); for (const s of out.say) this.ui.say(s);
+    }
+    life(m) { return LIFE[m.kind] * (m.hp || 1); }
+    strike(m, n, burst) { if (m.dead || m.wait > 0) return; m.hurt = (m.hurt || 0) + n; m.flash = 0.1; if (m.hurt >= this.life(m) - 1e-6) { m.dead = true; this.awake.delete(m); this.dead.push(m); this.kills++; this.pop(m.x, m.y, m.gold ? '#ffd34e' : '#f3ead8'); } else if (!burst && m.kind !== 'normal') this.nums.push({ x: m.x + (Math.random() - 0.5) * 30, y: m.y, t: 0, s: Math.round(100 * (1 - m.hurt / this.life(m))) + '%' }); }
+    hurt(n, quiet) { this.hp = Math.max(quiet ? 1 : 0, this.hp - n); this.hurtT = 0; if (this.hp <= 0) { this.hp = 100; this.ui.down(); } }
+    pop(x, y, c) { if (this.fx.length < 50) this.fx.push({ k: 'pop', x, y, t: 0, d: 0.32, c }); }
+    // หลบ: พุ่งไปทาง (dx, dy)  บัฟสายลมทำให้ฟันตัวที่ผ่าน
+    dodge(p, dx, dy) { const s = this.set(); if (this.dodgeCd > 0 || s.noDodge || this.dash) return false; const l = hyp(dx, dy) || 1; this.dash = { x: dx / l, y: dy / l, t: 0.2, hit: s.dodgeHit || 0, seen: new Set() }; this.dodgeCd = s.dodgeCd || 0.8; return true; }
+    // คืนตำแหน่งผู้เล่นใหม่
+    step(dt, p, vx, vy) {
+      const { map } = this, s = this.set(); this.dodgeCd -= dt; this.hurtT += dt; if (this.hurtT > 4 && !s.noRegen) this.hp = Math.min(100, this.hp + dt * 12);
+      if (this.dash) { const d = this.dash; vx = d.x * 1150; vy = d.y * 1150; if ((d.t -= dt) <= 0) this.dash = null; if (d.hit) { this.fx.push({ k: 'streak', x: p.x, y: p.y, t: 0, d: 0.25, c: '#5fe0c0' }); for (const m of this.awake) if (!d.seen.has(m) && hyp(m.x - p.x, m.y - p.y) < 80) { d.seen.add(m); this.strike(m, d.hit * 2); } } } else { vx *= s.move; vy *= s.move; }
+      const q = A.move(map, p.x, p.y, vx * dt, vy * dt, C.PLAYER_RADIUS); if (map.safe) return q;
+      for (const g of map.groups) if (!g.up && hyp(g.x - q.x, g.y - q.y) < 640) { g.up = true; for (let i = g.first; i < g.first + g.count; i++) if (!map.monsters[i].dead) this.awake.add(map.monsters[i]); }
+      if ((this.fieldT -= dt) <= 0) { this.fieldT = 0.25; this.field = A.distField(map, q.x, q.y, { max: 1500 }); }      // ทั้งฝูงใช้แผนที่ระยะเดียวกัน
+      let touch = 0; const crowd = [...this.awake]; for (const m of crowd) {
+        if (m.wait > 0) continue; if (m.flash > 0) m.flash -= dt; let sp = m.kind === 'normal' ? 165 : 150, dx = 0, dy = 0; const d = hyp(q.x - m.x, q.y - m.y) || 1, g = this.goals.get(m.id);
+        if (m.drag) { const k = A.move(map, m.x, m.y, m.drag.x * dt, m.drag.y * dt, 16); m.x = k.x; m.y = k.y; if ((m.drag.t -= dt) <= 0) m.drag = null; continue; }
+        if (g) { const e = hyp(g.x - m.x, g.y - m.y) || 1; sp = Math.min(g.speed, e / dt); dx = (g.x - m.x) / e; dy = (g.y - m.y) / e; m.face = dx < 0 ? -1 : 1; } else if (d > 1500) { this.awake.delete(m); for (const z of map.groups) if (z.id === m.group) z.up = false; continue; } else if (d < 46 + (m.kind === 'normal' ? 0 : 26)) { touch = Math.max(touch, TOUCH[m.kind]); this.push(m, crowd, dt); continue; } else { const f = d < 260 && A.lineClear(map, m.x, m.y, q.x, q.y, 14) ? { x: (q.x - m.x) / d, y: (q.y - m.y) / d } : A.flowDir(map, this.field, m.x, m.y); if (!f) continue; dx = f.x; dy = f.y; }
+        const k = A.move(map, m.x, m.y, dx * sp * dt, dy * sp * dt, 16); m.x = k.x; m.y = k.y; if (!g) this.push(m, crowd, dt);
+      }
+      if (touch && !this.dash && (this.touchT = (this.touchT || 0) - dt) <= 0) { this.touchT = 0.6; this.hurt(touch); }
+      if ((this.atk -= dt * s.attackSpeed) <= 0) { const R = 150 * s.area, near = crowd.filter(m => !m.dead && !(m.wait > 0) && hyp(m.x - q.x, m.y - q.y) < R).sort((a, b) => hyp(a.x - q.x, a.y - q.y) - hyp(b.x - q.x, b.y - q.y)); if (near.length) { this.atk = 0.36; const t = near[0]; this.swing = { a: Math.atan2(t.y - q.y, t.x - q.x), t: 0.2 }; this.fx.push({ k: 'slash', x: q.x, y: q.y, a: this.swing.a, r: R, t: 0, d: 0.17, c: '#fff' }); for (const m of near.slice(0, 7)) this.strike(m, 1); } }
+      for (const a of this.allies) { a.left -= dt; let b = null, bd = 420; for (const m of this.awake) { const d = hyp(m.x - a.x, m.y - a.y); if (d < bd && !(m.wait > 0)) { bd = d; b = m; } } const tx = b ? b.x : q.x, ty = b ? b.y : q.y, d = hyp(tx - a.x, ty - a.y) || 1; if (d > (b ? 42 : 90)) { const k = A.move(map, a.x, a.y, (tx - a.x) / d * 230 * dt, (ty - a.y) / d * 230 * dt, 14); a.x = k.x; a.y = k.y; a.face = tx > a.x ? 1 : -1; } else if (b && (a.atk -= dt) <= 0) { a.atk = 0.5; this.strike(b, 1); } } this.allies = this.allies.filter(a => a.left > 0);
+      for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < f.d); for (const n of this.nums) n.t += dt; this.nums = this.nums.filter(n => n.t < 0.6); return q;
+    }
+    push(m, crowd, dt) { for (const o of crowd) { if (o === m) continue; const dx = m.x - o.x, dy = m.y - o.y; if (dx > 34 || dx < -34 || dy > 34 || dy < -34) continue; const d = hyp(dx, dy) || 1; if (d < 34) { const k = A.move(this.map, m.x, m.y, dx / d * 90 * dt, dy / d * 90 * dt, 16); m.x = k.x; m.y = k.y; } } }
+    takeDead() { const d = this.dead; this.dead = []; return d; }
+    // ของที่ให้ตัววาดเรียงหน้าหลังให้: วิญญาณ เอฟเฟกต์
+    things(R) {
+      const L = [], ring = (g, x, y, s, r, f, c, w) => { g.strokeStyle = c; g.globalAlpha = 1 - f; g.lineWidth = w * s; g.beginPath(); g.ellipse(x, y, r * s, r * 0.5 * s, 0, 0, 7); g.stroke(); g.globalAlpha = 1; };
+      for (const f of this.fx) L.push({ x: f.x, y: f.y + (f.k === 'slash' ? 2 : 0), w: (f.r || 60) * 2 + 40, h: (f.r || 60) + 60, floor: f.k === 'boom' || f.k === 'pull', draw(g, x, y, s) { const q = f.t / f.d;
+        if (f.k === 'boom') { g.fillStyle = f.c; g.globalAlpha = 0.5 * (1 - q); g.beginPath(); g.ellipse(x, y, f.r * s * (0.4 + q * 0.6), f.r * 0.5 * s * (0.4 + q * 0.6), 0, 0, 7); g.fill(); ring(g, x, y, s, f.r * (0.4 + q * 0.6), q, '#fff3cf', 7); }
+        if (f.k === 'pull') for (let i = 0; i < 3; i++) ring(g, x, y, s, f.r * Math.max(0.05, 1 - q - i * 0.16), q * 0.6, f.c, 6);
+        if (f.k === 'pop') { g.fillStyle = f.c; for (let i = 0; i < 6; i++) { const a = i * 1.05; g.globalAlpha = 1 - q; g.beginPath(); g.arc(x + Math.cos(a) * 34 * q * s, y - 26 * s + Math.sin(a) * 24 * q * s, 7 * (1 - q) * s, 0, 7); g.fill(); } g.globalAlpha = 1; }
+        if (f.k === 'streak') { g.fillStyle = f.c; g.globalAlpha = 0.6 * (1 - q); g.beginPath(); g.ellipse(x, y - 34 * s, 30 * s * (1 - q), 44 * s * (1 - q * 0.5), 0, 0, 7); g.fill(); g.globalAlpha = 1; }
+        if (f.k === 'slash') { const R = f.r * 0.92 * s, a = f.a + (q - 0.5) * 1.1; g.save(); g.translate(x, y - 30 * s); g.scale(1, 0.58); g.rotate(a); g.globalAlpha = 1 - q * q; g.fillStyle = '#fff'; g.strokeStyle = '#6b5b7a'; g.lineWidth = 4 * s; g.beginPath(); g.moveTo(R * 0.36, -R * 0.93); g.quadraticCurveTo(R * 1.42, 0, R * 0.36, R * 0.93); g.quadraticCurveTo(R * 0.92, 0, R * 0.36, -R * 0.93); g.closePath(); g.fill(); g.stroke(); g.restore(); g.globalAlpha = 1; } } });
+      for (const a of this.allies) L.push({ x: a.x, y: a.y, w: 90, h: 100, draw(g, x, y, s) { const b = R.mobs.frame(a.name, 'normal', a.face || 1, 0); g.globalAlpha = 0.55; g.drawImage(b.img, x - b.X, y - b.Y - 8 * s); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.3; g.drawImage(b.img, x - b.X, y - b.Y - 8 * s); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; } });
+      return L;
+    }
+  }
+  A.DemoFight = Fight;
+})(typeof self !== 'undefined' ? self : this);

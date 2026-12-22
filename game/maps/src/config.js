@@ -49,7 +49,7 @@
       cursed: { name: 'หีบต้องสาป', goal: 'ฆ่าให้หมดทั้ง 3 คลื่นก่อนหมดเวลา', time: 32, waves: [10, 12, 14], next: 2, win: { iron: 1 }, lose: { wood: 1 } },
       horde: { name: 'ฝูงบุก', goal: 'ฆ่าให้มากที่สุดใน 30 วินาที', time: 30, every: 2.2, pack: 8, alive: 36, grades: [20, 45, 75], prize: [{ wood: 1 }, { wood: 3 }, { iron: 1 }] },
       captive: { name: 'คนติดกับ', goal: 'ฆ่าผู้คุมก่อนเชือกขาด แล้วเข้าไปแก้มัด', time: 12, perKill: 1, waves: [10, 10], next: 3, free: 14, hold: 1.2, win: { wood: 2, bless: 1 } },
-      golden: { name: 'ล่าตัวทอง', goal: 'ฆ่าตัวทองก่อนมันหนีลงรู', time: 26, hp: 4, speed: 1.12, run: 2.3, rest: 0.9, trail: 1.2, from: [280, 460], win: { iron: 1, wood: 1 } },
+      golden: { name: 'ล่าตัวทอง', goal: 'ฆ่าตัวทองก่อนมันหนีลงรู', time: 26, hp: 4, speed: 1.5, run: 1.8, rest: 1.1, trail: 1.2, from: [280, 460], win: { iron: 1, wood: 1 } },
       lanterns: { name: 'ตะเกียงดับ', goal: 'วิ่งไปจุดตะเกียงให้ครบก่อนความมืดกลืน', count: 4, near: [300, 720], hold: 0.5, slack: 1.7, pack: 6, r: 240, pct: 1, dark: 0.5, win: { wood: 2, bless: 1 } },
       stars: { name: 'ฝนดาว', goal: 'หลบดาวตก แล้วเก็บเศษดาวให้ทัน', time: 20, every: 1, fall: 1.1, r: 95, hurt: 0.12, pct: 0.5, stay: 5, near: 340, grades: [4, 8, 12], prize: [{ wood: 1 }, { wood: 2 }, { wood: 2, bless: 1 }] },
       duel: { name: 'ท้าดวล', goal: 'ล้มอีลิทโดยไม่ออกจากวงไฟ', time: 45, r: 380, out: 2.5, mods: 1, win: { iron: 1 } },
@@ -80,7 +80,7 @@
     WALL_FADE: 0.22,       // กำแพงที่บังตัวละครจางเหลือเท่านี้
 
     // --- เมือง ---
-    TOWN: { NAME: 'เมืองรอยดาว', SIZE: 53, GATE_R: 830, GATE_REACH: 90, PIT_REACH: 190, REACH: 125 },      // SIZE ช่องต่อด้าน, GATE_R ระยะประตูจากกลางหลุม, ที่เหลือคือระยะที่เปิดหน้าได้
+    TOWN: { NAME: 'เมืองรอยดาว', SIZE: 53, GATE_R: 830, GATE_GAP: 285, GATE_REACH: 90, PIT_REACH: 190, REACH: 125 },      // SIZE ช่องต่อด้าน, GATE_R ระยะประตูจากกลางหลุม GATE_GAP ระยะระหว่างประตู, ที่เหลือคือระยะที่เปิดหน้าได้
     SIN_COLOR: { 'เกียจคร้าน': '#2f8fe3', 'ตะกละ': '#f07420', 'โลภ': '#f2ae1f', 'ราคะ': '#ee4f92', 'ริษยา': '#1fa866', 'โทสะ': '#e2302a', 'หยิ่งผยอง': '#7d4ff0' },      // ชุดเดียวกับ G.SIN ของเกม
 
     // --- หลุมดาวตก ---

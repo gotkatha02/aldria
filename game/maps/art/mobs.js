@@ -70,11 +70,19 @@
   class Mobs {
     constructor(scale) { this.scale = scale; this.c = new Map(); }
     size(kind) { return { normal: 0.78, elite: 1.2, miniboss: 1.5, boss: 2.5 }[kind] || 1; }
+    // ขนาดและคุณสมบัติของตัวนี้ (พิกเซลโลก): r รัศมีเงา, top ความสูง, hw ครึ่งความกว้าง, fly ลอยสูง
     get(name, kind) {
-      const real = IMG[name]; if (real) return real; const d = M[name]; if (!d) return null; const id = name + kind; let s = this.c.get(id);
-      if (!s) { const k = this.size(kind), S = this.scale * k, W = d.w * 2 + 60, H = d.h + 60, cv = document.createElement('canvas'); cv.width = Math.ceil(W * S); cv.height = Math.ceil(H * S); const g = cv.getContext('2d'); g.scale(S, S); g.translate(W / 2, H - 22); const p = new A.Pen(g); p.lw = 4 / Math.sqrt(Math.max(1, k * 0.8)); d.draw(p); s = { img: cv, ax: W / 2 * k, ay: (H - 22) * k, w: W * k, h: H * k, r: d.w * 0.62 * k, top: d.h * k, fly: (d.fly || 0), glow: d.glow, alpha: d.alpha || 1 }; this.c.set(id, s); }
-      return s;
+      const real = IMG[name]; if (real) return Object.assign({ fly: 0, alpha: 1, hw: real.w / 2 }, real); const d = M[name]; if (!d) return null; const id = name + kind; let s = this.c.get(id); if (s) return s;
+      const k = this.size(kind); s = { r: d.w * 0.62 * k, top: d.h * k, hw: (d.w + 30) * k, fly: d.fly || 0, glow: d.glow, alpha: d.alpha || 1 }; this.c.set(id, s); return s;
+    }
+    // ภาพหนึ่งจังหวะ: face 1 ขวา -1 ซ้าย, phase -2..2 (ยุบ-ยืด), gold = ตัวทอง
+    frame(name, kind, face, phase, gold) {
+      const id = name + '|' + kind + '|' + face + '|' + phase + (gold ? '|g' : ''); let s = this.c.get(id); if (s) return s; const real = IMG[name], d = M[name], k = this.size(kind), b = phase / 2, fx = face * (1 - b * 0.022), fy = 1 + b * 0.03;
+      const box = real ? [-real.ax, -real.ay, real.w - real.ax, real.h - real.ay] : [-(d.w + 30) * k, -(d.h + 38) * k, (d.w + 30) * k, 22 * k], hw = Math.max(-box[0], box[2]) * 1.03;
+      s = A.bake(this.scale, [-hw, box[1] * 1.04, hw, box[3]], g => { g.scale(fx, fy); if (real) g.drawImage(real.img, -real.ax, -real.ay, real.w, real.h); else { g.scale(k, k); const p = new A.Pen(g); p.lw = 4 / Math.sqrt(Math.max(1, k * 0.8)); d.draw(p); }
+        if (gold) { g.globalCompositeOperation = 'source-atop'; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(255,196,38,.62)'; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.globalCompositeOperation = 'source-over'; } }); this.c.set(id, s); return s;
     }
   }
-  Object.assign(A, { MOB_ART: M, Mobs, useMobImages: o => Object.assign(IMG, o) });
+
+  Object.assign(A, { figKit: { fig, face, cowboy, helm, kabuto, blade, eyes }, MOB_ART: M, Mobs, useMobImages: o => Object.assign(IMG, o) });
 })(typeof self !== 'undefined' ? self : this);

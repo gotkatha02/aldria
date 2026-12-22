@@ -128,8 +128,12 @@
         while (r.path.length && dist(r.path[0], m) < 24) r.path.shift(); if (!r.path.length) r.path = this.flee(s, r, m, p); const q = r.path[0] || m; out.goals.push({ id: m.id, x: q.x, y: q.y, speed: CONFIG.PLAYER_SPEED * d.speed });
         if ((r.drip += dt) > d.trail) { r.drip = 0; s.drop(m.x, m.y, { normal: 1 }, out); }
       },
-      // เลือกจุดที่ไกลผู้เล่นที่สุดโดยไม่ต้องวิ่งสวนผู้เล่น
-      flee(s, r, m, p) { const F = N.distField(s.map, p.x, p.y, { max: 2600 }).dist, score = q => { const g = toGrid(q.x, q.y), c = Math.floor(g.v) * s.map.w + Math.floor(g.u); return F[c] < 1e9 ? F[c] : 2600; }; const L = s.places(r, m.x, m.y, 380, 760, 10, { gap: 130 }).sort((a, b) => score(b) - score(a)); for (const q of L) { const P = N.findPath(s.map, m.x, m.y, q.x, q.y, { radius: CONFIG.MON_RADIUS }); if (P.length && dist(P[0], p) > Math.min(150, dist(m, p) * 0.8)) return P; } return L.length ? N.findPath(s.map, m.x, m.y, L[0].x, L[0].y, { radius: CONFIG.MON_RADIUS }) : []; },
+      // เลือกทางหนีที่ช่วงแรกไม่เฉียดผู้เล่น แล้วค่อยดูว่าปลายทางไกลแค่ไหน
+      flee(s, r, m, p) {
+        const F = N.distField(s.map, p.x, p.y, { max: 2600 }).dist, end = q => { const g = toGrid(q.x, q.y), d = F[Math.floor(g.v) * s.map.w + Math.floor(g.u)]; return Math.min(2600, d / 5 * S); }; let best = [], top = -1e9;
+        for (const q of s.places(r, m.x, m.y, 380, 760, 9, { gap: 150 })) { const P = N.findPath(s.map, m.x, m.y, q.x, q.y, { radius: CONFIG.MON_RADIUS }); let a = m, near = 1e9, len = 0; for (const z of P) { const l = dist(a, z); for (let k = 40; k <= l && len + k < 420; k += 40) near = Math.min(near, dist(p, { x: a.x + (z.x - a.x) * k / l, y: a.y + (z.y - a.y) * k / l })); len += l; a = z; } const v = Math.min(near, 300) * 6 + end(q); if (P.length && v > top) { top = v; best = P; } }
+        return best;
+      },
     },
     // ---------- ตะเกียงดับ: วิ่งจุดไฟให้ทัน แสงเผาฝูงรอบตะเกียง ----------
     lanterns: {

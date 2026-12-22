@@ -122,8 +122,8 @@
   }
   // ของบนพื้นตาม look สุ่มแยกอีกชุด ผัง มอน และของประดับเดิมจึงไม่ขยับ
   function lookProps(map) {
-    if (!map.look.length) return; const { w, cells } = map, rng = mulberry32(hash(map.seed, 'look', map.dungeon, map.floor)), busy = map.spots.concat(map.exits, [map.spawn], map.props), near = new Set(busy.map(b => Math.floor(b.v) * w + Math.floor(b.u)));
-    for (let v = 3; v < w - 3; v++) for (let u = 3; u < w - 3; u++) { const c = v * w + u, r = rng(), n = Math.floor(rng() * 1000); if (cells[c] !== T.FLOOR || r > 0.05 || near.has(c)) continue; const q = toWorld(u + 0.5, v + 0.5); map.props.push({ k: 'look', look: map.look[n % map.look.length], big: r < 0.012 && [c - 1, c + 1, c - w, c + w].every(e => isWalk(cells[e])), u: u + 0.5, v: v + 0.5, x: q.x, y: q.y, n }); }
+    if (!map.look.length) return; const { w, cells } = map, rng = mulberry32(hash(map.seed, 'look', map.dungeon, map.floor)), busy = map.spots.concat(map.exits, [map.spawn], map.props), near = new Set(busy.map(b => Math.floor(b.v) * w + Math.floor(b.u))), bigs = [];
+    for (let v = 3; v < w - 3; v++) for (let u = 3; u < w - 3; u++) { const c = v * w + u, r = rng(), n = Math.floor(rng() * 1000); if (cells[c] !== T.FLOOR || r > 0.05 || near.has(c)) continue; const q = toWorld(u + 0.5, v + 0.5), big = r < 0.012 && [c - 1, c + 1, c - w, c + w].every(e => isWalk(cells[e])) && bigs.every(b => Math.abs(b[0] - u) + Math.abs(b[1] - v) > 6); if (big) bigs.push([u, v]); map.props.push({ k: 'look', look: map.look[n % map.look.length], big, u: u + 0.5, v: v + 0.5, x: q.x, y: q.y, n }); }
   }
 
   function attempt(o, seed) {
