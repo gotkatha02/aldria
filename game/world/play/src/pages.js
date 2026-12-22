@@ -54,7 +54,7 @@
   }
   { const shop = UI.itemPages && UI.itemPages.shop; let tab = 'local'; if (shop) UI.itemPages.shop = (body, pl) => {
     const L = [...(X.goods(pl, 0).length ? [['local', 'ของเมืองนี้']] : []), ['make', 'สั่งทำกับแลกตรา'], ['sell', 'ขายของในกระเป๋า' + (pl.inv.bag.length ? ' (' + pl.inv.bag.length + ')' : '')]]; if (selling) tab = 'sell'; else if (tab === 'sell' || !L.some(q => q[0] === tab)) tab = L[0][0];
-    body.append(el('div', { class: 'seg wsseg' }, ...L.map(([k, t]) => el('button', { type: 'button', class: k === tab ? 'on' : '', onclick: () => { G.sfx('ui_tap'); tab = k; selling = k === 'sell'; UI.town('shop'); } }, t)))); const box = el('div', { class: 'wsbox' }); body.append(box); ({ local, sell, make: shop })[tab](box, pl);
+    body.append(el('div', { class: 'seg wsseg' }, ...L.map(([k, t]) => el('button', { type: 'button', class: k === tab ? 'on' : '', onclick: () => { G.sfx('ui_tap'); tab = k; selling = k === 'sell'; UI.town('shop'); } }, t)))); const box = el('div', { class: 'wsbox' }); body.append(box); box.style.setProperty('--top', Math.round(box.getBoundingClientRect().top + document.getElementById('town').scrollTop) + 12 + 'px'); ({ local, sell, make: shop })[tab](box, pl);
   }; P.sellTab = on => { selling = on; }; }
 
   // ------------------------------------------------------------ ล้ม: บอกว่าจะตื่นที่ไหน เสียอะไร
