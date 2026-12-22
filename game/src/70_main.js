@@ -78,7 +78,7 @@
   });
   G.startPit = P => travel('หลุมดาวตก ระดับ ' + P, 'ฆ่าให้เต็มแถบใน 15 นาที แล้วปราบผู้เฝ้าหลุม', async () => { const run = G.run = Object.assign(newRun(1, 0), { pit: P, dif: G.pitDif(P) }); G.pl.stats.runs++; G.song('pit'); await pitFloor(run); });
   // the end of the story, once: after the seventh boss
-  const home = async () => { if (!seen('end') && (G.pl.cleared || 0) >= 7) { seen('end', true); G.save(); const W = G.W; G.W = null; UI.show('play'); UI.blank(); await G.playScene('story:end', { hero: G.heroFigure().h }); G.W = W; } return G.enterTown(); };
+  const home = async () => { if (!seen('end') && (G.pl.cleared || 0) >= 7) { const W = G.W; G.W = null; UI.show('play'); UI.blank(); await G.playScene('story:end', { hero: G.heroFigure().h }); seen('end', true); G.save(); G.W = W; } return G.enterTown(); };      // seen only once it has ended: closing the game in the middle does not lose the ending
   const pitFloor = async run => { const W = G.makePitWorld(run); await G.loadMobs(W.map.dungeon, G.stageR ? G.stageR.s : 1.2); place(W); if (W.pitBoss) G.song('boss'); else banner('ชั้น ' + run.pitGame.floorNo, G.dunInfo(W.map.dungeon).name); };
   function enterFloor(f) {
     const run = G.run, d = G.dunInfo(run.dungeon); run.floor = f; const W = G.startFloor(run, f); place(W); if (f === 4) G.song('boss');
