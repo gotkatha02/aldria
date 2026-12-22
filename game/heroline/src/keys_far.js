@@ -38,7 +38,14 @@
     const q = i.h.kit.reach(i.w).tip, y = Math.atan2(i.sa, i.ca), side = i.h.pup.depth(i.P, i.w, i.h.kit) >= 1 ? 1 : -1, P = []; for (let k = 0; k <= 24; k++) { const b = y - a * k / 24 * D2R, c = Math.cos(b), s = Math.sin(b), d = q[2] * c - q[0] * s; if (d * side < -14) break; P.push([q[0] * c + q[2] * s, q[1] + d * L.M.TILT]); } if (P.length > 4) tape(g, i, P, w, alpha);
   };
   // เผื่อกรอบภาพให้ของที่วาดเลยปลายอาวุธ: L.Hero.span อ่าน st.whip ของทุกอาวุธ และใช้จุดสุดท้ายเป็นปลายอาวุธ จึงปิดท้ายด้วยปลายจริง   pts = เวกเตอร์จากมือ (หน่วยเดิม)
-  const room = (p, i, pts, off) => { const V = i.V, w = i.h.w, z = L.BIG * (w.kit.size || 1), whip = [...pts.map(v => V.mul(v, z)), V.mul(V.col(V.mq(off ? p.q2 : p.q), 2), w.tip)]; p.st = Object.assign({}, p.st, off ? { l: Object.assign({}, p.st && p.st.l, { whip }) } : { whip }); return p; };
+  const room = (p, i, pts, off) => { const V = i.V, w = i.h.w, z = L.BIG * (w.kit.size || 1), st = (off ? (p.st || {}).l : p.st) || {}, whip = [...(st.whip || []).slice(0, -1), ...pts.map(v => V.mul(v, z)), V.mul(V.col(V.mq(off ? p.q2 : p.q), 2), w.tip)], q = Object.assign({}, st, { whip }); p.st = off ? Object.assign({}, p.st, { l: q }) : q; return p; };
+  // มุมหลัง (ทิศ 3 กับ 4) ลำตัวบังของที่ถือข้างหน้ามิด จึงเบี่ยงอาวุธออกขวาจอ a องศา ยกปลาย e องศา ให้ยังรู้ว่าถืออะไร   veer ใช้ใน pose() ปลายกระบอกที่เกมถามจึงตรงกับภาพ
+  // late ใช้ใน under(): เบี่ยงให้ภาพที่ L.warm วาดเก็บล่วงหน้า เพราะตอนนั้น pose() ยังไม่รู้ทิศ
+  const rear = h => (h.n8 > 4 ? 8 - h.n8 : h.n8) > 2, away = i => Math.cos(Math.atan2(i.sa, i.ca) - i.P.turn) < -0.3, tilt = (V, ax, [a, e]) => { const d = V.col(ax, 2), r = (Math.hypot(d[0], d[1]) || 1) / D2R; return V.qmul(V.qexp([0, 0, -a * D2R]), V.qexp([d[1] * e / r, -d[0] * e / r, 0])); };
+  const veer = (p, i, t) => {
+    if (!i.armed && !/combo|cast|channel|ready/.test(i.name)) return p; const V = i.V, back = rear(i.h), tip = i.h.w.tip + 4;
+    for (const off of p.q2 ? [0, 1] : [0]) { const k = off ? 'q2' : 'q', T = tilt(V, V.mq(p[k]), t); if (back) { p.rear = 1; p[k] = V.qmul(T, p[k]); } else room(p, i, [V.mv(V.mq(T), V.mul(V.col(V.mq(p[k]), 2), tip))], off); } return p; };
+  const late = (i, t) => { if (i.w.at === 'hand' && away(i) && !(i.P.src && i.P.src.rear)) i.w.ax = i.V.mm(i.V.mq(tilt(i.V, i.w.ax, t)), i.w.ax); };
   // ฝุ่นที่เท้าตอนไถล   d = วินาทีหลังถูกถีบ
   const dust = (g, i, d) => {
     if (d < 0.01 || d > 0.2) return; const k = d / 0.2, p = i.h.pup; for (const [n, l] of i.P.rl.entries()) { const a = p.pr(l[3]), b = p.pr(l[4]), x = a[0] > b[0] ? a : b; for (const [dx, dy, r] of [[4, 1, 4.2], [10, -1, 3.2], [15, 1.6, 2.2]]) { const z = r * (0.7 + 0.8 * k); g.globalAlpha = 0.85 * (1 - k); g.beginPath(); g.arc(x[0] + dx * (0.5 + k) + n, Math.min(x[1], 0) + dy - 4 * k, z, 0, 7); g.lineWidth = 1.6; g.strokeStyle = '#b79a78'; g.stroke(); g.fillStyle = '#fbf0da'; g.fill(); } } g.globalAlpha = 1;
@@ -87,6 +94,8 @@
     draw(g, i) { rim(g, i, '#fff3d6', 0.95); const s = i.w.st, u = s.arrow > 0.5 ? ((s.pull || 0) - 10) / 7 : 0; if (u > 0) glint(g, i, i.on(22 - s.pull, 0), 4 + 7 * u + (i.P.clip === 'channel' ? 2 * Math.sin(i.P.u * Math.PI * 4) : 0)); } };
 
   // หน้าไม้: พลหน้าไม้ตั้งหลักแน่น  ถือเฉียงออกข้างให้เห็นคันกาง  ยื่นสุดแขนตอนยิง ปลายเชิด ตัวถอยครึ่งก้าว แล้วมือซ้ายรูดสายขึ้นไก
+  // เบี่ยงกี่องศาตอนมองจากหลัง: ท่าร่ายชูพ้นตัวอยู่แล้ว จึงคลายตั้งแต่ต้นท่า   คอมโบ 2 ปืนกวาดไปซ้าย ต้องเบี่ยงมากขึ้น
+  const XT = (c, u) => { const k = c === 'channel' ? 0 : c === 'cast' ? 1 - step(0, 0.2, u) : 1; return [/walk|run/.test(c) ? 95 : 60 * k + (c === 'combo2' ? 55 * (step(0.45, 0.67, u) - step(0.78, 1, u)) : 0), 10 * k]; };
   K.xbow = { size: 1.3,
     ready: [
       { t: 0.2, R: [38, -38, 15], D: [-46, 10], L: 12, e: -44, lean: 6, z: -7, yaw: -34, tw: -4 },
@@ -102,10 +111,10 @@
       [ // ขึ้นสายแล้วยิง: กดปลายลงพื้น มือซ้ายรูดสายขึ้นไก แล้วย่อต่ำยิงแบบตะแคงคัน กวาดออกข้าง
         { t: 0.06, R: [30, -26, 16.6], D: [-36, -48], L: 14, e: -20, lean: 18, z: -10, yaw: -30, tw: -6, st: { cock: 0 } },
         { t: 0.07, R: [36, -18, 15.6], D: [-36, -54], L: 4, e: -20, lean: 11, z: -11, yaw: -34, tw: -16, st: { cock: 1 } },
-        { t: 0.05, R: [-6, -42, 19], D: [-40, -4], L: 11, e: -90, feet: 'wide', lean: 19, z: -16, yaw: -36, tw: -2 },
-        { t: 0.05, R: [0, -37, 19.4], D: [-40, 7], L: 11, e: -94, feet: 'wide', lean: 11, z: -16, y: -1, yaw: -36, tw: -6, fx: 'bolt', st: { cock: 0 } },
-        { t: 0.08, R: [-34, -30, 20], D: [-92, 16], L: 11, e: -100, feet: 'wide', lean: -4, z: -14, y: -2.4, yaw: -34, tw: -30, st: { cock: 0 } },
-        { t: 0.12, R: [-6, -34, 18], D: [-60, -6], L: 12, e: -60, feet: 'wide', lean: 9, z: -11, y: -2, yaw: -34, tw: -14, st: { cock: 0 } } ],
+        { t: 0.05, R: [-6, -42, 19], D: [-40, -4], L: 11, e: -90, lean: 19, z: -16, yaw: -36, tw: -2 },
+        { t: 0.05, R: [0, -37, 19.4], D: [-40, 7], L: 11, e: -94, lean: 11, z: -16, y: -1, yaw: -36, tw: -6, fx: 'bolt', st: { cock: 0 } },
+        { t: 0.08, R: [-34, -30, 20], D: [-92, 16], L: 11, e: -100, lean: -4, z: -14, y: -2.4, yaw: -34, tw: -30, st: { cock: 0 } },
+        { t: 0.12, R: [-6, -34, 18], D: [-60, -6], L: 12, e: -60, lean: 9, z: -11, y: -2, yaw: -34, tw: -14, st: { cock: 0 } } ],
       [ // คุกเข่ายิงกระจาย: ลงเข่าพร้อมขึ้นสาย เล็งค้าง แล้วถีบจนปืนลอยเหนือหัว
         { t: 0.1, R: [34, -24, 16.4], D: [-34, -52], L: 5, e: -20, feet: 'kneel', lean: 21, z: -14, yaw: -32, tw: -12, st: { cock: 1 } },
         { t: 0.12, R: [-10, -14, 19], D: [-38, 10], L: 11, e: -30, feet: 'kneel', lean: 4, z: -17, yaw: -42, tw: -4 },
@@ -122,11 +131,13 @@
       { t: 0.6, R: [98, 16, 19.2], D: [130, 44], L: [-50, -20, 17], e: 82, feet: 'wide', lean: 3, z: -8.8, yaw: -8, tw: 8, cape: 32, st: { aim: 0.7 } },
       { t: 0.6, R: [98, 20, 19.2], D: [132, 48], L: [-52, -24, 17], e: 82, feet: 'wide', lean: 1, z: -7.2, yaw: -8, tw: 10, cape: 48, st: { aim: 1.1 } } ],
     hold: { p: [9.6, 9, -13], D: [-58, 12, -46], g: 12, b: 3 },
-    under: (g, i) => snap(i),
+    pose: (p, i) => veer(p, i, XT(i.name, i.u)),
+    under(g, i) { late(i, XT(i.P.clip, i.P.u)); snap(i); },
     draw(g, i) { rim(g, i, '#fff3d6', 0.8); const u = i.w.st.aim || 0; if (u > 0.05 && i.w.at === 'hand') glint(g, i, i.on(21.5, -2.4), 10 * u); } };
 
   // ปืนพกคู่: มือปืนลีลาจัด  ยิงสลับมือ มือที่ลั่นเด้งขึ้น อีกมือเล็งรอ  การ์ดควงปืนขวาหนึ่งรอบต่อลมหายใจ
   const SPIN = (H, u) => 360 * H.smooth((u - 0.4) / 0.56);            // ควงปืนตั้งแต่กลางลมหายใจ
+  const PT = (c, u) => [c === 'channel' ? 0 : c === 'cast' || c === 'combo3' ? 60 - 60 * step(0, 0.2, u) : 60, 0], hoop = (V, a) => V.mv(V.mq(V.qexp([0, 0, -a * D2R])), HOOP);
   K.pistol = { size: 1.35,
     ready: [
       { t: 0.2, R: [112, -48, 17], D: [-34, 4], L: [-26, -8, 18.8], LD: [-30, 4], lean: 4, z: -7, yaw: -22, tw: -6 },
@@ -161,12 +172,13 @@
       { t: 0.6, R: [98, -4, 19], D: [0, 0], L: [-60, -4, 19], LD: [0, 0], feet: 'wide', lean: 2, z: -7.2, yaw: -6, tw: 0, cape: 48 } ],
     hold: { dual: 1, a: [-14, 26], f: [58, 12], D: [-8, -8, 0], s: 0.6, b: 6, w: { a: [-4, 18], f: [40, 10], D: [-6, -30, 0] } },
     pose(p, i) {
-      const V = i.V, c = i.name; if (c === 'ready') { p.q = roll(V, p.q, HOOP, SPIN(i.H, i.u)); room(p, i, arc(V, V.mq(p.q), HOOP, 150, 15, -3, 4)); room(p, i, [], 1); }
+      const V = i.V, c = i.name, t = PT(c, i.u), n = hoop(V, rear(i.h) ? t[0] : 0); veer(p, i, t); if (c === 'ready') { p.q = roll(V, p.q, n, SPIN(i.H, i.u)); room(p, i, arc(V, V.mq(p.q), n, 150, 15, -3, 4)); room(p, i, [], 1); }
       else if (c === 'channel') { p.q = roll(V, p.q, HOOP, 720 * i.u); p.q2 = roll(V, p.q2, HOOP, 720 * i.u + 180); room(p, i, arc(V, V.mq(p.q), HOOP, 120, 15, -3, 4)); room(p, i, arc(V, V.mq(p.q2), HOOP, 120, 15, -3, 4), 1); } return p; },
-    under(g, i) { snap(i); const c = i.P.clip; if (i.w.at !== 'hand') return; if (c === 'channel') swirl(g, i, HOOP, 120, 15, -3, 0.9); else if (c === 'ready' && !i.w.i) swirl(g, i, HOOP, Math.min(150, (SPIN(i.H, i.P.u) - SPIN(i.H, i.P.u - 0.1)) * 1.3), 15, -3, 0.9); },
+    under(g, i) { const c = i.P.clip, t = PT(c, i.P.u); late(i, t); snap(i); if (i.w.at !== 'hand') return; if (c === 'channel') swirl(g, i, HOOP, 120, 15, -3, 0.9); else if (c === 'ready' && !i.w.i) swirl(g, i, hoop(i.V, away(i) ? t[0] : 0), Math.min(150, (SPIN(i.H, i.P.u) - SPIN(i.H, i.P.u - 0.1)) * 1.3), 15, -3, 0.9); },
     draw(g, i) { rim(g, i, '#fff3d6', 0.7); flash(g, i, 16.5, -3, 13, k => i.w.i ? k !== 'bullet' : k !== 'bulletL'); } };
 
   // ลูกซอง: นักเลงคุมถนน  พานท้ายชิดสะโพก เท้ากว้าง  ยิงแล้วทั้งตัวหงาย  ชักปั๊มเห็นมือซ้ายรูด  เดินพาดไหล่
+  const GT = (c, u) => { const k = c === 'cast' ? 1 - step(0, 0.2, u) : 1; return /walk|run/.test(c) ? [-60, 15] : [60 * k + (c === 'combo2' ? 40 * (step(0.5, 0.7, u) - step(0.8, 1, u)) : 0), 15 * k]; };
   K.shotgun = { size: 1.1,
     ready: [
       { t: 0.2, R: [56, -46, 14.6], D: [-50, 12], L: 17, feet: 'wide', lean: 3, z: -8, yaw: -30, tw: -4 },
@@ -201,8 +213,8 @@
     hold: { a: [4, 12], f: [124, -4], D: [166, 26, 0], s: 0.12, b: 4, lean: 2 },
     // ร่าย: ควงขึ้นลำรอบข้อมือหนึ่งรอบก่อนชี้ฟ้า
     pose(p, i) {
-      const V = i.V, u = i.u * 0.58 / 0.26, d = i.name === 'combo2' ? i.u * 0.34 - 0.15 : 9; if (i.name === 'cast' && u < 1.1) { p.q = roll(V, p.q, HOOP, -360 * (1 - i.H.smooth(u))); room(p, i, arc(V, V.mq(p.q), HOOP, 130, 29, 0, 5)); } else if (d > -0.05 && d < 0.1) room(p, i, arc(V, V.mq(p.q), [0, 0, 1], 120, 29, 0, 5)); return p; },
-    under(g, i) { snap(i); const c = i.P.clip, u = i.P.u * 0.58 / 0.26, d = i.P.u * 0.34 - 0.15; if (c === 'cast' && u < 1.1) swirl(g, i, HOOP, 130, 28, -1.2, 0.9); else if (c === 'combo2' && d > -0.04 && d < 0.09) swirl(g, i, [0, 0, 1], 120 - Math.abs(d) * 700, 28, 0, 0.95, 2.4); },
+      veer(p, i, GT(i.name, i.u)); const V = i.V, u = i.u * 0.58 / 0.26, d = i.name === 'combo2' ? i.u * 0.34 - 0.15 : 9; if (i.name === 'cast' && u < 1.1) { p.q = roll(V, p.q, HOOP, -360 * (1 - i.H.smooth(u))); room(p, i, arc(V, V.mq(p.q), HOOP, 130, 29, 0, 5)); } else if (d > -0.05 && d < 0.1) room(p, i, arc(V, V.mq(p.q), [0, 0, 1], 120, 29, 0, 5)); else if (i.name === 'combo3') room(p, i, [V.mul(V.col(V.mq(p.q), 2), 33)]); return p; },
+    under(g, i) { late(i, GT(i.P.clip, i.P.u)); snap(i); const c = i.P.clip, u = i.P.u * 0.58 / 0.26, d = i.P.u * 0.34 - 0.15; if (c === 'cast' && u < 1.1) swirl(g, i, HOOP, 130, 28, -1.2, 0.9); else if (c === 'combo2' && d > -0.04 && d < 0.09) swirl(g, i, [0, 0, 1], 120 - Math.abs(d) * 700, 28, 0, 0.95, 2.4); },
     draw(g, i) { rim(g, i, '#fff3d6', 0.6); flash(g, i, 28.6, -1.2, 14.5, k => k !== 'hit', 1.35); if (/combo[13]/.test(i.P.clip)) dust(g, i, since(i.h, i.P.clip, i.P.u)); } };
 
   // ดาวยักษ์: นินจาสะพายดาวแผ่หลังไหล่ขวา มือซ้ายนำหน้า  ขว้างด้วยทั้งตัว แขนไหลเลยเป้า มือว่างผ่อนลง แล้วเอื้อมรับกลับจนตัวเซ
@@ -246,11 +258,13 @@
       { t: 0.6, R: [114, 20, 19.6], D: [128, 42], L: [-48, -14, 18], e: 0, feet: 'wide', lean: 2, z: -7.2, yaw: -12, tw: 2, cape: 50 } ],
     hold: { p: [3.4, -10.4, -13.6], D: [120, 56, 0], b: 3, st: { spin: 45 } },
     over: (P, w, yaw) => /ready|walk|run/.test(P.clip) ? (Math.cos(yaw) < -0.05 ? 1 : -1) : 0,      // ดาวอยู่หลังตัวเสมอ ไม่ว่ามองจากทิศไหน
-    pose(p, i) { if (i.name === 'channel') p.st = Object.assign({}, p.st, { spin: 720 * i.u }); else if (i.name === 'combo2' && i.u > 0.2) { const z = L.BIG * this.size; room(p, i, [[64, 0], [-64, 0], [0, 64], [0, -64]].map(q => [(q[0] - p.v[28]) / z, (q[1] - p.v[29]) / z, 0])); } return p; },      // กรอบภาพพอดีรอยกวาดรอบตัว
+    pose(p, i) { if (i.name === 'channel') p.st = Object.assign({}, p.st, { spin: 720 * i.u }); else if (i.name === 'combo2' && i.u > 0.2) { const z = L.BIG * this.size; room(p, i, [[64, 0], [-64, 0], [0, 64], [0, -64]].map(q => [(q[0] - p.v[28]) / z, (q[1] - p.v[29]) / z, 0])); } if (/cast|channel/.test(i.name)) { const V = i.V, ax = V.mq(p.q); room(p, i, [V.mv(V.mq(tilt(V, ax, [-50, 0])), V.mul(V.col(ax, 2), 13))]); } return p; },      // กรอบภาพพอดีรอยกวาดรอบตัว และดาวที่หันออกในมุมหลัง
     // ริ้วลมรอบแฉกตอนหมุนอยู่ในมือ และรอยกวาดตอนหมุนทั้งตัว
     // (L.facing = ตัวพลิกหน้าใบของดาบ: ดาวไม่เหลือเป็นสันบางเมื่อมองจากข้าง ยกเว้นตอนหมุนทั้งตัว)
-    under(g, i) { if (i.P.clip !== 'combo2') i.w.ax = L.facing(i.H, 'sword', i.w.ax, i.ca, i.sa); snap(i);
-      const c = i.P.clip, u = i.P.u, s = i.w.st, k = c === 'channel' ? 1 : c === 'cast' && u > 0.24 ? Math.min(1, (1.05 - u) * 2) : 0; if (k > 0.05) for (let n = 0; n < 4; n++) tape(g, i, Array.from({ length: 11 }, (_, j) => { const a = ((s.spin || 0) + n * 90 + 6 - j * 6) * D2R; return i.on(13 + Math.cos(a) * 20.5, Math.sin(a) * 20.5); }), 1.7, 0.85 * k, 1);
+    // มุมหลังหันดาวออกมาหาคนดู ให้เห็นครบสี่แฉก (มองตรงหลังพอดีเห็นเต็มอยู่แล้ว)  ช่วงต้นกับท้ายคอมโบค่อยๆ หัน ไม่กระตุก
+    under(g, i) {
+      const c = i.P.clip, u = i.P.u, V = i.V, turn = away(i) ? (/combo/.test(c) ? 1 - step(0, 0.15, u) + step(0.85, 1, u) : 1) * Math.min(1, (180 - Math.acos(Math.max(-1, i.ca)) / D2R) / 24) : 0; if (turn > 0.01) i.w.ax = V.mm(V.mq(tilt(V, i.w.ax, [-50 * turn, 0])), i.w.ax);
+      if (c !== 'combo2') i.w.ax = L.facing(i.H, 'sword', i.w.ax, i.ca, i.sa); snap(i); const s = i.w.st, k = c === 'channel' ? 1 : c === 'cast' && u > 0.24 ? Math.min(1, (1.05 - u) * 2) : 0; if (k > 0.05) for (let n = 0; n < 4; n++) tape(g, i, Array.from({ length: 11 }, (_, j) => { const a = ((s.spin || 0) + n * 90 + 6 - j * 6) * D2R; return i.on(13 + Math.cos(a) * 20.5, Math.sin(a) * 20.5); }), 1.7, 0.85 * k, 1);
       if (c === 'combo2' && u > 0.24 && u < 0.98) whirl(g, i, u < 0.7 ? 125 : 40, 3, u < 0.7 ? 0.95 : 0.6); },
     draw(g, i) { rim(g, i, '#ffffff', 0.5); } };
 
@@ -260,8 +274,8 @@
   const lash = (H, len, dir, floor) => { const o = []; let x = 0, y = 0, z = 0; for (let k = 0; k < WN; k++) { const d = dir((k + 0.5) / WN), q = H.sph(d[0], d[1], len / WN); x += q[0]; y += q[1]; z = Math.max(z + q[2], floor); o.push(x, y, z); } return o; };
   // เส้นในระนาบตั้งที่หันไปทาง az:  a = 0 ออกหน้า 90 ขึ้น 180 ย้อนหลัง   lat(s) = ส่ายข้าง ให้มองจากหน้าตรงแล้วไม่เป็นเส้นแข็ง
   const plane = (az, f, lat) => s => { const a = f(s), c = Math.cos(a * D2R), w = lat ? lat(s) : 0; return [c >= 0 ? az + w : az + 180 - w, Math.asin(Math.sin(a * D2R)) / D2R]; };
-  // ขดหลวม: บ่วงใหญ่รอบเดียวห้อยใต้มือ แล้วหางทิ้งลงลากพื้น (แส้ตามชื่อไอเท็มมีแค่สิบกว่าข้อ ขดหลายรอบจะเป็นเหลี่ยม)   sw = แกว่ง
-  const BEND = [[0, 172], [0.6, 532], [0.74, 622], [0.88, 596], [1, 545]], coil = (H, sw, floor) => lash(H, 100, plane(-45, s => { let k = 1; while (BEND[k][0] < s) k++; const [a, b] = [BEND[k - 1], BEND[k]]; return sw + a[1] + (b[1] - a[1]) * (s - a[0]) / (b[0] - a[0]); }), floor);
+  // ขดหลวม: บ่วงใหญ่รอบเดียวห้อยใต้มือ แล้วหางทิ้งลงลากพื้น (แส้ตามชื่อไอเท็มมีแค่สิบกว่าข้อ ขดหลายรอบจะเป็นเหลี่ยม)   sw = แกว่ง   -67 = ระนาบที่เห็นเป็นบ่วงครบ 5 ทิศ
+  const BEND = [[0, 172], [0.6, 532], [0.74, 622], [0.88, 596], [1, 545]], coil = (H, sw, floor) => lash(H, 100, plane(-67, s => { let k = 1; while (BEND[k][0] < s) k++; const [a, b] = [BEND[k - 1], BEND[k]]; return sw + a[1] + (b[1] - a[1]) * (s - a[0]) / (b[0] - a[0]); }), floor);
   // เกลียวเหนือมือ แกนเอนไปทาง az  หมุนไป u รอบ  รัศมี r0 -> r1  n รอบ สูง h
   const helix = (u, az, r0, r1, n, h, lean) => { const o = [], b = az * D2R; for (let k = 1; k <= WN; k++) { const s = k / WN, a = (u + s * n) * 2 * Math.PI, r = (r0 + (r1 - r0) * s) * Math.min(1, s * 5), up = 3 + h * s; o.push(Math.cos(a) * r + Math.sin(b) * up * lean, Math.sin(a) * r + Math.cos(b) * up * lean, up); } return o; };
   K.whip = { size: 1.05,
@@ -368,19 +382,21 @@
     channel: [
       { t: 0.6, R: [114, 16, 27], D: [110, 40], L: [-114, 16, 27], LD: [-110, 40], feet: 'wide', lean: 3, z: -8.8, yaw: -6, tw: 0, cape: 34 },
       { t: 0.6, R: [114, 21, 27], D: [110, 40], L: [-114, 21, 27], LD: [-110, 40], feet: 'wide', lean: 0, z: -7.2, yaw: -6, tw: 0, cape: 50 } ],
-    pose(p, i) { const c = i.name; if (c === 'combo1') widen(p, i, [[0, -40, 124]]); else if (c === 'combo3') widen(p, i, [[34, -26, 92], [-34, -26, 92], [0, -92, 92]]); else if (c === 'combo2') widen(p, i, [[62, -50, 20], [-62, -50, 20], [0, -40, 66]]); else if (c === 'cast' || c === 'channel') widen(p, i, [[50, -84, -13], [-50, -84, -13], [0, -134, -13], [0, -84, -46], [0, -84, 20]]); else if (c === 'walk' || c === 'run') widen(p, i, [[24, -40, -72], [-24, -40, -72]]); return p; },
+    pose(p, i) { const c = i.name; if (c === 'combo1') widen(p, i, [[0, -40, 124]]); else if (c === 'combo3') widen(p, i, [[34, -26, 92], [-34, -26, 92], [0, -92, 92]]); else if (c === 'combo2') widen(p, i, [[62, -50, 20], [-62, -50, 20], [0, -40, 66]]); else if (c === 'cast' || c === 'channel') widen(p, i, [[50, -84, -13], [-50, -84, -13], [0, -134, -13], [0, -84, -46], [0, -84, 20]]); else if (c === 'walk' || c === 'run') widen(p, i, [[46, -40, -68], [-46, -40, -68]]); return p; },
     under(g, i) { snap(i);
       const P = i.P, c = P.clip, t = P.u * (TS[c] || 1); if (i.w.at !== 'hand' || i.w.i !== (i.ca < -0.05 ? 0 : 1)) return; if (c === 'channel') web(g, i, 1 + 0.03 * Math.sin(P.u * Math.PI * 4), 6 * Math.sin(P.u * Math.PI * 2), 0.9); else if (c === 'cast' && t > 0.13) web(g, i, step(0.13, 0.27, t) + 0.12 * Math.max(0, 1 - Math.abs(t - 0.3) * 18), (t - 0.13) * 60, 0.35 + 0.65 * step(0.13, 0.22, t));
     },
     draw(g, i) {
       const P = i.P, c = P.clip, p = i.h.pup, t = P.u * (TS[c] || 1), sin = Math.sin; if (i.w.at !== 'hand') return; rim(g, i, '#ffffff', 0.6); const D = P.W.map(w => p.depth(P, w, i.h.kit) >= 1 ? 1 : 0), top = D[1] >= D[0] ? 1 : 0;
-      // ด้ายปลิวตามหลังตอนเดินวิ่ง มือละสามเส้น ปลายสะบัดกว้างกว่าโคน
-      if (c === 'walk' || c === 'run' || c === 'idle') { const k = c === 'run' ? 58 : c === 'walk' ? 36 : 0, h = P.ra[i.w.i ? 0 : 1][2]; for (const j of [0, 1, 2]) cord(g, i, Array.from({ length: 11 }, (_, n) => { const s = n / 10, w = sin(P.u * Math.PI * 4 - s * 6 + j * 0.9); return n ? p.pr([h[0] + w * s * 3, h[1] + (k ? 2 + 7 * s * s : 15 * s) + w * s * 6 * (k ? 1 : 0.15) + (j - 1) * 3 * s, h[2] - k * s * (1 - 0.12 * j)]) : finger(i, i.w.i ? 0 : 1, j); }), 1, 0.95); return; }
+      // ด้ายปลิวตามหลังตอนเดินวิ่ง มือละสามเส้น ปลายสะบัดกว้างกว่าโคนและบานออกข้าง ให้เห็นทั้งมุมหน้าตรงและมุมหลัง
+      if (c === 'walk' || c === 'run' || c === 'idle') { const k = c === 'run' ? 58 : c === 'walk' ? 36 : 0, h = P.ra[i.w.i ? 0 : 1][2]; for (const j of [0, 1, 2]) cord(g, i, Array.from({ length: 11 }, (_, n) => { const s = n / 10, w = sin(P.u * Math.PI * 4 - s * 6 + j * 0.9); return n ? p.pr([h[0] + w * s * 3 + (i.w.i ? 1 : -1) * k * 0.4 * s, h[1] + (k ? 2 + 7 * s * s : 15 * s) + w * s * 6 * (k ? 1 : 0.15) + (j - 1) * 3 * s, h[2] - k * s * (1 - 0.12 * j)]) : finger(i, i.w.i ? 0 : 1, j); }), 1, 0.95); return; }
       if (i.w.i !== (c === 'combo2' && t > 0.05 && t < 0.125 && i.ca > 0 ? 1 - top : top)) return;      // ง้างกางแขน ด้ายอ้อมหลังคอ
       // ด้ายขึงระหว่างสองมือ: ขอบสองเส้นกับกากบาทกลาง เหมือนเล่นพันด้าย
       const bind = (alpha, shake, sag) => {
         const A = finger(i, 1, 1.5), B = finger(i, 0, 1.5), x = B[0] - A[0], y = B[1] - A[1], d = Math.hypot(x, y) || 1, w = Math.min(5.4, d * 0.16), e = (q, s) => [q[0] - y / d * w * s, q[1] + x / d * w * s];
-        [[1, 1], [-1, -1], [1, -1], [-1, 1]].forEach(([m, n], j) => cord(g, i, line2(e(A, m), e(B, n), 8, s => ((m === n ? -m * 1.6 : 0) + shake * sin(t * 90 + j * 2) + (sag || 0) * Math.sign(x)) * sin(s * Math.PI)), 1.1, alpha)); };
+        [[1, 1], [-1, -1], [1, -1], [-1, 1]].forEach(([m, n], j) => cord(g, i, line2(e(A, m), e(B, n), 8, s => ((m === n ? -m * 1.6 : 0) + shake * sin(t * 90 + j * 2) + (sag || 0) * Math.sign(x)) * sin(s * Math.PI)), 1.1, alpha));
+        // มุมหลัง ด้ายที่ขึงหน้าอกโดนตัวบัง: ปลายด้ายสามเส้นปลิวจากนิ้วออกข้าง
+        if (away(i)) { const h = P.ra[1][2]; for (const j of [0, 1, 2]) cord(g, i, Array.from({ length: 11 }, (_, n) => { const s = n / 10; return n ? p.pr([h[0] - s * 28, h[1] + 4 * s + 13 * s * s + sin(P.u * Math.PI * 4 - s * 6 + j * 0.9) * s * 6 + (j - 1) * 4 * s, h[2]]) : finger(i, 1, j); }), 1, alpha * 0.95); } };
       if (c === 'ready') { bind(1, 0.7); const s = (P.u * 2) % 1, a = finger(i, 1, 1.5), b = finger(i, 0, 1.5); glint(g, i, [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s], 5 * sin(s * Math.PI)); }
       else if (c === 'combo1') {
         const out = step(0.09, 0.158, t), back = step(0.265, 0.335, t), h = P.ra[1][2], k = out * (1 - 0.7 * back), e = p.pr([h[0] * (1 - k), h[1] + (-44 - h[1]) * k, h[2] + (120 - h[2]) * k]); if (t < 0.1) bind(1 - t * 5, 0.5); if (t > 0.09 && back < 0.98) { for (let j = 0; j < 3; j++) cord(g, i, line2(finger(i, 1, j), e, 14, s => sin(s * Math.PI) * ((1 - out) * 7 * sin(s * 9 + j * 2 - t * 80) + back * (16 + j * 7) + (1 - back) * 1.1 * sin(s * 12 - t * 120 + j))), 1, 1 - back * 0.5); const d = Math.abs(t - 0.16); if (d < 0.05) glint(g, i, e, 13 * (1 - d * 14)); } if (t > 0.32) bind(step(0.32, 0.38, t), 1.6 * (1 - step(0.32, 0.43, t))); }
@@ -398,10 +414,11 @@
   // ปลายดาบของหุ่นเทียบมือ ตอนแขนทำมุม a และหันไป f
   const sabre = (d, a, f, more) => { const c = Math.cos, s = Math.sin, A = a * D2R, B = (a + 28.65) * D2R, F = f * D2R, l = 13 + (more || 0), y = 6 * s(A) + l * s(B), z = 6 - 6 * c(A) - l * c(B), x = 5.6; return [d[0] + c(F) * x + s(F) * y, d[1] - s(F) * x + c(F) * y, d[2] + z]; };
   // W = ตำแหน่งหุ่นเทียบอก [ขวา หน้า บน]   arm 0 ห้อย 90 ชี้หน้า 180 ชูฟ้า   leg = ก้าวขา   face = หมุนตัว   A F = รอยดาบยาวไปอีกกี่องศา (เผื่อกรอบภาพ)
-  const stand = (p, W, arm, leg, face, A, F) => {
-    const z = L.BIG * PUP, d = [0, 1, 2].map(k => (W[k] - p.v[28 + k]) / z), f = face || 0; p.ex = d.concat(arm, leg, f); p.st = Object.assign({}, p.st, { whip: [...[0, 0.33, 0.67, 1].map(k => sabre(d, arm + (A || 0) * k, f + (F || 0) * k, 3).map(v => v * z)), [d[0], d[1], d[2] + 8]] }); return p; };
+  const stand = (p, W, arm, leg, face, A, F, home) => {
+    const z = L.BIG * PUP, d = [0, 1, 2].map(k => (W[k] - p.v[28 + k]) / z), f = face || 0; p.ex = d.concat(arm, leg, f); p.st = Object.assign({}, p.st, { whip: [...[0, 0.33, 0.67, 1].map(k => sabre(d, arm + (A || 0) * k, f + (F || 0) * k, 3).map(v => v * z)), [d[0], d[1], d[2] + 8]] }); p.home = home || 0; if (home > 0.3) p.st.whip.unshift(sabre([0, 1, 2].map(k => d[k] + ASIDE[k] * home / z), arm, f, 3).map(v => v * z)); return p; };
   const string = (b, o) => b[o] === 0 && Math.abs(b[o + 10] - 0.55) < 0.01 && Math.abs(b[o + 11] - 0.55) < 0.01 && Math.hypot(b[o + 4] - b[o + 7], b[o + 5] - b[o + 8], b[o + 6] - b[o + 9]) > 7; let whole = null;
-  const HOME = [-12, 34, -32], SIDE = [31, -7, -27];
+  // มุมหลังหุ่นโดนตัวบัง จึงเลื่อนออกขวาจอไป ASIDE ใน under()   home = ตอนนี้หุ่นอยู่ที่ประจำแค่ไหน (0-1)
+  const HOME = [-12, 34, -32], SIDE = [31, -7, -27], ASIDE = [42, -12, 2];
   K.puppet = { size: PUP,
     ready: [
       { t: 0.2, R: [74, 22, 26.4], D: [-56, 4], e: 34, L: [-130, -30, 17], lean: 0, z: -6, yaw: -22, tw: -8 },
@@ -438,17 +455,17 @@
     hold: { a: [58, 12], f: [122, -2], D: [-40, 10, 14], s: 0.12, b: 3, w: { a: [54, 12], f: [122, -2] } },
     pose(p, i) {
       const u = i.u, c = i.name, sin = Math.sin, T2 = Math.PI * 2, to = (a, b, k) => a.map((v, n) => v + (b[n] - v) * k), one = (a, b, k) => a + (b - a) * k; if (!p.ex || !i.armed && !/combo|cast|channel|ready/.test(c)) return p;
-      if (c === 'ready') { const b = sin(T2 * (u - 0.14)); return stand(p, [HOME[0], HOME[1], HOME[2] + 1.6 + 1.6 * b], 54 + 9 * b, 2.6 + 0.6 * b, -8 + 6 * sin(T2 * u)); }
-      if (c === 'walk') return stand(p, [-10, 31, -30 + 2.4 * Math.abs(sin(T2 * u * 2))], 50 + 26 * sin(T2 * u * 2), 5.4 * sin(T2 * u * 2 + 1.2)); if (c === 'run') return stand(p, [-10, 23, -26 + 3.4 * Math.abs(sin(T2 * u * 2))], 64 + 40 * sin(T2 * u * 2), 7.6 * sin(T2 * u * 2 + 1.2));
-      if (c === 'combo1') { const t = u * 0.4, a = step(0.01, 0.075, t), s = step(0.085, 0.152, t), r = step(0.27, 0.4, t), far = [2, 74, -30]; return stand(p, to(to(to(HOME, [-4, 24, -8], a), far, s), HOME, r), one(one(one(54, 186, a), 38, step(0.1, 0.162, t)), 54, r), one(one(2.6, 6.6, s), 2.6, r), -8 * (1 - s), t > 0.11 && t < 0.25 ? 150 : 0); }
-      if (c === 'combo2') { const t = u * 0.44, a = step(0.01, 0.1, t), f = step(0.105, 0.32, t), r = step(0.33, 0.44, t), y = 44 + 14 * step(0.1, 0.16, t); return stand(p, to(to(HOME, [0, y, -19 + 3 * sin(f * 9)], a), HOME, r), one(one(54, 90, a), 54, r), one(3, 5.4, a), one(one(0, 60, a), -720, f) - 8 * r, 0, t > 0.11 && t < 0.36 ? 200 : 0); }
-      if (c === 'combo3') { const t = u * 0.48, a = step(0.03, 0.125, t), h = step(0.13, 0.225, t), s = step(0.225, 0.275, t); return stand(p, to(to(to(HOME, [-4, 32, -37], a), [4, 48, 34], h), [2, 80, -34], s), one(one(one(54, 14, a), 196, h), 42, step(0.232, 0.29, t)), one(one(0.6, 7.4, h), 6.4, s), 0, t > 0.23 && t < 0.37 ? 170 : 0); }
-      if (c === 'cast') { const t = u * 0.58, a = step(0.02, 0.14, t), h = step(0.16, 0.285, t), b = sin((t - 0.28) * 16) * step(0.28, 0.3, t) * (1 - step(0.35, 0.58, t)); return stand(p, to(to(HOME, [-10, 34, -36], a), [SIDE[0], SIDE[1], SIDE[2] + 6 * b], h), one(one(54, 12, a), 176, step(0.2, 0.29, t)), one(1, 6, h), 360 * step(0.14, 0.3, t)); }
+      if (c === 'ready') { const b = sin(T2 * (u - 0.14)); return stand(p, [HOME[0], HOME[1], HOME[2] + 1.6 + 1.6 * b], 54 + 9 * b, 2.6 + 0.6 * b, -8 + 6 * sin(T2 * u), 0, 0, 1); }
+      if (c === 'walk') return stand(p, [-10, 31, -30 + 2.4 * Math.abs(sin(T2 * u * 2))], 50 + 26 * sin(T2 * u * 2), 5.4 * sin(T2 * u * 2 + 1.2), 0, 0, 0, 1); if (c === 'run') return stand(p, [-10, 23, -26 + 3.4 * Math.abs(sin(T2 * u * 2))], 64 + 40 * sin(T2 * u * 2), 7.6 * sin(T2 * u * 2 + 1.2), 0, 0, 0, 1);
+      if (c === 'combo1') { const t = u * 0.4, a = step(0.01, 0.075, t), s = step(0.085, 0.152, t), r = step(0.27, 0.4, t), far = [2, 74, -30]; return stand(p, to(to(to(HOME, [-4, 24, -8], a), far, s), HOME, r), one(one(one(54, 186, a), 38, step(0.1, 0.162, t)), 54, r), one(one(2.6, 6.6, s), 2.6, r), -8 * (1 - s), t > 0.11 && t < 0.25 ? 150 : 0, 0, (1 - a) * (1 - s) * (1 - r) + r); }
+      if (c === 'combo2') { const t = u * 0.44, a = step(0.01, 0.1, t), f = step(0.105, 0.32, t), r = step(0.33, 0.44, t), y = 44 + 14 * step(0.1, 0.16, t); return stand(p, to(to(HOME, [0, y, -19 + 3 * sin(f * 9)], a), HOME, r), one(one(54, 90, a), 54, r), one(3, 5.4, a), one(one(0, 60, a), -720, f) - 8 * r, 0, t > 0.11 && t < 0.36 ? 200 : 0, (1 - a) * (1 - r) + r); }
+      if (c === 'combo3') { const t = u * 0.48, a = step(0.03, 0.125, t), h = step(0.13, 0.225, t), s = step(0.225, 0.275, t); return stand(p, to(to(to(HOME, [-4, 32, -37], a), [4, 48, 34], h), [2, 80, -34], s), one(one(one(54, 14, a), 196, h), 42, step(0.232, 0.29, t)), one(one(0.6, 7.4, h), 6.4, s), 0, t > 0.23 && t < 0.37 ? 170 : 0, 0, (1 - a) * (1 - h) * (1 - s)); }
+      if (c === 'cast') { const t = u * 0.58, a = step(0.02, 0.14, t), h = step(0.16, 0.285, t), b = sin((t - 0.28) * 16) * step(0.28, 0.3, t) * (1 - step(0.35, 0.58, t)); return stand(p, to(to(HOME, [-10, 34, -36], a), [SIDE[0], SIDE[1], SIDE[2] + 6 * b], h), one(one(54, 12, a), 176, step(0.2, 0.29, t)), one(1, 6, h), 360 * step(0.14, 0.3, t), 0, 0, (1 - a) * (1 - h)); }
       if (c === 'channel') { const b = sin(T2 * (u - 0.1)); return stand(p, [SIDE[0], SIDE[1], SIDE[2] + 2.6 * b], 104 + 26 * sin(T2 * u * 2), 5 * sin(T2 * u * 2 + 1), 360 * u); } return p; },
     // เผื่อกรอบภาพให้ดาบของหุ่นที่แขวนหลัง
     rest(w) { const s = w.st, d = s.doll; w.st = Object.assign({}, s, { whip: [sabre(d, s.arm, s.face, 3).map(v => v * L.BIG * PUP), [d[0], d[1], d[2] + 8]] }); },
     // ซ่อนหุ่นกับสายของทรงเดิมไว้ก่อน แล้ววาดเอง: สายเป็นเส้นสว่างบางๆ อยู่หลังหุ่น (เดิมเส้นขอบหนากว่าตัวสาย สายจึงกลายเป็นแถบดำ)
-    under(g, i) { if (i.w.at === 'hand') { whole = i.w.st; i.w.st = Object.assign({}, whole, { bar: 1 }); } },
+    under(g, i) { if (i.w.at === 'hand') { const k = away(i) && i.P.src && i.P.src.home || 0; whole = i.w.st; if (k) whole = Object.assign({}, whole, { doll: whole.doll.map((v, n) => v + ASIDE[n] * k / (L.BIG * PUP)) }); i.w.st = Object.assign({}, whole, { bar: 1 }); } },
     draw(g, i) {
       if (i.w.at !== 'hand') return; i.w.st = whole; const { H, h, w } = i, s = w.st, d = s.doll, P = i.P, c = P.clip, t = P.u * h.natural(c), M = L.model(H, h, w, i.ca, i.sa), b = M.b, Z = L.K[0] * L.BIG * PUP, at = o => [i.x + b[o] * Z, i.y - (b[o + 1] * 0.5 + b[o + 2] * Math.sqrt(3) / 2) * Z];
       for (let k = 0; k < M.n; k++) if (string(b, k * 32)) { const e = at(k * 32 + 4), q = at(k * 32 + 7), l = Math.hypot(e[0] - q[0], e[1] - q[1]); cord(g, i, line2(e, q, 8, x => Math.sin(x * Math.PI) * Math.min(1.6, l * 0.03)), 1, 1); }
