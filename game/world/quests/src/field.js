@@ -11,8 +11,8 @@
     F.land = land; F.forget = map => { for (const k in spots) if (k.startsWith(map + '|')) delete spots[k]; };
     // ของที่ต้องหา: มีเกินจำนวนที่ต้องการ 1 ชิ้น กระจายรอบทุกจุด (ตำแหน่งเดิมทุกครั้ง)
     F.items = function (id) { const st = Q.step(S(), id), q = Q.BY[id]; if (!st || st.k !== 'find') return []; const a = Q.own(S()).on[id], n = Math.max(st.n + 1, st.at.length), out = []; for (let i = 0; i < n; i++) { if (a.got & 1 << i) continue; const p = Q.place(q, st.at[i % st.at.length]), t = i * 2.4 + id.charCodeAt(2) + id.charCodeAt(4), r = i < st.at.length && st.n === 1 && i === 0 ? 1.5 : (st.r || 6) * (0.45 + 0.55 * ((i * 0.618 + 0.3) % 1)), [x, y] = land(p.map, p.at[0] + Math.cos(t) * r, p.at[1] + Math.sin(t) * r); out.push({ kind: 'item', map: p.map, x, y, i, quest: id, item: Q.item(q, st.item), name: Q.item(q, st.item).name }); } return out; };
-    // ทางจากแมพหนึ่งไปอีกแมพ: ประตูแรกที่ต้องออก
-    F.way = function (from, to) { if (from === to) return null; const seen = { [from]: 1 }, q = [[from, null]]; for (let i = 0; i < q.length; i++) { const [m, first] = q[i], E = W.MAPS[m].exits; for (const k in E) { const t = E[k].to; if (seen[t]) continue; seen[t] = 1; const f = first || k; if (t === to) return f; q.push([t, f]); } } return null; };
+    // ทางจากแมพหนึ่งไปอีกแมพ: ประตูแรกที่ต้องออก   เกมส่ง o.way มาเอง (เลี่ยงทุ่งที่แรงเกินเลเวล) ไม่มีจึงใช้ทางที่ผ่านแมพน้อยสุด
+    F.way = function (from, to) { if (from === to) return null; const k0 = o.way && o.way(from, to); if (k0) return k0; const seen = { [from]: 1 }, q = [[from, null]]; for (let i = 0; i < q.length; i++) { const [m, first] = q[i], E = W.MAPS[m].exits; for (const k in E) { const t = E[k].to; if (seen[t]) continue; seen[t] = 1; const f = first || k; if (t === to) return f; q.push([t, f]); } } return null; };
     // ที่หมายของภารกิจตอนนี้ (อาจอยู่คนละแมพ)
     F.goals = function (id) {
       const s = S(), v = Q.view(s, id), q = v.quest, st = v.step, man = w => { const p = Q.PEOPLE[w], at = (o.person && o.person(w)) || p.at; return { kind: 'person', map: p.map, x: at[0], y: at[1], who: w, quest: id, name: Q.shortOf(w) }; };

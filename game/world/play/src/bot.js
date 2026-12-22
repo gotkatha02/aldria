@@ -14,7 +14,8 @@
     if (!W.safe && (B.hunt || near || loot || hot || p.hp < p.maxHp * 0.5)) { const c = G.botClear, r = p.hp / p.maxHp; G.botClear = B.hunt ? 1 : 0; G.botInput(W, input); G.botClear = c; if (B.hunt || input.mx || input.mz || (near && r > 0.2)) return; if (r < 0.5 && !near) return; }
     if (B.aim) walk(W, input, B.aim);
   };
-  // แมพทั้งหมดที่เดินไปถึงจากแมพนี้ และประตูแรกของทางไปแต่ละแมพ
-  X.routes = from => { const way = { [from]: null }, Q = [from]; for (const id of Q) for (const k in X.infoOf(id).exits) { const e = X.infoOf(id).exits[k]; if (way[e.to] !== undefined || !X.has(e.to)) continue; way[e.to] = { from: id, key: k }; Q.push(e.to); } return way; };
-  X.wayTo = (from, to) => { const R = X.routes(from), L = []; let id = to; if (R[to] === undefined) return null; while (R[id]) { L.unshift(R[id]); id = R[id].from; } return L; };      // [{ from, key }, ...]
+  // แมพทั้งหมดที่เดินไปถึงจากแมพนี้ และประตูแรกของทางไปแต่ละแมพ   lv = เลเวลที่ไหว ทุ่งที่แรงกว่านั้นนับว่าไกลมาก ลูกศรกับ "เดินไปเอง" จึงอ้อมไปทางที่ไม่ตาย
+  const far = (id, lv) => { const I = X.infoOf(id); return 1 + (I.kind === 'field' ? Math.max(0, I.lv[0] - lv - 2) * 3 : 0); };
+  X.routes = (from, lv = 99) => { const way = { [from]: null }, cost = { [from]: 0 }, Q = [from]; while (Q.length) { Q.sort((a, b) => cost[a] - cost[b]); const id = Q.shift(), E = X.infoOf(id).exits; for (const k in E) { const to = E[k].to; if (!X.has(to)) continue; const c = cost[id] + far(to, lv); if (cost[to] <= c) continue; cost[to] = c; way[to] = { from: id, key: k }; if (!Q.includes(to)) Q.push(to); } } return way; };
+  X.wayTo = (from, to) => { const I = X.infoOf(to), R = X.routes(from, Math.max(G.pl ? G.pl.level : 99, I ? I.lv[0] : 0)), L = []; let id = to; if (R[to] === undefined) return null; while (R[id]) { L.unshift(R[id]); id = R[id].from; } return L; };      // [{ from, key }, ...]
 })();
