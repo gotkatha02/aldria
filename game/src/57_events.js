@@ -12,6 +12,8 @@
     if (o.boss) G.tell('clear', Object.assign(at, { first: at.dungeon > (G.pl.cleared || 0), time: ((W.run.totals && W.run.totals.t) || 0) + W.t })); else if (o.pit) G.tell('pit', at); else G.tell('floorDone', at);
   };
 
+  let CLS = null; G.classOf = g => { if (!CLS) { CLS = {}; for (const k in G.GEM_CLASS) for (const id of G.GEM_CLASS[k].split(' ')) CLS[id] = k; } return CLS[g.id] || null; };
+
   // ------------------------------------------------------------------ order 19: parts of monsters, the book of looks, dyes
   const A = window.AldriaWardrobe, ward = G.ward = A ? A.create(G.sys) : null, NEW = { look: 'หน้าตาใหม่', dye: 'ปลดสีย้อม', costume: 'ปลดชุดแต่งตัว' };
   if (ward) G.listen((what, d) => {
@@ -21,7 +23,7 @@
     else if (what === 'loot') r = ward.onLoot(S, d);
     else if (what === 'clear') r = ward.onClear(S, { sin: d.sin, hero: pl.sin, difficulty: d.difficulty });
     else if (what === 'pit') r = ward.onPit(S, d.pit);
-    else if (what === 'skill') r = ward.onSkill(S, d.gem);
+    else if (what === 'skill') r = ward.onSkill(S, { from_class: G.classOf(d.gem), ninja_school: d.gem.school });
     const big = what === 'open' ? [] : ((r && r.news) || []).filter(n => n.kind !== 'look'); if (big.length && G.say) G.say(big.slice(0, 2).map(n => NEW[n.kind] + ' ' + n.name).join(' · ') + (big.length > 2 ? ' และอีก ' + (big.length - 2) : ''));
   });
   G.partName = n => (A && A.PARTS && A.PARTS[n] ? A.PARTS[n][1] : n);

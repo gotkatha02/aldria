@@ -101,6 +101,7 @@ body.cine #hud, body.cine #banner, body.cine #stick, body.cine #bigmap { display
 /* the results: what to do next stays in reach however long the list is */
 #results .body > .row.end { position: sticky; bottom: 0; margin: 10px 0 0; padding: 12px 0 14px; background: linear-gradient(rgba(33,22,45,0), #21162d 26%); z-index: 2; }
 
+@media (max-height: 520px) { #town .tabs:has(> :nth-child(8)) button { padding: 7px 8px; font-size: 14px; } #town .tabs:has(> :nth-child(8)) { gap: 4px; } }
 /* the wardrobe brings its own layout and only needs a height */
 #town .wardbox { position: relative; height: calc(100dvh - 128px); min-height: 270px; }
 @media (max-height: 520px) { #town .wardbox { height: calc(100dvh - 62px); } }
