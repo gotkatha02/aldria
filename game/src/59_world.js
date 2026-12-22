@@ -207,7 +207,8 @@
   }
   // everybody goes home when the hero leaves
   function leave(W) {
-    W.gone = true; const pl = W.pl; if (G.pet && G.pet.bring) G.pet.bring(W); pl.stats.kills += W.kills; pl.stats.time = (pl.stats.time || 0) + W.t; W.kills = 0;
+    W.gone = true; const pl = W.pl; for (const q of W.lords) if (q.on && q.ents[0] && q.ents[0].dead) fell(W, q, q.ents[0]);      // it fell in the same breath as the hero left: it counts
+    if (G.pet && G.pet.bring) G.pet.bring(W); pl.stats.kills += W.kills; pl.stats.time = (pl.stats.time || 0) + W.t; W.kills = 0;
     for (const q of W.asleep.concat(W.lords)) if (q.on) { q.on = false; if (q.ents && q.ents.some(e => !e.dead)) home(W, q); } W.map.monsters.length = W.map.own; for (const m of W.map.monsters) m.e = m.view = null; W.map.runs = [];
   }
   const remember = W => { const w = save(W.pl), q = steps(W.map, W.player.x, W.player.z); w.map = W.world.id; w.x = +q[0].toFixed(2); w.y = +q[1].toFixed(2); w.hp = +(W.player.hp / W.player.maxHp).toFixed(3); };
@@ -243,7 +244,7 @@
       const g = q.g, m = W.map.monsters[g.first], far = dd(g.x, g.y, p.x, p.z);
       if (g.dead) { if (!(w.boss[m.name] > now()) && !sees(W, g.hx, g.hy)) raise(W, q); continue; }
       if (!q.on) { if (far < 900 && G.walkDist(W, g.x, g.y) < 720) rouse(W, q); continue; }
-      const e = q.ents[0]; if (e.dead) { fell(W, q, e); continue; } g.x = e.x; g.y = e.z; const c = A.toGrid(e.x, e.z); g.u = c.u; g.v = c.v;
+      const e = q.ents[0]; if (!e) { home(W, q); q.on = false; continue; } if (e.dead) { fell(W, q, e); continue; } g.x = e.x; g.y = e.z; const c = A.toGrid(e.x, e.z); g.u = c.u; g.v = c.v;
       if (dd(e.x, e.z, p.x, p.z) > 1500 && W.t - (e.lastHit || -99) > 5) { q.on = false; W.ents = W.ents.filter(o => o !== e); home(W, q); W.boss = null; }
     }
   }
