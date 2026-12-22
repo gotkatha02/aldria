@@ -8,7 +8,7 @@
 
 ## ใช้ในเกม
 
-โหลดหลัง `game/heroes`: `gear/src/gear.js` `gear/src/sets.js` แล้วตามด้วยของใน `game/wardrobe/src` (`powers.js parts.js dyes.js`)
+โหลดหลัง `game/heroes`: `gear/src/gear.js` `gear/src/sets.js` แล้วตามด้วยของใน `game/wardrobe/src` (`powers.js parts.js dyes.js`) และชุดแต่งตัว `heroes/src/outfits.js`
 
 ```js
 AldriaGear.wear(hero, {
