@@ -4968,11 +4968,11 @@ float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rg
       const px = Math.max(14 * (dpr || 1), Math.min(17 * (dpr || 1), 15 * s)), font = `600 ${px.toFixed(1)}px Mitr,"Noto Sans Thai",sans-serif`; g.save(); g.font = font;
       const m = t => ({ w: (g.measureText(t).width + px * 1.1) / s, h: px * 1.62 / s }); m.unit = 1 / s;
       const W = g.canvas.width, H = g.canvas.height; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-      for (const b of this.layout(m, font + s)) {
-        const { q } = b, x = b.x * s + ox, y = b.y * s + oy, w = b.w * s, h = b.h * s; if (q.t < POP || x + w / 2 < 0 || x - w / 2 > W || y + h / 2 < 0 || y - h / 2 > H) continue;
-        const rar = q.item.rar, c = COL[rar], gx = q.x * s + ox, gy = (q.y * TILT - 26) * s + oy; g.globalAlpha = Math.min(1, (q.t - POP) / 0.15);
-        if (Math.hypot(gx - x, gy - y) > h * 1.6) { g.strokeStyle = rgba(c, 0.6); g.lineWidth = 1.6 * (dpr || 1); g.beginPath(); g.moveTo(x, y + (gy > y ? h / 2 : -h / 2)); g.lineTo(gx, gy); g.stroke(); }
-        g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h * 0.3); g.fillStyle = rar === 3 ? 'rgba(92,38,8,.94)' : rar === 4 ? 'rgba(8,66,40,.94)' : 'rgba(35,20,32,.86)'; g.fill(); if (rar) { g.strokeStyle = c; g.lineWidth = (rar >= 3 ? 2.4 : 1.4) * (dpr || 1); g.stroke(); }
+      const L = []; for (const b of this.layout(m, font + s)) { const x = b.x * s + ox, y = b.y * s + oy, w = b.w * s, h = b.h * s; if (b.q.t >= POP && x + w / 2 > 0 && x - w / 2 < W && y + h / 2 > 0 && y - h / 2 < H) L.push([b.q, x, y, w, h, b.q.item.rar, Math.min(1, (b.q.t - POP) / 0.15)]); }
+      // เส้นโยงของป้ายที่ต้องขยับไกล วาดก่อนป้ายทุกใบ
+      for (const [q, x, y, , h, rar, a] of L) { const gx = q.x * s + ox, gy = (q.y * TILT - 26) * s + oy; if (Math.hypot(gx - x, gy - y) < h * 1.6) continue; g.globalAlpha = a; g.strokeStyle = rgba(COL[rar], 0.6); g.lineWidth = 1.6 * (dpr || 1); g.beginPath(); g.moveTo(x, y + (gy > y ? h / 2 : -h / 2)); g.lineTo(gx, gy); g.stroke(); }
+      for (const [q, x, y, w, h, rar, a] of L) {
+        const c = COL[rar]; g.globalAlpha = a; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h * 0.3); g.fillStyle = rar === 3 ? 'rgba(92,38,8,.94)' : rar === 4 ? 'rgba(8,66,40,.94)' : 'rgba(35,20,32,.86)'; g.fill(); if (rar) { g.strokeStyle = c; g.lineWidth = (rar >= 3 ? 2.4 : 1.4) * (dpr || 1); g.stroke(); }
         g.fillStyle = rar >= 3 ? '#fff6dc' : c; g.fillText(label(q.item), x, y + px * 0.06);
       }
       g.restore();
@@ -5166,6 +5166,7 @@ float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rg
 .ai .ai-side .ai-tile{width:clamp(50px,17cqmin,68px)}.ai-none{display:grid;place-items:center;width:100%;height:100%;border:3px dashed #7a6a5e;border-radius:15px;color:#5a4a44;font-size:14px;line-height:1.15;text-align:center;background:rgba(255,247,230,.4)}
 .ai-arr{position:absolute;right:0;top:0;width:36%;height:36%;pointer-events:none}.ai-new{position:absolute;left:-3px;top:-3px;width:14px;height:14px;border-radius:50%;background:var(--red);border:2.5px solid var(--ink)}
 .ai-stat{position:absolute;left:0;right:0;bottom:0;height:44px;display:flex;gap:4px 14px;align-items:center;justify-content:center;background:rgba(255,247,230,.92);border-top:var(--line);font-weight:700;white-space:nowrap;padding:0 8px}.ai-stat b{font-size:19px;font-variant-numeric:tabular-nums}.ai .ai-stat button{min-height:44px;border:0;background:none;padding:0 8px;text-decoration:underline;text-underline-offset:3px}
+.ai .ai-ward{position:absolute;left:50%;top:6px;transform:translateX(-50%)}.ai .ai-ward:hover:not([disabled]){transform:translateX(-50%)}
 .ai-list{display:flex;flex-direction:column;min-height:0}.ai-bar{display:flex;gap:6px;padding:7px 10px;align-items:center}.ai .ai-bar select{flex:1;width:0}.ai .ai-bar button{white-space:nowrap;padding:5px 11px}
 .ai-scroll{overflow-y:auto;overflow-x:hidden;min-height:0;flex:1;padding:4px 12px 16px;overscroll-behavior:contain}.ai-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:9px}.ai-empty{padding:26px 12px;text-align:center;color:var(--mute)}
 .ai-sheet{position:absolute;z-index:4;left:0;right:0;bottom:0;max-height:88%;background:var(--card);border-top:var(--line);border-radius:22px 22px 0 0;display:flex;flex-direction:column;box-shadow:0 -6px 0 rgba(43,29,36,.16)}.ai-sheet[hidden],.ai-shade[hidden]{display:none}.ai-shade{position:absolute;inset:0;z-index:3;background:rgba(43,29,36,.42)}
@@ -5288,7 +5289,7 @@ float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rg
       const d = el('div', 'ai-doll'); if (!cv) { cv = el('canvas'); cv.tabIndex = 0; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'อัศวินใส่ของที่เลือก ลากหรือกดลูกศรเพื่อหมุน'); cv.onpointerdown = e => { drag = [e.clientX, view.dir]; cv.setPointerCapture(e.pointerId); }; cv.onpointermove = e => { if (drag) view.dir = drag[1] - (e.clientX - drag[0]) * 0.014; }; cv.onpointerup = cv.onpointercancel = () => { drag = null; view.dirty = 2; }; cv.onkeydown = e => { const t = { ArrowLeft: 0.35, ArrowRight: -0.35 }[e.key]; if (t) { view.dir += t; view.dirty = 2; e.preventDefault(); e.stopPropagation(); } }; }
       d.append(cv); const st0 = sys.stats(S, build);
       [[SLOT.h, SLOT.t, SLOT.b], [SLOT.w, SLOT.s, SLOT.a]].forEach((col, i) => { const c = el('div', 'ai-side' + (i ? ' r' : '')); for (const s of col) { const it = S.equip[s]; if (it) c.append(tile(it, 76, () => openItem(it.id), st.open === it.id)); else { const off = s === SLOT.s && !sys.usesShield(st0.weapon), b = btn('', () => { if (off) { say(st0.weapon + ' ใช้โล่ไม่ได้'); return; } st.slot = s; draw(); }, 'ai-tile'); b.append(el('span', 'ai-none', off ? 'ไม่ใช้โล่' : s === SLOT.a ? 'ประดับ' : sn(s))); b.setAttribute('aria-label', 'ช่อง' + sn(s) + 'ว่าง'); c.append(b); } } d.append(c); });
-      const m = btn('ดูค่า', () => { st.open = 'stats'; drawSheet(true); }); m.setAttribute('aria-label', 'ดูค่าทั้งหมดของตัวละคร'); d.append(el('div', 'ai-stat', el('span', '', 'DPS ', el('b', '', num(st0.dps))), el('span', '', 'ทนทาน ', el('b', '', num(st0.ehp))), m)); return d;
+      const m = btn('ดูค่า', () => { st.open = 'stats'; drawSheet(true); }); m.setAttribute('aria-label', 'ดูค่าทั้งหมดของตัวละคร'); d.append(el('div', 'ai-stat', el('span', '', 'DPS ', el('b', '', num(st0.dps))), el('span', '', 'ทนทาน ', el('b', '', num(st0.ehp))), m)); if (canWardrobe()) d.append(btn('แต่งตัว', () => wardrobe('look'), 'ai-ward')); return d;
     }
     function drawBag() {
       dress(); const list = el('div', 'ai-list'), bar = el('div', 'ai-bar'), sc = el('div', 'ai-scroll'), grid = el('div', 'ai-grid'); page.append(doll(), list); list.append(bar, sc); sc.append(grid);
@@ -5338,7 +5339,7 @@ float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rg
     function sheetManage(body, acts) {
       body.append(head(null, 'จัดการกระเป๋า', S.bag.length + ' ชิ้น ล็อกไว้ ' + S.bag.filter(x => x.lock).length)); const f = el('div', 'ai-two'); f.style.marginTop = '12px'; const L = (root.AldriaLoot && root.AldriaLoot.CFG.FILTER) || ['ทุกชิ้น', 'หายากขึ้นไป', 'อีพิคขึ้นไป', 'ตำนานกับเซ็ตบอส'];
       f.append(field('ย่อยทั้งหมดที่เป็น', opts(below, st.below, v => { st.below = Number(v); drawSheet(); }, 'ย่อยทั้งหมดที่เป็น')), autoField(), field('ป้ายของตกพื้น', opts(L.map((t, i) => [i, t]), S.lootMin || 0, v => { S.lootMin = Number(v); changed({ ok: true, lootMin: S.lootMin }); }, 'ป้ายของตกพื้น'))); body.append(f); const n = scrapN(), sure = st.sure === 'below', b = btn(sure ? `แตะอีกครั้ง ย่อย ${n} ชิ้น` : `ย่อย ${n} ชิ้น`, () => { if (!sure) { st.sure = 'below'; drawSheet(); return; } st.sure = 0; if (run(sys.salvageBelow(S, st.below), r => `ย่อย ${r.count} ชิ้นได้ ${gain(r.gain)}`, 'salvage')) closeSheet(); }, 'go'); b.disabled = !n; body.append(el('p', 'ai-note', 'ของที่ล็อก ของที่ใส่ และตำนานขึ้นไปไม่ถูกย่อย'));
-      if (canWardrobe('look')) body.append(btn('ตู้เสื้อผ้า', () => wardrobe('look'))); acts.append(b); sheet.append(acts);
+      acts.append(b); sheet.append(acts);
     }
 
     // ---- ตู้เสื้อผ้าและทำชุดจากมอน (ใบ 19): เปิดทับหน้านี้เองถ้าโหลดไว้   เกมส่ง onWardrobe(แท็บ) มาเปิดเองก็ได้

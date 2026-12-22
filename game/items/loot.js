@@ -123,11 +123,11 @@
       const px = Math.max(14 * (dpr || 1), Math.min(17 * (dpr || 1), 15 * s)), font = `600 ${px.toFixed(1)}px Mitr,"Noto Sans Thai",sans-serif`; g.save(); g.font = font;
       const m = t => ({ w: (g.measureText(t).width + px * 1.1) / s, h: px * 1.62 / s }); m.unit = 1 / s;
       const W = g.canvas.width, H = g.canvas.height; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-      for (const b of this.layout(m, font + s)) {
-        const { q } = b, x = b.x * s + ox, y = b.y * s + oy, w = b.w * s, h = b.h * s; if (q.t < POP || x + w / 2 < 0 || x - w / 2 > W || y + h / 2 < 0 || y - h / 2 > H) continue;
-        const rar = q.item.rar, c = COL[rar], gx = q.x * s + ox, gy = (q.y * TILT - 26) * s + oy; g.globalAlpha = Math.min(1, (q.t - POP) / 0.15);
-        if (Math.hypot(gx - x, gy - y) > h * 1.6) { g.strokeStyle = rgba(c, 0.6); g.lineWidth = 1.6 * (dpr || 1); g.beginPath(); g.moveTo(x, y + (gy > y ? h / 2 : -h / 2)); g.lineTo(gx, gy); g.stroke(); }
-        g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h * 0.3); g.fillStyle = rar === 3 ? 'rgba(92,38,8,.94)' : rar === 4 ? 'rgba(8,66,40,.94)' : 'rgba(35,20,32,.86)'; g.fill(); if (rar) { g.strokeStyle = c; g.lineWidth = (rar >= 3 ? 2.4 : 1.4) * (dpr || 1); g.stroke(); }
+      const L = []; for (const b of this.layout(m, font + s)) { const x = b.x * s + ox, y = b.y * s + oy, w = b.w * s, h = b.h * s; if (b.q.t >= POP && x + w / 2 > 0 && x - w / 2 < W && y + h / 2 > 0 && y - h / 2 < H) L.push([b.q, x, y, w, h, b.q.item.rar, Math.min(1, (b.q.t - POP) / 0.15)]); }
+      // เส้นโยงของป้ายที่ต้องขยับไกล วาดก่อนป้ายทุกใบ
+      for (const [q, x, y, , h, rar, a] of L) { const gx = q.x * s + ox, gy = (q.y * TILT - 26) * s + oy; if (Math.hypot(gx - x, gy - y) < h * 1.6) continue; g.globalAlpha = a; g.strokeStyle = rgba(COL[rar], 0.6); g.lineWidth = 1.6 * (dpr || 1); g.beginPath(); g.moveTo(x, y + (gy > y ? h / 2 : -h / 2)); g.lineTo(gx, gy); g.stroke(); }
+      for (const [q, x, y, w, h, rar, a] of L) {
+        const c = COL[rar]; g.globalAlpha = a; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h * 0.3); g.fillStyle = rar === 3 ? 'rgba(92,38,8,.94)' : rar === 4 ? 'rgba(8,66,40,.94)' : 'rgba(35,20,32,.86)'; g.fill(); if (rar) { g.strokeStyle = c; g.lineWidth = (rar >= 3 ? 2.4 : 1.4) * (dpr || 1); g.stroke(); }
         g.fillStyle = rar >= 3 ? '#fff6dc' : c; g.fillText(label(q.item), x, y + px * 0.06);
       }
       g.restore();
