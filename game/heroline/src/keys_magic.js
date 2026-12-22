@@ -8,7 +8,9 @@
   const fade = (c, a) => c + Math.round(clamp(a, 0, 1) * 255).toString(16).padStart(2, '0'), pale = (c, k) => mix(c, CREAM, k === undefined ? 0.6 : k);
   const disc = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, Math.max(0, r), 0, 7); g.fill(); };
   // แสงเรืองแบบการ์ตูน: วงคมซ้อนกันสามชั้น ข้างในสว่างกว่า
-  const bloom = (g, p, r, c, a) => { const q = pale(c, 0.62), s = g.createRadialGradient(p[0], p[1], r * 0.5, p[0], p[1], r * 1.12); s.addColorStop(0, fade(q, a * 0.62)); s.addColorStop(1, fade(q, 0)); disc(g, p[0], p[1], r * 1.12, s); disc(g, p[0], p[1], r * 0.78, fade(q, a * 0.42)); disc(g, p[0], p[1], r * 0.58, fade(pale(c, 0.86), a * 0.8)); };
+  const bloomL = (g, p, r, c, a) => { const q = pale(c, 0.62); return [() => { const s = g.createRadialGradient(p[0], p[1], r * 0.5, p[0], p[1], r * 1.12); s.addColorStop(0, fade(q, a * 0.62)); s.addColorStop(1, fade(q, 0)); disc(g, p[0], p[1], r * 1.12, s); }, () => disc(g, p[0], p[1], r * 0.78, fade(q, a * 0.42)), () => disc(g, p[0], p[1], r * 0.58, fade(pale(c, 0.86), a * 0.8))]; }, bloom = (...a) => { for (const f of bloomL(...a)) f(); };
+  // วาดชั้นแสง A (หลังไปหน้า) แทรกไว้หลังตัวละครที่วาดไปแล้ว หน้ากับผมจึงไม่ซีด  แล้วทาบด้านหน้าอีกบางๆ แรง k ให้เห็นว่าแสงต้องตัว
+  const halo = (g, k, A) => { g.save(); g.globalCompositeOperation = 'destination-over'; for (let j = A.length - 1; j >= 0; j--) A[j](); g.restore(); if (k) { g.save(); g.globalAlpha = k; for (const f of A) f(); g.restore(); } };
   // แสงไฟนุ่มไม่มีขอบ ใช้กับไฟดวงใหญ่ที่อยู่ใกล้หน้า
   const aura = (g, p, r, c, a) => { const s = g.createRadialGradient(p[0], p[1], r * 0.12, p[0], p[1], r); s.addColorStop(0, fade(pale(c, 0.45), a)); s.addColorStop(0.45, fade(pale(c, 0.2), a * 0.55)); s.addColorStop(1, fade(c, 0)); disc(g, p[0], p[1], r, s); };
   // แสงแตกแฉกหลังดวงไฟ
@@ -19,18 +21,21 @@
   // มือว่าง (ข้างที่ไม่ได้ถืออาวุธ) อยู่ตรงไหนบนจอ
   const palm = i => i.h.pup.pr(i.P.ra[i.h.w.main === 'l' ? 1 : 0][2]);
   const mid = i => { const R = i.h.pup.R; return (R.hz + R.lz * 0.6) * R.ca - (R.hx + R.lx * 0.6) * R.sa; };      // ความลึกของกลางลำตัว มือที่อยู่หลังตัวไม่ต้องวาดแสง
-  // มือว่างโผล่พ้นตัวแค่ไหน 0-1: อยู่หลังตัวแล้วค่อยๆ จาง ไม่ดับวูบ
-  const seen = (i, p) => Math.max(step(-6, 1, p[2] - mid(i)), step(17, 26, Math.abs(p[0])));
+  const headAt = i => { const R = i.h.pup.R, q = i.h.pup.pr([R.hx + R.lx, -96.6 + R.drop + R.dip, R.hz + R.lz]); return [q[0], q[1] + (i.P.head || 0)]; };
+  // แสงขนาด r ที่ลอยเหนือมือว่าง up หน่วย โผล่ให้เห็นแค่ไหน 0-1: อยู่หลังตัวหรือใกล้หน้าแล้วค่อยๆ จาง ไม่ดับวูบ ไม่ทับหน้า
+  const seen = (i, p, up, r) => { const h = headAt(i), a = i.h.pup.R.a, x = p[0] - h[0], y = p[1] - (up || 0) - h[1], q = r || 6, d = Math.min(Math.hypot(x, y) - 14 - q * 0.5, cos(a) > -0.15 ? Math.hypot(x - 8 * sin(a), y - 6) - 12 - q : 99); return Math.max(step(-6, 1, p[2] - mid(i)), Math.min(Math.max(step(17, 26, Math.abs(p[0])), step(-70, -80, p[1] - (up || 0))), step(-3, 4, d))); };
+  // วาดโดยเว้นหัวไว้ เหมือนเส้นอ้อมไปหลังหัว
+  const offHead = (g, i, fn) => { const q = headAt(i); g.save(); g.beginPath(); g.rect(-300, -400, 600, 600); g.ellipse(q[0], q[1], 17.5, 18, 0, 0, TAU); g.clip('evenodd'); fn(); g.restore(); };
   // ดาวเวทเล็กเหนือฝ่ามือว่าง  k = ขนาด
-  const mote = (g, i, c, k, up) => { const p = palm(i), v = seen(i, p); if (v < 0.03) return; g.globalAlpha = v; const w = i.P.u * TAU, q = [p[0], p[1] - (up || 9) - sin(w) * 0.9]; bloom(g, q, 7.6 * k, c, 0.8); spark(g, q[0], q[1], (4.2 + 0.5 * sin(w * 2)) * k, CREAM, mix(c, INK, 0.55), 0.3 * sin(w)); g.globalAlpha = 1; };
+  const mote = (g, i, c, k, up) => { const p = palm(i), v = seen(i, p, up || 9, 3.2 * k); if (v < 0.03) return; g.globalAlpha = v; const w = i.P.u * TAU, q = [p[0], p[1] - (up || 9) - sin(w) * 0.9]; bloom(g, q, 7.6 * k, c, 0.8); spark(g, q[0], q[1], (4.2 + 0.5 * sin(w * 2)) * k, CREAM, mix(c, INK, 0.55), 0.3 * sin(w)); g.globalAlpha = 1; };
   // หางแสงตามมือว่างที่วนเป็นวง  r = รัศมีวง  ปลายหางจางและเรียวลง
-  const swirl = (g, i, c, r, span) => { const p = palm(i), v = seen(i, p); if (v < 0.03) return; g.globalAlpha = v; const w = i.P.u * TAU, o = [p[0] - cos(w) * 2, p[1] - 9 - r * 0.3 + sin(w) * 2], n = 12; g.lineCap = 'round'; for (const [k, e] of [[1.7, mix(c, INK, 0.5)], [0, pale(c, 0.78)]]) for (let j = 0; j < n; j++) { const a = -w - (span || 4.2) * (1 - j / n), b = a + (span || 4.2) / n, t = (j + 1) / n; g.lineWidth = 0.6 + 2.2 * t + k; g.strokeStyle = fade(e, 0.25 + 0.75 * t); g.beginPath(); g.ellipse(o[0], o[1], r, r * 0.72, -0.35, -a, -b, true); g.stroke(); } spark(g, o[0] + cos(-w) * r, o[1] - sin(-w) * r * 0.72, 3.6, CREAM, mix(c, INK, 0.55), w); g.globalAlpha = 1; };
-  // อักขระสมมุติ 5 ตัว (เพชร จันทร์เสี้ยว ก้นหอย ตะวัน สามเหลี่ยม)   วงเวท: สองวงกับดาวหกแฉกหมุนสวนกัน
+  const swirl = (g, i, c, r, span) => { const p = palm(i), v = seen(i, p, 9 + r * 0.3, r + 2); if (v < 0.03) return; g.globalAlpha = v; const w = i.P.u * TAU, o = [p[0] - cos(w) * 2, p[1] - 9 - r * 0.3 + sin(w) * 2], n = 12; g.lineCap = 'round'; for (const [k, e] of [[1.7, mix(c, INK, 0.5)], [0, pale(c, 0.78)]]) for (let j = 0; j < n; j++) { const a = -w - (span || 4.2) * (1 - j / n), b = a + (span || 4.2) / n, t = (j + 1) / n; g.lineWidth = 0.6 + 2.2 * t + k; g.strokeStyle = fade(e, 0.25 + 0.75 * t); g.beginPath(); g.ellipse(o[0], o[1], r, r * 0.72, -0.35, -a, -b, true); g.stroke(); } spark(g, o[0] + cos(-w) * r, o[1] - sin(-w) * r * 0.72, 3.6, CREAM, mix(c, INK, 0.55), w); g.globalAlpha = 1; };
+  // อักขระสมมุติ 5 ตัว (เพชร จันทร์เสี้ยว ก้นหอย ตะวัน สามเหลี่ยม)   วงเวท: สองวงกับดาวเจ็ดแฉกหมุนสวนกัน
   const curve = (n, f) => { const o = []; for (let j = 0; j <= n; j++) o.push(...f(j / n)); return o; }, RUNES = [
     [[0, -1, 0.72, 0, 0, 1, -0.72, 0, 0, -1], [0, -0.12, 0, 0.12]], [curve(9, t => { const a = 0.9 + t * 4.5; return [cos(a), sin(a)]; }).concat(curve(7, t => { const a = 5.1 - t * 3.9; return [0.38 + 0.62 * cos(a), 0.62 * sin(a)]; }))],
     [curve(14, t => { const a = t * 9.6; return [t * cos(a), t * sin(a)]; })], [curve(10, t => [0.46 * cos(t * TAU), 0.46 * sin(t * TAU)]), [0, -1, 0, -0.8], [0, 0.8, 0, 1], [-1, 0, -0.8, 0], [0.8, 0, 1, 0]], [[0, -0.95, 0.9, 0.7, -0.9, 0.7, 0, -0.95], [0, 0.02, 0, 0.26]]];
   const rune = (g, x, y, s, n, c, line, a) => { g.lineCap = g.lineJoin = 'round'; const A = g.globalAlpha; g.globalAlpha = A * a; g.beginPath(); for (const q of RUNES[n % 5]) for (let j = 0; j < q.length; j += 2) g[j ? 'lineTo' : 'moveTo'](x + q[j] * s, y + q[j + 1] * s); g.lineWidth = s * 0.3 + 2.4; g.strokeStyle = line; g.stroke(); g.lineWidth = s * 0.3 + 0.5; g.strokeStyle = c; g.stroke(); g.globalAlpha = A; };
-  const sigil = (g, p, r, rot, c, a) => { const ln = mix(c, INK, 0.5), hi = pale(c, 0.75); g.lineJoin = 'round'; const A = g.globalAlpha; g.globalAlpha = A * a; disc(g, p[0], p[1], r, fade(pale(c, 0.5), 0.34)); const d = () => { g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.moveTo(p[0] + r * 0.76, p[1]); g.arc(p[0], p[1], r * 0.76, 0, 7); for (const s of [0, PI]) for (let j = 0; j < 4; j++) { const q = -rot + s + j * TAU / 3; g[j ? 'lineTo' : 'moveTo'](p[0] + cos(q) * r * 0.76, p[1] + sin(q) * r * 0.76); } for (let j = 0; j < 8; j++) { const q = rot + j * TAU / 8; g.moveTo(p[0] + cos(q) * r * 0.8, p[1] + sin(q) * r * 0.8); g.lineTo(p[0] + cos(q) * r * 0.96, p[1] + sin(q) * r * 0.96); } }; d(); g.lineWidth = 2.7; g.strokeStyle = ln; g.stroke(); d(); g.lineWidth = 1.15; g.strokeStyle = hi; g.stroke(); g.globalAlpha = A; };
+  const sigil = (g, p, r, rot, c, a) => { const ln = mix(c, INK, 0.5), hi = pale(c, 0.75); g.lineJoin = 'round'; const A = g.globalAlpha; g.globalAlpha = A * a; disc(g, p[0], p[1], r, fade(pale(c, 0.5), 0.34)); const d = () => { g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.moveTo(p[0] + r * 0.76, p[1]); g.arc(p[0], p[1], r * 0.76, 0, 7); for (let j = 0; j < 8; j++) { const q = -rot + j * 2 * TAU / 7; g[j ? 'lineTo' : 'moveTo'](p[0] + cos(q) * r * 0.76, p[1] + sin(q) * r * 0.76); } for (let j = 0; j < 8; j++) { const q = rot + j * TAU / 8; g.moveTo(p[0] + cos(q) * r * 0.8, p[1] + sin(q) * r * 0.8); g.lineTo(p[0] + cos(q) * r * 0.96, p[1] + sin(q) * r * 0.96); } }; d(); g.lineWidth = 2.7; g.strokeStyle = ln; g.stroke(); d(); g.lineWidth = 1.15; g.strokeStyle = hi; g.stroke(); g.globalAlpha = A; };
   // เปลวไฟสามชั้น: ขอบ ตัว ไส้   p = โคน  h สูง  w กว้างครึ่ง  lean = เอียง (เรเดียน)  bend = ปลายลู่ (-1 ถึง 1)  t = จังหวะไหว (วนครบเมื่อเพิ่ม TAU)  C = [เส้น ขอบ ตัว ไส้ ไส้ใน]
   const fire = (g, p, h, w, lean, bend, t, C) => {
     const ca = cos(lean), sa = sin(lean), at = (a, b) => { b += bend * h * 0.62 * Math.pow(Math.max(0, a / h), 1.7); return [p[0] + b * ca + a * sa, p[1] + b * sa - a * ca]; };
@@ -100,8 +105,8 @@
     rest(w, i) { w.st = Object.assign(pad(w.st, V3.col(w.ax, 2), 33, 1.04, 38), { own: i.h.own ? 1 : 0 }); },
     over(P, w, a) { toward(w, a, w.st.own ? 1 : 0); return 0; },      // หัวคทาหันหน้าหาคนดู: ทรงตามชื่อหน้าอยู่แกน e ทรงพื้นอยู่แกน f
     under(g, i) {
-      const n = i.P.clip, k = lit(i), c = tint(i), p = i.on(34), w = i.P.u * TAU; bloom(g, p, 14 + 6 * k + 0.8 * sin(w), c, 0.55 + 0.35 * k);
-      if (k > 0.3) { const q = /cast|combo3/.test(n) ? step(0.38, 0.54, i.P.u) * (1 - 0.35 * step(0.6, 1, i.P.u)) : 0.62; burst(g, p, 8, 13 + 20 * k * Math.max(0.25, q), 10, i.P.u * 1.4, fade(pale(c, 0.82), 0.92), 1.15); if (n === 'cast' && i.P.u > 0.42) { const r = lerp(12, 34, step(0.42, 0.9, i.P.u)); ring(g, p, r, r, 2.4 * (1 - step(0.55, 0.95, i.P.u)) + 0.2, fade(CREAM, 0.95 * (1 - step(0.6, 0.98, i.P.u)))); } }
+      const n = i.P.clip, u = i.P.u, k = lit(i), c = tint(i), p = i.on(34), A = bloomL(g, p, 14 + 6 * k + 0.8 * sin(u * TAU), c, 0.55 + 0.35 * k), q = /cast|combo3/.test(n) ? step(0.38, 0.54, u) * (1 - 0.35 * step(0.6, 1, u)) : 0.62;
+      if (k > 0.3) A.push(() => burst(g, p, 8, 13 + 20 * k * Math.max(0.25, q), 10, u * 1.4, fade(pale(c, 0.82), 0.92), 1.15)); if (n === 'cast' && u > 0.42) A.push(() => { const r = lerp(12, 34, step(0.42, 0.9, u)); ring(g, p, r, r, 2.4 * (1 - step(0.55, 0.95, u)) + 0.2, fade(CREAM, 0.95 * (1 - step(0.6, 0.98, u)))); }); halo(g, 0.22, A);
     },
     draw(g, i) {
       const k = lit(i), c = tint(i), p = i.on(34), w = i.P.u * TAU, ln = mix(c, INK, 0.6); for (let j = 0; j < 3; j++) { const a = w + j * TAU / 3, r = 11.5 + 5 * k; spark(g, p[0] + cos(a) * r, p[1] + sin(a) * r * 0.62, 2.6 + 1.4 * k + 0.7 * sin(w * 2 + j * 2), CREAM, ln); }
@@ -148,7 +153,7 @@
       if (w.far) return 0; w.far = 1; if (w.st.float) { const t = P.u * TAU; w.o = [w.o[0] - 9 - 2 * sin(t), w.o[1] + 5, w.o[2] - 13 + 3 * cos(t)]; }
       const V = V3, l = (9.5 + (w.st.up || 0)) * L.BIG * K.orb.size, d = V.col(w.ax, 2), u = V.unit([d[0] * 0.2 + sin(a + 1.5) * 0.12, d[1] * 0.2 + cos(a + 1.5) * 0.12, 1]), p = L.cv(V.sub(d, u)); if (!w.st.float) w.o = w.o.map((v, k) => v + p[k] * l + (/walk|run/.test(P.clip) ? [-3, -7, -6][k] : 0)); w.ax = V.cols([1, 0, 0], [0, 1, 0], u); toward(w, a + 0.2, 1); return 0;
     },
-    under(g, i) { const k = lit(i), c = tint(i), p = i.w.st.float ? i.at([0, 0, 9]) : i.on(9.5 + (i.w.st.up || 0)), w = i.P.u * TAU; bloom(g, p, 17 + 6 * k + 0.8 * sin(w), c, 0.55 + 0.35 * k); if (k > 0.3) burst(g, p, 10, 16 + 18 * k, 10, i.P.u * 1.4, fade(pale(c, 0.82), 0.92), 1.1); },
+    under(g, i) { const k = lit(i), c = tint(i), p = i.w.st.float ? i.at([0, 0, 9]) : i.on(9.5 + (i.w.st.up || 0)), A = bloomL(g, p, 17 + 6 * k + 0.8 * sin(i.P.u * TAU), c, 0.55 + 0.35 * k); if (k > 0.3) A.push(() => burst(g, p, 10, 16 + 18 * k, 10, i.P.u * 1.4, fade(pale(c, 0.82), 0.92), 1.1)); halo(g, 0.22, A); },
     draw(g, i) { const c = tint(i), n = i.P.clip; if (/ready|channel/.test(n)) swirl(g, i, c, n === 'ready' ? 7 : 9); else if (n === 'cast') mote(g, i, c, lerp(0.7, 1.5, step(0.4, 0.55, i.P.u))); } };
 
   // ==== คัมภีร์: ปราชญ์ หนังสือเปิดลอยเหนือมือซ้ายระดับเอว หน้ากระดาษหันหาคนดู มือขวาเขียนอักขระกลางอากาศ
@@ -187,11 +192,11 @@
     // เล่มเปิด: หน้ากระดาษหงายหาคนดูทุกทิศ (aim = 1 หันออกหน้าตัว) ลอยเหนือฝ่ามือ   มองจากหลังเลื่อนออกข้างให้พ้นตัว   เล่มปิด: หันปกหาคนดู
     over(P, w, a) {
       if (w.far || w.at !== 'hand') return w.far === 2 ? 1 : 0; w.far = P.clip === 'combo2' && cos(a) > -0.2 ? 2 : 1; if (w.st.shut) { toward(w, a, 0); return 0; } const V = V3, k = w.st.aim || 0, N = V.unit([sin(a) * 0.74 * (1 - k), cos(a) * 0.74 * (1 - k) + k, 0.7 - 0.45 * k]), T = V.unit(V.sub([0, 0, 1], V.mul(N, N[2]))), e = V.mul(N, -1), b = Math.max(0, -cos(a)), s = (8 + 5 * Math.max(0, cos(a))) * (1 - k);
-      w.ax = V.cols(V.cross(e, T), e, T); w.o = [w.o[0] + s * (1 - b) + 12 * b, w.o[1] - 4 - 5 * b, w.o[2] + 5 * (1 - k) * (1 - b)]; return w.far - 1;
+      w.ax = V.cols(V.cross(e, T), e, T); w.o = [w.o[0] + s * (1 - b) + 12 * b, w.o[1] - 4 - 5 * b, w.o[2] + 5 * (1 - k) * (1 - b) + (/cast|channel/.test(P.clip) ? 13 * Math.max(0, sin(a)) * (1 - b) : 0)]; return w.far - 1;
     },
     // ยืนเล่น: เล่มปิดห้อยหน้าสะโพกซ้าย เห็นปกจากด้านหน้า
     rest(w, i) { const V = V3, x = V.unit([-0.42, 0.9, 0.1]), d = V.unit(V.sub([-0.1, 0, 1], V.mul(x, 0.142))); w.o = [15.5, w.o[1] + 1, 11]; w.ax = V.cols(x, V.cross(d, x), d); },
-    under(g, i) { if (i.w.st.shut || i.w.at !== 'hand') return; const k = clamp((i.w.st.glow || 0) / 2, 0, 1.4), c = tint(i), p = i.on(1.5, -5, 0); bloom(g, p, 18 + 8 * k, c, 0.5 + 0.4 * k); if (k > 0.3) burst(g, p, 12, 20 + 14 * k, 14, i.P.u * 0.9, fade(pale(c, 0.8), 0.75), 0.9); },
+    under(g, i) { if (i.w.st.shut || i.w.at !== 'hand') return; const k = clamp((i.w.st.glow || 0) / 2, 0, 1.4), c = tint(i), p = i.on(1.5, -5, 0), A = bloomL(g, p, 18 + 8 * k, c, 0.5 + 0.4 * k); if (k > 0.3) A.push(() => burst(g, p, 12, 20 + 14 * k, 14, i.P.u * 0.9, fade(pale(c, 0.8), 0.75), 0.9)); halo(g, 0.22, A); },
     draw(g, i) {
       const n = i.P.clip, u = i.P.u, k = clamp((i.w.st.glow || 0) / 2, 0, 1.4), c = tint(i), ln = mix(c, INK, 0.6); if (i.w.at !== 'hand') return;
       if (!i.w.st.shut) {
@@ -200,7 +205,7 @@
         // ตัวอักษรลอยขึ้นจากหน้ากระดาษ
         const m = k > 0.4 ? 4 : 2; for (let j = 0; j < m; j++) { const t = (u * (/channel|cast/.test(n) ? 2 : 1) + j / m) % 1, p = i.on(1.5, -5 - (13 + 7 * k) * t, ((j * 2 + 1) / m - 1) * 8 + 1.6 * sin(t * 5 + j * 2)); rune(g, p[0], p[1], 2.8 + 0.9 * k, j, pale(c, 0.5), ln, clamp(sin(t * PI) * 1.6, 0, 1)); }
       }
-      const h = palm(i), v = seen(i, h); if (v < 0.03) return; const o = [h[0], h[1] - 9]; g.globalAlpha = v;
+      const h = palm(i), v = seen(i, h, 9, 11); if (v < 0.03) return; const o = [h[0], h[1] - 9]; g.globalAlpha = v;
       // มือขวา: ตั้งท่า = เขียนวงทีละนิด   ร่าย = วงเวทเต็มวง   คอมโบ 2 = ริบบิ้นตามมือแล้วเป็นวง
       if (n === 'ready') { const t = step(0, 0.7, u), f = 1 - step(0.82, 1, u), w = -PI / 2 + t * TAU; o[1] -= 3; for (const [q, e] of [[3.4, ln], [1.5, pale(c, 0.75)]]) ring(g, o, 6.4, 6.4, q, fade(e, f), 0, -PI / 2, w); if (t > 0.6) rune(g, o[0], o[1], 2.6, 0, pale(c, 0.7), ln, f * step(0.6, 1, t)); if (t < 0.99) spark(g, o[0] + cos(w) * 6.4, o[1] + sin(w) * 6.4, 3.6, CREAM, ln, u * 6); }
       else if (/channel|cast/.test(n)) { const r = n === 'cast' ? lerp(2, 15, step(0.36, 0.52, u)) : 12.5; if (r > 3) { bloom(g, o, r * 1.3, c, 0.5); sigil(g, o, r, u * TAU / (n === 'cast' ? 3 : 1), c, 1); } }
@@ -251,11 +256,11 @@
     },
     over(P, w) { if (!w.far && w.at !== 'ground') { w.far = 1; w.st = Object.assign({}, w.st, { hang: [w.st.sd || 0, w.st.fw || 0] }); } return 0; },
     // ดวงไฟวิญญาณโคจรรอบใต้โคม ครึ่งหลังวาดก่อนโคม ครึ่งหน้าวาดทับ   ตอนรวมพลังแสงหรี่ลงก่อนจ้า
-    under(g, i) { const n = i.P.clip, u = i.P.u, k = lit(i), c = mix(tint(i), '#ffcf6a', 0.4), p = lamp(i), d = /cast|combo3/.test(n) ? 0.3 + 0.7 * step(0.2, 0.44, u) : 1; bloom(g, p, (24 + 8 * k + sin(u * TAU * 2)) * (0.6 + 0.4 * d), c, (0.62 + 0.3 * k) * d); if (k > 0.3) burst(g, p, 11, 22 + 16 * k, 12, u * 1.2, fade(pale(c, 0.8), 0.85), 1); K.lantern.souls(g, i, p, k, -1); },
+    under(g, i) { const n = i.P.clip, u = i.P.u, k = lit(i), c = mix(tint(i), '#ffcf6a', 0.4), p = lamp(i), d = /cast|combo3/.test(n) ? 0.3 + 0.7 * step(0.2, 0.44, u) : 1, A = [() => aura(g, p, (31 + 10 * k + sin(u * TAU * 2)) * (0.6 + 0.4 * d), c, (0.62 + 0.24 * k) * d), () => disc(g, p[0], p[1], (12.5 + 3.5 * k) * (0.6 + 0.4 * d), fade(pale(c, 0.85), (0.42 + 0.3 * k) * d))]; if (k > 0.3) A.push(() => burst(g, p, 11, 22 + 16 * k, 12, u * 1.2, fade(pale(c, 0.8), 0.85), 1)); halo(g, 0.28, A); K.lantern.souls(g, i, p, k, -1); },
     souls(g, i, p, k, side) { const c = tint(i), w = i.P.u * TAU, n = i.P.clip, C = [mix(c, INK, 0.6), mix(c, '#ffffff', 0.1), pale(c, 0.55), CREAM, '#ffffff'], m = k > 0.5 ? 3 : /ready|channel|cast|combo/.test(n) ? 2 : 0; for (let j = 0; j < m; j++) { const a = w + j * TAU / m, r = 18 + 4 * k, s = 0.8 + 0.22 * sin(a); if (sin(a) * side >= 0) fire(g, [p[0] + cos(a) * r, p[1] + 9 + sin(a) * r * 0.4], 8.4 * s, 2.8 * s, 0, sin(a) * 0.7, w * 2 + j * 2, C); } return C; },
     draw(g, i) {
       const k = lit(i), c = tint(i), p = lamp(i), w = i.P.u * TAU, n = i.P.clip, C = K.lantern.souls(g, i, p, k, 1);
-      const h = palm(i), v = seen(i, h); if (/ready|channel|cast/.test(n) && v > 0.03) { g.globalAlpha = v; const s = n === 'cast' ? lerp(0.5, 1.5, step(0.4, 0.55, i.P.u)) : n === 'ready' ? 0.95 : 1.3; bloom(g, [h[0], h[1] - 11 * s], 9 * s, c, 0.6); fire(g, [h[0], h[1] - 6], 12 * s, 3.9 * s, 0, 0.3 * sin(w), w * 2, C); g.globalAlpha = 1; }
+      const h = palm(i), v = seen(i, h, 11, 4); if (/ready|channel|cast/.test(n) && v > 0.03) { g.globalAlpha = v; const s = n === 'cast' ? lerp(0.5, 1.5, step(0.4, 0.55, i.P.u)) : n === 'ready' ? 0.95 : 1.3; bloom(g, [h[0], h[1] - 11 * s], 9 * s, c, 0.6); fire(g, [h[0], h[1] - 6], 12 * s, 3.9 * s, 0, 0.3 * sin(w), w * 2, C); g.globalAlpha = 1; }
     } };
 
   // ==== กระดิ่งวิญญาณ: หมอผี ถือกระดิ่งต่ำข้างตัวปากเอียงออก มืออีกข้างคีบยันต์หน้าอก  ดังทีไรมีวงคลื่นสองวง
@@ -299,16 +304,16 @@
     // ยืนเล่น: ห้อยเข็มขัดหน้าสะโพกขวา ปากคว่ำ
     rest(w) { const V = V3; w.o = [-15, w.o[1] - 13, 11]; const d = V.unit([0.24, 0.1, -1]), x = V.unit(V.cross([0, 1, 0], d)); w.ax = V.cols(x, V.cross(d, x), d); w.st = pad(Object.assign({}, w.st, { coil: 0 }), d, 16, 1.2, 34); },
     over(P, w, a) { if (!w.far) { w.far = 1; if (w.st.own && w.at === 'hand') toward(w, a, 1); } return 0; },
-    under(g, i) { const k = clamp((i.w.st.ring || 0) / 2, 0, 1), c = tint(i), p = i.on(12), w = i.P.u * TAU; bloom(g, p, 17 + 9 * k + sin(w), c, 0.55 + 0.4 * k); },
+    under(g, i) { const k = clamp((i.w.st.ring || 0) / 2, 0, 1), c = tint(i), p = i.on(12), w = i.P.u * TAU; halo(g, 0.25, bloomL(g, p, 17 + 9 * k + sin(w), c, 0.55 + 0.4 * k)); },
     draw(g, i) {
-      const n = i.P.clip, u = i.P.u, c = tint(i), p = i.on(15), s = since(i), T = s < 0 ? -1 : s / (n === 'combo3' || n === 'cast' ? 0.34 : 0.2); if (T >= 0 && T < 1) wave(g, p, 13, n === 'combo3' || n === 'cast' ? 38 : 30, T, c);
-      if (n === 'channel') for (const d of [0, 0.5]) wave(g, p, 13, 34, (u * 2 + d) % 1, c); if (n === 'ready' && u < 0.5) { g.globalAlpha = 0.65; wave(g, p, 17, 28, u / 0.5, c); g.globalAlpha = 1; } if (n === 'cast' && u > 0.72) wave(g, p, 13, 34, (u - 0.72) / 0.3, c);
-      const h = palm(i), v = seen(i, h); if (!/ready|channel|cast/.test(n) || v < 0.03) return; g.globalAlpha = v; const k = n === 'ready' ? 0 : n === 'channel' ? 1 : step(0.4, 0.54, u); if (k) bloom(g, [h[0], h[1] - 11], 13 * k, c, 0.75); charm(g, h[0], h[1] - 8 - 4 * k, 1 + 0.35 * k, 0.12 * sin(u * TAU) + 0.1, c, 3, k); g.globalAlpha = 1;
+      const n = i.P.clip, u = i.P.u, c = tint(i), p = i.on(15), s = since(i), T = s < 0 ? -1 : s / (n === 'combo3' || n === 'cast' ? 0.34 : 0.2); offHead(g, i, () => {
+        if (T >= 0 && T < 1) wave(g, p, 13, n === 'combo3' || n === 'cast' ? 38 : 30, T, c); if (n === 'channel') for (const d of [0, 0.5]) wave(g, p, 13, 34, (u * 2 + d) % 1, c); if (n === 'cast' && u > 0.72) wave(g, p, 13, 34, (u - 0.72) / 0.3, c); if (n === 'ready' && u < 0.5) { g.globalAlpha = 0.65; wave(g, p, 17, 28, u / 0.5, c); }
+      });
+      const h = palm(i), v = seen(i, h, 9, 5); if (!/ready|channel|cast/.test(n) || v < 0.03) return; g.globalAlpha = v; const k = n === 'ready' ? 0 : n === 'channel' ? 1 : step(0.4, 0.54, u); if (k) bloom(g, [h[0], h[1] - 11], 13 * k, c, 0.75); charm(g, h[0], h[1] - 8 - 4 * k, 1 + 0.35 * k, 0.12 * sin(u * TAU) + 0.1, c, 3, k); g.globalAlpha = 1;
     } };
 
   // ==== เครื่องดนตรี: ร็อกสตาร์ สะพายเฉียงหน้าท้อง คอชี้เฉียงขึ้นออกนอกตัว มือดีดขยับข้ามสายจริงทุกท่า ตัวเครื่องไม่ขยับตามมือ
   // st: sm = มือดีดอยู่บน(-1)ล่าง(1)ของสาย   su = ยกมือดีดขึ้นฟ้า 0-1   lh = มือซ้ายจับคอที่ระยะเท่าไร   gk = 1 จับที่คอแล้วใช้ตัวเครื่องฟาด
-  const LUTE = { r: [24, -40, 14], d: [-72, 30] };
   K.lute = { size: 1.06,
     ready: [
       { t: 0.2, R: [24, -40, 14], D: [-60, 30], L: [-70, 0, 20], lean: 1, z: -5, yaw: 10, tw: 0 },
@@ -355,7 +360,7 @@
     },
     under(g, i) {
       if (i.w.at !== 'hand') return; if (!(i.w.st.gk > 0.1)) { const a = i.on(6), q = i.h.pup.pr(i.P.ra[0][0]); g.lineCap = 'round'; for (const [x, e] of [[4.4, '#43222c'], [2.4, '#9a6040']]) { g.lineWidth = x; g.strokeStyle = e; g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo((a[0] + q[0]) / 2 + 2, (a[1] + q[1]) / 2 - 2, q[0] - 1, q[1] + 1); g.stroke(); } }      // สายสะพายพาดไหล่ซ้าย
-      const k = lit(i), c = tint(i), p = i.on((i.w.st.gk || 0) > 0.5 ? -8 : 30), q = /cast|combo3/.test(i.P.clip) ? step(0.4, 0.5, i.P.u) * (1 - 0.35 * step(0.6, 1, i.P.u)) : 0.7; bloom(g, p, 10 + 6 * k, c, 0.4 + 0.5 * k); if (k > 0.5) burst(g, p, 7, 11 + 14 * k * Math.max(0.3, q), 12, i.P.u * 1.4, fade(pale(c, 0.8), 0.9), 1.1);
+      const k = lit(i), c = tint(i), p = i.on((i.w.st.gk || 0) > 0.5 ? -8 : 30), q = /cast|combo3/.test(i.P.clip) ? step(0.4, 0.5, i.P.u) * (1 - 0.35 * step(0.6, 1, i.P.u)) : 0.7, A = bloomL(g, p, 10 + 7 * k, c, 0.4 + 0.5 * k); if (k > 0.5) A.push(() => burst(g, p, 7, 12 + 18 * k * Math.max(0.3, q), 12, i.P.u * 1.4, fade(pale(c, 0.8), 0.9), 1.1)); halo(g, 0.25, A);
     },
     draw(g, i) {
       if (i.w.at !== 'hand') return; const n = i.P.clip, u = i.P.u, k = lit(i), c = tint(i), ln = mix(c, INK, 0.62), gk = i.w.st.gk || 0, P2 = i.h.pup;
@@ -376,7 +381,7 @@
     try {
       const H = root.AldriaHeroes, run = st => { const M = new H.Model(); M.reset(0); M.map = h.maps && h.maps.weapon || null; M.tag = 'weapon'; o.draw(H.gripAt(M, [0, 0, 0], [1, 0, 0, 0, 1, 0, 0, 0, 1]), Object.assign({ time: 0 }, st), 0, h); return Array.from({ length: M.n }, (_, j) => Array.from(M.b.slice(j * 32, j * 32 + 20))); }, A = run({ flame: 1, ph: 0, wind: 0 }), B = run({ flame: 1, out: 1 });
       const n = A.length - B.length; let s = 0; while (s < B.length && A[s][0] === B[s][0] && A[s][1] === B[s][1]) s++; let F = A.slice(s, s + n); for (let j = Math.max(0, s - 2); j <= s; j++) if (A[j] && A[j][0] === 1 && A[j + 1] && A[j + 1][0] === 0 && A[j + n - 1] && A[j + n - 1][0] === 1) { F = A.slice(j, j + n); break; } const cones = F.filter(q => q[0] === 0).length;
-      if ((n === 4 && cones === 2) || (n === 5 && cones === 3)) { const L0 = F.filter(q => q[0] === 0).map(q => q[9] - q[6]), e = F.find(q => q[0] === 1), top = Math.max(...F.filter(q => q[0] === 0).map(q => q[9])); void L0; k.r = e[16]; k.at = e[6] - k.r * 0.8; k.len = Math.max(top - k.at, k.r * 2.2); k.d = e[1]; k.i = F[F.length - 1][1]; }
+      if ((n === 4 && cones === 2) || (n === 5 && cones === 3)) { const e = F.find(q => q[0] === 1), top = Math.max(...F.filter(q => q[0] === 0).map(q => q[9])); k.r = e[16]; k.at = e[6] - k.r * 0.8; k.len = Math.max(top - k.at, k.r * 2.2); k.d = e[1]; k.i = F[F.length - 1][1]; }
     } catch (e) { /* ทรงที่ปั้นลองไม่ได้ ใช้ไฟเดิมของมัน */ } KIND.set(o, k); return k;
   };
   const palTone = (i, m) => { const p = i.h.pal, n = m * 16 + 4; return '#' + [0, 1, 2].map(k => p[n + k].toString(16).padStart(2, '0')).join(''); };
@@ -419,7 +424,7 @@
     // ยืนเล่น: หรี่ไฟแล้วสะพายเฉียงหลัง หัวโผล่ข้างหัวฝั่งขวา
     rest(w, i) { const V = V3, d = V.unit([0.78, -0.06, 0.66]), x = V.unit(V.cross([0, 1, 0], d)); w.at = 'back'; w.o = [-3, w.o[1] - 26, -18]; w.ax = V.cols(x, V.cross(d, x), d); const k = blaze(i.h); w.st = Object.assign(pad(Object.assign({}, w.st, { coil: 0, out: k.own ? 0 : 1, flame: k.len ? 0.02 : 0.5 }), d, 26, 1.14, 36), { own: i.h.own ? 1 : 0, heat: 0.5 }); },
     over(P, w, a) { if (!w.far) { w.far = 1; if (w.st.own) toward(w, a, 1); } return 0; },
-    under(g, i) { if (i.w.at === 'ground') return; const f = i.w.st.heat === undefined ? 1 : i.w.st.heat, C = fuel(i), k = blaze(i.h), p = i.on(k.len ? k.at + 4 : 16), w = i.P.u * TAU, W = draft(i), q = k.len ? [p[0] + W[0] * 9, p[1] - 8 * f + W[1] * 6] : p; aura(g, q, 27 + 8 * f + sin(w * 3), mix(C[2], '#ffc65c', 0.35), 0.5 + 0.12 * f); if (f > 1.6 && /cast|channel/.test(i.P.clip)) burst(g, q, 14, 22 + 9 * f, 12, i.P.u * 1.2, fade(pale(C[3], 0.6), 0.7), 0.9); },
+    under(g, i) { if (i.w.at === 'ground') return; const f = i.w.st.heat === undefined ? 1 : i.w.st.heat, C = fuel(i), k = blaze(i.h), p = i.on(k.len ? k.at + 4 : 16), w = i.P.u * TAU, W = draft(i), q = k.len ? [p[0] + W[0] * 9, p[1] - 8 * f + W[1] * 6] : p, A = [() => aura(g, q, 28 + 9 * f + sin(w * 3), mix(C[2], '#ffc65c', 0.35), 0.52 + 0.14 * f)]; if (f > 1.6 && /cast|channel/.test(i.P.clip)) A.push(() => burst(g, q, 14, 22 + 9 * f, 12, i.P.u * 1.2, fade(pale(C[3], 0.6), 0.75), 0.9)); halo(g, 0.4, A); },
     draw(g, i) {
       if (i.w.at === 'ground') return; const s = i.w.st, n = i.P.clip, u = i.P.u, w = u * TAU, f = s.heat === undefined ? 1 : s.heat, C = fuel(i), k = blaze(i.h), z = 1.3 * L.BIG * K.torch.size, W = draft(i), v = Math.hypot(...W), p = i.on(k.at + 0.6), R = i.h.pup.R, loop = /ready|walk|run|channel/.test(n), t = w * (loop ? 3 : 5);
       if (k.len) {
@@ -430,6 +435,6 @@
       // สะเก็ดไฟปลิวจากปลายเปลว
       const m = f > 1.2 ? 6 : 4, L1 = k.len ? k.len * z * f * 0.8 : 14; for (let j = 0; j < m; j++) { const q = (u * (loop ? 1 : 2) + j / m) % 1, x = p[0] + sin(j * 2.4) * 5 + 3 * sin(q * 7 + j) + W[0] * (L1 + 26 * q), y = p[1] - L1 * (1 - 0.6 * Math.min(1, v)) - (18 + 6 * f) * q + W[1] * 16 * q, e = (2 - 1.3 * q) * (0.8 + 0.25 * f); g.globalAlpha = sin(PI * Math.min(1, q * 1.1)); g.fillStyle = q < 0.45 ? C[3] : C[2]; g.beginPath(); g.moveTo(x, y - e * 1.3); g.lineTo(x + e * 0.8, y); g.lineTo(x, y + e * 1.3); g.lineTo(x - e * 0.8, y); g.fill(); } g.globalAlpha = 1;
       // ไฟบนฝ่ามือว่าง
-      const h = palm(i), a = n === 'ready' ? 0.5 : (s.palm || 0) * (n === 'cast' ? step(0.36, 0.52, u) : 1); const o = seen(i, h); if (a > 0.05 && o > 0.03) { g.globalAlpha = o; aura(g, [h[0], h[1] - 12 * a], 24 * a, C[2], 0.7); fire(g, [h[0], h[1] - 4], 19 * a, 5.6 * a, 0, 0.3 * sin(w + 2), t, C); g.globalAlpha = 1; }
+      const h = palm(i), a = n === 'ready' ? 0.5 : (s.palm || 0) * (n === 'cast' ? step(0.36, 0.52, u) : 1); const o = seen(i, h, 12 * a, 5 * a); if (a > 0.05 && o > 0.03) { g.globalAlpha = o; aura(g, [h[0], h[1] - 12 * a], 24 * a, C[2], 0.7); fire(g, [h[0], h[1] - 4], 19 * a, 5.6 * a, 0, 0.3 * sin(w + 2), t, C); g.globalAlpha = 1; }
     } };
 })(typeof self !== 'undefined' ? self : globalThis);
