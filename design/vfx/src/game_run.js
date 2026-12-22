@@ -21,7 +21,7 @@ G.Vfx={ok:true,gems:GEM,
    fr:{s,dir,sx:0,sy:0,dx:3,dy:0},flat:FOLLOW.test(k.form)||(k.form==='nova'&&o.self)?0:AREA.test(k.form)?1:null,mn:AREA.test(k.form)?.2:1.35};
   c.t=max(0,k.hs[0]-lead);if(o.main&&o.iv)c.rate=max(1,(k.T-c.t)/(o.iv*1.9));c.dx=max(c.mn,abs(o.tx-o.x)/s);c.dum.x=c.dx;
   if(o.pts&&o.pts.length){const X=o.pts.map(p=>(p[0]-o.x)*dir/s);c.d2.x=X[0];c.d3.x=X[min(1,X.length-1)];c.dum.x=c.dx=X[min(2,X.length-1)];if(abs(c.dx)<.4)c.dx=.4}
-  if(aimed){const p0=G.toScreen(W,0,0),p1=G.toScreen(W,0,100),D=hypot(o.tx-o.x,o.tz-o.z);c.aim={W,s,ox:o.x,oz:o.z,ky:(p1[1]-p0[1])/100,dir:o.face<0?-1:1,from:o.from||null,rail:null,r0:1};aimAt(c,o.angle);c.dx=max(c.mn,D/s);c.dum.x=c.dx;c.d2.x=c.dx+1.6;c.d3.x=c.dx-1.6;
+  if(aimed){const p0=G.toScreen(W,0,0),p1=G.toScreen(W,0,100),D=hypot(o.tx-o.x,o.tz-o.z);c.aim={W,s,ox:o.x,oz:o.z,ky:(p1[1]-p0[1])/100,dir:o.face<0?-1:1,from:o.from||null,rail:null,r0:1};aimAt(c,o.angle);c.dx=max(c.mn,D/s);c.dum.x=c.dx;c.d2.x=k.form==='aura'?1.6:c.dx+1.6;c.d3.x=c.dx-1.6;
    if(k.form==='chain'){const q=o.pts&&o.pts.length?o.pts:[[o.tx,o.tz]],e=i=>q[min(i,q.length-1)];c.aim.rail=[[o.x,o.z],e(0),e(1),e(2)];c.aim.r0=hypot(e(0)[0]-o.x,e(0)[1]-o.z)/s;c.d2.x=2;c.d3.x=4;c.dum.x=c.dx=6}}
   K=k;J=c.J;hero=c.hero;dum=c.dum;k.fx=k.sig?SK[k.el]:FM[k.form].make(k.p,k);casts.push(c);while(casts.length>MAXC){let i=casts.findIndex(q=>q.main);casts.splice(i<0?0:i,1)}return c},
  clear(W){casts.length=0;for(const p of pool)p.on=false;Wcur=W},
