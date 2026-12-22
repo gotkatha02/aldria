@@ -101,12 +101,13 @@
   }
 
   // เสียงก้องของสถานที่ คืน [ซ้าย, ขวา]: len วินาที, damp 0-1 ปลายทึบแค่ไหน, pre เวลาก่อนเสียงสะท้อนแรก
+  // ตัดหางที่เบากว่า −42 dB ทิ้ง เพราะเสียงก้องกิน CPU มากสุดในกราฟ และคิดตามความยาว
   function space(sr, { len = 1.6, damp = .5, pre = .012, seed = 7 } = {}) {
     return [0, 1].map(ch => {
-      const n = ceil((len + pre) * sr), o = new Float32Array(n), r = rng(seed + ch * 101), s = round(pre * sr), kl = 1 - exp(-TAU * 420 / sr), kh = 1 - exp(-TAU * 3200 / sr), dl = pow(10, -3 / (len * 1.05 * sr)), dm = pow(10, -3 / (len * .9 * sr)), dh = pow(10, -3 / (len * (.75 - .55 * damp) * sr)); let a = 0, b = 0, gl = 1, gm = 1, gh = 1;
+      const n = ceil((len * .7 + pre) * sr), o = new Float32Array(n), r = rng(seed + ch * 101), s = round(pre * sr), kl = 1 - exp(-TAU * 420 / sr), kh = 1 - exp(-TAU * 3200 / sr), dl = pow(10, -3 / (len * 1.05 * sr)), dm = pow(10, -3 / (len * .9 * sr)), dh = pow(10, -3 / (len * (.75 - .55 * damp) * sr)); let a = 0, b = 0, gl = 1, gm = 1, gh = 1;
       for (let i = s; i < n; i++) { const v = r() * 2 - 1; a += kl * (v - a); b += kh * (v - b); const u = min(1, (i - s) / (.02 * sr)); o[i] = (a * 1.6 * gl + (b - a) * gm + (v - b) * .8 * gh) * (.35 + .65 * u); gl *= dl; gm *= dm; gh *= dh; }
       for (let k = 0; k < 9; k++) { const i = s + round((.004 + .055 * pow(r(), 1.3)) * sr); if (i < n) o[i] += (r() < .5 ? -1 : 1) * (2.6 - k * .2); }
-      bq(o, 'hp', 140, .7, sr); edges(o, sr, .0005, .1); let e = 0; for (let i = 0; i < n; i++) e += o[i] * o[i]; return mul(o, 1 / sqrt(e));
+      bq(o, 'hp', 140, .7, sr); edges(o, sr, .0005, .2); let e = 0; for (let i = 0; i < n; i++) e += o[i] * o[i]; return mul(o, 1 / sqrt(e));
     });
   }
 

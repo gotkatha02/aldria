@@ -41,9 +41,10 @@
   }
 
   // ---------- เพลง ----------
+  const scores = {}, score = n => scores[n] || (scores[n] = Q.compile(Object.assign({ id: n }, G.SONGS[n])));
   const instKeys = T => { const s = new Map(); T.tracks.forEach((tr, i) => { for (const q of tr.notes) { const k = `i|${tr.ins}|${I.rootOf(tr.ins, q.m)}`; if (!s.has(k)) s.set(k, 8 - i * .02 - (tr.on > .5 ? 2 : 0)); } }); return s; };
   async function play(name, fade) {
-    loading = name; const id = ++seq, T = Q.compile(Object.assign({ id: name }, G.SONGS[name])), soon = T.tracks.filter(tr => tr.on < .5); keep(name); const first = [...instKeys(T).keys()].filter(k => soon.some(tr => tr.ins === k.split('|')[1])).map(k => need(k, 8).p);
+    loading = name; const id = ++seq, T = score(name), soon = T.tracks.filter(tr => tr.on < .5); keep(name); const first = [...instKeys(T).keys()].filter(k => soon.some(tr => tr.ins === k.split('|')[1])).map(k => need(k, 8).p);
     await Promise.all(first); if (id !== seq || !want || want !== name) return; loading = null; const boss = name.startsWith('boss'), out = gain(0, N.duck), rm = setRoom(T.song.space), hushW = gain(1, rm.in), send = gain(db(MUSIC_REF) * vol.music, hushW), wet = gain(1, send);
     const dl = ctx.createDelay(3), fb = gain(T.song.echo.fb), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; dl.delayTime.value = Math.min(2.9, T.song.echo.t * T.spb); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(out); lp.connect(gain(.3, wet));
     const tracks = T.tracks.map(tr => { const g = gain(0), p = panner(tr.pan, out); g.connect(p); if (tr.rev) (p === out ? g : p).connect(gain(tr.rev, wet)); if (tr.ech) (p === out ? g : p).connect(gain(tr.ech, dl)); return { tr, g, lv: -1, next: null, off: 0 }; });
@@ -74,7 +75,7 @@
     pace(now);
   }
   // เก็บตัวอย่างเครื่องดนตรีไว้แค่ 3 เพลงล่าสุด (เพลงนี้ เพลงก่อน และเพลงบอสของดันนี้ที่เตรียมรอไว้) หน่วยความจำจะได้ไม่บาน
-  let kept = []; const keep = (name, pr) => { const ks = instKeys(Q.compile(Object.assign({ id: name }, G.SONGS[name]))); kept = [{ name, ks }, ...kept.filter(x => x.name !== name)].slice(0, 3); const p = []; ks.forEach((q, k) => p.push(need(k, pr == null ? q : pr).p)); for (const k of store.keys()) if (k[0] === 'i' && !kept.some(x => x.ks.has(k))) store.delete(k); return p; };
+  let kept = []; const keep = (name, pr) => { const ks = instKeys(score(name)); kept = [{ name, ks }, ...kept.filter(x => x.name !== name)].slice(0, 3); const p = []; ks.forEach((q, k) => p.push(need(k, pr == null ? q : pr).p)); for (const k of store.keys()) if (k[0] === 'i' && !kept.some(x => x.ks.has(k))) store.delete(k); return p; };
   // เครื่องช้า: ถ้านาฬิกาเสียงเดินไม่ทันเวลาจริงหลายครั้ง ตัดเสียงก้องออก
   let mark = null, late = 0; function pace(now) { const p = performance.now() / 1000; if (!mark || p - mark.p > 6) { mark = { p, a: now }; return; } if (p - mark.p < 3) return; const lag = (p - mark.p) - (now - mark.a); mark = { p, a: now }; if (lag > .12 && !lite && ++late >= 3) setLite(true); else if (lag < .02) late = Math.max(0, late - .5); }
   function setLite(v) { lite = v; if (room && room.conv) { try { room.in.disconnect(); if (!v) room.in.connect(room.conv); } catch (e) { /* ไม่มีอะไรต้องถอด */ } } }
@@ -82,8 +83,8 @@
   // ---------- เสียงเอฟเฟกต์ ----------
   const pc = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, keyShift = () => { if (!cur) return 1; const k = cur.T.song.key[0], s = pc[k[0]] + (k[1] === '#' ? 1 : k[1] === 'b' ? -1 : 0) - 2; return Math.pow(2, (((s + 6) % 12 + 12) % 12 - 6) / 12); };
   const DURS = { warn: [.4, .5, .6, .8, 1, 1.2, 1.5], warn_boss: [.8, 1, 1.2, 1.5], lethal_warn: [1.5, 2], lava_warn: [2], lava: [2], star_warn: [1.5] };
-  function sfx(name, o = {}) {
-    heat.add(name, t(), o.vol); if (!alive() || muted || vol.sfx <= 0) return false; const d = R.TABLE[S.ALIAS[name] || name]; if (!d) { if (!warnOnce[name]) { warnOnce[name] = 1; console.warn('AldriaAudio: ไม่มีเสียงชื่อ', name); } return false; }
+  function sfx(name, o) {
+    o = o || {}; heat.add(name, t(), o.vol); if (!alive() || muted || vol.sfx <= 0) return false; const d = R.TABLE[S.ALIAS[name] || name]; if (!d) { if (!warnOnce[name]) { warnOnce[name] = 1; console.warn('AldriaAudio: ไม่มีเสียงชื่อ', name); } return false; }
     const now = t(), v = gate.ask(name, now, o.vol == null ? 1 : clamp(o.vol, 0, 1.5), lens[d.name] || o.dur || d.dur || .4); if (!v) return false; v.stop.forEach(halt);
     let stretch = 1, key = `s|${v.name}|${v.variant}`; if (d.dur) { const w = o.dur || d.dur, near = DURS[v.name].reduce((a, b) => Math.abs(b - w) < Math.abs(a - w) ? b : a); stretch = clamp(near / w, .5, 2); key += '|' + near; }
     const j = need(key, d.pr + 10); if (j.ok) fire(j, v, d, o, stretch); else { const at = now; j.p.then(() => { if (j.ok && t() - at < (d.pr >= 5 ? .3 : .09)) fire(j, v, d, o, stretch); }); } return true;
