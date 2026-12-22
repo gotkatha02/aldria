@@ -1,0 +1,10 @@
+// tools/page.js — รวมหน้าอ่านเรื่องเป็นไฟล์เดียว demo/aldria_story.html (ฟอนต์ ภาพ ข้อมูล อยู่ในไฟล์ เปิดได้แม้ไม่มีเน็ต)
+//   node design/story/tools/page.js        รันหลัง tools/build.js ทุกครั้งที่แก้บท   ภาพตัวละครได้จาก tools/shots.js
+'use strict';
+const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..'), D = path.join(R, 'demo'), rd = f => fs.readFileSync(path.join(R, f), 'utf8'), b64 = (f, t) => `data:${t};base64,` + fs.readFileSync(f).toString('base64');
+const THAI = 'U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC', LATIN = 'U+0000-00FF,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026', F = [['Mitr', 600, '../../../game/scenes/demo/fonts/mitr-*-600-normal.woff2'], ['Mitr', 500, '../../../game/scenes/demo/fonts/mitr-*-500-normal.woff2'], ['Sarabun', 400, 'fonts/sarabun-*-400-normal.woff2'], ['Sarabun', 600, 'fonts/sarabun-*-600-normal.woff2'], ['Mali', 500, 'fonts/mali-*-500-normal.woff2']];
+const fonts = F.flatMap(([n, w, f]) => [['thai', THAI], ['latin', LATIN]].map(([k, u]) => `@font-face{font-family:${n};font-weight:${w};font-display:swap;src:url(${b64(path.join(D, f.replace('*', k)), 'font/woff2')}) format("woff2");unicode-range:${u}}`)).join('\n');
+const PICS = {}; for (const f of fs.readdirSync(path.join(D, 'img')).filter(f => f.endsWith('.webp')).sort()) PICS[f.slice(0, -5)] = b64(path.join(D, 'img', f), 'image/webp');
+const safe = s => s.replace(/<\/script/g, '<\\/script'), put = (h, k, v) => { if (!h.includes(k)) throw new Error('ไม่พบ ' + k); return h.replace(k, () => v); }; let h = rd('demo/src/page.html');
+h = put(h, '/*FONTS*/', fonts); h = put(h, '/*CSS*/', rd('demo/src/page.css')); h = put(h, '/*DATA*/', safe(['src/data.js', 'src/story.js', 'src/pictures.js'].map(rd).join('\n') + `\nwindow.PICS=${JSON.stringify(PICS)};window.FACES=${JSON.stringify(JSON.parse(rd('demo/img/faces.json')))};`)); h = put(h, '/*JS*/', safe(rd('demo/src/page.js')));
+if (require.main === module) { fs.writeFileSync(path.join(D, 'aldria_story.html'), h); console.log('demo/aldria_story.html ' + (h.length / 1048576).toFixed(2) + ' MB'); } else module.exports = h;

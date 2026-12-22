@@ -78,4 +78,6 @@ const get = f => { const p = path.join(ROOT, f); if (fs.existsSync(p)) return fs
   console.log(`แมพจริง ${maps} แมพ จุดและคน ${points} จุดเดินถึงหมด ตรงกับคนบนแมพ ${met} คน` + (BLANK.length ? ' · ยังไม่รวม: ' + BLANK.join(' ') : ''));
 })();
 
-console.log(bad.length ? bad.slice(0, 50).join('\n') + (bad.length > 50 ? `\n… อีก ${bad.length - 50}` : '') : 'ไม่มีข้อผิด'); console.log(`ผ่าน ${pass} จาก ${pass + bad.length}`); process.exit(bad.length ? 1 : 0);
+const done = () => { console.log(bad.length ? bad.slice(0, 50).join('\n') + (bad.length > 50 ? `\n… อีก ${bad.length - 50}` : '') : 'ไม่มีข้อผิด'); console.log(`ผ่าน ${pass} จาก ${pass + bad.length}`); process.exit(bad.length ? 1 : 0); };
+// ---------- 9 หน้าอ่านเรื่อง (ใส่ --quick เพื่อข้าม)
+if (process.argv.includes('--quick')) done(); else require('./page.js')(ok).then(t => { console.log(t); done(); }, e => { bad.push(String(e.stack).slice(0, 600)); done(); });
