@@ -91,7 +91,7 @@
     // เวลาของตัวละครช้าลงช่วงแรก
     get rate() { const t = this.t; return t < 0.1 ? 0 : t < 1 ? 0.3 : 1; }
     step(dt) { const d = dt * this.rate; if (d <= 0) return; this.mob.update(d); if (this.hero) this.hero.update(d); }
-    path() { const t = this.t, h = this.mob.h, a = [this.M.x, this.M.y * 0.5 - h * 0.5], b = [a[0], a[1] - h * 0.62], c = [this.H.x, this.H.y * 0.5 - 62], r = out(span(t, 0.95, 1.6)), k = span(t, 1.95, 3), f = k * k * (2.2 - 1.2 * k); return { x: lerp(b[0], c[0], f), y: lerp(lerp(a[1], b[1], r), c[1], f) - Math.sin(f * PI) * 150, s: 0, k, r }; }
+    path() { const t = this.t, h = this.mob.h, a = [this.M.x, this.M.y * 0.5 - h * 0.5], b = [a[0], a[1] - h * 0.62], c = [this.H.x, this.H.y * 0.5 - 62], r = out(span(t, 0.95, 1.6)), k = span(t, 1.95, 3), f = k * k * (2.2 - 1.2 * k); return { x: lerp(b[0], c[0], f), y: lerp(lerp(a[1], b[1], r), c[1], f) - Math.sin(f * PI) * 50, s: 0, k, r }; }
     cam() { const t = this.t, b = this.framed(), a = this.home(), near = { x: a.x, y: a.y, z: Math.min(1.45, b.z) }, far = { x: this.M.x, y: b.y, z: b.z }, st = this.from || a; if (this.still) return t < 0.05 ? st : t < 2.4 ? far : t < this.dur - 0.3 ? near : a; const i = ease(span(t, 0, 0.42)), k = ease(span(t, 2, 2.95)), e = ease(span(t, this.dur - 0.6, this.dur - 0.02)), mix = (p, q, u) => ({ x: lerp(p.x, q.x, u), y: lerp(p.y, q.y, u), z: lerp(p.z, q.z, u) }); return mix(mix(mix(st, far, i), near, k), a, e); }
     focus() { return this.t < (this.still ? 2.4 : 2.5) ? this.M : this.H; }
     over() {
