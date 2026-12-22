@@ -77,7 +77,7 @@
     if (run && run.prize && W && W.pitBoss && W.bossDead) { const z = run.prize; r = Object.assign({}, r, { rows: [['เศษดาว', '+' + z.dust + ' ทุกดวง'], ...(z.relic ? [['ดวงกติกาใหม่', z.relic.name + ': ' + z.relic.text]] : []), ...(z.key ? [['กุญแจ', tierName(z.key.tier) + ' · ' + z.key.mods.map(m => X.mod(m).name).join(', ')]] : [])].concat(r.rows) }); }
     if (E && E.farm && E.gain && W && W.over && W.over.win) {
       const g = E.gain, q = st().d[run.dungeon], extra = [['รางวัล', '×' + E.loot.reward.toFixed(2) + (E.daily ? ' (ดันเด่น)' : '')], ['เหรียญดัน', `+${g.coins} (มี ${q.coins})`], ['เศษดาว', `+${g.dust + (E.dust || 0)} (มี ${q.dust})`]]; for (const no in E.coins || {}) extra.push(['เหรียญ' + G.dunInfo(+no).name, '+' + E.coins[no]]); if (g.key) extra.push(['กุญแจใหม่', tierName(g.key.tier) + ' · ' + g.key.mods.map(m => X.mod(m).name).join(', ')]); if (E.twists.length) extra.push(['เรื่องรอบนี้', E.twists.map(t => X.twist(t).name).join(', ')]);
-      const no = run.dungeon; r = Object.assign({}, r, { sub: g.pick ? 'ลงครบ ' + R.PITY + ' รอบแล้ว เลือกของได้ 1 ชิ้น' : `อีก ${R.PITY - q.pity} รอบเลือกของได้ 1 ชิ้น`, rows: extra.concat(r.rows), buttons: [q.picks ? el('button', { class: 'primary', onclick: () => chooser(no) }, 'เลือกของ') : null, el('button', { onclick: () => farmGate(no) }, 'ลงซ้ำ'), r.buttons[r.buttons.length - 1]].filter(Boolean) });
+      const no = run.dungeon; r = Object.assign({}, r, { sub: g.pick ? 'ลงครบ ' + R.PITY + ' รอบแล้ว เลือกของได้ 1 ชิ้น' : `อีก ${R.PITY - q.pity} รอบเลือกของได้ 1 ชิ้น`, rows: extra.concat(r.rows), onAgain: () => farmGate(no), againLabel: 'ลงซ้ำ', onMore: q.picks ? () => chooser(no) : null, moreLabel: 'เลือกของ' });
     } res0(r);
   };
 
