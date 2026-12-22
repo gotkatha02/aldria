@@ -150,7 +150,7 @@
     },
     // ลูกแก้วตั้งตรงและหันหน้าหาคนดูเสมอไม่ว่ามือจะอยู่ท่าไหน   ยืนเล่น: โคจรช้าๆ เยื้องหลังไหล่ ไม่ผ่านหน้า
     over(P, w, a) {
-      if (w.far) return 0; w.far = 1; if (w.st.float) { const t = P.u * TAU; w.o = [w.o[0] - 9 - 2 * sin(t), w.o[1] + 5, w.o[2] - 13 + 3 * cos(t)]; }
+      if (w.far) return 0; w.far = 1; if (w.st.float) { const t = P.u * TAU; w.o = [w.o[0] - 6 - 2 * sin(t), w.o[1] + 5, w.o[2] - 13 + 3 * cos(t)]; }
       const V = V3, l = (9.5 + (w.st.up || 0)) * L.BIG * K.orb.size, d = V.col(w.ax, 2), u = V.unit([d[0] * 0.2 + sin(a + 1.5) * 0.12, d[1] * 0.2 + cos(a + 1.5) * 0.12, 1]), p = L.cv(V.sub(d, u)); if (!w.st.float) w.o = w.o.map((v, k) => v + p[k] * l + (/walk|run/.test(P.clip) ? [-3, -7, -6][k] : 0)); w.ax = V.cols([1, 0, 0], [0, 1, 0], u); toward(w, a + 0.2, 1); return 0;
     },
     under(g, i) { const k = lit(i), c = tint(i), p = i.w.st.float ? i.at([0, 0, 9]) : i.on(9.5 + (i.w.st.up || 0)), A = bloomL(g, p, 17 + 6 * k + 0.8 * sin(i.P.u * TAU), c, 0.55 + 0.35 * k); if (k > 0.3) A.push(() => burst(g, p, 10, 16 + 18 * k, 10, i.P.u * 1.4, fade(pale(c, 0.82), 0.92), 1.1)); halo(g, 0.22, A); },
@@ -188,7 +188,7 @@
       { t: 0.6, L: [-62, 0, 26.4], R: [82, 2, 26], D: [-20, 14], feet: 'wide', lean: 2, z: -8.6, yaw: 0, tw: 4, cape: 34, st: { glow: 1.8 } },
       { t: 0.6, L: [-62, 8, 26.4], R: [82, 10, 26], D: [-20, 14], feet: 'wide', lean: 0, z: -7, yaw: 0, tw: 4, cape: 50, st: { glow: 2.6 } }],
     hold: { p: [19, 10, -11], D: [-20, 14, 0], b: 3 },
-    pose(p, i) { if (/ready|channel/.test(i.name)) { const w = i.u * TAU, k = i.name === 'channel' ? 5 : 3.4; p.v[28] += k * sin(w); p.v[30] += k * cos(w); } room(p, i, 6, /cast|channel|combo3/.test(i.name) ? 52 : 46); },
+    pose(p, i) { if (/ready|channel/.test(i.name)) { const w = i.u * TAU, k = i.name === 'channel' ? 5 : 3.4; p.v[28] += k * sin(w); p.v[30] += k * cos(w); } room(p, i, 6, 52); },
     // เล่มเปิด: หน้ากระดาษหงายหาคนดูทุกทิศ (aim = 1 หันออกหน้าตัว) ลอยเหนือฝ่ามือ   มองจากหลังเลื่อนออกข้างให้พ้นตัว   เล่มปิด: หันปกหาคนดู
     over(P, w, a) {
       if (w.far || w.at !== 'hand') return w.far === 2 ? 1 : 0; w.far = P.clip === 'combo2' && cos(a) > -0.2 ? 2 : 1; if (w.st.shut) { toward(w, a, 0); return 0; } const V = V3, k = w.st.aim || 0, N = V.unit([sin(a) * 0.74 * (1 - k), cos(a) * 0.74 * (1 - k) + k, 0.7 - 0.45 * k]), T = V.unit(V.sub([0, 0, 1], V.mul(N, N[2]))), e = V.mul(N, -1), b = Math.max(0, -cos(a)), s = (8 + 5 * Math.max(0, cos(a))) * (1 - k);
