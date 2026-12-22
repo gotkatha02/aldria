@@ -66,7 +66,7 @@
   let going = 0;
   const travel = async (title, sub, fn) => {
     const me = ++going, box = document.getElementById('load'), bar = box.querySelector('i'); box.querySelector('b').textContent = title; box.querySelector('span').textContent = sub || ''; bar.style.width = '0'; box.hidden = false; G.paused = true; await paint();
-    try { await fn(f => { bar.style.width = Math.round(f * 100) + '%'; }); if (G.thrift && G.knight && G.stageR) await G.keepAhead(G.knight, G.stageR.s, 2600); } finally { if (me === going) { await paint(); box.hidden = true; } }
+    try { await fn(f => { bar.style.width = Math.round(f * 100) + '%'; }); if (G.thrift && G.knight && G.stageR) { await G.bakeRest(1600); await G.keepAhead(G.knight, G.stageR.s, 2600); } } finally { if (me === going) { await paint(); box.hidden = true; } }
   };
   const paint = () => new Promise(r => { let n = 0; const go = () => { if (!n++) r(); }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); });
   const newRun = (no, difIndex) => {
@@ -105,7 +105,7 @@
     const go = async prog => { await G.loadMobs(no, G.stageR ? G.stageR.s : 1.2, prog); G.run = newRun(no, difIndex); pl.stats.runs++; G.song('d' + no); enterFloor(1); };
     if (!window.AldriaScenes || seen('gate' + no, true)) return travel(d.name, 'บาป' + d.sin + ' · Lv ' + d.lv[0] + '–' + d.lv[1], async p => { await go(p); G.sfx('portal'); });
     // the first visit: the gate's own sign while the pictures are made
-    let f = 0; G.W = null; UI.show('play'); UI.blank(); G.song('d' + no); return Promise.all([G.playScene('gate:' + no, { progress: () => f }), G.loadMobs(no, G.stageR ? G.stageR.s : 1.2, q => { f = q * 0.98; }).then(() => { f = 1; })]).then(() => go());
+    let f = 0; G.W = null; UI.show('play'); UI.blank(); G.song('d' + no); return Promise.all([G.playScene('gate:' + no, { progress: () => f }), G.loadMobs(no, G.stageR ? G.stageR.s : 1.2, q => { f = q * (G.thrift ? 0.3 : 0.98); }).then(() => (G.thrift ? G.bakeRest(4000, q => { f = 0.3 + q * 0.3; }) : 0)).then(() => (G.thrift && G.stageR ? G.keepAhead(G.heroFigure(), G.stageR.s, 4500, q => { f = 0.6 + q * 0.38; }) : 0)).then(() => { f = 1; })]).then(() => go());
   };
   G.startDummy = () => travel('ลานซ้อม', '', async prog => {
     await G.loadMobs(1, G.stageR ? G.stageR.s : 1.2, prog); const run = G.run = Object.assign(newRun(1, 0), { floor: 0, dif: { hp: 1, dmg: 1 } }); place(G.makeDummyWorld(run)); banner('ลานซ้อม', 'หุ่นไม่ตายและไม่ตีกลับ ดูดาเมจจริงมุมซ้ายบน');
