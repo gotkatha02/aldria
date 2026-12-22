@@ -88,8 +88,22 @@ node game/world/test/run.js z05                             # ตรวจปร
   - ผนัง: plaster timber stone brick log plank adobe paper metal · หลังคา: gable hip dome cone flat tent กระเบื้อง scale slate thatch metal plain
   - ของบนผนัง: `['door', ตำแหน่ง 0-1, สูง, {…}]` win awning sign lamp vine banner · `parts` ต่อก้อนเสริม · `more(p, …)` วาดเพิ่มเอง
 - ธรรมชาติ: `W.tree pine palm willow bare_tree bush boulder pebble spire cactus bamboo bigshroom crystal reeds stump log`
-- คน `W.folk({ skin, hair, style, wear, c, c2, hat, hatC, hold, beard, glasses, scarf })` สัตว์ `W.cat chicken duck sheep`
+- คน `W.folk({ skin, hair, style, wear, c, c2, hat, hatC, hold, beard, glasses, scarf, look: -1 })` สัตว์ `W.cat chicken duck sheep`
+  - `style`: short bob long bun twin pony braid spiky curly bald · `wear`: tunic dress robe apron coat wrap overall armor
+  - `hat`: straw pointed wide cap hood chef crown fur flower turban cone band miner captain · `hold`: staff basket broom lantern book hammer fish parasol flag tray rod mug
+  - คนที่ไม่ใช่คน (ชาวปีก ชาวเงือก ผี หุ่นยนต์) วาดเองเป็นชิ้นภาพ กรอบราว `[-92, -184, 92, 26]` เท้าอยู่ที่ 0,0
 - ของ: `W.barrels crates sacks lamp signpost stall well bench planter cart hay flagpole fountain campfire boat statue fence crop`
+- หลังคา ของบนผนัง และผนังแบบใหม่ ลงทะเบียนเองได้ (ชื่อขึ้นต้นด้วยเลขโซน กันชนกับโซนอื่น) แล้วใช้เหมือนของเดิม:
+
+```js
+const { iso } = AldriaMaps;                                   // iso(u, v, z) ช่องกับความสูง → จุดบนจอ [x, y]
+// หลังคา: B = { w, d, z } ขนาดบ้านเป็นช่อง กับความสูงผนังเป็นพิกเซล   คืน ridge ให้ปล่องควันกับธงเกาะ
+W.ROOF.z02_cap = (p, o, B) => { const [x, y] = iso(0, 0, B.z), r = (B.w + B.d) / 4 * 64 * (o.wide || 1.5), H = o.h; p.path(`M${x - r} ${y}Q${x - r * 0.9} ${y - H * 1.2} ${x} ${y - H}Q${x + r * 0.9} ${y - H * 1.2} ${x + r} ${y}Q${x} ${y + r * 0.9} ${x - r} ${y}Z`, o.c, 8, W.ink(o.c)); /* จุด ครีบ ไฮไลต์ */ return { ridge: [[x, y - H], [x, y - H]] }; };
+// ของบนผนัง: F.P(ตำแหน่ง 0-1 ตามแนวผนัง, สูง) → จุดบนจอ   s z = ค่าที่ใส่ใน L หรือ R
+W.PART.z05_noren = (p, F, s, z, o) => p.poly([F.P(s - 0.12, z), F.P(s + 0.12, z), F.P(s + 0.12, z - 40), F.P(s - 0.12, z - 40)], o.c, 4, W.ink(o.c));
+W.home({ w: 5, d: 5, h: 120, wall: { kind: 'paper' }, roof: { kind: 'z02_cap', c: '#d95f58', h: 150 }, R: [['door', 0.5], ['z05_noren', 0.5, 118, { c: '#3f5f9a' }]] });
+```
+
 - ชิ้นที่วาดเอง: `{ box: [ซ้าย, บน, ขวา, ล่าง], n: จำนวนแบบ, light: สีไฟ, cast: (p, x, y) => p.cast(x, y, รัศมี, สูง), draw(p, m, n) {…}, live(p, x, y, t, q) { ส่วนที่ขยับ } }` จุด 0,0 คือโคนที่แตะพื้น
   - พู่กัน: `p.path('M…Z', สี, ความหนาเส้น, สีเส้น)` `p.poly` `p.seg` `p.ell` `p.dot` `p.crown(ก้อนใบไม้, W.ramp(สี))` `p.trunk` `p.rock` `p.tuft` `p.flower` `p.at(x, y, ขยาย, q => {…}, หมุน)`
   - สี: `W.tone(สี, +สว่างอมเหลือง หรือ −เงาอมม่วง)` `W.ink(สี)` = สีเส้นขอบ `W.ramp(สี)` = 5 น้ำหนัก
