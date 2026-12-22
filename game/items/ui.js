@@ -59,7 +59,7 @@
   function mount(host, o) {
     const { sys } = o, { C, D, SLOT } = sys, I = root.AldriaItemIcons, H = root.AldriaHeroes, Gear = root.AldriaGear, DPR = Math.min(2, root.devicePixelRatio || 1);
     const SHORT = { [SLOT.b]: 'กางเกง', [SLOT.s]: 'โล่', [SLOT.a]: 'เครื่องประดับ' }, sn = s => SHORT[s] || s, text = r => I.RARITY[r].text;
-    let S = o.S, build = o.build, dead = false;
+    let S = o.S, build = o.build, dead = false; const totals = () => (o.totals || (q => q))(sys.stats(S, build));      // o.totals: ค่ารวมที่เกมเพิ่มให้นอกจากของที่ใส่ เช่นดาวบาป
     if (!document.getElementById('ai-css')) { const c = el('style'); c.id = 'ai-css'; c.textContent = CSS; document.head.append(c); }
     const st = { page: PAGES[ALIAS[o.page] || o.page] ? ALIAS[o.page] || o.page : 'bag', open: null, sure: 0, slot: '', sort: 'new', limit: 120, op: 'up', forge: null, aff: 0, pow: '', fuse: [], below: 2, shop: 'type', shopSlot: SLOT.w, type: {}, sin: null, setSlot: SLOT.w, more: false };
     const newFrom = S.seen === undefined ? Infinity : S.seen; S.seen = S.nextId - 1;           // ของที่ได้หลังเปิดกระเป๋าครั้งก่อนมีจุดแดง
@@ -141,7 +141,7 @@
     let job = 0;
     function doll() {
       const d = el('div', 'ai-doll'); if (!cv) { cv = el('canvas'); cv.tabIndex = 0; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'อัศวินใส่ของที่เลือก ลากหรือกดลูกศรเพื่อหมุน'); cv.onpointerdown = e => { drag = [e.clientX, view.dir]; cv.setPointerCapture(e.pointerId); }; cv.onpointermove = e => { if (drag) view.dir = drag[1] - (e.clientX - drag[0]) * 0.014; }; cv.onpointerup = cv.onpointercancel = () => { drag = null; view.dirty = 2; }; cv.onkeydown = e => { const t = { ArrowLeft: 0.35, ArrowRight: -0.35 }[e.key]; if (t) { view.dir += t; view.dirty = 2; e.preventDefault(); e.stopPropagation(); } }; }
-      d.append(cv); const st0 = sys.stats(S, build);
+      d.append(cv); const st0 = totals();
       [[SLOT.h, SLOT.t, SLOT.b], [SLOT.w, SLOT.s, SLOT.a]].forEach((col, i) => { const c = el('div', 'ai-side' + (i ? ' r' : '')); for (const s of col) { const it = S.equip[s]; if (it) c.append(tile(it, 76, () => openItem(it.id), st.open === it.id)); else { const off = s === SLOT.s && !sys.usesShield(st0.weapon), b = btn('', () => { if (off) { say(st0.weapon + ' ใช้โล่ไม่ได้'); return; } st.slot = s; draw(); }, 'ai-tile'); b.append(el('span', 'ai-none', off ? 'ไม่ใช้โล่' : s === SLOT.a ? 'ประดับ' : sn(s))); b.setAttribute('aria-label', 'ช่อง' + sn(s) + 'ว่าง'); c.append(b); } } d.append(c); });
       const m = btn('ดูค่า', () => { st.open = 'stats'; drawSheet(true); }); m.setAttribute('aria-label', 'ดูค่าทั้งหมดของตัวละคร'); d.append(el('div', 'ai-stat', el('span', '', 'DPS ', el('b', '', num(st0.dps))), el('span', '', 'ทนทาน ', el('b', '', num(st0.ehp))), m)); if (canWardrobe()) d.append(btn('แต่งตัว', () => wardrobe('look'), 'ai-ward')); return d;
     }
@@ -185,7 +185,7 @@
       acts.append(scrap, lock); if (st.page !== 'forge') acts.append(btn('ตีบวก', () => { st.open = null; toForge(it.id, 'up'); show('forge'); })); acts.append(main); sheet.append(acts); if (open) main.focus({ preventScroll: true });
     }
     function sheetStats(body) {
-      const q = sys.stats(S, build), kv = el('div', 'ai-kv'), set = q.set && D.sets.find(s => s.name === q.set[0]); for (const [k, v] of [['เลเวล', S.player.lv], ['อาวุธ', q.weapon], ['DPS เป้าเดียว', num(q.dps_st)], ['DPS ฝูง', num(q.dps_pk)], ['ความทนทาน', num(q.ehp)], ['HP', num(q.hp)], ['DEF', num(q.def)], ['MDEF', num(q.mdef)], ['FLEE', num(q.flee)], ['HIT', num(q.hit)], ['บล็อก', num(q.block * 100) + '%'], ['ลดดาเมจที่รับ', num(q.dr * 100) + '%'], ['ความเร็วเดิน', '+' + num(q.move) + '%']]) kv.append(el('span', '', k), el('span', '', String(v)));
+      const q = totals(), kv = el('div', 'ai-kv'), set = q.set && D.sets.find(s => s.name === q.set[0]); for (const [k, v] of [['เลเวล', S.player.lv], ['อาวุธ', q.weapon], ['DPS เป้าเดียว', num(q.dps_st)], ['DPS ฝูง', num(q.dps_pk)], ['ความทนทาน', num(q.ehp)], ['HP', num(q.hp)], ['DEF', num(q.def)], ['MDEF', num(q.mdef)], ['FLEE', num(q.flee)], ['HIT', num(q.hit)], ['บล็อก', num(q.block * 100) + '%'], ['ลดดาเมจที่รับ', num(q.dr * 100) + '%'], ['ความเร็วเดิน', '+' + num(q.move) + '%']]) kv.append(el('span', '', k), el('span', '', String(v)));
       body.append(head(null, 'ค่าของตัวละคร', 'รวมของที่ใส่ บิ้ว และต้นไม้สกิล'), el('br'), kv); if (set) body.append(el('div', 'ai-pow set', el('b', '', set.name + ' ' + q.set[1] + '/3'), '2 ชิ้น: ' + set.two, q.set[1] === 3 ? el('br') : null, q.set[1] === 3 ? '3 ชิ้น: ' + set.three[q.set[2]] : null)); if (q.lostGems.length) body.append(el('p', 'down', 'อาวุธนี้ใช้สกิลไม่ได้: ' + q.lostGems.join(', ')));
     }
     const below = [[1, 'ธรรมดา'], [2, 'ถึงหายาก'], [3, 'ถึงอีพิค']], scrapN = () => S.bag.filter(x => x.rar < st.below && !x.lock).length;

@@ -18,7 +18,9 @@
   const page = which => (body, pl) => {
     const S = pl.inv, box = el('div', { class: 'itembox' }), plus = new Map(), see = () => { for (const it of S.bag) plus.set(it.id, it.plus); for (const s of sys.SLOTS) if (S.equip[s]) plus.set(S.equip[s].id, S.equip[s].plus); }; let was = Object.assign({}, S.equip), type = G.weaponOf(pl); body.append(box); see();
     ui = window.AldriaItemsUI.mount(box, {
-      sys, S, build: G.buildOf(pl), page: which, hero: G.knight && G.knight.h, wardrobe: G.ward, onSound: n => G.sfx(n), onWardrobe: G.ward ? tab => { UI.wardTab = tab; UI.town('ward'); } : undefined,
+      sys, S, build: G.buildOf(pl), page: which, hero: G.knight && G.knight.h, wardrobe: G.ward,
+      // the seven stars add damage and HP on top of what is worn: the bag and the knight's page show the same numbers
+      totals: q => { const X = window.AldriaEndgame, n = X && X.starPower(pl); return n && n.n ? Object.assign({}, q, { dps: q.dps * n.dmg, dps_st: q.dps_st * n.dmg, dps_pk: q.dps_pk * n.dmg, hp: q.hp * n.hp, ehp: q.ehp * n.hp }) : q; }, onSound: n => G.sfx(n), onWardrobe: G.ward ? tab => { UI.wardTab = tab; UI.town('ward'); } : undefined,
       onChange() {
         for (const s of sys.SLOTS) { const it = S.equip[s]; if (it && it !== was[s]) G.tell('equip', { item: it }); } was = Object.assign({}, S.equip);
         for (const it of S.bag.concat(sys.SLOTS.map(s => S.equip[s]).filter(Boolean))) if (plus.has(it.id) && it.plus > plus.get(it.id)) G.tell('upgrade', { item: it }); see();

@@ -1,0 +1,20 @@
+#!/usr/bin/env node
+// leak.js — หาของค้างในความจำแบบเร่ง: วนไปทุกโซน ดัน หลุม และทุกหน้า แล้วกลับมาจุดเดิม วัดหลังเก็บขยะทุกรอบ ตัวเลขต้องนิ่งหลังรอบแรกๆ
+//   node game/qa/79/tools/leak.js [รอบ 6] [--file=ไฟล์เกม]
+'use strict';
+const { open, build } = require('./lib.js'), { SIZE, HOOK } = require('./pages.js'), { execSync } = require('child_process'), arg = process.argv.slice(2).filter(a => !a.startsWith('--')), file = (process.argv.find(a => a.startsWith('--file=')) || '').slice(7) || null, LOOPS = +(arg[0] || 6);
+// นับแคนวาสทุกแผ่นที่ยังมีคนถืออยู่
+const COUNT = `(() => { const R = new Set(), mk = document.createElement.bind(document); document.createElement = (t, ...a) => { const e = mk(t, ...a); if (String(t).toLowerCase() === 'canvas') R.add(new WeakRef(e)); return e; }; const O = window.OffscreenCanvas; if (O) window.OffscreenCanvas = class extends O { constructor(...a) { super(...a); R.add(new WeakRef(this)); } }; window.Q79cv = () => { let n = 0, b = 0; for (const r of R) { const c = r.deref(); if (!c) { R.delete(r); continue; } n++; try { b += c.width * c.height * 4; } catch (e) { /* ย้ายไปแล้ว */ } } return { n, mb: Math.round(b / 1048576) }; }; })();`;
+module.exports = { COUNT };
+if (require.main === module) (async () => {
+  if (!file) build(); const ps = () => execSync('ps -eo pid,rss,args').toString().split('\n').map(l => l.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/)).filter(Boolean).map(m => ({ pid: +m[1], rss: +m[2] / 1024, a: m[3] })).filter(p => /chrome/.test(p.a)), old = new Set(ps().map(p => p.pid)), g = await open(Object.assign({ file, init: COUNT + HOOK, shots: '/tmp/qa79/long' }, SIZE.wide)); await g.js(() => G.upright && G.upright(true));
+  await g.enter('โทสะ', 99, 0, { at: 'z15_town', seen: true, cleared: 7, pit: 70, gold: 200000 }); await g.js(() => { G.pl.seen = Object.assign({ end: 1 }, G.pl.seen); for (let i = 1; i < 8; i++) G.pl.seen['gate' + i] = 1; Q79.fast(6, 3); }); const cdp = await g.ctx.newCDPSession(g.page); await cdp.send('Performance.enable'); await cdp.send('HeapProfiler.enable');
+  const sample = async t => { await g.wait(400); await cdp.send('HeapProfiler.collectGarbage'); await g.wait(400); const m = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(q => [q.name, q.value])), c = await g.js(() => Q79cv()); console.log(`${t}: JS ${(m.JSHeapUsedSize / 1048576).toFixed(1)} MB · โหนด ${m.Nodes} · ตัวฟัง ${m.JSEventListeners} · แคนวาส ${c.n} แผ่น ${c.mb} MB · โปรเซสหน้า ${Math.round(ps().filter(p => !old.has(p.pid) && /--type=renderer/.test(p.a)).reduce((a, p) => a + p.rss, 0))} MB · error ${g.errs.length}`); };
+  await sample('ก่อนเริ่ม'); const maps = await g.js(() => Object.keys(G.world.K.MAPS)), fight = async ms => { await g.js(() => { G.botOn = true; G.W.player.iframe = 1e9; }); await g.wait(ms); await g.js(() => { G.botOn = false; }); };
+  for (let i = 0; i < LOOPS; i++) {
+    for (const id of maps.filter((_, k) => k % 3 === i % 3)) { await g.js(q => { void G.world.go(q); }, id); await g.playing(60); if (/_f/.test(id)) await fight(700); }
+    for (const p of ['hero', 'items', 'skills', 'tree', 'ward', 'smith', 'shop', 'pets', 'mounts', 'endgame']) { await g.js(q => { G.UI.town(q); }, p); await g.wait(260); } await g.js(() => { G.UI.closePage(); Q79.page.journal('quests', 15); }); await g.wait(200); await g.js(() => { Q79.page.close(); G.world.openMap(); }); await g.wait(500); await g.js(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); }); await g.wait(200);
+    for (const no of [i % 7 + 1, (i + 3) % 7 + 1]) { await g.js(n => { void G.jumpTo(n, 2 + n % 3, 0); }, no); await g.until(() => { if (G.cine) G.cine.skip(); return G.W && !G.W.world && !G.paused && document.getElementById('load').hidden; }, 60); await fight(2500); await g.js(() => { G.leaveRun(); }); await g.playing(60); }
+    await g.js(() => { void G.world.go('z15_town'); }); await g.playing(60); await g.wait(500); await sample('รอบ ' + (i + 1));
+  } if (g.errs.length) console.log(g.errs.slice(0, 3)); await g.close(); process.exit(0);
+})().catch(e => { console.error(e); process.exit(1); });
