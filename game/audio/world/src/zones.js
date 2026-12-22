@@ -39,7 +39,7 @@
   // ---------- ของในแมพที่ส่งเสียง ----------
   // r = ได้ยินไกลกี่ก้าว, v = ดังสุดเท่าไร, bed = เสียงวน, call = เสียงเป็นครั้ง every วิ, sum = หลายชิ้นดังรวมกัน
   const EMIT = {
-    waves: { bed: 'waves', r: 24, v: 1 }, stream: { bed: 'stream', r: 13, v: .8 }, falls: { bed: 'falls', r: 22, v: .95 }, bubbles: { bed: 'bubbles', r: 13, v: .8 }, lava: { bed: 'lava', r: 16, v: 1 }, fire: { bed: 'fire', r: 8, v: .65 }, crowd: { bed: 'crowd', r: 15, v: .9, sum: .17 }, machine: { bed: 'machine', r: 17, v: 1 }, crystal: { bed: 'crystal', r: 11, v: .6 }, gate: { bed: 'gate', r: 9, v: .75 }, comet: { bed: 'comet', r: 10, v: .7 },
+    waves: { bed: 'waves', r: 24, v: 1 }, stream: { bed: 'stream', r: 13, v: .8 }, falls: { bed: 'falls', r: 22, v: .95 }, bubbles: { bed: 'bubbles', r: 13, v: .8 }, lava: { bed: 'lava', r: 16, v: 1 }, fire: { bed: 'fire', r: 8, v: .65 }, crowd: { bed: 'crowd', r: 15, v: .9, sum: .34 }, machine: { bed: 'machine', r: 17, v: 1 }, crystal: { bed: 'crystal', r: 11, v: .6 }, gate: { bed: 'gate', r: 9, v: .75 }, comet: { bed: 'comet', r: 10, v: .7 },
     anvil: { call: 'amb_anvil', r: 16, v: .8, every: 3.4 }, mill: { call: 'amb_mill', r: 17, v: .8, every: 2.1 }, boss: { r: 40, v: 1 },
   };
   const NAME = [[/comet/, 'comet'], [/camp_?fire|bonfire|brazier|torch|hearth|oven|kiln|furnace|forge/, 'fire'], [/gear|engine|boiler|piston|steam|locomotive|train|turbine/, 'machine'], [/wind_?mill|^mill/, 'mill'], [/crystal/, 'crystal'], [/fountain/, 'stream'], [/stall|market|booth/, 'crowd']], ANIMAL = /cat|dog|chicken|duck|sheep|bird|fish|crab|frog/;

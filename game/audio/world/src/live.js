@@ -3,7 +3,7 @@
 //   AldriaAudio.zone(id, { boss: true })    สู้เจ้าถิ่น        AldriaAudio.hear(x, y)   ตำแหน่งผู้เล่น (พิกัดโลก) เรียกบ่อยแค่ไหนก็ได้
 //   AldriaAudio.step()                      ก้าวเท้าตามพื้นที่ยืนอยู่    step('snow') สั่งเอง
 (function (root) {
-  const A = root.AldriaAudio, K = root.AldriaAudioKit, Q = K.worldAudio, P = A._in, { db, clamp } = K.dsp, IDLE = db(-13), NEAR = db(-5);
+  const A = root.AldriaAudio, K = root.AldriaAudioKit, Q = K.worldAudio, P = A._in, { db, clamp } = K.dsp, IDLE = db(-14), NEAR = db(-10);
   const s = { id: null, mood: null, list: [], map: null, x: null, y: null, now: {}, amb: 1, beds: new Map(), wait: {}, pre: null, boss: false, keptBoss: null, last: 0 };
   const lands = () => { const w = s.id && Q.where(s.id), M = root.AldriaMaps; return w && M && M.ART && M.ART['zone' + w.n] ? M.ART['zone' + w.n].lands : null; };
 
@@ -32,7 +32,10 @@
   let made = null; function tick(now) {
     if (s.id && made !== s.id + (s.map ? '+' : '')) { made = s.id + (s.map ? '+' : ''); ready(s.id); }
     if (s.pre && P.playing === P.want && P.want === Q.songOf(s.id, s.boss) && A.state().wait < 3) { P.keep(s.pre); s.pre = null; } const b = s.now.boss; if (b && !s.boss && s.keptBoss !== s.id && P.playing === P.want) { s.keptBoss = s.id; P.keep(Q.songOf(s.id, true)); }
-    const quiet = P.muted || !s.amb, L = {}, add = (k, v, pan) => { const q = L[k] || (L[k] = { v: 0, pan: 0 }); if (v > q.v) q.pan = pan; q.v = Math.max(q.v, v); }; if (s.mood && !quiet) { for (const [k, v] of s.mood.bed) add(k, v * IDLE, 0); for (const k in s.now) { const E = Q.EMIT[k]; if (E.bed) add(E.bed, s.now[k].g * NEAR, s.now[k].pan); } }
+    const quiet = P.muted || !s.amb, L = {}, add = (k, v, pan) => { const q = L[k] || (L[k] = { v: 0, pan: 0 }); if (v > q.v) q.pan = pan; q.v = Math.max(q.v, v); }; if (s.mood && !quiet) {
+      const loud = P.I > .75 && Q.where(s.id).kind !== 'town'; if (!loud) for (const [k, v] of s.mood.bed) add(k, v * IDLE, 0);      // สู้หนักแล้วเพลงกลบเสียงพื้นอยู่แล้ว ไม่ต้องเปลืองเครื่อง
+      for (const k of Object.keys(s.now).filter(k => Q.EMIT[k].bed && s.now[k].g > .02).sort((a, b) => s.now[b].g - s.now[a].g).slice(0, loud ? 1 : 3)) add(Q.EMIT[k].bed, s.now[k].g * NEAR, s.now[k].pan);
+    }
     for (const k in L) bed(k, L[k].v * s.amb, L[k].pan); for (const k of [...s.beds.keys()]) if (!L[k]) bed(k, 0, 0);
     // เสียงเป็นครั้งคราว: เว้นช่วงสุ่ม และเงียบลงตอนกำลังสู้ (สัตว์ตกใจหนี)
     if (!s.mood || quiet) return; const calm = P.I < .6 || Q.where(s.id).kind === 'town'; for (const [k, n] of s.mood.call) { const w = 60 / n; if (s.wait[k] == null) s.wait[k] = now + w * Math.random(); if (now > s.wait[k]) { s.wait[k] = now + w * (.45 + 1.1 * Math.random()); if (calm) A.sfx(k, { x: Math.random() * 2 - 1, vol: (.35 + .65 * Math.random()) * s.amb }); } }
