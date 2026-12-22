@@ -8,6 +8,8 @@
   };
   const HAIRS = ['spiky', 'part', 'knot', 'long', 'pony', 'bob'], ALIAS = { 'คาทาร์': 'claw', 'คาตานะ': 'sword', 'โนดาจิ': 'gsword' };
   const weaponId = n => { const w = H.DATA.weapons.find(q => q.id === n || q.th === n); return w ? w.id : ALIAS[n]; };
+  // ชุดของ 3 ดินแดน ใส่แยกชิ้นได้  ไม่ใส่ = ชุดเริ่มต้น
+  const REALMS = { 'คาวบอย': 'cowboy', 'ซามูไร': 'samurai', 'อัศวิน': 'knight' }, SLOTS = ['helmet', 'top', 'bottom', 'shield'], SHIELD = { free: { l: [-24, -14, 15], r: [26, -34, 13] } };
   const LIGHT = [null, '#b98d55', '#6f8a63', '#a8834f', '#7d6a6a', '#6f6a92', '#8a5a5e', '#4c559c'];       // สีบรรยากาศของดัน 1-7
   const UNIT = 1.42;                                                 // พิกเซลโลกต่อหน่วยตัวละคร: ยืนสูง 120 เท่ากับ PLAYER_HEIGHT ของแมพ
   const LOOPS = { idle: 1.6, ready: 0.9, walk: 0.73, run: 0.57, channel: 1.2, sit: 1.8 }, ONCE = { dodge: 0.45, hurt: 0.4, down: 0.8 }, STRIDE = { walk: 40 * UNIT, run: 72 * UNIT };
@@ -19,7 +21,8 @@
     set(o) {
       const S = o.sin ? SINS[o.sin] || Object.values(SINS).find(s => s.id === o.sin) : this.look ? null : SINS['โทสะ']; if (o.sin && !S) throw new Error('ไม่รู้จักบาป ' + o.sin); const L = Object.assign({}, this.look, S, S && { sin: Object.keys(SINS).find(k => SINS[k] === S) });
       for (const k of ['sex', 'hair', 'hairColor', 'color']) if (o[k]) L[k] = o[k]; let id = this.w && this.w.id; if (o.weapon) { id = weaponId(o.weapon); if (!id) throw new Error('ไม่รู้จักอาวุธ ' + o.weapon); } else if (!id) id = L.weapon;
-      if (!this.w || this.w.id !== id) { this.w = H.weapon(id); this.hist.length = 0; this.from = null; if (this.clip && !this.clip.loop && /combo|cast/.test(this.clip.name)) this.play('ready'); } this.look = L; this.pal = H.palette(L.color, L.hairColor); this.cache = null; this.swing = this.w.group === 'magic' ? L.color : '#bfc3cf'; return this;
+      if (!this.w || this.w.id !== id) { this.w = H.weapon(id); this.hist.length = 0; this.from = null; if (this.clip && !this.clip.loop && /combo|cast/.test(this.clip.name)) this.play('ready'); } if (o.gear) { const g = Object.assign({}, L.gear); for (const k of SLOTS) if (k in o.gear) { const v = o.gear[k]; g[k] = !v ? null : REALMS[v] || (Object.values(REALMS).includes(v) ? v : null); if (v && !g[k]) throw new Error('ไม่รู้จักชุด ' + v); } L.gear = g; }
+      this.shielded = !!(L.gear && L.gear.shield && this.w.group === 'one'); this.w = this.shielded ? Object.assign({}, H.weapon(this.w.id), SHIELD) : H.weapon(this.w.id); this.look = L; this.pal = H.palette(L.color, L.hairColor); this.cache = null; this.swing = this.w.group === 'magic' ? L.color : '#bfc3cf'; return this;
     }
     keys(name) { const m = /^combo([123])$/.exec(name); return m ? this.w.moves[m[1] - 1] : name === 'cast' ? this.w.cast : null; }
     // ความยาวตามธรรมชาติของท่า (วินาที)
@@ -64,7 +67,9 @@
     tip(side) { const P = this.pose(), s = H.solve(P, this.look.sex); return this.world(this.end(P, s, side), this.rot(P)); }
 
     build(P) {
-      const L = this.look, w = this.w, s = H.solve(P, L.sex), M = this.rot(P), c = this.clip, k = P.wpn; H.body(M, s); const strike = this.keys(c.name) && c.t > c.T * 0.25 && c.t < c.T * 0.8, look = c.name === 'down' || c.name === 'hurt' || this.blink < 0 ? 'shut' : strike || c.name === 'dodge' ? 'shout' : ''; H.head(M, s, look); H.hair(M, s, L.hair);
+      const L = this.look, w = this.w, s = H.solve(P, L.sex), M = this.rot(P), c = this.clip, k = P.wpn, G = s.gear = L.gear || {}; H.body(M, s); const strike = this.keys(c.name) && c.t > c.T * 0.25 && c.t < c.T * 0.8, look = c.name === 'down' || c.name === 'hurt' || this.blink < 0 ? 'shut' : strike || c.name === 'dodge' ? 'shout' : ''; H.head(M, s, look); H.hair(M, s, L.hair, G.helmet); if (G.helmet) H.helmet(M, s, G.helmet);
+      if (this.shielded) { const v = q => H.V3.mv(s.U, q); if (k) { const n = v([-0.45, 1, 0.1]); H.shield(M, add(s.hands.l[0], mul(H.V3.unit(n), 3.2)), n, G.shield, [0, 0, 1]); } else if (c.name !== 'sit' && c.name !== 'down') H.shield(M, add(s.hip, v([0, w.carry === 'back' ? -12.5 : -9, 15.5])), v([0, -1, 0.05]), G.shield, v([0, 0, 1])); }
+     
       if (k) { const st = Object.assign({ time: this.time }, k.st), f = H.SHAPE[w.id], m = w.main; f(H.grip(M, s.hands[m][0], k.D[0], k.D[1], k.e), st); if (k.LD) f(H.grip(M, s.hands[m === 'r' ? 'l' : 'r'][0], k.LD[0], k.LD[1], k.le), Object.assign({}, st, st.l)); } else H.carry(M, w, c.name, c.t / c.T * 2, s, this.time); return M;
     }
     amb() { const l = this.light; if (!l) return [0, 0, 0, 0]; const n = parseInt(l.color.slice(1), 16); return [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255, l.amount === undefined ? 0.09 : l.amount]; }
@@ -83,7 +88,7 @@
       for (const n of ['a', 'b']) { let run = []; const flush = () => { if (run.length > 2) { const X = p => sx + p.x * scale, Y = p => sy + (p.y * 0.5 - p.z) * scale, life = q => 1 - (this.time - q.at) / 0.13, N = run.length; g.beginPath(); run.forEach(q => g.lineTo(X(q[n][0]), Y(q[n][0]))); for (let i = N - 1; i >= 0; i--) { const q = run[i], w = cl(life(q), 0, 1) * (i / N) * 0.95, a = q[n][0], b = q[n][1]; g.lineTo(mix(X(a), X(b), w), mix(Y(a), Y(b), w)); } g.closePath(); g.lineWidth = 4 * scale; g.strokeStyle = '#33232d'; g.stroke(); g.fillStyle = this.swing; g.fill(); g.beginPath(); run.forEach(q => g.lineTo(X(q[n][0]), Y(q[n][0]))); g.lineWidth = 2 * scale; g.strokeStyle = '#ece4d8'; g.stroke(); } run = []; }; for (const q of h) { if (!q[n] || run.length && q.c !== run[0].c) flush(); if (q[n]) run.push(q); } flush(); } g.restore();
     }
   }
-  H.Hero = Hero; H.SINS = SINS; H.HAIRS = HAIRS; H.LIGHT = LIGHT; H.UNIT = UNIT; H.CLIPS = clipDefaults; H.weaponId = weaponId; H.create = o => new Hero(o); H.load = async o => new Hero(o);
+  H.Hero = Hero; H.SINS = SINS; H.HAIRS = HAIRS; H.LIGHT = LIGHT; H.REALMS = REALMS; H.SLOTS = SLOTS; H.UNIT = UNIT; H.CLIPS = clipDefaults; H.weaponId = weaponId; H.create = o => new Hero(o); H.load = async o => new Hero(o);
   // ตั้งแสงตามดัน 1-7: hero.light = AldriaHeroes.scene(5)
   H.scene = (d, amount) => LIGHT[d] ? { color: LIGHT[d], amount: amount === undefined ? 0.09 : amount } : null;
 })();

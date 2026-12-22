@@ -38,12 +38,12 @@
   const wrap = (a, b) => a + ((((b - a) % 360) + 540) % 360) - 180, mixV = (a, b, t) => typeof a === 'number' && typeof b === 'number' ? mix(a, b, t) : Array.isArray(a) && Array.isArray(b) ? a.map((v, i) => mixV(v, b[i] === undefined ? v : b[i], t)) : t < 0.5 ? a : b;
   const FREE = { r: [26, -34, 13], l: [-26, -34, 13] };
   // ตำแหน่งมือของคีย์หนึ่ง  main = มือที่กุมอาวุธ
-  function place(w, k, n, s, D, e) { const q = n === 'r' ? k.R : k.L, m = w.main; if (typeof q === 'number') { const o = s.hands[n === 'r' ? 'l' : 'r'][0]; return H.grip(null, o, D[0], D[1], e).p(q, ...(n !== m ? w.off : [0, 0])); } return add(add(s.hip, mv(rx(-k.lean), [0, 0, 21.5])), sph(...(q || FREE[n]))); }
+  function place(w, k, n, s, D, e) { const q = n === 'r' ? k.R : k.L, m = w.main; if (typeof q === 'number') { const o = s.hands[n === 'r' ? 'l' : 'r'][0]; return H.grip(null, o, D[0], D[1], e).p(q, ...(n !== m ? w.off : [0, 0])); } return add(add(s.hip, mv(rx(-k.lean), [0, 0, 21.5])), sph(...(q || w.free && w.free[n] || FREE[n]))); }
   function mixK(w, a, b, t) {                                        // ท่าระหว่างคีย์ a กับ b
     const p = mixP(a.P, b.P, t), D = [mix(a.D[0], b.D[0], t), mix(a.D[1], b.D[1], t)], e = mix(a.e, wrap(a.e, b.e), t), lean = mix(a.lean, b.lean, t), st = {}; for (const k of new Set([...Object.keys(a.st), ...Object.keys(b.st)])) st[k] = a.st[k] === undefined ? b.st[k] : b.st[k] === undefined ? (typeof a.st[k] === 'number' ? mix(a.st[k], 0, t) : a.st[k]) : mixV(a.st[k], b.st[k], t);
     if (b.st.gone !== undefined || a.st.gone !== undefined) st.gone = b.st.gone ? 1 : 0;
     const A = Object.assign({}, a, { lean }), B = Object.assign({}, b, { lean }); p.main = w.main; delete p.depth;
-    p.arm = (n, sj, sgn, s) => { const qa = n === 'r' ? a.R : a.L, qb = n === 'r' ? b.R : b.L, xa = qa || FREE[n], xb = qb || FREE[n]; const to = tup(xa) && tup(xb) ? place(w, Object.assign({}, B, { [n === 'r' ? 'R' : 'L']: xa.map((v, i) => mix(v, xb[i], t)) }), n, s, D, e) : mix3(place(w, A, n, s, D, e), place(w, B, n, s, D, e), t); return H.reach(sj, to, sgn, s.U); };
+    p.arm = (n, sj, sgn, s) => { const qa = n === 'r' ? a.R : a.L, qb = n === 'r' ? b.R : b.L, z = w.free && w.free[n] || FREE[n], xa = qa || z, xb = qb || z; const to = tup(xa) && tup(xb) ? place(w, Object.assign({}, B, { [n === 'r' ? 'R' : 'L']: xa.map((v, i) => mix(v, xb[i], t)) }), n, s, D, e) : mix3(place(w, A, n, s, D, e), place(w, B, n, s, D, e), t); return H.reach(sj, to, sgn, s.U); };
     const la = a.LD || b.LD, lb = b.LD || a.LD; p.wpn = { D, e, st, LD: la ? [mix(la[0], lb[0], t), mix(la[1], lb[1], t)] : null, le: mix(a.le, wrap(a.le, b.le), t) }; return p;
   }
 

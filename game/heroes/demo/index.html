@@ -14,12 +14,14 @@ button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:va
 .act{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:14px;display:grid;grid-template-columns:repeat(2,68px);gap:9px}.act button{height:60px;padding:0;border:3px solid var(--ink);background:var(--paper);color:var(--ink);box-shadow:0 4px 0 var(--ink)}.act button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}#atk{background:var(--sun)}
 #joy{position:absolute;left:calc(16px + env(safe-area-inset-left));bottom:16px;width:116px;height:116px;border-radius:50%;background:rgba(33,22,31,.42);border:3px solid rgba(255,241,210,.5);touch-action:none;display:none}#joy i{position:absolute;left:33px;top:33px;width:44px;height:44px;border-radius:50%;background:var(--paper);border:3px solid var(--ink)}@media(hover:none),(pointer:coarse){#joy{display:block}}
 section{padding:16px max(16px,env(safe-area-inset-left)) 0}h2{margin:0 0 8px;font-size:17px;font-weight:500;color:var(--soft)}.row{display:flex;flex-wrap:wrap;gap:8px}.row+.row{margin-top:10px}
+.gear{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;margin-top:12px}.gear>span{color:var(--soft);font-size:15px}.gear .row{margin:0}.note{margin:8px 0 0;font-size:14px;color:var(--soft)}.note:empty{display:none}
 #eight{width:100%;height:auto;border-radius:12px;margin-top:12px}#info{margin:14px 0 0;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
 </style></head><body><main>
 <div class="stage"><canvas id="game" aria-label="แมพทดลอง ใช้ WASD จอย หรือแตะพื้นเพื่อเดิน"></canvas><div id="who"><b></b><span></span></div><div id="joy" aria-hidden="true"><i></i></div>
 <div class="act"><button id="cast">ร่าย</button><button id="hold" aria-pressed="false">ค้างร่าย</button><button id="dodge">หลบ</button><button id="atk">ตี</button></div></div>
 <section><h2>บาป</h2><div class="row" id="sins"></div></section>
 <section><h2>อาวุธ</h2><div class="row" id="grp"></div><div class="row" id="wps"></div></section>
+<section><h2>ชุด</h2><div class="row" id="sets"></div><div class="gear" id="gear"></div><p class="note" id="note"></p></section>
 <section><h2>แมพ</h2><div class="row" id="maps"></div></section>
 <section><h2>ดูครบ 8 ทิศ</h2><div class="row" id="clips"></div><canvas id="eight" role="img" aria-label="ท่าที่เลือกในทั้ง 8 ทิศ"></canvas><p id="info"></p></section>
 </main>
