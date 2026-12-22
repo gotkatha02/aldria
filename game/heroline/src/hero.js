@@ -27,9 +27,12 @@
     // การต่อท่า: ตัวเดิมเล่นท่าดิบ ส่วนความนุ่ม 0.1 วินาทีแรกผสมเองจากท่าที่เห็นล่าสุด
     join() { if (this.sw && !this.mount) this.sw.k = 0; super.join(); } over(P) { return P; }
     from() { if (this.mount || !this.pup || !this.clip || this.fresh || this.time - (this.seen || -9) > 0.3) return null; return this.aim(); }
-    play(name, o) { const c = this.clip, was = this.pup && !this.busyPlay && c && c.name !== name || /combo|cast|hurt|dodge/.test(name) ? this.from() : null; const T = super.play(name, o); if (this.clip !== c && was) this.mixing = { P: was, t: this.time, T: /combo/.test(name) ? 0.07 : BLEND }; return T; }
+    play(name, o) { const c = this.clip, was = this.pup && !this.busyPlay && c && c.name !== name || /combo|cast|hurt|dodge/.test(name) ? this.from() : null; const T = super.play(name, o);
+      // คอมโบต่อเนื่อง: เกมเล่นท่ายาว 95% ของจังหวะตี แล้วกลับการ์ดแวบเดียวก่อนตีครั้งถัดไป ถ้าคอมโบก่อนหน้าเพิ่งจบไม่ถึง 0.22 วิ ท่าใหม่เริ่มจากท่าจบเดิม อาวุธจึงไม่สะบัดกลับไปกลับมา
+      const m = /^combo([23])$/.exec(name), e = this.ended; if (m && this.clip !== c && this.clip.from === undefined && e && e.n === m[1] - 1 && this.time - e.at < 0.22) this.clip.from = m[1] - 2;
+      if (this.clip !== c && was) this.mixing = { P: was, t: this.time, T: /combo/.test(name) ? 0.07 : BLEND }; return T; }
     tick(h, now) { const a = this.armed; let was = null; if (this.clip && this.holds(this.clip.name) !== a && !this.fresh) was = this.mixing ? null : this.from(); super.tick(h, now); if (was && !this.mixing) this.mixing = { P: was, t: now, T: 0.16 }; }
-    update(dt, vx, vy) { super.update(dt, vx, vy); while (this.tr.length && this.time - this.tr[0].at > SHOW) this.tr.shift(); if (this.mixing && this.time - this.mixing.t >= this.mixing.T) this.mixing = null; }
+    update(dt, vx, vy) { { const c = this.clip; if (c && /^combo/.test(c.name) && c.t > c.T * 0.6) this.ended = { n: +c.name[5], at: this.time }; } super.update(dt, vx, vy); while (this.tr.length && this.time - this.tr[0].at > SHOW) this.tr.shift(); if (this.mixing && this.time - this.mixing.t >= this.mixing.T) this.mixing = null; }
     phase(c) { return c.loop ? (c.t / c.T) % 1 : clamp(c.t / c.T, 0, 1); }
     // ท่าเต็มความละเอียดตอนนี้ (รวมช่วงต่อท่า)
     aim() { const c = this.clip, P = L.poseOf(H, this, c, this.phase(c), this.armed), m = this.mixing; if (!m) return P; const u = clamp((this.time - m.t) / m.T, 0, 1); return L.blend(H, m.P, P, u * u * (3 - 2 * u)); }

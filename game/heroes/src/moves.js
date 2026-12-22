@@ -172,7 +172,9 @@
   // อาวุธเดิมที่เปลี่ยนท่า: K = { ready, moves: [คอมโบ 1-3], cast, channel, hold } ภาษาเดียวกับ data.js ช่องที่ไม่ใส่ใช้ของเดิม  ตัวเอกแบบอื่นใช้ท่าของตัวเองได้โดยไม่แตะตัวเดิม (ดู game/heroline/src/keys.js)
   function rework(w, K) { const q = Object.assign({}, w, { tracks: {} }), k = x => key(q, x); if (K.ready) q.ready = tidy(K.ready.map(k), q); if (K.moves) q.moves = w.moves.map((m, i) => K.moves[i] ? K.moves[i].map(k) : m); const c = K.ready ? casts(q) : w; q.cast = K.cast ? K.cast.map(k) : c.cast; q.channel = K.channel ? tidy(K.channel.map(k), q) : c.channel; if (K.hold) q.hold = K.hold; return q; }
   // ท่าโจมตี name = 0-2 หรือ 'cast'  from = ท่าก่อนหน้าในคอมโบ (0-1) ถ้าต่อกัน
-  function track(w, name, from) { const id = name + '<' + from; return w.tracks[id] || (w.tracks[id] = new Track(w, name === 'cast' ? w.cast : w.moves[name], from === undefined ? null : w.moves[from][w.moves[from].length - 1])); }
+  // ท่าที่จบด้วยการหมุนครบรอบ = หันหน้าเดิม ท่าถัดไปจึงไม่คลายหมุนย้อนกลับ
+  const level = k => Math.abs(k.b[11]) > 180 ? Object.assign({}, k, { b: k.b.map((c, j) => j === 11 ? ((c % 360) + 540) % 360 - 180 : c) }) : k;
+  function track(w, name, from) { const id = name + '<' + from; return w.tracks[id] || (w.tracks[id] = new Track(w, name === 'cast' ? w.cast : w.moves[name], from === undefined ? null : level(w.moves[from][w.moves[from].length - 1]))); }
   // จุดของฝ่าเท้าที่ใกล้พื้นที่สุด [หน้าหลัง, สูง] จากช่องเท้าในท่า
   const contact = (v, i) => { const y = v[i + 1], z = 3.4 + v[i + 2], c = C(v[i + 3]), s = S(v[i + 3]), a = [y - 2.6 * c + 3.4 * s, z - 2.6 * s - 3.4 * c], b = [y + 4.2 * c + 3.4 * s, z + 4.2 * s - 3.4 * c]; return v[i + 3] < -1 ? b : v[i + 3] > 1 ? a : [y, Math.min(a[1], b[1])]; };
   const still = (w, k) => compose(w, k.b, k.r, k.l, k.hm, k.ho || FREE[other[w.main]], k.g[0] ? k.g : [0, 0], k.d, k.ld, k.st, k.ex);      // ท่าของคีย์เดียว
