@@ -50,3 +50,4 @@
 
 @media (orientation: portrait) { #wsign { top: 24vh; } #wsign b { font-size: clamp(20px, 6.4vw, 30px); white-space: normal; } .wf { flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { #wsign, .wsb, .wc, .wm, #wlate, #wlate .cm .wi { animation: none; } }
+.wsic { width: 46px; height: 46px; margin-top: 6px; } .wsbar .note { margin: 0; }

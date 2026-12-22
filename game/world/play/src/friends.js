@@ -114,7 +114,7 @@
     if (q.type === 'feature') { const f = FEAT.find(v => v[0].test(s.name)); if (f) { f[1](W); return true; } } return false;
   });
   // เข้าเมืองครั้งแรก คนในเมืองสอนทำอาหาร 2 อย่าง
-  G.listen((what, d) => { if (what !== 'map' || !d.town || !G.pl) return; need('gather'); const R = window.AldriaGather, L = R ? R.learn(G.pl, d.zone) : []; if (L.length) setTimeout(() => { if (on()) UI.say('ได้สูตรใหม่ ' + L.length + ' อย่าง', L.map(id => R.item(id).name).join(' · ')); }, 4200); });
+  G.listen((what, d) => { if (what !== 'map' || !d.town || !G.pl) return; need('gather'); const R = window.AldriaGather, L = R ? R.learn(G.pl, d.zone) : []; if (L.length) setTimeout(() => { if (on()) UI.say('ได้สูตรใหม่ ' + L.length + ' อย่าง', L.map(id => R.item(id).name).join(' · ')); }, 7000); });
 
   // ------------------------------------------------------------ สัตว์ขี่: เสียงฝีเท้าของแต่ละตัว
   X.ticks.push(W => { const M = G.mount, m = M && M.on ? M.m : null; W.player.mount = m ? (window.AldriaMounts.byId.get(m.id) || {}).zone : null; }); G.listen((what, d) => { if (what === 'mount' && d.why !== 'room') sfx(d.on ? 'mount_up' : 'mount_off'); });

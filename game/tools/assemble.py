@@ -17,6 +17,13 @@ def world_files():
     return {'mobs': ['world/mobs/' + f for f in js(os.path.join(GAME, 'world/mobs')) if re.match(r'art_z\d\d', f)], 'zones': zones}
 world = world_files()
 open(os.path.join(GAME, 'world/play/files.js'), 'w', encoding='utf-8').write('window.ALDRIA_WORLD_FILES = ' + json.dumps(world, indent=1) + ';\n')
+# the numbers of the open world (order 60) as a script: json cannot be read by a page opened from a folder. The powers of the field
+# bosses join the planner's and the items' own lists before those are put to work
+numbers, out = '../design/world/world_data.json', os.path.join(GAME, 'world/play/numbers.js')
+if os.path.exists(os.path.join(GAME, numbers)):
+    D = {k: v for k, v in json.loads(read(numbers)).items() if k not in ('about', 'field_scale', 'quests')}
+    open(out, 'w', encoding='utf-8').write('window.ALDRIA_WORLD_DATA = ' + json.dumps(D, ensure_ascii=False, separators=(',', ':')) + ';\nAldriaWorldData.addPowers(ALDRIA_WORLD_DATA, ALDRIA_DATA, AldriaItemsData);\n')
+elif os.path.exists(out): os.remove(out)
 inline = lambda f: '/* ' + f + ' */\n' + read(f).replace('</script', '<\\/script') + '\n'
 block = re.search(r'<!--SCRIPTS-->(.*?)<!--/SCRIPTS-->', src, re.S)
 has = lambda f: os.path.exists(os.path.normpath(os.path.join(GAME, f)))
