@@ -134,7 +134,7 @@
     if (!p.halo) p.path('M22 -53l12 3l-3 9l-11 -3z', '#3b2a35', 2.8).path('M-38 -44q6 -9 14 -4q6 -6 9 2z', MOSS, 2.6);
     for (const [x, k, o] of [[-61, 1, 0], [61, 1, 1.4]]) lantern(p, x, -51, k, sw + 0.1 * sin(a + o), mad);
     // ป้ายห้ามตกปลา
-    p.at(v > 0 ? -24 : 22, -12, 1, q => { q.path('M0 6L0 18', null, 6).path('M0 6L0 18', null, 2.6, T); q.cel('M-13 -12L13 -10L12 9L-12 8Z', CREAM, { x: -2, lw: 3.2 }); if (!p.halo) q.path('M3 -7L3 0Q3 5 -1.5 4Q-4 3 -4 0', null, 2.6).dot(0, -1, 8, null, 2.6, '#d9342f').path('M-5.6 -6.6L5.6 4.6', null, 2.6, '#d9342f'); }, 0.07 + 0.04 * w);
+    p.at(v > 0 ? -24 : 22, v > 0 ? -21 : -12, 1, q => { q.path('M0 6L0 26', null, 6).path('M0 6L0 26', null, 2.6, T); q.cel('M-13 -12L13 -10L12 9L-12 8Z', CREAM, { x: -2, lw: 3.2 }); if (!p.halo) q.path('M3 -7L3 0Q3 5 -1.5 4Q-4 3 -4 0', null, 2.6).dot(0, -1, 8, null, 2.6, '#d9342f').path('M-5.6 -6.6L5.6 4.6', null, 2.6, '#d9342f'); }, 0.07 + 0.04 * w);
   };
   def('ปู่ปลาบึกหลังวิหาร', { w: 76, h: 136, shade: 1.05, gait: 'crawl', walk: 1.2, idle: 2.6, melee: 'z06_whip', meleeColor: '#d6ecff', die: 'crumble', glow: '#ffe27a', bits: FISH, moves: { wave: 'z06_spout', slam: 'z06_flop', summon: 'z06_call' }, colors: { wave: '#8fe0ff', slam: '#c9b08a', summon: '#e8ff7a' }, rest: { hF: [16, 14], hB: [-10, 14] },
     draw: sized(0.88, (p, P, v) => {
