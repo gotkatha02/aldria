@@ -42,6 +42,8 @@
         const D = M.DEFS[j.name], d = M.DATA.find(q => q.name === j.name); if (!D || !d) return [{ sheets: [] }, []]; if (!D.name) D.name = j.name; const set = new M.MobSet(1, j.s), sh = set.sheets(D), L = [], tr = [], v = d.kind === 'elite' ? 'elite' : '';
         for (const [a, s] of sh.atoms(d)) for (const w of [1, -1]) { sh.get(a, s, w, v); if (a === 'hurt' || a === 'walk' || a === 'idle') sh.get(a, s, w, v + '+white'); } if (v) sh.fx('ring'); for (const [k, q] of sh.c) { const cv = q.cv.transferToImageBitmap ? q.cv.transferToImageBitmap() : q.cv; tr.push(cv); L.push([k, Object.assign({}, q, { cv })]); } return [{ sheets: L }, tr];
       },
+      // แผ่นเดียวกันแบบจิ๋ว ต่อเป็นภาพของแผนที่เต็มจอ
+      thumb(j) { const r = view(j.id, j.s), k = j.cx + ',' + j.cy, cv = give(r.make('chunks', k, j.cx, j.cy).cv); r.chunks.delete(k); return [{ cv }, [cv]]; },
       forget(j) { for (const k of [...views.keys()]) if (!j.keep.includes(k.split('|')[0])) views.delete(k); for (const k of [...maps.keys()]) if (!j.keep.includes(k)) maps.delete(k); for (const k of [...arts.keys()]) if (!j.arts.includes(k)) arts.delete(k); return null; },
     };
     const pump = () => { if (!Q.length) { busy = false; return; } busy = true; let b = 0; for (let i = 1; i < Q.length; i++) if (Q[i].pr < Q[b].pr) b = i; const j = Q.splice(b, 1)[0], t0 = performance.now(); try { const r = DO[j.op](j); if (r) self.postMessage(Object.assign({ n: j.n, op: j.op, id: j.id, s: j.s }, r[0]), r[1]); } catch (e) { self.postMessage({ n: j.n, op: j.op, id: j.id, err: String((e && e.stack) || e).slice(0, 400) }); } setTimeout(pump, rest && j.pr >= 2 ? (performance.now() - t0) * rest : 0); };
@@ -51,7 +53,7 @@
   // โค้ดของทุกไฟล์ที่ช่างต้องใช้ ตามลำดับในหน้าเกม   ไฟล์ที่ประกอบแล้วอ่านจากแท็กสคริปต์ หน้า dev ขอจากเซิร์ฟเวอร์
   const WANT = /^(maps\/src\/|maps\/art\/(kit|common|spots|looks|mobs|town)\.|maps\/view\/render\.|mobs\/src\/|world\/(src|art|view|mobs|zones)\/|world\/play\/src\/art\.)/;      // โค้ดของโซนที่ยังหลับ ส่งตามไปทีหลัง (awake)
   async function sources() {
-    const L = []; for (const s of document.querySelectorAll('script')) { const src = s.getAttribute('src'), m = src ? null : /^\/\* (\S+) \*\/\n/.exec(s.textContent.slice(0, 120)), f = src || (m && m[1]); if (!f || !WANT.test(f) || s.dataset.zone) continue; if (src && location.protocol === 'file:') throw new Error('หน้า dev ที่เปิดจากไฟล์ อ่านโค้ดส่งให้ช่างไม่ได้ ทำบนเธรดหลักแทน'); L.push([f, src ? await fetch(s.src).then(r => { if (!r.ok) throw new Error(f); return r.text(); }) : s.textContent]); } return L;
+    const L = []; for (const s of document.querySelectorAll('script')) { const src = s.getAttribute('src'), m = src ? null : /^\/\* (\S+) \*\/\n/.exec(s.textContent.slice(0, 120)), f = src || (m && m[1]); if (!f || !WANT.test(f) || s.dataset.nap) continue; if (src && location.protocol === 'file:') throw new Error('หน้า dev ที่เปิดจากไฟล์ อ่านโค้ดส่งให้ช่างไม่ได้ ทำบนเธรดหลักแทน'); L.push([f, src ? await fetch(s.src).then(r => { if (!r.ok) throw new Error(f); return r.text(); }) : s.textContent]); } return L;
   }
 
   // ------------------------------------------------------------ ฝั่งเกม
@@ -93,6 +95,7 @@
   async function askPlate(b, i, j, pr) {
     const k = i + ',' + j, s = b.s; if (b.asked.has(k)) return b.asked.get(k).p; const e = { at: now(), done: false }; b.asked.set(k, e); e.p = send('plate', { id: b.id, s, cx: i, cy: j, pr }).then(d => { e.done = true; b.asked.delete(k); if (shelf.get(b.id) !== b || b.s !== s) return; addPieces(d.art, s, d.pieces); put(b, k, d.full, d.floor); B.stats.plates++; }, () => { e.done = true; b.asked.delete(k); }); return e.p;
   }
+  B.thumb = (id, k, cx, cy) => send('thumb', { id, s: k, cx, cy, pr: 6 }).then(d => d.cv);
   function put(b, k, full, floor) { const g = R.map === (b.guts && b.guts.map) || (R.map && R.map.id === b.id) ? R : b.guts; if (!g || !g.chunks) return; g.chunks.set(k, full); g.floors.set(k, floor); }
   const lacks = (M2, k) => { const c = M2.get(k); return !c || c.soft; };
 
@@ -117,7 +120,7 @@
   B.prepare = async (id, o, prog, lazy) => {
     R = G.stageR; const b = boxOf(id); if (b.job && !lazy) b.rush = true; if (b.job) return b.job; b.rush = !lazy;
     return b.job = (async () => {
-      const step = f => { if (prog) prog(f); }, z = zoneOf(id); step(0.05); teach(z); const code = rouse(b, z), map = await getMap(id); await code; if (map && map.moody) { map.mood = moodOf(id); map.moody = false; } if (!map) return null; if (map.city && B.on && !b.sent) { b.sent = true; const { ents, livers, ...m } = map; tell('put', { id, map: Object.assign({}, m, { npcs: m.npcs.map(({ talk, now: _, ...n }) => n) }) }); } if (lazy) await frame();
+      const step = f => { if (prog) prog(f); }, z = zoneOf(id); step(0.05); teach(z); const code = rouse(b, z), map = await getMap(id); await code; if (map && map.moody) { map.mood = moodOf(id); map.moody = false; } if (!map) return null; if (map.city && B.on && !b.sent) { b.sent = true; const { ents, livers, at, ...m } = map; tell('put', { id, map: Object.assign({}, m, { npcs: m.npcs.map(({ talk, now: _, ...n }) => n) }) }); } if (lazy) await frame();
       if (!b.guts || b.guts.map !== map || b.s !== R.s) { if (!(R.map === map && b.s === R.s)) { b.guts = makeGuts(map); } b.s = R.s; b.asked.clear(); } step(0.2); if (lazy) await frame();
       const to = X.arrival(map, o || {}), L = around(to.x, to.z, 0).filter(q => inside(map, q[0], q[1])), have = () => (R.map === map ? R.chunks : b.guts.chunks); let n = 0; const more = () => step(0.2 + 0.7 * ++n / (L.length + 2));
       if (B.on) { await Promise.all(L.map(q => lacks(have(), q[0] + ',' + q[1]) ? askPlate(b, q[0], q[1], lazy ? 3 : 0).then(more) : more()).concat(send('folk', { id, s: b.s, pr: lazy ? 3.5 : 0.5 }).then(d => { addPieces(d.art, b.s, d.pieces); more(); }, () => 0))); }
@@ -154,7 +157,7 @@
     // แผ่นที่ยังไม่มา รอช่างได้ครู่หนึ่ง นานกว่านั้นวาดเอง
     r.plate = (cx, cy, full) => { if (!mine() || !B.on) return plate(cx, cy, full); const k = cx + ',' + cy, hit = r.have(full ? 'chunks' : 'floors', k); if (hit) return hit; const b = boxOf(r.map.id), e = b.asked.get(k); if (!r.fresh33) { if (!e) { askPlate(b, cx, cy, 0); return null; } if (now() - e.at < 700) return null; B.stats.late++; } return plate(cx, cy, full); };
     r.ahead = V => { if (!mine() || !B.on) return ahead(V); if (r.mobs && now() > (r.rest || 0) && r.mobs.sharpen()) r.rest = now() + 200; };
-    const draw = r.draw.bind(r); r.draw = o => { if (M && o.mob) fitMobs(r.map); if (mine()) { if (o.actors && G.W && G.W.map === r.map && X.thingsOf) o.actors.push(...X.thingsOf(G.W)); r.fresh33 = r.fill || !r.was || Math.abs(o.x - r.cam.x) + Math.abs(o.y * 0.5 - 30 - r.cam.y) > 900; if (r.chunks && r.chunks.size > 34) trim({ guts: r }, 28); } draw(o); };
+    const draw = r.draw.bind(r); r.draw = o => { if (M && o.mob) fitMobs(r.map); if (mine()) { if (G.W && G.W.map === r.map && X.thingsOf) { const W = G.W, under = o.ground; if (o.actors) o.actors.push(...X.thingsOf(W)); o.ground = (g, ox, oy, s) => { if (under) under(g, ox, oy, s); for (const f of X.floor) try { f(g, W, (x, y, up) => [x * s + ox, (y * 0.5 - (up || 0)) * s + oy], s); } catch (e) { console.warn(e); } }; } r.fresh33 = r.fill || !r.was || Math.abs(o.x - r.cam.x) + Math.abs(o.y * 0.5 - 30 - r.cam.y) > 900; if (r.chunks && r.chunks.size > 34) trim({ guts: r }, 28); } draw(o); };
   };
   // กรอบของมอนที่แค่ยืน เดิน หรือโดนตี พอดีตัว (ตอนง้างกับตีใช้กรอบกว้างของตัววาด)   ตัวที่ยืนหลังต้นไม้ต้องวาดผ่านแผ่นพัก กรอบเล็กจึงเร็วขึ้นหลายเท่า
   const TIGHT = new Map(), tight = v => { const k = v.name + '|' + v.size; let b = TIGHT.get(k); if (!b) { const D = v.D, B0 = (M.BOXES || {})[v.name] || {}; let x = D.w * 1.5 + 16, up = D.h + 48 + (D.fly || 0), dn = D.w * 0.75 + 16; for (const a of ['idle|', 'walk|', 'hurt|']) { const q = B0[a]; if (q) { x = Math.max(x, -q[0], q[2]); up = Math.max(up, -q[1]); dn = Math.max(dn, q[3]); } } TIGHT.set(k, b = [x * v.size + 6, up * v.size + 6, dn * v.size + 6]); } return b; };
@@ -166,9 +169,9 @@
   let folkAt = -9, last = 0, dir = [0, 0];
   B.tick = Wd => {
     if (!R || !Wd || !Wd.world || !R.map || R.map !== Wd.map) return; const t = now(); if (t - last < 60) return; last = t; const p = Wd.player, b = boxOf(R.map.id); b.s = R.s; const v = Math.hypot(p.vx, p.vz); dir = v > 40 ? [p.vx / v, p.vz / v] : dir;
-    if (B.on && waiting.size < INFLIGHT + 1) {
-      const live = [...waiting.values()].filter(q => q.op === 'plate').length; let room = INFLIGHT - live; const L = around(p.x + dir[0] * 300, p.z + dir[1] * 420, 1).filter(q => inside(R.map, q[0], q[1])); for (const q of L) { if (room <= 0) break; const k = q[0] + ',' + q[1]; if (!lacks(R.chunks, k) || b.asked.has(k)) continue; askPlate(b, q[0], q[1], 1); room--; }
-      if (folkAt !== R.s && !waiting.size) { folkAt = R.s; const s = R.s, id = R.map.id; send('folk', { id, s, pr: 4 }).then(d => addPieces(d.art, s, d.pieces), () => 0); if (Wd.map.monsters.length) B.mobs(Wd.map); }
+    const queue = [...waiting.values()].filter(q => q.op !== 'thumb'); if (B.on && queue.length < INFLIGHT + 1) {
+      const live = queue.filter(q => q.op === 'plate').length; let room = INFLIGHT - live; const L = around(p.x + dir[0] * 300, p.z + dir[1] * 420, 1).filter(q => inside(R.map, q[0], q[1])); for (const q of L) { if (room <= 0) break; const k = q[0] + ',' + q[1]; if (!lacks(R.chunks, k) || b.asked.has(k)) continue; askPlate(b, q[0], q[1], 1); room--; }
+      if (folkAt !== R.s && !queue.length) { folkAt = R.s; const s = R.s, id = R.map.id; send('folk', { id, s, pr: 4 }).then(d => addPieces(d.art, s, d.pieces), () => 0); if (Wd.map.monsters.length) B.mobs(Wd.map); }
     }
     const g = X.gateNear(Wd), id = g && g.steps < (B.on ? EARLY : X.C.AHEAD) ? g.gate.to : null; if (id !== B.next) { B.next = id; if (id) tidy(); } if (id && !shelf.get(id)?.job && !B.ready(id, { gate: g.gate.at }) && t - (B.tried || 0) > 600) { B.tried = t; B.prepare(id, { gate: g.gate.at }, null, true).catch(e => console.warn(e)); }
   };

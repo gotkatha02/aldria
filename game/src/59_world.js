@@ -5,7 +5,7 @@
 // ahead (signs, bubbles, the small map, pictures of the next map) is in game/world/play/src.
 'use strict';
 (function () {
-  const A = G.lib('AldriaMaps', '../maps/src'), K = G.lib('AldriaWorld', '../world/src/build.js'); if (!A || !K) return;
+  const A = G.lib('AldriaMaps', '../maps/src'), K = G.lib('AldriaWorld', '../world/src/build.js'); if (!A || !K) return; G.lib('AldriaGather', '../world/gather/src');
   const { T } = A, S = A.CONFIG.TILE, dd = G.dd, clamp = G.clamp;
 
   // ------------------------------------------------------------------ numbers to turn
@@ -19,7 +19,7 @@
     FADE: 0.4,                         // seconds of dark between two maps
     XP_LOSS: 0.03, XP_LOSS_FROM: 20,   // share of a level lost by falling
     REST: 5,                           // seconds without a blow before the hero may leave a field for town
-    PICK_BACK: { ore: 900, wood: 720, herb: 600, fish: 420, chest: 1800 },      // seconds until a place can be gathered again
+    CHEST_BACK: 1800,                  // seconds until a chest is full again
     // health and blows against the tables of design/monsters (level × kind × role). Order 60 may bring finer ones: AldriaWorldData
     // An ordinary one falls to 3–5 blows, one lying in wait to 15–25, a field boss keeps one knight busy for 2–4 minutes
     HP: { normal: 1.4, elite: 0.8, miniboss: 5.5 }, ROLE_HP: { normal: 1, elite: 0.4, miniboss: 0.4 },      // how much of the role's own share of health counts
@@ -108,6 +108,7 @@
     for (const g of map.groups) { g.hx = g.x; g.hy = g.y; g.wake = g.kind === 'elite' ? C.AMBUSH : C.WAKE; if (g.field) map.lords.push(g); }
     for (const w of map.warps) { const q = infoOf(w.to); w.open = has(w.to); w.lv = w.lv || (q && q.lv) || [1, 1]; w.title = w.title || w.name || (q && q.name) || w.to; w.town = !!q && q.kind === 'town'; if (!w.open) w.sprite = 'warp_shut'; }
     for (const s of map.spots) { if (s.type === 'chest') { s.type = 'gather'; s.gather = 'chest'; } label(map, s); } if (map.id === C.CAPITAL) guide(map);      // a chest is a thing to gather: the renderer would draw a second one at the place to stand
+    for (const f of W0.onLoad) f(map);
   }
   // the words on the button; gates of dungeons say when they open
   function label(map, s) {
@@ -141,7 +142,7 @@
     const prop = (k, u, v, n) => m.props.push(Object.assign({ k, n: n || 0 }, at(u, v))); for (const [k, u, v] of [['lamp', 12.6, 15.4], ['lamp', 15.4, 12.6], ['lamp', 21.6, 24.4], ['lamp', 24.4, 21.6], ['banner', 25.2, 28.4], ['banner', 28.4, 25.2], ['flowers', 17, 21.6], ['flowers', 21.6, 17], ['bench', 17.4, 23.6], ['barrels', 30.4, 16.6], ['crates', 19.4, 12.2], ['flowers', 22.6, 16.4], ['banner', -26.4, 21.6], ['banner', -22.4, 24.8], ['banner', 21.6, -26.4], ['banner', 24.8, -22.4], ['banner', -26.6, -23.4], ['banner', -23.4, -26.6]]) prop(k, c + u, c + v);
     const put = (role, name, who, hello, su, sv, nu, nv) => { const s = Object.assign({ id: m.spots.length, type: role, name, r: 125 }, at(c + su, c + sv)); m.spots.push(s); m.npcs.push(Object.assign({ id: m.npcs.length, role, name: who, hello, spot: s.id, art: 'npc_' + role }, at(c + nu, c + nv))); };
     put('comet', 'สถานีดาวหาง', 'พนักงานสถานีดาวหาง', 'ดาวหางไปได้ทุกเมืองที่คุณเคยเดินไปถึงแล้ว', 16, 23.4, 15.4, 24.6); put('inn', 'โรงแรมดาวตก', 'ป้านวล เจ้าของโรงแรม', 'คืนนี้ห้องว่าง ผ้าห่มอุ่นๆ รออยู่', 27, 18, 28.4, 17.4); put('board', 'กระดานภารกิจ', 'เสมียนกระดาน', 'มีงานใหม่เมื่อไรจะติดไว้ตรงนี้', 18.4, 15.8, 19.6, 15.4);
-    Object.assign(m, { id: C.CAPITAL, zone: 0, name: K.MAPS[C.CAPITAL].name, lv: [1, 1], w, h: w, cells, kind, city: true, org: { x: -w * A.K, y: 0 }, size: [w * 2 * A.K / S, w * 2 * A.K / S], rooms: [] });
+    Object.assign(m, { id: C.CAPITAL, zone: 0, name: K.MAPS[C.CAPITAL].name, lv: [1, 1], w, h: w, cells, kind, city: true, org: { x: -w * A.K, y: 0 }, size: [w * 2 * A.K / S, w * 2 * A.K / S], rooms: [], at: (x, y) => { const p = { x: m.org.x + x * S, y: m.org.y + y * S }; return Object.assign(p, A.toGrid(p.x, p.y)); } });
     m.warps = Object.keys(GATE).map((k, i) => { const x = K.MAPS[C.CAPITAL].exits[k] || {}; return Object.assign({ id: i, key: k, to: x.to, at: x.at, name: x.name, lv: x.lv }, at(GATE[k][0], GATE[k][1])); });
     const st = Math.floor(m.spawn.v) * w + Math.floor(m.spawn.u), dist = new Int32Array(N).fill(-1), Q = [st]; dist[st] = 0; let n = 0; const on = new Uint8Array(N); for (let q = 0; q < N; q++) if (walk(q)) { on[q] = 1; n++; }
     for (let i = 0; i < Q.length; i++) for (const e of [Q[i] - 1, Q[i] + 1, Q[i] - w, Q[i] + w]) if (on[e] && dist[e] < 0) { dist[e] = dist[Q[i]] + 1; Q.push(e); } return Object.assign(m, { spawnCell: st, exitCell: st, walk: on, walkNoSecret: on, secretMask: new Uint8Array(N), dist, maxDist: dist.reduce((a, b) => Math.max(a, b), 0), walkable: n });
@@ -169,7 +170,7 @@
     const run = G.run = (old && old.run) || newRun(); run.stats = old && old.run ? run.stats : G.statsOf(pl); run.pl = pl;
     const W = G.newWorld({ map, dungeon: map.safe ? 0 : map.dungeon, kind: map.safe ? 'town' : 'field', floor: 0, seed: (run.seed + (run.visits = (run.visits || 0) + 1) * 977) >>> 0 });
     Object.assign(W, { world: { id, zone: map.zone }, run, pl, dif: run.dif, safe: !!map.safe, look: [], fog: new A.Fog(map), exit: null, exitField: null, spots: null, feel: null, cages: [], buffs: [], place: map.name, use: () => use(W), monLevel: map.safe ? pl.level : Math.round((map.lv[0] + map.lv[1]) / 2), total: map.monsters.length, hold: 0.5 });
-    const free = map.groups.filter(g => !g.field); W.asleep = free.map(g => ({ g, on: false })); W.lords = map.lords.map(g => ({ g, on: false })); for (const s of map.spots) { label(map, s); if (s.gather) s.state = w.picked[id + ':' + s.id] > now() ? 'done' : null; }
+    const free = map.groups.filter(g => !g.field); W.asleep = free.map(g => ({ g, on: false })); W.lords = map.lords.map(g => ({ g, on: false })); if (window.AldriaGather) window.AldriaGather.enter(map); for (const s of map.spots) label(map, s); regrow(W);
     for (const q of W.lords) { const m = map.monsters[q.g.first]; if (w.boss[m.name] > now()) { q.g.dead = m.dead = true; q.g.upAt = 0; } else if (q.g.dead) raise(W, q); }
     const p = G.makePlayer(W, pl, run.stats, run.anim), at = placeOf(map, o); p.x = at.x; p.z = at.z; G.turn(p, at.dir == null ? Math.PI / 2 : at.dir); if (o.heal) p.hp = p.maxHp; else if (old) carry(old, W); else if (o.hp) p.hp = Math.max(1, p.maxHp * o.hp); p.iframe = Math.max(p.iframe, W.safe ? 0 : 1.4);
     if (W.safe) { p.auras.length = 0; W.events = []; w.town = id; } W.field = A.distField(map, p.x, p.z, { max: 1700 }); G.W = W; const first = !w.seen[id]; w.seen[id] = 1; remember(W);
@@ -194,10 +195,10 @@
   function raise(W, q) { q.on = false; home(W, q); W.cleared = Math.max(0, (W.cleared || 0) - 1); }
   function rouse(W, q) {
     const g = q.g, p = W.player, L = W.map.monsters; q.on = true; q.ents = [];
-    for (let i = g.first; i < g.first + g.count; i++) { const m = L[i]; if (m.dead) continue; const e = G.spawnMon(W, m.name, m.level, { x: m.x, z: m.y, kind: m.kind, mods: m.mods, m }); G.turn(e, G.angTo(e, p)); q.ents.push(e); if (m.kind === 'elite') G.floatText(W, e.x, e.z, e.h + 40, m.name, '#7dc4ff', 23); if (g.field) crown(W, e); }
+    for (let i = g.first; i < g.first + g.count; i++) { const m = L[i]; if (m.dead) continue; const e = G.spawnMon(W, m.name, m.level, { x: m.x, z: m.y, kind: m.kind, mods: m.mods, m }); G.turn(e, G.angTo(e, p)); q.ents.push(e); if (m.kind === 'elite') G.floatText(W, e.x, e.z, e.h + 40, m.nick || m.name, '#7dc4ff', 23); if (g.field) crown(W, e); }
   }
   // a field boss has the bar at the top of the screen, uses its skills more often, and loses its temper at half its health
-  function crown(W, e) { e.lord = true; e.cdMult = C.LORD.cd; W.boss = e; const was = e.onHurt; e.onHurt = (w, me, d) => { if (was) was(w, me, d); if (!me.enraged && me.hp > 0 && me.hp < me.maxHp * C.LORD.rage) { me.enraged = true; me.haste = C.LORD.haste; me.hit *= C.LORD.hit; me.speed *= 1.15; G.floatText(w, me.x, me.z, me.h + 30, 'โกรธแล้ว!', '#ff8a5a', 26); G.shake(w, 8); G.sfxAt(w, 'warn', me); } }; }
+  function crown(W, e) { e.lord = e.field = true; e.cdMult = C.LORD.cd; W.boss = e; const was = e.onHurt; e.onHurt = (w, me, d) => { if (was) was(w, me, d); if (!me.enraged && me.hp > 0 && me.hp < me.maxHp * C.LORD.rage) { me.enraged = true; me.haste = C.LORD.haste; me.hit *= C.LORD.hit; me.speed *= 1.15; G.floatText(w, me.x, me.z, me.h + 30, 'โกรธแล้ว!', '#ff8a5a', 26); G.shake(w, 8); G.sfxAt(w, 'warn', me); } }; }
   function packs(W) {
     const p = W.player, near = 1500; let up = 0; for (const e of W.ents) if (e.team === 'm' && !e.dead) up++;
     for (const q of W.asleep) {
@@ -224,7 +225,7 @@
   }
   function fell(W, q, e) {
     const g = q.g, w = save(W.pl), name = W.map.monsters[g.first].name; g.dead = true; q.on = false; W.boss = null; w.boss[name] = now() + (g.respawn || C.BOSS_BACK) * 1000; w.lords = w.lords || {}; w.lords[name] = (w.lords[name] || 0) + 1;
-    G.dropAt(W, e.x, e.z, ['miniboss', 'elite', 'elite'], e.L); G.tell('fieldBoss', { name, up: false, map: W.world.id, zone: W.world.zone, level: e.L, times: w.lords[name] });
+    G.dropAt(W, e.x, e.z, ['miniboss', 'elite', 'elite'], e.L); G.tell('fieldBoss', { name, up: false, level: e.L, times: w.lords[name] });
   }
   // the news that one is back, wherever the hero is in the world
   function watch(W) {
@@ -238,8 +239,9 @@
   // the gate the hero stands in is told once; he must step out before it works again
   function gates(W, dt) {
     const p = W.player, g = K.gateAt(W.map, p.x, p.z); if (!g) { W.hold = Math.max(0, W.hold - dt); W.inGate = null; return; } if (W.hold > 0 || W.inGate === g || p.dead) return; W.inGate = g;
-    if (!has(g.to)) { G.tell('gateShut', { map: W.world.id, to: g.to, name: g.title, lv: g.lv }); return; } W0.cross(W, g);
+    if (!has(g.to)) { G.tell('gateShut', { to: g.to, name: g.title, lv: g.lv }); return; } W0.cross(W, g);
   }
+  const warp = (W, g) => G.tell('warp', { from: W.world.id, to: g.to, gate: g.key, zone: (infoOf(g.to) || {}).zone });
   // the nearest gate that leads somewhere, with its distance in steps
   function gateNear(W) { const p = W.player; let best = null, bd = 1e9; for (const g of W.map.warps) { if (!has(g.to)) continue; const d = dd(g.x, g.y, p.x, p.z) / S; if (d < bd) { bd = d; best = g; } } return best && { gate: best, steps: bd }; }
   const tooHigh = (pl, g) => { const q = infoOf(g.to); return !!q && q.kind !== 'town' && q.lv[0] > pl.level + C.SKULL; };
@@ -249,32 +251,37 @@
   G.spotHere = W => {
     if (!W || !W.world) return spotHere(W); const p = W.player, map = W.map; if (!p || p.dead) return null; let best = null, bd = 1e9;
     for (const s of map.spots) { if (s.state || s.type === 'talk') continue; const d = dd(s.x, s.y, p.x, p.z), r = s.r || (map.safe ? 125 : 100); if (d <= r && d < bd) { bd = d; best = s; } }
-    for (const n of map.npcs) { if (n.role !== 'talk' || !n.hello) continue; const at = n.now || n, d = dd(at.x, at.y, p.x, p.z) + 24; if (d < 150 && d < bd) { bd = d; best = n.talk || (n.talk = { id: 'npc' + n.id, type: 'talk', npc: n, name: n.name || '', label: 'คุยกับ' + (n.name || 'คนนี้').split(' ')[0] }); } }
+    for (const n of map.npcs) { if (n.role !== 'talk' || !(n.hello || n.quester)) continue; const at = n.now || n, d = dd(at.x, at.y, p.x, p.z) + 24; if (d < 150 && d < bd) { bd = d; best = n.talk || (n.talk = { id: 'npc' + n.id, type: 'talk', npc: n, name: n.name || '', label: 'คุยกับ' + (n.name || 'คนนี้').split(' ')[0] }); } }
     return best;
   };
+  // the person at a spot, or the one who only talks
+  const whoAt = (W, s) => (s.type === 'talk' ? s.npc : W.map.npcs.find(n => n.spot === s.id)) || null;
   // does what the rules can do here and answers { type, spot, ... }; pages are opened by game/world/play/src/pages.js
   function use(W) {
-    const s = G.spotHere(W); if (!s) return null; const out = { type: s.type, spot: s, npc: s.npc || W.map.npcs.find(n => n.spot === s.id) || null }, at = { map: W.world.id, zone: W.world.zone };
-    if (out.npc && out.npc.name) G.tell('talk', Object.assign({ name: out.npc.name, role: out.npc.role }, at));
-    if (s.type === 'gather' || s.type === 'chest') out.got = pick(W, s); else if (s.type === 'inn') rest(W, s); else if (s.type === 'feature') G.tell('feature', Object.assign({ name: s.name }, at)); else if (s.locked) out.shut = true;
+    const s = G.spotHere(W); if (!s) return null; const out = { type: s.type, spot: s, npc: whoAt(W, s) };
+    if (out.npc && out.npc.name) G.tell('talk', { name: out.npc.name, role: out.npc.role });
+    if (s.type === 'gather' || s.type === 'chest') out.got = pick(W, s); else if (s.type === 'inn') rest(W, s); else if (s.type === 'feature') G.tell('feature', { name: s.name }); else if (s.locked) out.shut = true;
     if (G.UI && W0.onUse) W0.onUse(W, out); return out;
   }
-  // order 59 brings games for this (AldriaGather.at); without it a place simply gives a little
+  // ore, wood, herbs and fish come from order 59 (AldriaGather), which also says when a place rests: on the screen the hero works at
+  // it with a press at the right moment or a cast of the line (friends.js), in node the work is done at once. A chest simply opens
+  const wild = s => (s.gather === 'chest' ? null : window.AldriaGather);
   function pick(W, s) {
-    const X = window.AldriaGather, p = W.player, L = W.map.lv[1], kind = s.gather, r = W.rng; if (X && X.at && kind !== 'chest' && X.at(s, p, W) !== false) { taken(W, s); return null; }
-    const M = W.pl.inv.mats, got = {}, add = (k, n) => { n = Math.round(n); if (n > 0) { M[k] = (M[k] || 0) + n; got[k] = n; } };
-    if (kind === 'ore') { add('iron', 2 + r() * 2 + L / 30); if (r() < 0.12) add('crystal', 1); } else if (kind === 'wood') add('iron', 1 + r() * 2 + L / 40); else if (kind === 'herb') { add('powder', 1 + r() * 1.4 + L / 45); G.healPlayer(W, p.maxHp * 0.25); } else if (kind === 'fish') { const g = Math.round((6 + r() * 8) * (1 + L / 9)); W.pl.inv.gold += g; got.gold = g; } else G.dropAt(W, s.x, s.y, Array(8).fill('normal').concat(r() < 0.35 ? ['elite'] : []), L);
-    if (p.anim && p.anim.playFit) p.anim.playFit('cast', 0.7, {}); G.burst(W, s.x, s.y, 40, kind === 'chest' ? '#ffd34e' : '#c8f0a0', 16, 200, 0.6); taken(W, s); return got;
+    const X = wild(s), p = W.player, r = W.rng; if (X && W0.onGather) { W0.onGather(W, s); return null; }
+    if (X) { const a = X.at(s, W.pl); for (let i = 0; !a.done && i < 2e3; i++) { a.update(0.03); if (a.phase === 'bite' || a.ring < 0.02) a.press(); else if (a.phase === 'reel') { if (a.fight || a.tension > 0.7) a.release(); else a.press(); } } fresh(W, s); return a.result; }
+    const w = save(W.pl), t = now(); G.dropAt(W, s.x, s.y, Array(8).fill('normal').concat(r() < 0.35 ? ['elite'] : []), W.map.lv[1]); if (p.anim && p.anim.playFit) p.anim.playFit('cast', 0.7, {}); G.burst(W, s.x, s.y, 40, '#ffd34e', 16, 200, 0.6);
+    w.picked[W.world.id + ':' + s.id] = t + C.CHEST_BACK * 1000 * (0.85 + r() * 0.3); for (const k in w.picked) if (w.picked[k] <= t) delete w.picked[k]; fresh(W, s); G.tell('spot', { type: 'chest', kind: 'wild', name: 'หีบ' }); return {};
   }
-  function taken(W, s) { const w = save(W.pl), key = W.world.id + ':' + s.id, t = now(), sec = C.PICK_BACK[s.gather] || 900; s.state = 'done'; s.back = w.picked[key] = t + sec * 1000 * (0.85 + W.rng() * 0.3); for (const k in w.picked) if (w.picked[k] <= t) delete w.picked[k]; G.tell('gather', { kind: s.gather, id: key, map: W.world.id, zone: W.world.zone, level: W.map.lv[1] }); }
-  function regrow(W) { const w = save(W.pl), t = now(); for (const s of W.map.spots) if (s.state === 'done' && s.gather && !(w.picked[W.world.id + ':' + s.id] > t)) s.state = null; }
+  // is there something to take here now?
+  function fresh(W, s) { const X = wild(s), q = X ? X.peek(s, W.pl) : null; s.state = (q ? !q.ready : save(W.pl).picked[W.world.id + ':' + s.id] > now()) ? 'done' : null; if (q) s.label = q.kind === 'fish' ? PICK.fish : PICK[q.kind] + ' ' + q.name; }
+  const regrow = W => { for (const s of W.map.spots) if (s.gather) fresh(W, s); };
   function rest(W, s) { const p = W.player, w = save(W.pl); p.hp = p.maxHp; p.sp = p.num.pools.sp.usable; p.ch = p.num.usable; for (const k in p.cds) p.cds[k] = 0; const q = steps(W.map, s.x, s.y); w.town = W.world.id; w.bed = { map: W.world.id, x: +q[0].toFixed(2), y: +q[1].toFixed(2) }; }
 
   // ------------------------------------------------------------------ the comet: to any town the hero has walked to, for gold by the distance
   const zoneOf = id => K.ZONES.find(z => z.maps.includes(id));
-  function fare(pl, from, to) { const a = zoneOf(from), b = zoneOf(to); if (!a || !b) return 0; const d = Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]); return Math.round((14 + d) * (1 + pl.level / 11)); }
+  function fare(pl, from, to) { const a = zoneOf(from), b = zoneOf(to), M = window.AldriaWorldMap; if (!a || !b) return 0; if (M && M.R) return M.R.fare(a.n, b.n); const d = Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]); return Math.round((14 + d) * (1 + pl.level / 11)); }
   function stations(pl) { const w = save(pl), here = w.map; return K.ZONES.map(z => { const id = townOf(z.n), q = infoOf(id); return { id, zone: z.n, name: z.town, land: z.name, lv: z.lv, open: has(id), seen: !!w.seen[id], here: id === here, fare: fare(pl, here, id), kind: q && q.kind }; }); }
-  function ride(to) { const pl = G.pl, q = stations(pl).find(s => s.id === to); if (!q || !q.open || !q.seen || q.here) return { ok: false, msg: 'ยังไปที่นั่นไม่ได้' }; if (pl.inv.gold < q.fare) return { ok: false, msg: 'ทองไม่พอ ต้องใช้ ' + G.fmt(q.fare) }; pl.inv.gold -= q.fare; G.tell('warp', { from: pl.world.map, to, fare: q.fare, zone: q.zone }); return { ok: true, to, fare: q.fare }; }
+  function ride(to) { const pl = G.pl, q = stations(pl).find(s => s.id === to); if (!q || !q.open || !q.seen || q.here) return { ok: false, msg: 'ยังไปที่นั่นไม่ได้' }; if (pl.inv.gold < q.fare) return { ok: false, msg: 'ทองไม่พอ ต้องใช้ ' + G.fmt(q.fare) }; pl.inv.gold -= q.fare; G.tell('warp', { from: pl.world.map, to, fare: q.fare, zone: q.zone, by: 'comet' }); return { ok: true, to, fare: q.fare }; }
 
   // ------------------------------------------------------------------ selling at a shop: gold for what is in the bag (order 60 sets prices)
   G.priceOf = it => Math.max(1, Math.round((4 + it.lv * 1.1) * [1, 3, 9, 30, 40][it.rar] * (1 + (it.plus || 0) * 0.15)));
@@ -307,10 +314,11 @@
   const calm = W => W.safe || W.t - W.player.lastHurt > C.REST && !W.ents.some(e => e.team === 'm' && !e.dead && dd(e.x, e.z, W.player.x, W.player.z) < 520);
 
   // ------------------------------------------------------------------ told to the others: kills and deaths carry the place
-  const tell = G.tell;
-  G.tell = (what, d) => { const W = G.W; if (W && W.world && (what === 'kill' || what === 'death' || what === 'loot')) { d = Object.assign({ map: W.world.id, zone: W.world.zone }, d); if (what === 'kill') W.monLevel = d.level; } if (what === 'level' && NEWS[d.level] && G.say) G.say('เลเวล ' + d.level + ': ' + NEWS[d.level]); tell(what, d); };
+  const tell = G.tell, HERE = new Set(['kill', 'death', 'loot', 'gather', 'spot', 'skill', 'talk', 'feature', 'gateShut', 'fieldBoss']); let dying = null;
+  const kill = G.killEnemy; G.killEnemy = (W, e, o) => { const was = dying; dying = e; try { return kill(W, e, o); } finally { dying = was; } };
+  G.tell = (what, d) => { const W = G.W; if (W && W.world && HERE.has(what)) { d = Object.assign({ map: W.world.id, zone: W.world.zone }, d); if (what === 'kill') { W.monLevel = d.level; if (dying && dying.m && dying.m.nick) d.nick = dying.m.nick; } } if (what === 'level' && NEWS[d.level] && G.say) G.say('เลเวล ' + d.level + ': ' + NEWS[d.level]); tell(what, d); };
 
   // the seam between the rules and the screen: a gate, by itself, is crossed at once (node); the page fades first
-  const W0 = G.world = { C, K, crown, has, load, enter, arrival: placeOf, leave, use, step, steps, fromSteps, infoOf, townOf, zoneOf, lookOf, monOf, numbers, gateNear, tooHigh, doorstep, stations, fare, ride, lordList, lordMap, wakeAt, resume, save, remember, calm, label, oldCity, oldTown: () => fit === false || !K.has(C.CAPITAL), clock: 0, now: () => Date.now(),
-    cross: (W, g) => enter(g.to, { gate: g.at, from: W.world.id }), onUse: null, onFall: null, marks: [] };
+  const W0 = G.world = { C, K, crown, has, load, enter, arrival: placeOf, leave, use, whoAt, step, steps, fromSteps, infoOf, townOf, zoneOf, lookOf, monOf, numbers, gateNear, tooHigh, doorstep, stations, fare, ride, lordList, lordMap, wakeAt, resume, save, remember, calm, label, oldCity, oldTown: () => fit === false || !K.has(C.CAPITAL), regrow, clock: 0, now: () => Date.now(),
+    warp, cross: (W, g) => { warp(W, g); return enter(g.to, { gate: g.at, from: W.world.id }); }, onLoad: [], onUse: null, onGather: null, onFall: null, marks: [] };
 })();

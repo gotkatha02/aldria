@@ -43,13 +43,14 @@
       if (far < 460) { const c = X.badge(q.gather, 27 * D, PAPER); g.globalAlpha = Math.min(1, (460 - far) / 120); g.drawImage(c, a[0] - c.width / 2, a[1] - 96 * s + bob - c.height / 2); g.globalAlpha = 1; }
     }
     // ปุ่มกำลังหมายถึงใคร
-    const u = W.useAt; if (u && !W.over && !G.paused && u.type !== 'dungeon' && u.type !== 'pit' && !u.gather) { const n = u.npc || map.npcs.find(q => q.spot === u.id), q = n ? n.now || n : u, sp = n && R.sprites.get(n.art || 'npc_' + n.role, n.n || 0, 0), a = at(q.x, q.y, (sp ? sp.up : 60) + 30); if (!talk.some(b => b.n === n)) { const z = 8 * D, y = a[1] + Math.sin(t * 5) * 3 * D; g.beginPath(); g.moveTo(a[0] - z, y - z); g.lineTo(a[0] + z, y - z); g.lineTo(a[0], y + z * 0.5); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 5 * D; g.strokeStyle = INK; g.stroke(); g.fillStyle = SUN; g.fill(); } }
+    const u = W.useAt; if (u && !W.over && !G.paused && u.type !== 'dungeon' && u.type !== 'pit' && !u.gather) { const n = X.whoAt(W, u), q = n ? n.now || n : u, sp = n && R.sprites.get(n.art || 'npc_' + n.role, n.n || 0, 0), a = at(q.x, q.y, (sp ? sp.up : 60) + 30); if (!talk.some(b => b.n === n)) { const z = 8 * D, y = a[1] + Math.sin(t * 5) * 3 * D; g.beginPath(); g.moveTo(a[0] - z, y - z); g.lineTo(a[0] + z, y - z); g.lineTo(a[0], y + z * 0.5); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 5 * D; g.strokeStyle = INK; g.stroke(); g.fillStyle = SUN; g.fill(); } }
     for (const f of X.signs) try { f(g, W, at, D); } catch (e) { console.warn(e); } g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
   }
 
   // ------------------------------------------------------------ ของที่เรียงหน้าหลังกับตัวละคร: หีบที่เปิดแล้ว ทับหีบปิดในแผ่นพื้น   ใบอื่นเติมได้ที่ G.world.things.push(W => [{ x, y, w, h, draw(g, sx, sy, s) }])
   X.things = [W => W.map.spots.filter(q => q.gather === 'chest' && q.state && W.map.world).map(q => ({ x: q.x - 44.8, y: q.y - 70.4 + 0.5, w: 130, h: 110, draw: (g, x, y) => { const o = G.stageR.sprites.get('chest_open', 0, 0); if (o) g.drawImage(o.img, x - o.X, y - o.Y); } }))];
-  let kept = null, keptAt = 0; X.thingsOf = W => { const now = performance.now(); if (!kept || kept.W !== W || now > keptAt) { let L = []; for (const f of X.things) try { L = L.concat(f(W) || []); } catch (e) { console.warn(e); } kept = { W, L }; keptAt = now + 250; } return kept.L; };
+  X.thingsOf = W => { const L = []; for (const f of X.things) try { L.push(...(f(W) || [])); } catch (e) { console.warn(e); } return L; };
+  X.floor = [];      // วาดบนพื้นใต้ตัวละคร: G.world.floor.push((g, W, toScreen, s) => {})
 
   // ------------------------------------------------------------ ต่อท้ายการวาดของเกม
   const draw = G.drawWorld; let clock = 0; G.drawWorld = (W, dt, real) => {

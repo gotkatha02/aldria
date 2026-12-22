@@ -1,5 +1,5 @@
-// pages.js — ป้ายกับหน้าต่างของโลกเปิด: ป้ายชื่อแมพ ม่านรอโหลด ป้ายหัวกะโหลก สถานีดาวหาง กระดานเจ้าถิ่น ขายของ หน้าล้ม
-// หน้าตาเดียวกับ game/hud (หมึก กระดาษ แดด)   ใบ 55 (แผนที่โลก) กับใบ 57 (ภารกิจ) มาแทนสถานีกับกระดานได้ที่ plug.js
+// pages.js — ป้ายกับหน้าต่างของโลกเปิด: ป้ายชื่อแมพ ม่านรอโหลด ป้ายหัวกะโหลก ขายของ หน้าล้ม
+// หน้าตาเดียวกับ game/hud (หมึก กระดาษ แดด)   แผนที่โลก สถานีดาวหาง กระดาน และภารกิจ อยู่ใน friends.js
 (function () {
   'use strict'; const G = window.G, X = G && G.world, UI = G && G.UI, K = window.AldriaHudKit; if (!X || !UI || !K || typeof document === 'undefined') return;
   const el = G.el, app = document.getElementById('app'), ic = (n, c, cls) => el('i', { class: cls || 'wi', html: K.icon(n, c) }), nameOf = id => (X.infoOf(id) || {}).name || id, short = n => String(n).split(' ')[0], clock = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -32,22 +32,6 @@
     let go = false; const q = X.infoOf(g.to); P.card({ cls: 'skull', icon: 'skull', color: '#ffb4a0', title: 'ข้างหน้าแรงกว่าคุณมาก', sub: q.name, body: [el('div', { class: 'vs' }, el('div', {}, el('small', {}, 'มอนที่นั่น'), el('b', { class: 'hot' }, X.lvText(q.lv))), el('i', {}, '›'), el('div', {}, el('small', {}, 'คุณ'), el('b', {}, 'Lv ' + G.pl.level))), el('p', { class: 'note' }, 'โดนไม่กี่ทีก็ล้มได้ เข้าไปดูแล้ววิ่งกลับก็ไม่เสียหาย')],
       buttons: [['เข้าไปเลย', () => { go = true; P.close(); }, 'red'], ['ถอยก่อน', () => P.close(), 'go']], onClose: () => done(go) });
   });
-
-  // ------------------------------------------------------------ สถานีดาวหางแบบง่าย (ใบ 55 มีฉากบินบนแผนที่โลก)
-  P.station = onGo => {
-    const L = X.stations(G.pl), can = L.filter(s => s.open && s.seen), rest = L.filter(s => s.open && !s.seen).length, msg = el('p', { class: 'note' }, rest ? 'อีก ' + rest + ' เมืองจะเปิดเมื่อคุณเดินไปถึงด้วยเท้าครั้งแรก' : 'คุณไปครบทุกเมืองที่เปิดอยู่แล้ว');
-    P.card({ cls: 'list', icon: 'comet', title: 'สถานีดาวหาง', sub: 'ทองที่มี ' + G.fmt(G.pl.inv.gold), body: [el('div', { class: 'rows' }, ...can.map(s => { const poor = !s.here && G.pl.inv.gold < s.fare, b = el('button', { type: 'button', class: 'rw' + (s.here ? ' here' : '') + (poor ? ' poor' : ''), disabled: s.here ? 'disabled' : null, onclick: () => { if (poor) { msg.textContent = 'ทองไม่พอ ไป' + short(s.name) + 'ต้องใช้ ' + G.fmt(s.fare); msg.classList.add('bad'); G.sfx('no'); return; } const r = X.ride(s.id); if (!r.ok) { msg.textContent = r.msg; return; } P.close(); onGo(s.id); } }, ic(s.zone ? 'home' : 'comet', s.zone ? X.danger(s.lv, false) : '#ffe08a'), el('div', {}, el('b', {}, s.name), el('small', {}, s.zone ? s.land + ' · ' + X.lvText(s.lv) : 'เมืองหลวงกลางทวีป')), s.here ? el('em', {}, 'อยู่ที่นี่') : el('em', { class: 'fare' }, ic('coin'), G.fmt(s.fare))); return b; })), msg] });
-  };
-  // ดาวหางพุ่งข้ามจอตอนมืด แตะเพื่อข้าม
-  P.fly = (to, ms) => new Promise(ok => { const box = el('div', { id: 'wfly' }, ...Array.from({ length: 26 }, (_, i) => el('s', { style: `left:${(i * 37) % 100}%;top:${(i * 53) % 100}%;animation-delay:-${(i * 0.13).toFixed(2)}s` })), el('div', { class: 'st' }, el('u'), ic('comet')), el('b', {}, nameOf(to))); let over = false; const end = () => { if (over) return; over = true; box.classList.add('out'); setTimeout(() => box.remove(), 180); ok(); }; box.addEventListener('pointerdown', end); app.append(box); G.sfx('portal'); setTimeout(end, G.calm ? 500 : ms || 1500); });
-
-  // ------------------------------------------------------------ กระดานประจำเมือง: เจ้าถิ่นอยู่ไหน กลับมาเมื่อไร และแมพที่เหมาะกับเลเวล (ใบ 57 มีภารกิจกับใบล่าค่าหัว)
-  P.board = () => {
-    const pl = G.pl, w = X.save(pl), fields = Object.values(X.K.MAPS).filter(m => m.kind === 'field' && X.has(m.id)), fit = fields.slice().sort((a, b) => Math.abs((a.lv[0] + a.lv[1]) / 2 - pl.level) - Math.abs((b.lv[0] + b.lv[1]) / 2 - pl.level))[0], lords = X.lordList(pl).filter(q => X.has(q.map)).sort((a, b) => Math.abs(a.level - pl.level) - Math.abs(b.level - pl.level)).slice(0, 8);
-    const point = (id, name, icon) => () => { X.guide(id, name, icon); P.close(); UI.say('ชี้ทางให้แล้ว', 'ตามลูกศรไป' + name); }, L = lords.map(q => { const st = el('em'); return { q, st, row: el('button', { type: 'button', class: 'rw', onclick: point(q.map, nameOf(q.map), 'lord') }, ic('lord', '#ff9a3c'), el('div', {}, el('b', {}, q.name), el('small', {}, nameOf(q.map) + ' · Lv ' + q.level + (q.times ? ' · ปราบแล้ว ' + q.times + ' ครั้ง' : ''))), st) }; });
-    const tick = () => { const now = new Map(X.lordList(pl).map(q => [q.name, q])); for (const { q, st } of L) { const s = now.get(q.name); st.className = s.up ? 'up' : ''; st.textContent = s.up ? 'อยู่ที่ลาน' : 'อีก ' + clock(s.left); } }; tick();
-    P.card({ cls: 'list', icon: 'board', title: 'กระดานประจำเมือง', sub: 'แตะรายการเพื่อให้ลูกศรนำทาง', tick, body: [fit ? el('h3', {}, 'เหมาะกับเลเวลคุณ') : null, fit ? el('div', { class: 'rows' }, el('button', { type: 'button', class: 'rw', onclick: point(fit.id, fit.name, 'quest') }, ic('map', X.danger(fit.lv, false)), el('div', {}, el('b', {}, fit.name), el('small', {}, X.lvText(fit.lv) + (w.seen[fit.id] ? '' : ' · ยังไม่เคยไป'))), el('em', { class: 'go' }, 'นำทาง'))) : null, el('h3', {}, 'เจ้าถิ่น'), L.length ? el('div', { class: 'rows' }, ...L.map(q => q.row)) : el('p', { class: 'note' }, 'ยังไม่มีข่าวเจ้าถิ่นแถวนี้')].filter(Boolean) });
-  };
 
   // ------------------------------------------------------------ ขายของ: แท็บเพิ่มในหน้าร้าน
   const RAR = [['ธรรมดา', 0], ['หายากลงไป', 1], ['อีพิคลงไป', 2]]; let selling = false; const picked = new Set();

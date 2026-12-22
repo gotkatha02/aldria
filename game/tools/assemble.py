@@ -18,15 +18,15 @@ def world_files():
 world = world_files()
 open(os.path.join(GAME, 'world/play/files.js'), 'w', encoding='utf-8').write('window.ALDRIA_WORLD_FILES = ' + json.dumps(world, indent=1) + ';\n')
 inline = lambda f: '/* ' + f + ' */\n' + read(f).replace('</script', '<\\/script') + '\n'
-# the code of a zone sleeps in the page as plain text and runs when somebody comes near (world/play/src/list.js), so the game
-# opens as fast with sixteen zones as with one
-sleeping = '\n'.join('<script type="text/plain" data-zone="%d" data-src="%s">%s</script>' % (int(re.search(r'z(\d\d)', f).group(1)), f, inline(f)) for f in world['mobs'] + world['zones'])
-src = re.sub(r'<!--WORLD-(MOBS|ZONES)-->.*?<!--/WORLD-\1-->', '', src, flags=re.S)
 block = re.search(r'<!--SCRIPTS-->(.*?)<!--/SCRIPTS-->', src, re.S)
-# data-later: a file another order brings; left out until it is there
 has = lambda f: os.path.exists(os.path.normpath(os.path.join(GAME, f)))
-files = [f for f, later in re.findall(r'<script src="([^"]+)"( data-later="\d+")?></script>', block.group(1)) if has(f) or not later]
-js = '\n'.join('<script>' + inline(f) + '</script>' for f in files) + '\n' + sleeping
+# data-later: a file another order brings; left out until it is there
+# data-nap: code that sleeps in the page as plain text until somebody needs it (world/play/src/list.js), like the code of every
+# zone: the game opens as fast with sixteen zones as with one
+tags = [(f, dict(re.findall(r'data-(\w+)="([^"]*)"', more))) for f, more in re.findall(r'<script src="([^"]+)"([^>]*)></script>', re.sub(r'<!--WORLD-(MOBS|ZONES)-->.*?<!--/WORLD-\1-->', '', block.group(1), flags=re.S))]
+tags = [(f, d) for f, d in tags if has(f) or 'later' not in d]
+naps = [(str(int(re.search(r'z(\d\d)', f).group(1))), f) for f in world['mobs'] + world['zones']] + [(d['nap'], f) for f, d in tags if 'nap' in d]
+js = '\n'.join('<script>' + inline(f) + '</script>' for f, d in tags if 'nap' not in d) + '\n' + '\n'.join('<script type="text/plain" data-nap="%s" data-src="%s">%s</script>' % (k, f, inline(f)) for k, f in naps)
 out = src[:block.start()] + js + src[block.end():]
 os.makedirs(os.path.join(GAME, 'dist'), exist_ok=True)
 path = os.path.join(GAME, 'dist', 'aldria_game.html')

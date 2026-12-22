@@ -7,32 +7,30 @@
 
   // ------------------------------------------------------------ ช่องเสียบของใบอื่น
   X.users = [];                 // (W, { type, spot, npc, got, shut }) => true ถ้าจัดการเอง ปุ่มนั้นไม่ทำอย่างอื่นต่อ
+  X.first = [];                 // () => {} ก่อนออกเดินทางทุกครั้ง (ปลุกระบบที่หลับอยู่)
   X.ticks = [];                 // (W, วินาที) => {} ทุกเฟรมตอนอยู่ในโลกเปิด
-  // ชี้ทางไปแมพ (ลูกศรบนจอ และหมุดบนแผนที่) ถึงแล้วหายเอง
-  let to = null; X.guide = (map, name, icon) => { to = map ? { map, name: name || nameOf(map), icon: icon || 'quest' } : null; };
-  X.marksFrom.push(W => { if (to && to.map === W.world.id && to.icon !== 'lord') to = null; if (!to) { const w = X.save(W.pl), f = 'z01_f1'; return W.pl.level < 4 && !w.seen[f] && X.has(f) ? [{ map: f, name: 'ทุ่งกังหันลม', icon: 'quest' }] : []; } if (to.map === W.world.id) { const q = W.lords.find(o => !o.g.dead); if (!q) { to = null; return []; } return [{ x: q.g.x, y: q.g.y, name: to.name, icon: 'lord', color: '#5a2438' }]; } return [to]; });
+  X.press = null;               // () => true ถ้าปุ่มใช้ของกำลังเป็นของงานที่ทำค้างอยู่ (จังหวะขุดแร่)
+  X.busy = () => false;         // หน้าของใบอื่นเปิดทับอยู่ไหม
+  X.marksFrom.push(W => (W.pl.level < 4 && !X.save(W.pl).seen.z01_f1 && X.has('z01_f1') ? [{ map: 'z01_f1', name: 'ทุ่งกังหันลม', icon: 'quest' }] : []));      // วันแรกของเกมใหม่
 
   // ------------------------------------------------------------ ตัววาด
   const stage = G.stage; G.stage = cv => { const R = stage(cv); B.hook(R); const label = R.label; R.label = (t, c, z) => { const W = on(); return label(W && ((z === 19 && c === '#fff1d2') || (z === 17 && (W.boss && t === W.boss.name || G.plated && [...G.plated].some(e => e.name === t)))) ? '' : t, c, z); }; return R; };      // ชื่อประตูย้ายขึ้นไปอยู่เหนือวงแสง (scene.js) ใต้วงมีปุ่มของหน้าจอบังอยู่   ชื่อเจ้าถิ่นอยู่บนแถบเลือด ชื่อตัวซุ่มอยู่บนป้ายของหน้าจอแล้ว
   const asleep = G.sleeperView; if (asleep) G.sleeperView = m => { if (m.view || !on()) return asleep(m); const n = X.lookOf(m.name); return n === m.name ? asleep(m) : (m.view = asleep({ name: n, id: m.id })); };      // ยังไม่มีภาพของตัวเอง ยืมตัวที่ใกล้ที่สุด
 
-  // ------------------------------------------------------------ เพลง: ใบ 56 (AldriaAudio.zone) ถ้ามี ไม่มีใช้เพลงดันตามเลเวล
-  const song = G.song; let mine = false; G.song = n => { const A = window.AldriaAudio; if (n !== undefined && !mine && A && A.zone) A.zone(null); return song(n); };
-  function tune(W, boss) {
-    const A = window.AldriaAudio; let n = null; mine = true; try { if (A && A.zone) n = A.zone(W.world.id, { map: W.map.world ? W.map : undefined, boss: !!boss, x: W.player.x, y: W.player.z }); if (!n) n = boss ? (A && A.bossSong ? A.bossSong(1 + (W.map.zone + 5) % 7) : 'd1') : W.safe ? 'town' : 'd' + G.clamp(1 + Math.floor((W.map.lv[0] - 1) / 14), 1, 7); G.song(n); } catch (e) { console.warn(e); } finally { mine = false; }
-  }
+  // ------------------------------------------------------------ เพลง: แมพโลกเปิดดูแลเองใน game/audio/world/src/plug.js (เจ้าถิ่น เสียงเท้า บรรยากาศด้วย) ที่นี่เหลือแค่เมืองหลวงแบบเดิม
+  const tune = W => { const A = window.AldriaAudio; if (!W.map.world) G.song(A && A.zoneSong ? A.zoneSong(C.CAPITAL) : 'town'); };
 
   // ------------------------------------------------------------ เข้าแมพ
   let first = false; G.listen((what, d) => { if (what === 'map') first = d.first; });
   function arrive(id, o) {
     const W = X.enter(id, o), H = window.AldriaHeroes; G.stageR.cam.set = false; if (G.knight) { G.knight.h.light = H ? H.scene(W.map.dungeon) : null; G.knight.play('idle_gd'); } X.hush(); P.signOff(); if (UI.cur !== 'play') UI.blank(); UI.show('play'); UI.hud(); tune(W); G.save(); W.met = new Set(); return W;
   }
-  // ไปแมพ id   o: { gate, spot, x, y, hp, heal, from, fly, say: [หัวข้อ, ข้อความ] }   ม่านปิดในเกม หรือจอมืดทันทีเมื่อมาจากหน้าอื่น
+  // ไปแมพ id   o: { gate, spot, x, y, hp, heal, from, dark: true = จอมืดอยู่แล้ว, say: [หัวข้อ, ข้อความ] }   ม่านปิดในเกม หรือจอมืดทันทีเมื่อมาจากหน้าอื่น
   let going = null; X.go = (id, o) => going || (going = (async () => {
-    o = o || {}; G.paused = true; P.signOff(); if (UI.closeModal) UI.closeModal(); G.paused = true; const seen = on() && UI.cur === 'play', ready = B.ready(id, o); let bar = null; const prep = ready ? null : B.prepare(id, o, f => bar && bar(f));
+    o = o || {}; for (const f of X.first) f(); G.paused = true; P.signOff(); if (UI.closeModal) UI.closeModal(); G.paused = true; const seen = on() && UI.cur === 'play', ready = B.ready(id, o); let bar = null; const prep = ready ? null : B.prepare(id, o, f => bar && bar(f));
     try {
-      if (seen) await X.close(); else { I.k = I.to = 0; document.body.classList.add('wdark'); bar = P.late(nameOf(id), 'กำลังเตรียมแมพ'); }
-      if (o.fly) await P.fly(id); if (prep) { let ok = false; prep.then(() => { ok = true; }, () => { ok = true; }); await Promise.race([prep, wait(260)]); if (!ok && !bar) bar = P.late(nameOf(id), 'กำลังเตรียมแมพ'); await prep; }
+      if (seen && !o.dark) await X.close(); else { I.k = I.to = 0; document.body.classList.add('wdark'); if (!seen) bar = P.late(nameOf(id), 'กำลังเตรียมแมพ'); }
+      if (prep) { let ok = false; prep.then(() => { ok = true; }, () => { ok = true; }); await Promise.race([prep, wait(260)]); if (!ok && !bar) bar = P.late(nameOf(id), 'กำลังเตรียมแมพ'); await prep; }
       await G.loadMobs('world', G.stageR.s); if (!seen) await steady(bar); B.hold(id); const W = arrive(id, o); X.open(); await frames(2); P.lateOff(); G.paused = false; P.sign(W.map, first); if (o.say) setTimeout(() => { if (G.W === W) UI.say(...o.say); }, 3100); B.tick(W); return W;
     } catch (e) { console.error(e); X.clearIris(); P.lateOff(); if (on()) G.paused = false; else UI.title(); return null; }
   })().finally(() => { going = null; }));
@@ -41,7 +39,7 @@
 
   // ------------------------------------------------------------ ประตู
   X.cross = async (W, g) => {
-    if (going || P.isOpen()) return; if (X.tooHigh(W.pl, g) && !X.save(W.pl).seen[g.to]) { const ok = await P.skull(g); if (G.W !== W) return; if (!ok) { const q = X.doorstep(W.map, g.key); if (q) { W.player.x = q.x; W.player.z = q.z; G.turn(W.player, q.dir); W.path = W.goTo = null; } return; } } G.sfx('portal'); X.go(g.to, { gate: g.at, from: W.world.id });
+    if (going || P.isOpen() || X.busy()) return; if (X.tooHigh(W.pl, g) && !X.save(W.pl).seen[g.to]) { const ok = await P.skull(g); if (G.W !== W) return; if (!ok) { const q = X.doorstep(W.map, g.key); if (q) { W.player.x = q.x; W.player.z = q.z; G.turn(W.player, q.dir); W.path = W.goTo = null; } return; } } X.warp(W, g); X.go(g.to, { gate: g.at, from: W.world.id });
   };
 
   // ------------------------------------------------------------ เริ่มเกม กลับจากดัน ลานซ้อม
@@ -50,39 +48,38 @@
     if (fresh) q = { id: C.CAPITAL, gate: C.FIRST_GATE, heal: true, say: ['ออกเดินทาง', 'ลงใต้ผ่านประตูนี้ ไปทุ่งกังหันลม'] }; else if (back) { const r = X.resume(pl), I0 = X.infoOf(r.id); q = back.kind === 'dummy' || (I0 && I0.kind === 'town') ? { id: r.id, x: r.x, y: r.y, heal: true } : X.wakeAt(pl); } else q = X.resume(pl);
     if (!fresh && !back && old) q.say = ['ยินดีต้อนรับสู่โลกเปิด', 'เดินออกประตูเมืองไปได้ทั้งสี่ทิศ ของเดิมอยู่ครบ']; if (pl.from === 1) pl.from = 2; return X.go(q.id, q);
   };
-  for (const k of ['startRun', 'startDummy', 'startPit', 'jumpTo']) { const f = G[k]; if (f) G[k] = (...a) => { const W = on(); if (W) { X.remember(W); X.leave(W); X.hush(); P.signOff(); to = null; } return f(...a); }; }
+  for (const k of ['startRun', 'startDummy', 'startPit', 'jumpTo']) { const f = G[k]; if (f) G[k] = (...a) => { const W = on(); if (W) { X.remember(W); X.leave(W); X.hush(); P.signOff(); } return f(...a); }; }
   const leave = G.leaveRun; G.leaveRun = () => { const W = on(); if (!W) return leave(); G.pause(false); if (W.safe) return; if (!X.calm(W)) { G.sfx('no'); UI.say('ยังกลับไม่ได้', 'มอนยังอยู่ใกล้ ถอยออกมาแล้วรอ 5 วินาที'); return; } const q = X.wakeAt(G.pl); delete q.heal; X.go(q.id, q); };
-  const title = UI.title; UI.title = () => { const W = on(); if (W) { X.remember(W); G.save(); X.leave(W); } X.hush(); P.signOff(); P.close(); X.clearIris(); warmed = false; to = null; title(); soon(); };
+  const title = UI.title; UI.title = () => { const W = on(); if (W) { X.remember(W); G.save(); X.leave(W); } X.hush(); P.signOff(); P.close(); X.clearIris(); warmed = false; title(); soon(); };
 
   // ------------------------------------------------------------ ล้ม
-  X.onFall = W => { mine = true; G.song(null); mine = false; const A = window.AldriaAudio; if (A && A.zone) A.zone(null); G.save(); X.hush(); setTimeout(() => { if (G.W === W && UI.cur === 'play') P.fallen(W, () => { const q = X.wakeAt(G.pl); hud.hide(); X.go(q.id, Object.assign(q, { say: ['ตื่นแล้ว', W.over.lost ? 'เสีย EXP นิดหน่อย ของอยู่ครบ' : 'ไม่เสียอะไรเลย ไปลุยใหม่ได้'] })); }); }, 1700); };
+  X.onFall = W => { G.song(null); G.save(); X.hush(); setTimeout(() => { if (G.W === W && UI.cur === 'play') P.fallen(W, () => { const q = X.wakeAt(G.pl); hud.hide(); X.go(q.id, Object.assign(q, { say: ['ตื่นแล้ว', W.over.lost ? 'เสีย EXP นิดหน่อย ของอยู่ครบ' : 'ไม่เสียอะไรเลย ไปลุยใหม่ได้'] })); }); }, 1700); };
 
   // ------------------------------------------------------------ ปุ่มของแต่ละที่
-  const use = UI.use; UI.use = () => { const W = on(); if (!W) return use(); if (W.over || G.paused || going) return; if (!W.use()) return; W.useAt = null; };
-  const PAGE = { smithy: 'smith', gems: 'skills', tree: 'tree', shop: 'shop', ward: 'ward' }, GOT = { gold: ['ทอง', 'coin', '#ffd34e'], iron: ['เศษเหล็ก', 'ore'], powder: ['ผงเวท', 'gems'], crystal: ['คริสตัล', 'gems'], core: ['แก่นดาว', 'meteor'] };
+  const use = UI.use; UI.use = () => { const W = on(); if (!W) return use(); if (W.over || G.paused || going || (X.press && X.press())) return; if (!W.use()) return; W.useAt = null; };
+  const PAGE = { smithy: 'smith', gems: 'skills', tree: 'tree', shop: 'shop', ward: 'ward' };
   X.onUse = (W, q) => {
     for (const f of X.users) try { if (f(W, q) === true) return; } catch (e) { console.warn(e); } const s = q.spot, n = q.npc;
     if (q.type === 'talk') { G.sfx('ui_tap'); if (n) X.speak(n, n.hello || '…'); return; }
-    if (q.type === 'gather' || q.type === 'chest') { G.sfx(s.gather === 'chest' ? 'chest' : 'pickup'); for (const k in q.got || {}) { const [name, icon, color] = GOT[k] || [((G.MATS || {})[k]) || k, 'bag']; if (k === 'gold') hud.loot({ gold: q.got[k] }); else hud.loot({ name: (G.MATS || {})[k] || name, rar: 1, n: q.got[k], color: color || '#d8f0a8', icon }); } return; }
+    if (q.type === 'gather') return;      // หีบเปิดแล้ว ของป่าไปทำต่อใน friends.js
     if (q.shut) { G.sfx('no'); if (s.type === 'pit') UI.say('ฝาหินปิดอยู่', G.farmOpen(W.pl) ? 'ปราบบอสครบ 7 ดันก่อน' : 'เปิดเมื่อถึงเลเวล ' + C.FARM_LEVEL); else UI.say('ประตูดันยังปิดอยู่', 'เปิดเมื่อถึงเลเวล ' + C.FARM_LEVEL + ' ตอนนี้คุณเลเวล ' + W.pl.level); return; }
     if (s.type === 'dungeon') { UI.gate(s.dungeon); return; } if (s.type === 'pit') { UI.pitGate(); return; } if (s.type === 'training') { G.startDummy(); return; }
     if (s.type === 'stash') { G.sfx('ui_open'); G.paused = true; G.savePage(['stash', 'build', 'backup'], 'stash', () => { G.paused = false; }); return; }
-    if (s.type === 'inn') { sleep(W, s, n); return; } if (s.type === 'comet') { P.station(id => X.go(id, { spot: 'comet', fly: true, from: W.world.id })); return; } if (s.type === 'board') { P.board(); return; }
+    if (s.type === 'inn') { X.sleep(W, s, n); return; }
     if (PAGE[s.type]) { G.sfx('ui_open'); UI.town(PAGE[s.type]); return; } if (n && n.hello) X.speak(n, n.hello); else UI.say(s.name || nameOf(W.world.id));
   };
-  async function sleep(W, s, n) { G.paused = true; await X.close(); const b = P.late('หลับปุ๋ย', 'zZz'); b(1); G.sfx('heal'); await wait(G.calm ? 250 : 750); P.lateOff(); X.open(); G.paused = false; UI.hud(); G.save(); UI.say('ฟื้นเต็มแล้ว', 'ถ้าล้ม จะตื่นที่' + (s.name && s.name.length < 24 && !n ? s.name : 'โรงแรมนี้')); }
+  X.sleep = async (W, s, n) => { G.paused = true; await X.close(); const b = P.late('หลับปุ๋ย', 'zZz'); b(1); G.sfx('heal'); await wait(G.calm ? 250 : 750); P.lateOff(); X.open(); G.paused = false; UI.hud(); G.save(); UI.say('ฟื้นเต็มแล้ว', 'ถ้าล้ม จะตื่นที่' + (s.name && s.name.length < 24 && !n ? s.name : 'โรงแรมนี้')); };
 
   // ------------------------------------------------------------ หน้าจอ: ชื่อแมพ เลเวล ลูกศรที่หมาย ปุ่มที่ใช้ได้ และหน้าหยุดเกม
   const up = hud.update.bind(hud); let at = 0, hint = null;
   hud.update = (st, dt) => {
     const W = on(); if (W && st && st.map) {
-      const t = performance.now(); if (t - at > 60) { at = t; const s = W.over || going ? null : G.spotHere(W); W.useAt = s; hint = s ? { label: s.label || s.name, locked: !!s.locked, key: 'E' } : null; }
+      const t = performance.now(); if (t - at > 60) { at = t; const s = W.over || going ? null : G.spotHere(W); W.useAt = s; hint = X.hint && X.hint(W, s) || (s ? { label: s.label || s.name, locked: !!s.locked, key: 'E' } : null); }
       st.use = hint; st.map.name = W.safe ? W.map.name.split(' ')[0] : W.map.name; st.map.floor = W.safe ? 'เมือง' : X.lvText(W.map.lv); st.map.cleared = undefined; st.map.exits = X.marksOf(W).filter(q => G.dd(q.x, q.y, W.player.x, W.player.z) > 260).slice(0, 2).map(q => ({ x: q.x, y: q.y, name: q.name || 'ที่หมาย' })); if (st.boss && W.boss && W.boss.lord) { st.boss.phases = [50]; st.boss.phase = W.boss.enraged ? 2 : 1; st.boss.enraged = false; if (st.elites) st.elites = st.elites.filter(q => q.name !== W.boss.name); }
     } up(st, dt);
   };
-  const bars = UI.hud; UI.hud = () => { bars(); const W = on(), bar = document.querySelector('.ah .pages'); if (!W || !bar) return; const b = bar.lastElementChild; if (!b || b.dataset.w33) return; const n = b.cloneNode(true); n.dataset.w33 = 1; n.lastChild.textContent = window.AldriaWorldMap && window.AldriaWorldMap.open ? 'แผนที่โลก' : 'แผนที่'; n.addEventListener('click', () => { G.sfx('ui_open'); X.openMap(); }); b.replaceWith(n); };
-  X.openMap = () => { const W = on(), M = window.AldriaWorldMap; if (W && M && M.open) M.open({ at: { map: W.world.id, x: X.steps(W.map, W.player.x, W.player.z)[0], y: X.steps(W.map, W.player.x, W.player.z)[1] }, seen: X.save(G.pl).seen, quests: X.marksOf(W), level: G.pl.level, lords: X.lordList(G.pl), onTravel: id => X.guide(id) }); else hud.bigMap(true); };
-  const wide = hud.bigMap.bind(hud); hud.bigMap = on1 => { if (on1 !== false) P.signOff(); return wide(on1); };
+  const bars = UI.hud; UI.hud = () => { bars(); const W = on(), bar = document.querySelector('.ah .pages'); if (!W || !bar) return; const b = bar.lastElementChild; if (!b || b.dataset.w33) return; const n = b.cloneNode(true); n.dataset.w33 = 1; n.lastChild.textContent = 'แผนที่โลก'; n.addEventListener('click', () => { G.sfx('ui_open'); X.openMap(); }); b.replaceWith(n); };
+  const wide = hud.bigMap.bind(hud); hud.bigMap = o1 => { if (!on() || !X.openMap) return wide(o1); if (o1 !== false) X.openMap('map'); };
   const show = hud.show.bind(hud); hud.show = (n, o) => { const W = on(); if (n === 'pause' && W && o) { o.place = W.map.name; o.sub = W.safe ? 'เมือง' : X.lvText(W.map.lv); if (!W.safe) o.townSub = 'ไป' + nameOf(X.wakeAt(G.pl).id).split(' ')[0]; } return show(n, o); };
   const results = UI.results; UI.results = o => { if (o && o.kind === 'dungeon') { o.unlocks = (o.unlocks || []).filter(t => /^(รางวัล|ความยาก)/.test(t)); if (gift && !o.unlocks.some(t => /^รางวัล/.test(t))) o.unlocks.unshift('รางวัลปราบครั้งแรก: ' + gift.name); } gift = null; results(o); };
   let gift = null; const clear1 = G.firstClear; G.firstClear = (pl, no) => (gift = clear1(pl, no));
@@ -95,7 +92,7 @@
   // ------------------------------------------------------------ ข่าว
   G.listen((what, d) => {
     if (what === 'gateShut') { G.sfx('no'); UI.say('ทางนี้ยังไม่เปิด', d.name + (d.lv ? ' · ' + X.lvText(d.lv) : '')); }
-    else if (what === 'fieldBoss' && d.up) { G.sfx('warn'); UI.say('เจ้าถิ่นกลับมาแล้ว', d.name + ' · ' + nameOf(d.map) + ' Lv ' + d.level); }
+    else if (what === 'fieldBoss' && d.up) { UI.say('เจ้าถิ่นกลับมาแล้ว', d.name + ' · ' + nameOf(d.map) + ' Lv ' + d.level); }
     else if (what === 'fieldBoss') UI.say('ปราบเจ้าถิ่นแล้ว!', d.name + ' จะกลับมาในอีก 15 นาที');
   });
   const auto = G.botInput; if (auto) G.botInput = (W, input) => { if (!W.world || G.botClear != null) return auto(W, input); G.botClear = 1; try { auto(W, input); } finally { G.botClear = null; } };      // ปุ่ม "เดินเอง" ในทุ่งไล่ฝูงไปเรื่อยๆ
@@ -104,11 +101,10 @@
   let thin = 0; const slim = () => { const n = G.thrift ? 1 : 0; if (n === thin || !hud.ink || !hud.L) return; thin = n; hud.ink.size(hud.w, hud.h, hud.L.scale, n ? 1 : hud.dpr); };
 
   // ------------------------------------------------------------ ทุกเฟรม
-  let saved = 0, lord = null, walked = 0, heard = 0; const tick = UI.hudTick; UI.hudTick = real => {
-    tick(real); const W = on(); if (!W || W.over) return; const p = W.player, t = performance.now(), A = window.AldriaAudio; B.tick(W); slim();
-    if (W.boss !== lord) { const was = lord; lord = W.boss; if (lord && lord.lord) { tune(W, true); P.lord(lord); } else if (was) tune(W); }
-    if (A && A.hear && t - heard > 110) { heard = t; A.hear(p.x, p.z); } if (A && A.step && !G.paused) { walked += Math.hypot(p.vx, p.vz) * Math.min(real, 0.1); if (walked > 96) { walked = 0; A.step(); } }
-    if (W.met && !G.paused && !going) for (const n of W.map.npcs) { if (n.role === 'talk' || !n.hello || W.met.has(n) || Math.abs(n.x - p.x) > 230 || Math.abs(n.y - p.z) > 260) continue; W.met.add(n); X.speak(n, n.hello, 3.4, { small: true }); break; }      // คนให้บริการทักเมื่อเดินเข้ามาครั้งแรก
+  let saved = 0, lord = null; const tick = UI.hudTick; UI.hudTick = real => {
+    tick(real); const W = on(); if (!W || W.over) return; const p = W.player, t = performance.now(); B.tick(W); slim();
+    if (W.boss !== lord) { lord = W.boss; if (lord && lord.lord) P.lord(lord); }
+    if (W.met && W.t > 3.3 && !G.paused && !going) for (const n of W.map.npcs) { if (n.role === 'talk' || !n.hello || W.met.has(n) || Math.abs(n.x - p.x) > 230 || Math.abs(n.y - p.z) > 260) continue; W.met.add(n); X.speak(n, n.hello, 3.4, { small: true }); break; }      // คนให้บริการทักเมื่อเดินเข้ามาครั้งแรก
     if (t - saved > 10000) { saved = t; idle(() => { if (on() && !G.paused) G.save(); }); } for (const f of X.ticks) try { f(W, real); } catch (e) { console.warn(e); }
   };
 
