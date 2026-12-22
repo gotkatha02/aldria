@@ -28,10 +28,11 @@
 
   // ------------------------------------------------------------------ flow
   // a dark moment between places: the title of where we go while its pictures are made
-  let going = 0;
+  // the fight waits behind it, and so does the sign of the floor: both start when the screen is clear
+  let going = 0, held = null;
   const travel = async (title, sub, fn) => {
     const me = ++going, box = document.getElementById('load'), bar = box.querySelector('i'); box.querySelector('b').textContent = title; box.querySelector('span').textContent = sub || ''; bar.style.width = '0'; box.hidden = false; G.paused = true; await paint();
-    try { await fn(f => { bar.style.width = Math.round(f * 100) + '%'; }); if (G.thrift && G.knight && G.stageR) { await G.bakeRest(1600); await G.keepAhead(G.knight, G.stageR.s, 2600); } else if (G.knight && G.knight.h.pup && G.stageR) await G.keepAhead(G.knight, G.stageR.s, 900); } finally { if (me === going) { await paint(); box.hidden = true; } }
+    let ran = false; try { await fn(f => { bar.style.width = Math.round(f * 100) + '%'; }); ran = !G.paused; if (me === going) G.paused = true; if (G.thrift && G.knight && G.stageR) { await G.bakeRest(1600); await G.keepAhead(G.knight, G.stageR.s, 2600); } else if (G.knight && G.knight.h.pup && G.stageR) await G.keepAhead(G.knight, G.stageR.s, 900); } finally { if (me === going) { await paint(); box.hidden = true; if (ran) G.paused = false; const h = held; held = null; if (h) UI.say(...h); } }
   };
   const paint = () => new Promise(r => { let n = 0; const go = () => { if (!n++) r(); }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); });
   const newRun = (no, difIndex) => {
@@ -85,7 +86,7 @@
     if (f !== 4) banner(d.name + ' · ชั้น ' + f, first ? (TOUCH ? 'ลากนิ้วฝั่งซ้ายเพื่อเดิน ตัวละครตีเอง แตะปุ่มขวาใช้สกิล' : 'คลิกพื้นหรือ WASD เดิน ตัวละครตีเอง · 1–5 สกิล · Space หลบ') : f === 2 ? 'มีอีลิทสามตัวเฝ้าทางแยก' : f === 3 ? 'มินิบอสเฝ้าทางไปห้องบอส' : 'มอน Lv ' + W.monLevel + (W.look.length ? ' · ฝันร้าย: ' + W.look.map(k => G.LOOK_TH[k]).join(' + ') : ''));
   }
   function banner(a, b) {
-    if (UI) UI.say(a, b);
+    if (!UI) return; const box = document.getElementById('load'); if (box && !box.hidden) held = [a, b]; else UI.say(a, b);
   }
   G.banner = banner; G.say = t => UI.say && UI.say(t);
 

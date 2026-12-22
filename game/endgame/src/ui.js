@@ -65,9 +65,10 @@
   const start0 = G.startRun; G.startRun = (no, dif) => { if (X.isOpen(G.pl) && !(eg.next && eg.next.no === no)) eg.ask({ no, key: null, dif: dif || 0 }); return start0(no, dif); };
 
   // ------------------------------------------------------------ ในรอบ: ป้ายบอกชั้น ม็อด และเรื่องประจำรอบ
+  const clear = f => (document.getElementById('load').hidden ? f() : setTimeout(() => clear(f), 100));      // รอจอโหลดหายก่อน
   G.listen((what, d) => {
     if (what !== 'floor') return; const run = G.run, E = run && run.eg;
-    if (E && E.farm) setTimeout(() => { if (!G.W || G.W.run !== run) return; const n = G.dunInfo(run.dungeon).name, f = run.floor, tw = E.twists.map(t => X.twist(t)); if (f < 4) G.banner(n + (f === 2 ? ' · ชั้นอีลิท' : ' · ชั้นมินิบอส'), f === 2 ? (tw.map(t => t.name + ': ' + t.text).join(' · ') || 'มีอีลิทเฝ้าทางแยก') : 'มินิบอสเฝ้าทางไปห้องบอส'); if (E.mods.length && f < 4 && G.say) G.say('ม็อด: ' + E.mods.map(m => X.mod(m).name).join(' · ')); }, 30);
+    if (E && E.farm) setTimeout(() => { if (!G.W || G.W.run !== run) return; const n = G.dunInfo(run.dungeon).name, f = run.floor, tw = E.twists.map(t => X.twist(t)); if (f < 4) G.banner(n + (f === 2 ? ' · ชั้นอีลิท' : ' · ชั้นมินิบอส'), f === 2 ? (tw.map(t => t.name + ': ' + t.text).join(' · ') || 'มีอีลิทเฝ้าทางแยก') : 'มินิบอสเฝ้าทางไปห้องบอส'); if (E.mods.length && f < 4) clear(() => setTimeout(() => { if (G.W && G.W.run === run && run.floor === f && !G.W.over) G.banner('ม็อดรอบนี้', E.mods.map(m => X.mod(m).name).join(' · ')); }, 2900)); }, 30);      // ขึ้นต่อจากป้ายชั้น (2.6 วิ) ไม่ใช่ทับกัน
   });
   const onBoss0 = G.onBoss; G.onBoss = (W, e) => { if (!e.guard) return onBoss0 && onBoss0(W, e); G.banner(e.guard.name, X.D.GUARDS.find(q => q.name === e.guard.name).sin_mech, 'boss'); };
 
