@@ -238,25 +238,25 @@
 
   function pickGem(pl) {
     const i = S.slot, cur = pl.gems[i], key = i + '|' + cur;
-    const all = G.D.gems.filter(g => G.E.gemFitsWeapon(g, pl.wtype || 'ดาบ', !!pl.equip.s) && (g.name === cur || !pl.gems.includes(g.name)));
+    const all = G.D.gems.filter(g => G.fits(pl, g.name) && (g.name === cur || !pl.gems.includes(g.name)));
     if (!S.cache || S.cache.key !== key) S.cache = { key, d: new Map(), done: false };
     const cache = S.cache, cards = new Map(), grid = el('div', { class: 'gb-grid' }), chips = el('div', { class: 'chips' }), foot = el('div', { class: 'gb-foot' });
     const base = G.statsOf(withGem(pl, i, cur, []));
     const show = () => { const q = S.q.trim(), roles = (CATS.find(x => x[0] === S.cat) || CATS[0])[2]; let n = 0; for (const [g, c] of cards) { const hit = (!roles || (typeof roles === 'function' ? roles(g) : roles.includes(g.role))) && (!q || (g.name + ' ' + (g.en || '') + ' ' + (g.school ? 'นินจา ' + g.school : '') + ' ' + (g.rx || []).join(' ') + ' ' + g.role_th + ' ' + g.element + ' ' + g.desc + ' ' + (g.shape_th || '') + ' ' + g.tags.join(' ')).includes(q)); c.hidden = !hit; n += hit; } none.hidden = n > 0; };
     const none = el('p', { class: 'dim', hidden: 'hidden' }, 'ไม่มีเจมที่ตรงกับคำค้น ลองคำอื่นหรือเปลี่ยนหมวด');
     for (const [k, n] of CATS) chips.append(el('button', { class: S.cat === k ? 'on' : '', onclick: e => { S.cat = k; chips.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e.currentTarget)); show(); } }, n));
-    const deltas = (box, g) => { const d = cache.d.get(g.name); box.innerHTML = ''; if (g.lvl > pl.level) box.append(el('span', { class: 'delta' }, 'ใช้ได้ที่ Lv ' + g.lvl)); else if (g.name === cur) box.append(el('span', { class: 'delta' }, 'ใส่อยู่')); else if (d) box.append(G.deltaChip(d[0], 'เดี่ยว'), G.deltaChip(d[1], 'ฝูง')); };
-    const footer = () => { foot.innerHTML = ''; const g = S.pick && G.GEM.get(S.pick); foot.hidden = !g; if (!g) return; const can = g.lvl <= pl.level, box = el('div', { class: 'ds' }); deltas(box, g);
+    const deltas = (box, g) => { const d = cache.d.get(g.name); box.innerHTML = ''; if (!G.gemOpen(pl, g)) box.append(el('span', { class: 'delta' }, 'ใช้ได้ที่ Lv ' + g.lvl)); else if (g.name === cur) box.append(el('span', { class: 'delta' }, 'ใส่อยู่')); else if (d) box.append(G.deltaChip(d[0], 'เดี่ยว'), G.deltaChip(d[1], 'ฝูง')); };
+    const footer = () => { foot.innerHTML = ''; const g = S.pick && G.GEM.get(S.pick); foot.hidden = !g; if (!g) return; const can = G.gemOpen(pl, g), box = el('div', { class: 'ds' }); deltas(box, g);
       foot.append(G.gemEl(g, 56), el('div', { class: 'tx' }, el('b', {}, g.name), el('small', {}, meta(g)), el('p', {}, g.desc)), box, el('button', { class: 'gold', disabled: can && g.name !== cur ? null : 'disabled', onclick: () => { pl.gems[i] = g.name; pl.runes[g.name] = pl.runes[g.name] || []; S.mode = 'info'; G.sfx('rare'); changed(pl, { i }); } }, g.name === cur ? 'ใส่อยู่แล้ว' : can ? 'ใส่เจมนี้' : 'ยังไม่ถึงเลเวล')); };
-    const order = () => all.slice().sort((a, b) => (a.lvl > pl.level) - (b.lvl > pl.level) || (a.lvl > pl.level ? a.lvl - b.lvl : (b.name === cur) - (a.name === cur) || ((cache.d.get(b.name) || [0, 0]).reduce((x, y) => x + y) - (cache.d.get(a.name) || [0, 0]).reduce((x, y) => x + y))));
+    const order = () => all.slice().sort((a, b) => !G.gemOpen(pl, a) - !G.gemOpen(pl, b) || (!G.gemOpen(pl, a) ? a.lvl - b.lvl : (b.name === cur) - (a.name === cur) || ((cache.d.get(b.name) || [0, 0]).reduce((x, y) => x + y) - (cache.d.get(a.name) || [0, 0]).reduce((x, y) => x + y))));
     for (const g of order()) {
       const box = el('span', { class: 'ds' }); deltas(box, g);
-      const c = el('button', { class: 'gb-gem' + (g.lvl > pl.level ? ' far' : '') + (g.name === S.pick ? ' on' : ''), onclick: () => { S.pick = g.name; grid.querySelectorAll('.on').forEach(x => x.classList.remove('on')); c.classList.add('on'); footer(); } }, G.gemEl(g, 52), el('span', { class: 'tx' }, el('b', {}, g.name), el('small', {}, g.role_th), box)); c._box = box; cards.set(g, c); grid.append(c);
+      const c = el('button', { class: 'gb-gem' + (G.gemOpen(pl, g) ? '' : ' far') + (g.name === S.pick ? ' on' : ''), onclick: () => { S.pick = g.name; grid.querySelectorAll('.on').forEach(x => x.classList.remove('on')); c.classList.add('on'); footer(); } }, G.gemEl(g, 52), el('span', { class: 'tx' }, el('b', {}, g.name), el('small', {}, g.role_th), box)); c._box = box; cards.set(g, c); grid.append(c);
     }
     side.append(head(pl, i ? 'เลือกเจมใส่ช่อง ' + (i + 1) : 'เลือกสกิลหลัก', 'ตัวเลขเทียบกับ' + (cur ? 'เจมเดิม' : 'ช่องว่าง') + ' โดยยังไม่นับรูน'), searchBox('ค้นชื่อ ธาตุ หรือคำในคำอธิบาย', show), chips, el('div', { class: 'gb-scroll' }, grid, none), foot);
     show(); footer();
     if (!cache.done) {
-      const jobs = all.filter(g => g.lvl <= pl.level && g.name !== cur && !cache.d.has(g.name)); let touched = false; grid.parentNode.addEventListener('scroll', () => { touched = true; }, { once: true });
+      const jobs = all.filter(g => G.gemOpen(pl, g) && g.name !== cur && !cache.d.has(g.name)); let touched = false; grid.parentNode.addEventListener('scroll', () => { touched = true; }, { once: true });
       G.inSlices(jobs, g => { const s = G.statsOf(withGem(pl, i, g.name, [])); cache.d.set(g.name, [ratio(s.dps, base.dps), ratio(s.dpsPack, base.dpsPack)]); deltas(cards.get(g)._box, g); },
         () => { cache.done = true; if (!touched && !S.pick) for (const g of order()) grid.append(cards.get(g)); footer(); }, () => grid.isConnected);
     }

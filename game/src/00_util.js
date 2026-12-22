@@ -8,6 +8,12 @@ G.smooth = t => t * t * (3 - 2 * t);
 G.easeOut = t => 1 - (1 - t) * (1 - t);
 G.dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
 G.TAU = Math.PI * 2;
+// modules of the other folders (maps, monsters, knights, items): script tags in the browser, files in node
+G.lib = (name, file) => {
+  const g = typeof globalThis !== 'undefined' ? globalThis : window;
+  if (!g[name] && typeof module !== 'undefined' && module.exports && typeof require === 'function') g[name] = require(file);
+  return g[name] || null;
+};
 
 // mulberry32: small seeded random (runs, drops and tests are repeatable with a seed)
 G.makeRng = seed => {
