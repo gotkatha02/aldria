@@ -1215,7 +1215,7 @@
     const weaponClass = w => (CASTER.has(w) ? 'อาวุธร่าย' : 'อาวุธกายภาพ');
     const runesFor = gname => { const g = GEM.get(gname); return D.runes.filter(r => RUNE_FITS.get(r.name).has(g.id)); };
     const affixPool = (slot, weapon) => D.affixes.filter(a => a.slots.includes(slot) && (a.only == null || a.only === weaponClass(weapon)));
-    const powerPool = slot => D.powers.filter(p => p.slots.includes(slot));
+    const powerPool = slot => D.powers.filter(p => p.slots.includes(slot) && !p.lord);      // พลังของเจ้าถิ่นได้จากเจ้าถิ่นเท่านั้น
     const startNode = sin => D.tree.nodes.find(n => n.kind === 'start' && n.sector === sin).id;
 
     function pathTo(target, have) {

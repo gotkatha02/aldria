@@ -29,7 +29,7 @@
     const full = (key, L) => { const a = AFF.get(key); return a.lv1 + (a.lv99 - a.lv1) * (L - 1) / 98; };
     const affixPool = (slot, type) => D.affixes.filter(a => a.slots.includes(slot) &&
       (a.only == null || a.only === (CASTER.has(type) ? 'อาวุธร่าย' : 'อาวุธกายภาพ')));
-    const powerPool = slot => D.powers.filter(p => p.slots.includes(slot));
+    const powerPool = slot => D.powers.filter(p => p.slots.includes(slot) && !p.lord);      // พลังของเจ้าถิ่น (design/world) ได้จากเจ้าถิ่นเท่านั้น
     const typesFor = slot => (slot === W ? TYPES : (slot === H || slot === O) ? [null] : LINES);
 
     // ------------------------------------------------------------ สุ่มด้วย seed (mulberry32 สถานะเก็บใน S.rng)

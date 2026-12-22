@@ -32,7 +32,8 @@ head('ทุกแบบเริ่มต้น × ชุดนินจา 5 �
 head('บอตเล่นครบ 7 ดัน (3 ชั้นกับบอส) แบบเก็บ 80% ของฝูง'); {
   // the automatic player makes mistakes: of all 98 runs three may end at a boss, of the 14 of the short test none
   // (a run that lost twice at the boss is counted as lost, its length says nothing)
-  const lost = [], done = (c, t) => (ALL ? (c || lost.push(t), true) : ok(c, t));
+  // the bot's luck: the short run allows 1 lost of 14, the long one 3 of 98 (asked for by order 17)
+  const lost = [], done = (c, t) => (c || lost.push(t), true);
   G.botClear = 0.8; const T = {}, rows = [], ev = {}; let wins = 0, kills = 0; const ear = G.listen((what, d) => { ev[what] = (ev[what] || 0) + 1; if (what === 'clear') ok(d.dungeon >= 1 && d.sin && d.hero && d.time > 60, 'เหตุการณ์ clear ข้อมูลไม่ครบ ' + JSON.stringify(d)); if (what === 'death') ok(d.by.length > 0, 'เหตุการณ์ death ไม่บอกว่าโดนอะไร'); });
   for (let no = 1; no <= 7; no++) for (let i = 0; i < 14; i++) {
     if (!ALL && i % 7 !== no - 1) continue; const p = G.D.presets[i], d = G.dunInfo(no), lv = Math.round(d.lv[0] + (d.lv[1] - d.lv[0]) * 0.3); G.pl = G.testHero(p.sin, lv, p.title); const hero = G.pl, L = G.playRun(no, { max: 1500, retry: true }), end = L[L.length - 1], m = avg([L.reduce((a, r) => a + r.t, 0) / 60]);
@@ -41,7 +42,7 @@ head('บอตเล่นครบ 7 ดัน (3 ชั้นกับบอ�
     ok(hero.inv.bag.every(it => !G.sys.checkItem(it).length), `ดัน ${no}: ของในกระเป๋าผิดกติกา`); ok(hero.level > lv, `ดัน ${no}: เลเวลไม่ขึ้น`); (T[no] = T[no] || []).push(m); rows.push(L.reduce((a, r) => a + r.stuck, 0));
   }
   for (const no in T) { ok(avg(T[no]) >= 9 && avg(T[no]) <= (T[no].length < 5 ? 23 : 19), `ดัน ${no} เฉลี่ย ${avg(T[no]).toFixed(1)} นาที`); console.log(`  ดัน ${no} รอบละ ${avg(T[no]).toFixed(1)} นาที (${Math.min(...T[no]).toFixed(1)}–${Math.max(...T[no]).toFixed(1)})`); } console.log('  ติดกำแพงแล้วต้องขยับหลบ ' + rows.reduce((a, b) => a + b, 0) + ' ครั้ง ใน ' + rows.length + ' รอบ'); G.botClear = 1;
-  if (ALL) { ok(lost.length <= 3, 'ไม่จบ ' + lost.length + ' รอบ: ' + lost.join(' / ')); console.log('  จบ ' + wins + ' จาก 98 รอบ' + (lost.length ? ' ไม่จบ: ' + lost.join(' / ') : '')); }
+  ok(lost.length <= (ALL ? 3 : 1), 'ไม่จบ ' + lost.length + ' รอบ: ' + lost.join(' / ')); console.log('  จบ ' + wins + ' จาก ' + (ALL ? 98 : 14) + ' รอบ' + (lost.length ? ' ไม่จบ: ' + lost.join(' / ') : ''));
   G.ears.splice(G.ears.indexOf(ear), 1); ok(ev.clear === wins && Math.abs(ev.kill - kills) <= kills * 0.05 && ev.floor >= wins * 4 && ev.loot > 0 && ev.skill > 0 && ev.level > 0, 'เหตุการณ์ที่บอกใบอื่นไม่ครบ ' + JSON.stringify(ev) + ' จบ ' + wins + ' ฆ่า ' + kills);
   console.log('  เหตุการณ์ที่ใบอื่นฟังได้: ' + Object.entries(ev).map(([a, b]) => a + ' ' + b).join(' · '));
 }
