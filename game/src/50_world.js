@@ -12,7 +12,7 @@
   // ------------------------------------------------------------------ the run
   G.newWorld = (opts) => {
     const W = {
-      t: 0, dt: 0, ents: [], proj: [], warns: [], zones: [], fx: [], nums: [], loot: [], helpers: [],
+      t: 0, dt: 0, ents: [], proj: [], warns: [], zones: [], fx: [], nums: [], loot: [], helpers: [], allies: [],
       cam: { x: 0, shake: 0 }, length: opts.length || 3200, dungeon: opts.dungeon || 1, floor: opts.floor || 1,
       kind: opts.kind || 'floor', rng: G.makeRng(opts.seed || (Date.now() & 0xffff)), hitstop: 0,
       kills: 0, xpGained: 0, goldGained: 0, itemsFound: [], log: [], over: null, boss: null, events: [],
@@ -60,8 +60,8 @@
     o = o || {};
     if (e.dead || dmg <= 0) return 0;
     if (e.immune > 0) { G.floatText(W, e.x, e.z, e.h * 0.9, 'กันไว้', '#9ad8ff', 14); return 0; }
-    let d = dmg;
-    if (e.taken) d *= e.taken;                                        // statuses on the enemy (curse, shield ...)
+    let d = dmg * (o.raw ? 1 : G.heroMult(W, e));                     // buffs that are on, curses and cracked armour on it
+    if (e.taken) d *= e.taken;                                        // statuses on the enemy (shield, sleep ...)
     const el = o.el || 'กายภาพ';
     if (e.mon && e.mon.takes_from_element) {                          // element table of the monster (75-125%)
       const k = el === 'แสง' ? 'ศักดิ์สิทธิ์' : el;
@@ -69,33 +69,23 @@
       if (m) d *= m;
     }
     if (W.player && W.player.curse > 0) d *= 0.75;
-    if (e.dodge && W.rng() < e.dodge) { G.floatText(W, e.x, e.z, e.h * 0.9, 'หลบ', '#c8c8d8', 14); return 0; }
+    if (e.dodge && !o.reaction && W.rng() < e.dodge) { G.floatText(W, e.x, e.z, e.h * 0.9, 'หลบ', '#c8c8d8', 14); return 0; }
     const crit = !o.noCrit && W.rng() < 1 / 6;
-    d *= crit ? 1.6 : 0.88;
+    d *= o.noCrit ? 1 : crit ? 1.6 : 0.88;
     if (o.gem) { W.dmgBy = W.dmgBy || {}; W.dmgBy[o.gem] = (W.dmgBy[o.gem] || 0) + d; }
+    if (o.clone && W.stat) W.stat.clone.dmg += d;
     W.dealt = (W.dealt || 0) + d;
-    e.hp -= d; e.flash = 0.12; e.lastHit = W.t; if (!e.heavy) e.flinch = 0.12;
+    e.hp -= d; if (W.t - (e.flashT == null ? -9 : e.flashT) > 0.3) { e.flash = e.boss ? 0.07 : 0.1; e.flashT = W.t; }      // many small hits must not strobe
+    e.lastHit = W.t; if (!e.heavy) e.flinch = 0.12;
     if (e.onHurt) e.onHurt(W, e, d);
     if (!o.dotTick) { G.elemBurst(W, e.x, e.z, e.h * 0.55, o.el, crit ? 7 : 3); G.sfx(crit ? 'crit' : 'hit', 0.05); if (crit) W.hitstop = Math.max(W.hitstop, 0.025); }
     if (o.dotTick) { if (W.rng() < 0.35) W.nums.push({ x: e.x + (W.rng() - 0.5) * 30, z: e.z, y: e.h * 0.6, t: 0, life: 0.6, text: G.fmt(d), col: G.rgba(G.elCol(o.el), 0.85), size: 13, vy: 40 }); }
     else G.dmgNumber(W, e, d, crit, o.el);
-    if (o.cc && !e.boss) G.applyCC(W, e, o.cc, o.fromX);
-    if (o.cc && e.boss && /มึน|แช่แข็ง/.test(o.cc)) G.applyCC(W, e, o.cc, o.fromX, 0.25);
-    if (W.player) G.onPlayerHit(W, e, d);
+    if (W.player && !o.reaction) G.onPlayerHit(W, e, d);
+    if (o.rx && !o.reaction) G.markEl(W, e, o.rx);                    // may set off a reaction, even with the last blow
+    if (o.cc && !e.dead) { if (typeof o.cc === 'string') G.applyCC(W, e, o.cc, o.fromX); else G.applyStatus(W, e, o.cc, o.fromX, { cut: o.cut }); }
     if (e.hp <= 0) G.killEnemy(W, e, o);
     return d;
-  };
-
-  G.applyCC = (W, e, cc, fromX, scale) => {
-    scale = scale || 1;
-    for (const c of String(cc).split('+')) {
-      if (c === 'ผลัก' && !e.heavy) { const dir = Math.sign(e.x - (fromX == null ? e.x - 1 : fromX)) || 1; e.kx = (e.kx || 0) + dir * 260; }
-      else if (c === 'มึน') e.st.stun = Math.max(e.st.stun || 0, 0.5 * scale);
-      else if (c === 'แช่แข็ง') e.st.freeze = Math.max(e.st.freeze || 0, 1.0 * scale);
-      else if (c === 'ช้าลง') e.st.slow = Math.max(e.st.slow || 0, 2);
-      else if (c === 'ตรึง') e.st.root = Math.max(e.st.root || 0, 1.5 * scale);
-      else if (c === 'ตาบอด') e.st.blind = Math.max(e.st.blind || 0, 3);
-    }
   };
 
   G.dmgNumber = (W, e, d, crit, el) => {
@@ -111,8 +101,8 @@
   // ------------------------------------------------------------------ red ground warnings (monster attacks)
   // { shape: 'circle'|'line'|'cone'|'room', x, z, r | ang,len,wid | half, t, tele, onFire, col, ... }
   G.addWarn = (W, w) => { w.t = 0; W.warns.push(w); if (w.dmg || w.shape === 'room') G.sfx('warn', 0.2); return w; };
-  G.playerInWarn = (W, w) => {
-    const p = W.player; if (!p) return false;
+  G.playerInWarn = (W, w) => !!W.player && G.unitInWarn(w, W.player);
+  G.unitInWarn = (w, p) => {
     const pe = { x: p.x, z: p.z, r: p.r * 0.6 };
     if (w.shape === 'circle') return G.inCircle(pe, w.x, w.z, w.r);
     if (w.shape === 'line') return G.inLine(pe, w.x, w.z, w.ang, w.len, w.wid);
@@ -178,7 +168,7 @@
           if (e.team !== 'm' || e.dead || e.hidden || pr.hitIds.has(e.id)) continue;
           if (G.dd(pr.x, pr.z, e.x, e.z) <= pr.r + e.r) {
             pr.hitIds.add(e.id);
-            if (pr.onHit) pr.onHit(W, pr, e); else G.hitEnemy(W, e, pr.dmg, { el: pr.el, cc: pr.cc, fromX: pr.x, gem: pr.gem });
+            if (pr.onHit) pr.onHit(W, pr, e); else G.hitEnemy(W, e, pr.dmg, { el: pr.el, rx: pr.rx, cc: pr.cc, fromX: pr.x, gem: pr.gem });
             if (!pr.pierce) { pr.life = 0; break; }
             pr.pierce--;
           }
@@ -187,7 +177,7 @@
         if (G.dd(pr.x, pr.z, p.x, p.z) <= pr.r + p.r * 0.6 && pr.y < 140) {
           pr.life = 0;
           G.hurtPlayer(W, pr.dmg, { magic: pr.magic, el: pr.el, from: pr.src, dodgeable: true, status: pr.status });
-        }
+        } else for (const a of W.allies) if (!a.dead && G.dd(pr.x, pr.z, a.x, a.z) <= pr.r + a.r * 0.6 && pr.y < 140) { pr.life = 0; G.hurtAlly(W, a, pr.dmg, { magic: pr.magic, el: pr.el, from: pr.src }); break; }
       }
       if (pr.arc && pr.t >= pr.life && pr.onLand) pr.onLand(W, pr);
     }
@@ -198,6 +188,7 @@
       w.t += dt;
       if (!w.fired && w.t >= w.tele) {
         w.fired = true;
+        if (w.dmg) for (const a of W.allies) if (!a.dead && G.unitInWarn(w, a)) G.hurtAlly(W, a, w.dmg, { magic: w.magic, el: w.el, from: w.src, lethal: w.lethal });
         if (G.playerInWarn(W, w) && w.dmg) G.hurtPlayer(W, w.dmg, { magic: w.magic, el: w.el, status: w.status, from: w.src, lethal: w.lethal, telegraphed: true, push: w.push, pushFrom: w, dodgeable: w.dodgeable });
         if (w.onFire) w.onFire(W, w);
         if (w.shape === 'circle') { G.ring(W, w.x, w.z, w.r, w.col || '#ff5a4a', 0.3, 10); G.burst(W, w.x, w.z, 10, w.col || '#ff8a5a', 10, 220); }
@@ -209,11 +200,16 @@
     // zones
     for (const zn of W.zones) {
       zn.t += dt; zn.acc += dt;
-      if (zn.follow) { zn.x = zn.follow.x; zn.z = zn.follow.z; }
+      if (zn.follow && !zn.follow.dead) { zn.x = zn.follow.x; zn.z = zn.follow.z; }
       if (zn.acc >= zn.tick) {
         zn.acc -= zn.tick;
         if (zn.team === 'm' && p && !p.dead && G.dd(p.x, p.z, zn.x, zn.z) <= zn.r) G.hurtPlayer(W, zn.dmg, { magic: true, el: zn.el, status: zn.status, dot: true });
-        if (zn.team === 'p') for (const e of G.enemiesIn(W, e => G.inCircle(e, zn.x, zn.z, zn.r))) G.hitEnemy(W, e, zn.dmg, { el: zn.el, noCrit: true, cc: zn.cc, dotTick: true, gem: zn.gem });
+        if (zn.team === 'm') for (const a of W.allies) if (!a.dead && G.dd(a.x, a.z, zn.x, zn.z) <= zn.r) G.hurtAlly(W, a, zn.dmg, { magic: true, el: zn.el });
+        if (zn.team === 'p') {
+          const rx = zn.rxs && zn.rxs.length ? zn.rxs[(zn.n = (zn.n || 0) + 1) % zn.rxs.length] : null;
+          for (const e of G.enemiesIn(W, e => G.inCircle(e, zn.x, zn.z, zn.r))) G.hitEnemy(W, e, zn.dmg * (zn.mult ? zn.mult(e) : 1), { el: zn.el, rx, noCrit: true, cc: zn.cc, dotTick: true, gem: zn.gem, reaction: zn.reaction });
+        }
+        if (zn.team === 's') for (const e of G.enemiesIn(W, e => G.inCircle(e, zn.x, zn.z, zn.r))) { G.slow(e, zn.slowV, 0.6); G.blind(e, zn.blindV, 0.6); }
       }
     }
     W.zones = W.zones.filter(zn => zn.t < zn.life);

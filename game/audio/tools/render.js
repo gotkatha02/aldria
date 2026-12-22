@@ -1,0 +1,4 @@
+// อบเพลงหรือเสียงเป็นไฟล์ WAV ไว้ฟังหรือวัดนอกเกม:  node game/audio/tools/render.js d3 0.8 out.wav   |   node game/audio/tools/render.js hit_fire out.wav
+const fs = require('fs'), A = require('../src'), M = require('./mixdown.js'), [name, ...rest] = process.argv.slice(2), out = rest.find(x => x.endsWith('.wav')) || name + '.wav', SR = 44100;
+if (A.SONGS[name]) { const T = A.compile(Object.assign({ id: name }, A.SONGS[name])), I = rest[0] && !rest[0].endsWith('.wav') ? +rest[0] : .5, r = M.mixdown(T, I, 0, T.steps, SR, { tail: 3 }); fs.writeFileSync(out, M.wav(r.ch, SR)); console.log(out, T.name, `ความเข้ม ${I}`, (r.ch[0].length / SR).toFixed(0) + ' วิ'); }
+else if (A.TABLE[name]) { const x = A.render(name, 0, SR); fs.writeFileSync(out, M.wav([x, x], SR)); console.log(out, A.TABLE[name].use); } else { console.log('ชื่อที่ใช้ได้:', Object.keys(A.SONGS).join(' '), '|', Object.keys(A.TABLE).join(' ')); process.exit(1); }
