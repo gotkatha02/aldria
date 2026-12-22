@@ -38,7 +38,7 @@
     try {
       if (seen && !o.dark) await X.close(); else { I.k = I.to = 0; document.body.classList.add('wdark'); if (!seen) bar = P.late(nameOf(id), 'กำลังเตรียมแมพ'); } const fit = seen ? null : steady(f => { F1[1] = f; bars(); });
       if (prep) { let ok = false; prep.then(() => { ok = true; }, () => { ok = true; }); await Promise.race([prep, wait(260)]); if (!ok && !bar) bar = P.late(nameOf(id), 'กำลังเตรียมแมพ'); await prep; }
-      await G.loadMobs('world', G.stageR.s); await fit; B.hold(id); const W = arrive(id, o); X.open(); await frames(2); P.lateOff(); G.paused = false; P.sign(W.map, first); if (o.say) setTimeout(() => { if (G.W === W) UI.say(...o.say); }, 3100); B.tick(W); return W;
+      await G.loadMobs('world', G.stageR.s); await fit; B.hold(id); const W = arrive(id, o); X.open(); await frames(2); P.lateOff(); G.paused = false; P.sign(W.map, first); if (o.say) setTimeout(() => { if (G.W === W) UI.say(...o.say); }, 3400); B.tick(W); return W;
     } catch (e) { console.error(e); X.clearIris(); P.lateOff(); if (on()) G.paused = false; else UI.title(); return null; }
   })().finally(() => { going = null; B.calm(true); }));
   // ทำภาพท่าประจำของตัวเอกไว้หลังจอโหลดครั้งแรก เหมือนตอนเข้าดัน   ทำไปพร้อมกับที่ช่างเตรียมแมพ   (ตัวปั้นเดิมทำเฉพาะเครื่องช้า ตัวลายเส้นทำทุกเครื่อง)

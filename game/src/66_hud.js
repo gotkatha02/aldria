@@ -9,6 +9,8 @@
   const hud = UI.screen = window.AldriaHud.mount($('#hud'), {
     onSkill: i => { const p = G.W && G.W.player; if (p && i < p.actives.length) G.input.skill = i; }, onDodge: () => { G.input.dodge = true; },
     onMenu: () => G.pause(true), onUse: () => UI.use(), onToggle: id => toggle(id), onSound: n => G.sfx(n), onSettings: s => { G.calm = s.calm; }, keys: ['1', '2', '3', '4', '5'],
+    // the quests being followed sit in the top left corner of a phone: the screen puts its own things beside them
+    keep: () => { const t = $('.aq .trk'), b = t && t.firstElementChild && t.getBoundingClientRect(); if (!b || !b.height) return null; const o = $('#hud').getBoundingClientRect(), k = hud.L.scale; return { r: (b.right - o.left) / k, t: (b.top - o.top) / k, b: (b.bottom - o.top) / k }; },
   });
   const toggle = UI.toggle = id => { const p = G.W && G.W.player; if (!p) return; if (id === 'auto') p.auto = !p.auto; else if (id === 'bot') G.botOn = !G.botOn; };
 

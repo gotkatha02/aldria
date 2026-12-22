@@ -42,7 +42,15 @@
 #wcabin { position: fixed; inset: 0; z-index: 24; background: #1b1020; } #wcabin .ag-nav:has(button:only-child) { display: none; }
 #stage.wtalk .ah :is(.pages, .stick, .use, .say, .marks), #stage.wtalk :is(#wsay, #rideBtn) { visibility: hidden; }      /* .say ของหน้าจอเท่านั้น หน้าคนในกล่องคุยใช้ชื่อเดียวกัน */
 /* เมนู ร้าน สรุปรอบ หน้าล้ม: ป้ายติดตามภารกิจกับปุ่มสัตว์ขี่ไม่ลอยทับ (ข่าวภารกิจยังขึ้นได้) */
-body:not(.playing) :is(.aq .trk, #rideBtn), #stage:has(.ah .scr) #rideBtn { display: none; }
+body:not(.playing) :is(.aq .trk, #rideBtn), #stage:has(.ah .scr) #rideBtn, body.cine :is(.aq .trk, #rideBtn) { display: none; }
+/* มือถือตั้ง: ป้ายติดตามอยู่ใต้ปุ่มเดินเอง ขั้นละบรรทัดเดียวเมื่อตามหลายเรื่อง และหลบให้แถบบอส แถบหลุม ป้ายชื่อแมพ กับประกาศกลางจอ */
+@media (orientation: portrait) and (max-width: 620px) {
+  #stage .aq .trk { top: calc(142px + env(safe-area-inset-top)); transition: opacity .18s; } #stage .aq .trk:has(.tk:nth-child(2)) .tk span u { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #stage:has(.ah .mid > :not([hidden])) .aq .trk { display: none; } #app:has(#wsign) .aq .trk, #stage:has(.ah .say.go) .aq .trk { opacity: 0; pointer-events: none; }
+}
+/* ประกาศกับข่าวภารกิจที่มาตอนเพิ่งถึงแมพ อยู่ใต้ป้ายชื่อแมพ */
+#app:has(#wsign) .ah .say { top: calc(13vh + 106px) !important; } @media (orientation: portrait) { #app:has(#wsign) .ah .say { top: calc(24vh + 98px) !important; } }
+@media (max-height: 480px) { #app:has(#wsign) .ah .say { top: 146px !important; } #app:has(#wsign) .aq:not(.open) .note { top: 146px; } #app:has(#wsign):has(.aq .note .nt) .ah .say { top: 212px !important; } }
 
 /* ---- ขายของ ---- */
 #town .wsseg { margin: 0 0 7px; } #town .wsseg button { min-height: 38px; padding: 4px 16px; border-radius: 12px; font-family: Mitr, "Noto Sans Thai", sans-serif; font-weight: 500; } .wsbox { position: relative; } #town .wsbox .itembox { height: calc(100dvh - var(--top, 172px)); } @media (max-height: 520px) { #town .wsbox .itembox { height: calc(100dvh - var(--top, 108px)); } #town .wsseg { margin-bottom: 5px; } #town .wsseg button { min-height: 36px; } }
@@ -50,7 +58,7 @@ body:not(.playing) :is(.aq .trk, #rideBtn), #stage:has(.ah .scr) #rideBtn { disp
 .wsgrid { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); grid-auto-rows: 82px; gap: 8px; align-content: start; padding: 3px 3px 8px; } .wsit { position: relative; padding: 4px 4px 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; background: color-mix(in srgb, var(--rc) 34%, #2b1a2a); border: 3px solid #21161f; border-radius: 13px; box-shadow: inset 0 0 0 2px var(--rc); overflow: visible; } .wsit canvas { width: 48px !important; height: 48px !important; object-fit: contain; } .wsit small { font-size: 12.5px; font-weight: 600; color: #ffe08a; line-height: 1.5; } .wsit[aria-pressed=true] { background: #ffc23d; box-shadow: inset 0 0 0 2px #fff1d2; transform: translateY(-2px); } .wsit[aria-pressed=true] small { color: #21161f; } .wsit.lock { opacity: .55; } .wsit .mk { position: absolute; right: -4px; top: -5px; width: 21px; height: 21px; }
 .wsfoot { display: flex; align-items: center; gap: 12px; } .wsinfo { flex: 1; min-width: 0; font-size: 13.5px; color: #d9c6b4; line-height: 1.4; } .wsfoot .wb { flex: none; } .wsfoot .wb[disabled] { opacity: 1; background: #8d8398; box-shadow: none; }
 
-@media (orientation: portrait) { #wsign { top: 24vh; } #wsign b { font-size: clamp(20px, 6.4vw, 30px); white-space: normal; } .wf { flex-wrap: wrap; } }
+@media (orientation: portrait) { #wsign { top: 24vh; width: max-content; } #wsign b { font-size: clamp(20px, 6.4vw, 30px); white-space: normal; } .wf { flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { #wsign, .wsb, .wc, .wm, #wlate, #wlate .cm .wi { animation: none; } }
 .wsic { width: 46px; height: 46px; margin-top: 6px; } .wsbar .note { margin: 0; }
 /* หน้าแรก: คืนดาวตก ก่อนเมืองหลวงจะพร้อม */

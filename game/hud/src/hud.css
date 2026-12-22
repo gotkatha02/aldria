@@ -73,6 +73,7 @@
 .ah .loot{position:absolute;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .ah .lt{display:flex;align-items:center;gap:7px;max-width:250px;height:30px;padding:0 11px 0 3px;background:rgba(43,26,42,.92);border:2.5px solid var(--ink);border-left:6px solid var(--rc,#c9c4b8);border-radius:9px;font-size:13px;animation:ah-in .22s both}.ah .lt p{margin:0;width:24px;height:24px;flex:none}.ah .lt p canvas,.ah .lt p img{width:100%;height:100%;object-fit:contain;display:block}.ah .lt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--rc)}.ah .lt b{font-weight:600;white-space:nowrap}
 .ah .lt.top{height:42px;background:var(--rc);border-left-width:2.5px;color:var(--ink);font-size:15px;font-weight:600;padding:0 14px 0 5px}.ah .lt.top p{width:32px;height:32px}.ah .lt.top span{color:var(--ink)}.ah .lt.top small{display:block;font-size:12px;line-height:1.1;font-weight:500}
+.ah .loot.nar .lt:not(.top){max-width:150px}
 .ah .lt .up{width:16px;height:16px;flex:none}
 .ah .el{position:absolute;left:0;top:0;width:168px;text-align:center;will-change:transform}.ah .el .en{font-size:13.5px;line-height:1.2;font-weight:600;color:var(--c);white-space:nowrap}.ah .el .em{font-size:12px;line-height:1.25;font-weight:500}
 .ah .el .bb{height:10px;width:104px;margin:1px auto 0;border-width:2.5px;border-radius:6px}
