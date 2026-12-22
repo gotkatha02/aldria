@@ -32,7 +32,7 @@
     const hill = x => { const k = tall ? Math.sin(x / w * Math.PI) : Math.sin(Math.max(0, Math.min(1, (x / w - 0.18) / 0.96)) * Math.PI); return h * (tall ? 0.665 : 0.765) - k * 22 * u; }, fx = w * (tall ? 0.5 : 0.655); g.beginPath(); g.moveTo(-9, h + 9); for (let i = 0; i <= 40; i++) g.lineTo(w * i / 40, hill(w * i / 40)); g.lineTo(w + 9, h + 9); g.closePath(); g.fillStyle = '#4a4038'; g.fill(); g.lineWidth = 3.6 * u; g.strokeStyle = INK; g.stroke();
     g.save(); g.clip(); for (const [q, c] of [[1, '#5f4a3a'], [0.72, '#7d5a3c'], [0.44, '#a87642']]) p.dot(fx, h * (tall ? 0.76 : 0.89), 330 * u * q * (tall ? 0.62 : 1), c, 0, null, 88 * u * q); g.restore();
     for (let i = 0; i < 46; i++) { const x = r() * w, y = hill(x) + 16 * u + r() * (h - hill(x)); if (Math.abs(x - fx) < 36 * u) continue; const s = (4 + r() * 5) * u; p.line([x - s * 0.6, y - s, x, y, x + s * 0.5, y - s * 1.1], 2.2 * u, '#2f2a28'); }
-    const at = tall ? [[0.12, 0.735], [0.27, 0.71], [0.42, 0.7], [0.58, 0.7], [0.73, 0.71], [0.88, 0.735], [0.24, 0.815]] : [[0.385, 0.915], [0.462, 0.865], [0.545, 0.838], [0.765, 0.838], [0.848, 0.865], [0.925, 0.915], [0.5, 0.985]];
+    const at = tall ? [[0.12, 0.735], [0.27, 0.71], [0.42, 0.7], [0.58, 0.7], [0.73, 0.71], [0.88, 0.735], [0.24, 0.815]] : [[0.4, 0.915], [0.472, 0.865], [0.545, 0.838], [0.765, 0.838], [0.848, 0.865], [0.925, 0.915], [0.5, 0.985]];
     return { u, fire: { x: fx, y: h * (tall ? 0.77 : 0.9), s: u }, at: at.map(([x, y]) => ({ x: x * w, y: y * h, dir: Math.atan2((tall ? 0.95 : 1.15) - y, (fx / w - x) * 0.6) })), s: u * (tall ? 0.62 : 0.86) };
   }
   function fire(g, f, t) {

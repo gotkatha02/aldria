@@ -13,7 +13,7 @@
   // ทุกอย่างบนหน้าจอออกแบบที่จอนอน 844×390 แล้วขยายทั้งแผ่นด้วย scale เดียว ค่าที่คืนเป็นหน่วยของแผ่น (ก่อนขยาย)
   const SIZES = { small: 0.86, normal: 1, big: 1.16 }, GAP = 7;
   function layout(w, h, o) {
-    o = o || {}; const touch = o.touch !== false, tall = h > w * 1.05, scale = touch ? clamp(tall ? w / 400 : Math.min(w / 844, h / 390), 0.9, 1.5) : clamp(Math.min(w / 1180, h / 660), 0.85, 2), W = w / scale, H = h / scale, z = SIZES[o.size] || 1, sa = Object.assign({ l: 0, r: 0, t: 0, b: 0 }, o.safe); for (const k in sa) sa[k] /= scale;
+    o = o || {}; const touch = o.touch !== false, tall = h > w * 1.05, scale = touch ? clamp(tall ? w / 400 : Math.min(w / 844, h / 390), 0.9, 1.5) : clamp(Math.min(w / 1180, h / 660), 0.85, 2), W = w / scale, H = h / scale, z = Math.min(SIZES[o.size] || 1, touch && !tall ? Math.min(W / 740, H / 372) : 9), sa = Object.assign({ l: 0, r: 0, t: 0, b: 0 }, o.safe); for (const k in sa) sa[k] /= scale;
     const L = { scale, W, H, touch, tall, z, safe: sa, skills: [], stick: null };
     if (touch) {
       // นิ้วโป้งขวา: หลบอยู่มุม สกิล 3 ปุ่มวงใน 3 ปุ่มวงนอก  นิ้วโป้งซ้าย: พื้นที่ว่างให้แท่งเดิน
