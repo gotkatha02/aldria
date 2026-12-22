@@ -240,6 +240,7 @@
     if (W.stat) W.stat.casts[g.name] = (W.stat.casts[g.name] || 0) + 1; if (g.damage && !(fracOf(p.st, g.name) > 0) && !G.isSupport(g)) p.atkT += 0.42;      // skills the sheet leaves out take their time (the length of the move) from the main attack
     G.tell('skill', { gem: g, name: g.name, manual: !!manual }); G.log(W, 'cast', 'ใช้ ' + g.name + (G.costOf(p, g) > 0.5 ? ' จักระ −' + Math.round(G.costOf(p, g)) : ''));
     const support = G.isSupport(g), summon = g.role === 'summon', at = support || summon ? 0.12 : castAnim(W, p, g);
+    if ((support || summon) && p.anim.wave && globalThis.AldriaHeroLine && globalThis.AldriaHeroLine.actOf) p.anim.wave(globalThis.AldriaHeroLine.actOf(g));
     const dmg = support || summon ? 0 : skillDmg(p, g) * firstBlow(W, p);
     const trap = g.role === 'trap'; if (!trap && (!summon || !g.s.clones)) G.gemVfx(W, p, g, tgt, { lead: at });
     G.later(W, at, () => {
@@ -257,8 +258,9 @@
   const castAnim = (W, p, g) => {
     p.castN = (p.castN || 0) + 1; p.busy = Math.max(p.busy, 0.35);
     const mv = g.reach_th !== 'ประชิด' || g.power === 'MATK' ? 'cast' : p.castN % 2 ? 'attack3' : 'attack2', inf = p.anim.info(mv);
-    p.anim.playFit(mv, 0.42, { fade: 0.05 });
-    return inf.hits.length ? inf.hits[0] / inf.dur * 0.42 : 0.2;
+    const at = inf.hits.length ? inf.hits[0] / inf.dur * 0.42 : 0.2, L = globalThis.AldriaHeroLine;
+    if (p.anim.act && L && L.actOf) p.anim.act(L.actOf(g), 0.42, at, !!g.ult); else p.anim.playFit(mv, 0.42, { fade: 0.05 });      // the skill's own move; the moment it lands stays that of the swing it stands for
+    return at;
   };
   G.playerSkills = (W, p, inp) => {
     if (p.dodgeT > 0) return;
