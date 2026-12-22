@@ -57,7 +57,8 @@
 
   // ---------------- ตัวชิ้น
   const lookOf = it => { const G = root.AldriaGear; if (!G) return null; const q = G.look(it); return { slot: q.slot, q }; };
-  const keyOf = (it, px) => [it.slot, it.type, it.rar, it.set || '', it.name, it.d || it.lv, it.plus, it.pow ? it.pow[0] : '', px].join('|');
+  // ชิ้นที่หน้าตาเหมือนกันใช้ภาพเดียวกัน (look() บอกทุกอย่างที่มีผลกับหน้าตา)
+  const keyOf = (it, px) => { const l = lookOf(it); return px + (l ? JSON.stringify(l.q) + (l.slot === 'weapon' ? it.type : l.slot === 'accessory' ? it.rar : '') : it.slot + it.rar); };
   const blank = c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 28) if (d[i]) return false; return true; };
   // ชิ้นที่ game/gear ยังไม่ได้ปั้น (เครื่องประดับบางระดับ): จี้เรียบๆ แทนช่องว่าง
   function plain(it, px) {

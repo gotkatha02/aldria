@@ -66,13 +66,18 @@ const data = {
 fs.writeFileSync(path.join(HERE, 'data.js'), '/* สร้างโดย game/items/tools/build.js ห้ามแก้มือ */\n(function (g) { const D = ' + JSON.stringify(data) +
   ";\n  if (typeof module !== 'undefined' && module.exports) module.exports = D; else g.AldriaItemsData = D;\n})(typeof window !== 'undefined' ? window : globalThis);\n");
 
-const page = path.join(HERE, 'page', 'index.html');
-if (fs.existsSync(page)) {
-  let html = fs.readFileSync(page, 'utf8');
-  const at = src => fs.readFileSync(path.join(HERE, 'page', src), 'utf8');
-  html = html.replace(/<link rel="stylesheet" href="(style\.css)">/, (_, s) => '<style>\n' + at(s) + '</style>');
-  html = html.replace(/<script src="([^"]+)"><\/script>/g, (_, s) => '<script>\n' + at(s).replace(/<\/script/g, '<\\/script') + '\n</script>');
-  fs.writeFileSync(path.join(HERE, 'aldria_items.html'), html);
-  console.log('aldria_items.html', (html.length / 1e6).toFixed(2), 'ล้านตัวอักษร');
-}
+// หน้าทดลองไฟล์เดียว: ระบบไอเท็ม + อัศวิน + หน้าตาไอเท็ม + แมพ   ไฟล์ที่ใบอื่นยังไม่รวมเข้ามาข้ามไปก่อน
+const G = f => 'game/' + f, art = fs.readdirSync(path.join(REPO, 'game/maps/art')), has = f => fs.existsSync(path.join(REPO, f));
+const files = [
+  'design/planner/data.js', 'design/planner/engine.js',
+  ...['config', 'grid', 'layouts', 'data', 'town', 'gen', 'nav', 'spots', 'pit'].map(f => G(`maps/src/${f}.js`)),
+  ...['kit', 'common', 'spots', 'looks'].map(f => G(`maps/art/${f}.js`)), ...art.filter(f => /^d\d/.test(f)).sort().map(f => G('maps/art/' + f)), G('maps/art/mobs.js'), G('maps/view/render.js'),
+  ...['data', 'model', 'weapons', 'moves', 'render', 'hero'].map(f => G(`heroes/src/${f}.js`)),
+  ...['gear', 'words', 'sets', 'lines', 'extras'].map(f => G(`gear/src/${f}.js`)), ...['powers', 'parts', 'dyes', 'wardrobe', 'ui'].map(f => G(`wardrobe/src/${f}.js`)), G('hats/src/hats.js'),
+  ...['config', 'data', 'items', 'convert', 'loot', 'icons', 'ui'].map(f => G(`items/${f}.js`)), G('items/page/app.js'),
+].filter(has);
+const html = read('game/items/page/index.html').replace('<link rel="stylesheet" href="style.css">', () => '<style>\n' + read('game/items/page/style.css') + '</style>')
+  .replace('<!--SCRIPTS-->', () => files.map(f => '<script>\n' + read(f).replace(/<\/script/g, '<\\/script') + '\n</script>').join('\n'));
+fs.writeFileSync(path.join(HERE, 'aldria_items.html'), html);
+console.log('aldria_items.html', (html.length / 1e6).toFixed(2), 'ล้านตัวอักษร', files.length, 'ไฟล์');
 console.log('data.js: อาวุธ', Object.keys(weaponNames).length, 'ประเภท', 'พลัง', data.powers.length, 'เซ็ตบอส', data.sets.length);
