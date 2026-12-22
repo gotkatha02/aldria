@@ -71,13 +71,13 @@
       }, wob); },
     wpn: fang });
   A.STYLES.z14_guard = { w: { hB: [41, 0], hF: [-2, 8], wr: 0.7, lean: 0.12, sy: 0.92, sx: 1.05, head: 0.08 }, h: { hB: [58, -6], hF: [10, 4], wr: 1.3, lean: 0.3, dx: 15, sx: 1.05 }, fw: 'guard', fa: 'quake', atk: 0.6 };
-  def('อัศวินเกราะเขี้ยวมังกร', { w: 40, h: 98, gait: 'heavy', walk: 0.8, idle: 2, melee: 'melee', die: 'crumble', bits: BONE, moves: { shield: 'z14_guard' }, rest: { hF: [9, 20], hB: [-3, 17], wr: 0.35 },
-    draw(p, P, v) { const put = () => { const h = p.marks.handB; if (h) p.at(h[0], h[1] - 1, 1, q => bigScale(q, v), P.lean * 0.6 - 0.06); }; if (v < 0) { p.at(-20 + P.hB[0] * 1.05, -45 + P.hB[1] * 1.05 - P.hB[0] * 0.22, 1, q => bigScale(q, v), P.lean * 0.6); knight(p, P, v); } else { knight(p, P, v); put(); } } });
+  def('อัศวินเกราะเขี้ยวมังกร', { w: 37, h: 92, gait: 'heavy', walk: 0.8, idle: 2, melee: 'melee', die: 'crumble', bits: BONE, moves: { shield: 'z14_guard' }, rest: { hF: [9, 20], hB: [-3, 17], wr: 0.35 },
+    draw(p, P, v) { p.at(0, 0, 0.93, () => { const put = () => { const h = p.marks.handB; if (h) p.at(h[0] / 0.93, h[1] / 0.93 - 1, 1, q => bigScale(q, v), P.lean * 0.6 - 0.06); }; if (v < 0) { p.at(-20 + P.hB[0] * 1.05, -45 + P.hB[1] * 1.05 - P.hB[0] * 0.22, 1, q => bigScale(q, v), P.lean * 0.6); knight(p, P, v); } else { knight(p, P, v); put(); } }); } });
 
   // ------------------------------------------------------------ ไวเวิร์นโครงกระดูก
   // มุก: เคยเป็นสัตว์เลี้ยง ยังใส่ปลอกคอมีป้ายชื่อ
-  def('ไวเวิร์นโครงกระดูก', { w: 48, h: 78, fly: 34, shade: 0.7, gait: 'float', walk: 0.7, idle: 1.1, melee: 'swoop', die: 'drop', bits: BONE,
-    draw(p, P, v) {
+  def('ไวเวิร์นโครงกระดูก', { w: 42, h: 70, fly: 38, shade: 0.7, gait: 'float', walk: 0.7, idle: 1.1, melee: 'swoop', die: 'drop', bits: BONE,
+    draw(p, P, v) { p.at(0, 0, 0.88, () => {
       const f = P.flap, a = P.step * TAU, bob = 2.4 * f, hot = P.angry;
       const wing = (x, k, far) => p.at(x, -46 + bob * 0.3, [k * 0.84, 0.8 + 0.09 * f], q => {
         const c = far ? BONE2 : BONE, w = (n) => 4 * sin(a * 2 + n * 2), tips = [[-58, -50], [-68, -22], [-54, 4], [-28, 12]], E = [-20, -32];
@@ -104,7 +104,7 @@
         else q.cel('M-14 4Q-18 -17 0 -18Q17 -17 15 4Q0 9 -14 4Z', BONE, { x: -3, y: -3, lw: 3.8 }).path('M0 -16L0 -4', null, 2.4, BONE2);
         q.mark('tip', 32, 2).mark('mouth', 30, 2).mark('top', 0, -34);
       }, P.head * 0.6 + P.lean * 0.3);
-    } });
+    }); } });
 
   // ------------------------------------------------------------ ลูกมังกรหัวดื้อ (ตัวซุ่ม)
   // มุก: หวงกระสอบเหรียญไม่ยอมวาง พ่นไฟแล้วสำลักควันตัวเอง
@@ -192,8 +192,8 @@
   // กรอบภาพ สร้างโดย set5/tools/build_boxes.py ห้ามแก้มือ
   Object.assign(A.BOXES = A.BOXES || {}, {
     "ไข่มังกรมีขา": {"idle|":[-47,-95,34,11],"walk|":[-47,-96,44,11],"hurt|":[-47,-86,34,11],"die|":[-47,-86,34,11],"wind|bite":[-47,-94,34,11],"strike|bite":[-47,-94,34,11],"recover|bite":[-47,-94,34,11],"wind|bomb":[-47,-100,34,11],"strike|bomb":[-47,-100,34,11],"recover|bomb":[-47,-100,34,11]},
-    "อัศวินเกราะเขี้ยวมังกร": {"idle|":[-57,-113,72,14],"walk|":[-61,-115,83,14],"hurt|":[-71,-111,72,13],"die|":[-57,-125,90,23],"wind|melee":[-67,-113,72,13],"strike|melee":[-67,-120,99,33],"recover|melee":[-62,-116,106,33],"wind|z14_guard":[-54,-116,82,13],"strike|z14_guard":[-41,-117,104,12],"recover|z14_guard":[-54,-117,105,13]},
-    "ไวเวิร์นโครงกระดูก": {"idle|":[-84,-103,79,12],"walk|":[-78,-107,85,12],"hurt|":[-79,-96,73,12],"die|":[-79,-103,66,12],"wind|swoop":[-84,-97,79,12],"strike|swoop":[-84,-97,79,12],"recover|swoop":[-79,-96,73,12],"wind|trail":[-79,-97,74,12],"strike|trail":[-79,-97,74,12],"recover|trail":[-79,-97,74,12]},
+    "อัศวินเกราะเขี้ยวมังกร": {"idle|":[-53,-106,67,14],"walk|":[-57,-107,77,13],"hurt|":[-66,-104,67,12],"die|":[-54,-116,83,22],"wind|melee":[-62,-105,67,12],"strike|melee":[-62,-112,92,31],"recover|melee":[-58,-108,99,31],"wind|z14_guard":[-50,-108,76,12],"strike|z14_guard":[-39,-109,97,11],"recover|z14_guard":[-50,-109,97,12]},
+    "ไวเวิร์นโครงกระดูก": {"idle|":[-74,-91,69,11],"walk|":[-69,-94,75,11],"hurt|":[-70,-85,64,11],"die|":[-70,-91,58,11],"wind|swoop":[-74,-86,69,11],"strike|swoop":[-74,-86,69,11],"recover|swoop":[-70,-85,64,11],"wind|trail":[-70,-85,65,11],"strike|trail":[-70,-86,65,11],"recover|trail":[-70,-86,65,11]},
     "ลูกมังกรหัวดื้อ": {"idle|":[-91,-156,70,10],"walk|":[-92,-156,72,12],"hurt|":[-90,-157,67,10],"die|":[-90,-158,67,10],"wind|bite":[-90,-157,70,10],"strike|bite":[-90,-157,90,10],"recover|bite":[-90,-155,90,10],"wind|z14_puff":[-90,-157,70,10],"strike|z14_puff":[-90,-170,82,10],"recover|z14_puff":[-90,-155,82,10],"wind|slam":[-90,-184,70,15],"strike|slam":[-90,-184,91,13],"recover|slam":[-90,-155,91,26]}
   });
 })(typeof self !== 'undefined' ? self : globalThis);

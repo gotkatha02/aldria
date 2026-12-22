@@ -1,7 +1,7 @@
 # ตรวจในเบราว์เซอร์จริง: ภาพไม่ล้นกรอบ เวลาอบ ความลื่นของฝูง 40 ตัว และหน้าทดลองบนจอมือถือ
 #   python3 game/world/mobs/set5/tools/check.py [โฟลเดอร์เก็บภาพหน้าจอ]      (รัน build_demo.js ก่อน)
-# ผ่านเมื่อฝูง 40 ตัวที่เดินและตีได้ 30 fps ขึ้นไป ทั้งที่หน่วง CPU 4 เท่าและไม่มีการ์ดจอ (ความละเอียด 1 เท่า ซึ่งหน้าทดลองลดให้เองบนเครื่องช้า)
-# ฝูงที่มีเจ้าถิ่นกับตัวซุ่ม 2 ตัวปนพิมพ์ให้ดูด้วย
+# ผ่านเมื่อฝูงเดิน 40 ตัวได้ 30 fps ขึ้นไป ทั้งที่หน่วง CPU 4 เท่าและไม่มีการ์ดจอ (ความละเอียด 1 เท่า ซึ่งหน้าทดลองลดให้เองบนเครื่องช้า)
+# ตอนทั้งฝูงสุ่มตี และตอนปนเจ้าถิ่นกับตัวซุ่ม 2 ตัว พิมพ์ให้ดูด้วย (ภาพรอยตีเป็นของ fx.js กลาง)
 import sys, os
 from playwright.sync_api import sync_playwright
 S = os.path.abspath(os.path.join(os.path.dirname(__file__), '..')); out = sys.argv[1] if len(sys.argv) > 1 else None; bad = 0
@@ -22,8 +22,8 @@ with sync_playwright() as p:
             return sorted(x[0] for x in r)[4], sorted(x[1] for x in r)[4]
         for z in ('13', '14', '15'):
             cdp.send('Emulation.setCPUThrottlingRate', {'rate': slow}); pg.select_option('#zone', z); pg.wait_for_function(f"__demo.set && __demo.set.dungeon == 'zone{z}'"); bake = pg.evaluate('__demo.bake'); cdp.send('Emulation.setCPUThrottlingRate', {'rate': 1}); pg.click('#t-crowd'); pg.wait_for_function('__demo.ready', timeout=120000)
-            cdp.send('Emulation.setCPUThrottlingRate', {'rate': slow}); pg.click('#c-big'); pg.wait_for_timeout(2500); n = pg.evaluate('__demo.crowd.length'); ms, fps = med(); ok = fps >= 30 and n == 40; bad += not ok; pg.click('#c-big'); pg.wait_for_timeout(2500); m2, f2 = med()
-            print(f"{'ผ่าน' if ok else 'ไม่ผ่าน'} {name} โซน {z}: อบ {bake/1000:.2f} วิ, {n} ตัวเดินและตี {fps:.0f} fps คิด+วาด {ms:.1f} ms | ปนเจ้าถิ่น 1 ตัวซุ่ม 2: {f2:.0f} fps {m2:.1f} ms")
+            cdp.send('Emulation.setCPUThrottlingRate', {'rate': slow}); pg.click('#c-big'); pg.click('#c-fight'); pg.wait_for_timeout(2500); n = pg.evaluate('__demo.crowd.length'); ms, fps = med(); ok = fps >= 30 and n == 40; bad += not ok; pg.click('#c-fight'); pg.wait_for_timeout(2500); m1, f1 = med(); pg.click('#c-big'); pg.wait_for_timeout(2500); m2, f2 = med()
+            print(f"{'ผ่าน' if ok else 'ไม่ผ่าน'} {name} โซน {z}: อบ {bake/1000:.2f} วิ, {n} ตัวเดิน {fps:.0f} fps คิด+วาด {ms:.1f} ms | สุ่มตี {f1:.0f} fps {m1:.1f} ms | สุ่มตีปนเจ้าถิ่น 1 ตัวซุ่ม 2: {f2:.0f} fps {m2:.1f} ms")
             if out: pg.screenshot(path=f'{out}/crowd_{z}_{w}.png')
             pg.click('#t-one')
             if slow == 1: e = pg.evaluate(EDGE) + pg.evaluate(STAGE); bad += len(e); print('   ภาพล้นกรอบ:', e or 'ไม่มี')
