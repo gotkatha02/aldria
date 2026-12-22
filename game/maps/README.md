@@ -21,9 +21,9 @@
 | `src/nav.js` | ชนกำแพง หาเส้นทาง หมอก ห้องลับ เสา ระฆัง `spotAt()` | ไม่ |
 | `src/spots.js` | กติกาหีบ 3 ระดับ ศาล 6 แบบ เหตุการณ์ 8 แบบ | ไม่ |
 | `src/pit.js` | หลุมดาวตก | ไม่ |
-| `view/` | ตัววาด มินิแมพ และหมาป่า | ใช่ |
-| `art/` | ชุดภาพ ดันละไฟล์ + `town.js` `spots.js` (หีบ ศาล เหตุการณ์) `looks.js` (ฝันร้าย) `mobs.js` (มอน 42 ตัว) `common.js` | ใช่ |
-| `demo/` | หน้าทดลอง `app.js` คือตัวอย่างการต่อทุกอย่าง `fight.js` คือตัวอย่างการใช้ผลของ `Spots` | ใช่ |
+| `view/` | `render.js` ตัววาด, `cast.js` ตัวช่วยวาดอัศวินกับมอนจริงให้เบาเครื่อง, `minimap.js`, `wolf.js` หมาป่า (เก็บไว้ หน้าทดลองไม่ใช้แล้ว) | ใช่ |
+| `art/` | ชุดภาพ ดันละไฟล์ + `town.js` `spots.js` (หีบ ศาล เหตุการณ์) `looks.js` (ฝันร้าย) `common.js` `mobs.js` (โครงคนในเมือง กับภาพสำรองของมอน) | ใช่ |
+| `demo/` | หน้าทดลอง ใช้อัศวินจาก `game/heroes` และมอนจาก `game/mobs` `app.js` คือตัวอย่างการต่อทุกอย่าง `fight.js` คือตัวอย่างการใช้ผลของ `Spots` | ใช่ |
 | `test/run.js` | เทสต์ทั้งหมด | – |
 | `tools/perf.js` | วัด fps ใน Chrome แบบหน่วง CPU | – |
 
@@ -31,7 +31,7 @@
 
 node: `const AldriaMaps = require('./game/maps/src')`
 
-เบราว์เซอร์: โหลด `<script>` ตามลำดับ config, grid, layouts, data, town, gen, nav, spots, pit แล้ว art/kit, common, spots, looks, d1…d7, mobs, town แล้ว view/wolf, render, minimap ทุกอย่างอยู่ใน `window.AldriaMaps`
+เบราว์เซอร์: โหลด `<script>` ตามลำดับ config, grid, layouts, data, town, gen, nav, spots, pit แล้ว art/kit, common, spots, looks, d1…d7, mobs, town แล้ว view/render, cast, minimap ทุกอย่างอยู่ใน `window.AldriaMaps` แยกโหลดได้: ไฟล์ภาพของดันที่ยังไม่เข้าไม่ต้องโหลด เมืองใช้แค่ art/town
 
 ```js
 const map = AldriaMaps.generate({
@@ -158,27 +158,34 @@ apply(spots.tick(dt, { x: p.x, y: p.y, dead: มอนที่ตายใน�
 ## ตัววาด
 
 ```js
-const R = new AldriaMaps.MapRenderer(canvas); R.resize(innerWidth, innerHeight, devicePixelRatio); R.setMap(map, fog);
+const R = new AldriaMaps.MapRenderer(canvas), cast = new AldriaMaps.Cast(R);
+R.resize(innerWidth, innerHeight, devicePixelRatio); R.setMap(map, fog);
+const mobs = new AldriaMobs.MobSet(map.dungeon, AldriaMobs.SIZE.normal * R.s);      // อบเฉพาะท่าที่ขึ้นจอ
 R.draw({
-  x, y, dt, real: เวลาจริงต่อเฟรม,      // real ใช้เลือกระดับภาพ ใส่เมื่อเกมตัดเพดาน dt
-  size: 1, target: { x, y },            // ขนาดผู้เล่น และจุดที่แตะ
-  player: (g, sx, sy, s) => hero.draw(g, sx, sy, s),                    // AldriaHeroes
-  mob: (g, m, sx, sy, s, born) => { m.view.update(dt); m.view.draw(g, sx, sy, s); },   // AldriaMobs  คืน false = ใช้ภาพใน art/mobs.js
-  things: [{ x, y, z, w, h, floor, draw(g, sx, sy, s) {} }],            // ของตกพื้น ลูกยิง: เรียงหน้าหลังกับกำแพงให้
+  x, y, dt, target: { x, y }, size: 1,                                  // จุดที่แตะ และขนาดผู้เล่น
+  player: (g, sx, sy, s) => cast.hero(g, hero, sx, sy, s),               // hero จาก AldriaHeroes.load()
+  mob: (g, m, sx, sy, s, born) => {                                      // มอน m ของแมพ   born 0-1 = กำลังโผล่
+    m.view = m.view || mobs.make(m.name); m.view.update(dt); cast.mob(g, m, m.view, sx, sy, s, born);
+  },
+  ground: (g, ox, oy, s) => {},                                          // บนพื้น ใต้กำแพงและตัวละคร: วงเตือน วงเวท  จอ = x*s + ox, y*0.5*s + oy
+  actors: [{ x, y, draw: (g, sx, sy, s) => {} }],                        // มินเนียน ของตกพื้น ลูกยิง: เรียงหน้าหลังกับกำแพงให้  ใส่เพิ่มได้ z w h floor
 });
+fx.top(R.g, R.ox, R.oy, R.s);                                            // อยากวาดทับทั้งฉาก วาดต่อได้เลย
 ```
 
-- `s` = พิกเซลจอต่อพิกเซลโลก (`R.s`) `born` = 0 ถึง 1 ตอนมอนกำลังโผล่
-- ลองต่อกับอัศวินของใบ 1 และมอนของใบ 3 แล้ว ใช้ได้ทั้งสองช่องข้างบน และหลบหลังกำแพงถูก
+- `s` = พิกเซลจอต่อพิกเซลโลก ทุกช่องถูกเรียกเฟรมละครั้ง และเรียกเฉพาะตัวที่อยู่ในจอ ไม่มีวงบนพื้นให้วาดก็ไม่ต้องส่ง `ground` จะเร็วกว่า
+- `mob` คืน `false` หรือไม่ส่งเลย: ใช้ภาพนิ่งสำรอง (โหลด `game/mobs` ไว้ = ตัวจริงท่ายืน, ไม่ได้โหลด = ก้อนเงา)
+- ตัวละครที่อยู่หลังกำแพงถูกบังตามจริง กรอบที่ใช้เช็กเผื่อท่าโจมตีไว้แล้ว มอนที่ใหญ่กว่าปกติใส่ `m.box = [ข้าง, บน, ล่าง]` เป็นพิกเซลโลก
+- `AldriaMobs.load()` ก็ใช้ได้ แต่อบทุกท่ารวมอีลิทล่วงหน้า เครื่องช้าจะกระตุกราว 10 วินาทีแรกของดัน
 - `R.toWorld(px, py)` แปลงจุดที่แตะบนจอเป็นพิกัดโลก
 
 ระดับภาพเลือกเองจากเวลาต่อเฟรม สั่งเองด้วย `R.auto = false; R.setQuality(n)`
 
 | ระดับ | ต่างยังไง |
 |---|---|
-| 0 | วาดกำแพงสดทุกเฟรม ใบไม้ไหว มอนทั่วไปบางตัวเรืองแสง |
+| 0 | วาดกำแพงสดทุกเฟรม ใบไม้ไหว |
 | 1 (เริ่มที่นี่) | กำแพงอบรวมในแผ่นพื้น คมเท่าระดับ 0 |
-| 2 ขึ้นไป | เหมือนระดับ 1 แต่ลดความละเอียดทีละขั้น จนถึง 0.65 ของขนาดจอ |
+| 2 ขึ้นไป | เหมือนระดับ 1 แต่ลดความละเอียดทีละขั้น ต่ำสุด 0.65 ของขนาดจอ จากระดับ 3 อัศวินขยับท่าเฟรมเว้นเฟรม |
 
 ### ความลื่น
 
@@ -211,11 +218,10 @@ if (pit.kill(monster)) map = pit.bossRoom(); // เรียกตอนมอ�
 
 ## เปลี่ยนเป็นรูปจริง
 
-ชุดภาพแยกต่อดัน เปลี่ยนทีละชิ้นได้ ชิ้นที่ยังไม่มีรูปใช้โค้ดวาดต่อไป เรียกก่อน `setMap`
+ชุดภาพแยกต่อดัน เปลี่ยนทีละชิ้นได้ ชิ้นที่ยังไม่มีรูปใช้โค้ดวาดต่อไป เรียกก่อน `setMap` (มอนกับอัศวินอยู่ที่ `game/mobs` และ `game/heroes`)
 
 ```js
 AldriaMaps.useImages(1, { barn: { img, ax: 370, ay: 420, w: 740, h: 610 } });          // จุดยึด (ax, ay) = กลางฐานบนพื้น  เมืองใช้ 'town'
-AldriaMaps.useMobImages({ 'สไลม์ฟางง่วงงุน': { img, ax: 40, ay: 60, w: 80, h: 70, r: 20, top: 40, alpha: 1 } });
 ```
 
 - ทุกดันมี: `wall thick secret fence prop_wall prop_floor prop_lamp exit spawn` และชื่อสิ่งก่อสร้างใน `sprites` ของแต่ละไฟล์ ใส่เป็นรายการหลายรูปเพื่อให้สุ่มแบบได้
@@ -242,7 +248,7 @@ NODE_PATH=<ที่ติดตั้ง playwright> node game/maps/tools/perf.
 
 1. `56_floor.js` `startFloor`: เรียก `generate({ dungeon, floor, seed, level: W.monLevel })` แทน `encounters` (ชั้น 4 ของเกม = `'boss'`) แล้วปลุก `map.groups` เมื่อผู้เล่นเข้าใกล้
 2. `52_player.js` และ `54_monsters.js`: เดินผ่าน `move()` บนพิกัด x, y ของแมพ แทนการหนีบอยู่ในแถบ มอนใช้ `distField` + `flowDir`
-3. `58_draw.js`: ใช้ `MapRenderer` แทนฉากใน `45_bg.js`
+3. `58_draw.js`: ใช้ `MapRenderer` กับ `Cast` แทนฉากใน `45_bg.js`
 4. หลุมดาวตก: ใช้ `MeteorPit` แทน `makePitWorld`
 5. เมือง: `generate({ dungeon: 'town', cleared })` แล้วเปิดหน้าตาม `spotAt().type`
 6. จุดในดัน: `new Spots(map)` แล้วใช้ผลแบบ `apply()` ใน `demo/fight.js`
@@ -256,6 +262,7 @@ NODE_PATH=<ที่ติดตั้ง playwright> node game/maps/tools/perf.
 | ศาล | ไม่มีศาลที่เพิ่มดาเมจเฉยๆ | ใบสั่งให้เปลี่ยนวิธีเล่น |
 | แรงระเบิดของศาลและเหตุการณ์ | อีลิทขึ้นไปโดนแค่ 12% (`HIT_BIG`) | ไม่อย่างนั้นยืนให้ลูกน้องระเบิดก็ล้มมินิบอสได้ |
 | แท่นเดิมพัน | เลือกด้วยการเดินไปยืน | ใช้เหมือนกันทั้งมือถือและคอม |
+| ภาพมอนเดิม 42 ตัวใน `art/mobs.js` | ลบแล้ว | ทั้งเกมเหลือมอนชุดเดียวที่ `game/mobs` |
 | seed เดิม | ได้ผังและมอนเดิมทุกตัว ชนิดของจุดสุ่มแยก | สมดุลและเวลาที่วัดไว้ไม่ขยับ |
 | ชั้น 3 | มีอีลิท 3 ตัวเหมือนชั้น 2 บวกมินิบอส | อ่านว่า "เพิ่ม" คือสะสม |
 | จำนวนกลุ่ม | 35-37 กลุ่ม กลุ่มละราว 14 ตัว | มากกว่านี้บอตเดินเกิน 18 นาที |
@@ -272,7 +279,7 @@ NODE_PATH=<ที่ติดตั้ง playwright> node game/maps/tools/perf.
 
 ## ข้อจำกัด
 
-- ยังไม่ได้ลองบนมือถือจริง ตัวเลขความลื่นมาจากเครื่องที่ไม่มีการ์ดจอ
+- ยังไม่ได้ลองบนมือถือจริง ตัวเลขความลื่นมาจากเครื่องที่ไม่มีการ์ดจอ CPU จึงต้องลงสีแทนการ์ดจอด้วย
 - การต่อสู้ในหน้าทดลองเป็นของจำลอง ความยากของเหตุการณ์ (เวลา จำนวนมอน) ปรับกับบอต ต้องลองกับดาเมจจริงอีกครั้งหลังใบ 6
 - บอตของเทสต์รู้ตำแหน่งกลุ่มทั้งหมดและจัดลำดับทางก่อนเดิน ถ้าเดินไปกลุ่มใกล้สุดเสมอโดยไม่วางแผน เวลาจะนานกว่า (ดูผลเทสต์)
 - ครั้งแรกหลังเปิดโปรแกรม ตัวสร้างใช้เวลานานกว่าปกติเพราะ JavaScript ยังไม่อุ่น ให้เรียก `generate()` ทิ้งหนึ่งครั้งที่หน้าโหลด

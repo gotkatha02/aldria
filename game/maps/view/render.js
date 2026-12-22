@@ -9,7 +9,7 @@
   const hex = (s, a) => { const n = parseInt(s.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
   const byKey = (p, q) => (p.floor ? p.key - 1e6 : p.key) - (q.floor ? q.key - 1e6 : q.key), hit = (e, V) => e.x - e.l < V.x1 && e.x + e.r > V.x0 && e.y - e.up < V.y1 && e.y + e.dn > V.y0;
   // กรอบของมอนที่เกมวาดเอง เผื่อท่าโจมตี: [ข้าง, บน, ล่าง] พิกเซลโลก   กำหนดเองรายตัวได้ที่ m.box
-  const ROOM = { normal: [110, 170, 36], elite: [150, 190, 45], miniboss: [180, 270, 60], boss: [360, 460, 100] };
+  const ROOM = { normal: [140, 215, 45], elite: [150, 190, 45], miniboss: [180, 270, 60], boss: [360, 460, 100] };
   const SPOT_ART = { dungeon: 'gate' };      // จุดในเมืองที่มีภาพของตัวเอง ที่เหลือภาพคือสิ่งก่อสร้างกับคน
 
   class MapRenderer {
@@ -150,7 +150,7 @@
     collect(o) {
       const { map, view: V } = this, { seen } = this.fog, L = [], add = (e, see) => { if (hit(e, V) && (see || seen[e.cell])) L.push(e); };
       for (const m of map.monsters) { if (m.dead) { if (this.ents.has(m)) this.ents.delete(m); continue; } if (Math.abs(m.x - o.x) > 1500 || Math.abs(m.y - o.y) > 2400) continue; const sp = this.mobs.get(m.name, m.kind); if (!sp) continue; const e = this.entity(m, () => ({ t: 'mob', m, ph: (m.id * 0.37) % 6.28, face: h2(m.group, m.id, 5) < 0.5 ? -1 : 1 })); this.at(e, m.x, m.y); e.sp = sp;
-        e.fly = sp.fly ? sp.fly + Math.sin(this.time * 2 + e.ph) * 6 : 0; if (o.mob) { const b = m.box || ROOM[m.kind]; e.l = e.r = b[0]; e.up = b[1] + e.fly; e.dn = b[2]; } else { const f = e.f = this.pose(e, o); e.l = Math.max(f.l, sp.r); e.r = Math.max(f.r, sp.r); e.up = f.up + e.fly; e.dn = Math.max(f.dn, sp.r * 0.45); } add(e); }
+        if (o.mob) { const b = m.box || ROOM[m.kind]; e.l = e.r = b[0]; e.up = b[1]; e.dn = b[2]; } else { const f = e.f = this.pose(e, o); e.l = Math.max(f.l, sp.r); e.r = Math.max(f.r, sp.r); e.up = f.up; e.dn = Math.max(f.dn, sp.r * 0.45); } add(e); }
       for (const q of map.spots) { const name = SPOT_ART[q.type] || (map.safe ? null : q.type + '_' + q.kind); if (!name) continue; const n = q.dungeon || 0, m = map.safe ? (q.locked ? 0 : 1) : q.state === 'done' ? 2 : q.state ? 1 : 0, sp = this.sprites.get(name, n, m) || this.sprites.get(q.type === 'chest' ? 'chest' : q.type + '_spot', n, m); if (!sp) continue; const e = this.entity(q, () => this.at({ t: 'spot', q, ph: q.id * 1.7 }, q.x, q.y)); e.sp = sp; this.fit(e, sp); add(e); }
       for (const q of map.npcs || []) { const sp = this.sprites.get('npc_' + q.role, 0, 0); if (!sp) continue; const e = this.entity(q, () => this.at({ t: 'npc', q, ph: q.id * 2.1 }, q.x, q.y)); e.sp = sp; this.fit(e, sp); add(e); }
       for (const q of map.objects) { const sp = !q.broken && this.sprites.get(q.type, q.n || 0, q.size); if (!sp || !sp.live) continue; const e = this.entity(q, () => { const e = this.at({ t: 'live', q }, ...Object.values(A.toWorld(q.u + q.size / 2, q.v + q.size / 2))); e.key += 0.01; return e; }); e.sp = sp; this.fit(e, sp); e.up += 130; add(e); }
@@ -160,7 +160,7 @@
       for (const q of o.actors || []) { const e = this.at({ t: 'call', q, floor: !!q.floor, l: (q.w || 120) / 2, r: (q.w || 120) / 2, up: (q.h || 160) + (q.z || 0), dn: 16 }, q.x, q.y); add(e); }
       const z = o.size || 1, me = this.at({ t: 'player', l: 180 * z, r: 180 * z, up: 240 * z, dn: 50 * z }, o.x, o.y); this.me = me; L.push(me); return L.sort(byKey);
     }
-    // ภาพใน art/mobs.js จังหวะนี้ของมอนตัวนี้
+    // ภาพสำรองของมอนตัวนี้ในจังหวะนี้
     pose(e, o) { const m = e.m, near = Math.abs(o.x - m.x) + Math.abs(o.y - m.y) < 600; return this.mobs.frame(m.name, m.kind, m.face || (near ? (o.x > m.x ? 1 : -1) : e.face), Math.round(Math.sin(this.time * 2.6 + e.ph) * 2), m.gold); }
     // วาดหนึ่งตัว (ของนิ่งหรือตัวที่ขยับ)
     put(e, o) {
@@ -176,10 +176,10 @@
       this.mob(e, o, X, Y, blit);
     }
     mob(e, o, X, Y, blit) {
-      const { g, s, map } = this, m = e.m, sp = e.sp, big = m.kind !== 'normal' || m.gold, fly = e.fly, born = m.wait > 0 ? 1 - m.wait / C.SPAWN.WAIT : 1;
-      const c = m.gold ? '#ffd34e' : { elite: '#7dc4ff', miniboss: '#ffb03c', boss: '#ff5a5a' }[m.kind], vr = map.mechanics.visionRadius; if (big && (!vr || (m.x - o.x) ** 2 + (m.y - o.y) ** 2 < vr * vr)) this.labels.push([e.x, e.y - sp.top - fly - 16, m.gold ? 'ตัวทอง' : m.name, c, 17]);
+      const { g, s, map } = this, m = e.m, sp = e.sp, big = m.kind !== 'normal' || m.gold, born = m.wait > 0 ? 1 - m.wait / C.SPAWN.WAIT : 1;
+      const c = m.gold ? '#ffd34e' : { elite: '#7dc4ff', miniboss: '#ffb03c', boss: '#ff5a5a' }[m.kind], vr = map.mechanics.visionRadius; if (big && (!vr || (m.x - o.x) ** 2 + (m.y - o.y) ** 2 < vr * vr)) this.labels.push([e.x, e.y - sp.top - 16, m.gold ? 'ตัวทอง' : m.name, c, 17]);
       if (born < 1) { const w = this.sprites.get('spawn_puff', Math.min(3, Math.floor(born * 4)), 0); if (w) blit(w); }
-      if (!o.mob || o.mob(g, m, X, Y, s, born) === false) { if (big) blit(this.once('ring' + c + Math.round(sp.r), () => A.bake(s, [-sp.r * 1.25 - 4, -sp.r * 0.62 - 4, sp.r * 1.25 + 4, sp.r * 0.62 + 4], g => { g.strokeStyle = hex(c, 0.9); g.lineWidth = 4; g.fillStyle = hex(c, 0.2); g.beginPath(); g.ellipse(0, 0, sp.r * 1.25, sp.r * 0.62, 0, 0, 7); g.fill(); g.stroke(); }))); blit(this.shadow(sp.r * (0.4 + born * 0.6))); blit(o.mob ? this.pose(e, o) : e.f, fly - (1 - born) * 30, sp.alpha * born); }
+      if (!o.mob || o.mob(g, m, X, Y, s, born) === false) { if (big) blit(this.once('ring' + c + Math.round(sp.r), () => A.bake(s, [-sp.r * 1.25 - 4, -sp.r * 0.62 - 4, sp.r * 1.25 + 4, sp.r * 0.62 + 4], g => { g.strokeStyle = hex(c, 0.9); g.lineWidth = 4; g.fillStyle = hex(c, 0.2); g.beginPath(); g.ellipse(0, 0, sp.r * 1.25, sp.r * 0.62, 0, 0, 7); g.fill(); g.stroke(); }))); if (!sp.real) blit(this.shadow(sp.r)); blit(o.mob ? this.pose(e, o) : e.f, 0, born); }
       if (sp.glow || m.gold) this.lights.push([e.x, e.y - 24, big ? 190 : 90, 0.45, m.gold ? '#ffd34e' : sp.glow, 0, big ? 0.5 : 0.22, !big]);
     }
     // แผ่นอบ: ของนิ่งที่อยู่หน้าตัว e และซ้อนกัน
@@ -217,7 +217,7 @@
     // o = { x, y, dt, target: { x, y } จุดที่แตะ, size: ผู้เล่นใหญ่กี่เท่า,
     //       player: (g, sx, sy, s) => {}             sx sy = เท้าบนจอ, s = พิกเซลจอต่อพิกเซลโลก
     //       ground: (g, ox, oy, s) => {}             หลังพื้น ก่อนกำแพงและตัวละคร: วงเตือน วงเวท   จอ = x*s + ox, y*0.5*s + oy   ไม่มีอะไรให้วาดไม่ต้องส่ง
-    //       mob: (g, m, sx, sy, s, born) => {}       วาดมอน m เอง   คืน false = ใช้ภาพใน art/mobs.js
+    //       mob: (g, m, sx, sy, s, born) => {}       วาดมอน m ด้วยตัวจริงจาก game/mobs (ดู cast.js)   คืน false หรือไม่ส่ง = ภาพนิ่งสำรอง
     //       actors: [{ x, y, draw(g, sx, sy, s) }] } ของที่เกมวาดเอง เรียงหน้าหลังกับกำแพงให้   ใส่เพิ่มได้: z ลอยสูง, w h ขนาด, floor = แบนกับพื้น
     // ทุกฟังก์ชันถูกเรียกเฟรมละครั้ง   หลัง draw วาดทับได้ด้วย R.g R.ox R.oy R.s
     draw(o) {
