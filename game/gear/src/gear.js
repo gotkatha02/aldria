@@ -46,7 +46,7 @@
   const hx = q => [1, 3, 5].map(i => parseInt(q.slice(i, i + 2), 16)), mixc = (a, b, t) => { const p = hx(a), q = hx(b); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
   const CH = { metal: ['STEEL'], trim: ['GOLD'], cloth: ['CLOTH', 'CAPE'] };      // ย้อมได้ 3 ช่อง  ชิ้นไหนใช้วัสดุอื่นเป็นหลัก ใส่ dye: { metal: ['A'] } ในชิ้นนั้น
   function colours(piece, item) {
-    const p = Object.assign({}, piece.paint), ch = Object.assign({}, CH, piece.dye), d = item.dye && DYES[item.dye]; if (d) for (const c in ch) if (d[c]) ch[c].forEach((m, i) => { p[m] = i ? mixc(d[c], '#3a2a44', 0.24) : d[c]; });
+    const p = Object.assign({}, piece.paint), ch = Object.assign({}, CH, piece.dye), y = item.dye, one = c => y && (typeof y === 'string' ? DYES[y] : DYES[y[c]]) || {}; if (y) for (const c in ch) { const d = one(c); if (d[c]) ch[c].forEach((m, i) => { p[m] = i ? mixc(d[c], '#3a2a44', 0.24) : d[c]; }); }
     if (item.plus !== undefined && item.plus < 3) for (const m in p) p[m] = mixc(m === 'GOLD' && p.STEEL ? p.STEEL : p[m], '#8d8078', 0.34); return p;
   }
 
@@ -68,10 +68,11 @@
   const wear = (hero, items) => { const o = items ? outfit(items) : null; hero.worn = items || null; return hero.dress(o); };
 
   // ---------------- ต่อกับ game/items: AldriaGear.wear(hero, AldriaGear.from(S))   it.d = เลขดันที่ดรอป (ยังไม่มีก็เดาจากเลเวลของชิ้น)
+  // ชิ้นที่มีหน้าตาของตัวเองตามชื่อ (หมวกของใบ 20) ลงทะเบียนเป็น SETS['หมวก/ชื่อหมวก']   ตู้เสื้อผ้า (ใบ 19) เขียน S.wardrobe.worn[ช่อง] = { set, dye, hide }
   const SLOT_TH = { 'อาวุธ': 'weapon', 'หมวก': 'helmet', 'เสื้อ': 'top', 'กางเกง (รวมรองเท้า)': 'bottom', 'เครื่องประดับ': 'accessory', 'มือรอง: โล่': 'shield' }, AREA = ['ไร่ร้าง', 'ป่าไผ่', 'เหมืองทอง', 'หมู่บ้านหมอก', 'โรงหุ่น', 'ภูเขาไฟ', 'หอระฆังดาว'];
   const BOSS = { 'เซ็ตนายอำเภอหลับใหล': 'หมีนายอำเภอ', 'เซ็ตหมูป่าตะกละ': 'หมูป่าตะกละ', 'เซ็ตคางคกมือปืนทอง': 'คางคกทองคำ', 'เซ็ตจิ้งจอกในหมอก': 'จิ้งจอกในหมอก', 'เซ็ตอัศวินงูเชิดหุ่น': 'งูเชิดหุ่น', 'เซ็ตกระทิงลาวา': 'กระทิงลาวา', 'เซ็ตราชสีห์ดาวตก': 'ราชสีห์ดาวตก' };
-  function look(it) { const slot = SLOT_TH[it.slot], d = it.d || Math.max(1, Math.min(7, Math.ceil(it.lv / 14))), p = it.pow && it.pow[0]; return { slot, set: it.set ? BOSS[it.set] : AREA[d - 1], plus: it.plus || 0, power: p && POWERS[p] && POWERS[p][slot] ? p : undefined }; }
-  const from = S => { const w = {}; for (const k in S.equip) if (S.equip[k]) { const q = look(S.equip[k]); w[q.slot] = q; } return w; };
+  function look(it) { const slot = SLOT_TH[it.slot], d = it.d || Math.max(1, Math.min(7, Math.ceil(it.lv / 14))), p = it.pow && it.pow[0]; return { slot, set: it.set ? BOSS[it.set] : SETS[it.slot + '/' + it.name] ? it.slot + '/' + it.name : AREA[d - 1], plus: it.plus || 0, power: p && POWERS[p] && POWERS[p][slot] ? p : undefined }; }
+  const from = S => { const w = {}, o = S.wardrobe && S.wardrobe.worn || {}; for (const k in S.equip) if (S.equip[k]) { const q = look(S.equip[k]), c = o[q.slot] || {}; if (c.hide) continue; if (c.set) { q.set = c.set; q.keep = true; } if (c.dye) q.dye = c.dye; w[q.slot] = q; } return w; };
 
   // ---------------- ไอคอน: ปั้นจากชิ้นเดียวกับที่ใส่บนตัว จึงหน้าตาตรงกันเสมอ  คืนรูปทรงกับสี ส่งต่อให้ H.renderer().render()
   const POSE = {};
