@@ -1965,7 +1965,18 @@ const WOLF = {"skeleton":{"skeleton":{"hash":"rigkit","spine":"4.1.24","x":-500,
   // รูปจริงแทนโค้ดวาด: { 'wall': {img, ax, ay, w, h}, 'wall:5': ..., 'barn': [..หลายแบบ..] }  หน่วย w h ax ay เป็นพิกเซลโลก จุดยึด = กลางช่องบนพื้น
   const useImages = (d, map) => { IMAGES[d] = Object.assign(IMAGES[d] || {}, map); };
   // ภาพหนึ่งชิ้นที่ขนาดจอแล้ว: วางที่ (จุดบนจอ - X, - Y) แบบพิกเซลต่อพิกเซล ไม่ต้องย่อขยาย
-  function bake(scale, box, draw, more) { const X = Math.round(-box[0] * scale), Y = Math.round(-box[1] * scale), cv = document.createElement('canvas'); cv.width = Math.max(1, X + Math.ceil(box[2] * scale)); cv.height = Math.max(1, Y + Math.ceil(box[3] * scale)); const g = cv.getContext('2d'); g.setTransform(scale, 0, 0, scale, X, Y); draw(g); return Object.assign({ img: cv, X, Y, ax: -box[0], ay: -box[1], w: box[2] - box[0], h: box[3] - box[1] }, more); }
+  // ตัดขอบโปร่งทิ้ง (กรอบที่เขียนไว้มักใหญ่กว่าภาพจริง) l r up dn = ภาพจริงยื่นจากจุดยึดไปแต่ละด้านกี่พิกเซลโลก
+  let tmp = null;
+  function bake(scale, box, draw, more) {
+    let X = Math.round(-box[0] * scale), Y = Math.round(-box[1] * scale), w = Math.max(1, X + Math.ceil(box[2] * scale)), h = Math.max(1, Y + Math.ceil(box[3] * scale)); if (!tmp) { const c = document.createElement('canvas'); c.width = c.height = 64; tmp = c.getContext('2d', { willReadFrequently: true }); }
+    const T = tmp.canvas; if (T.width < w || T.height < h) { T.width = Math.max(T.width, w); T.height = Math.max(T.height, h); } tmp.save(); tmp.setTransform(1, 0, 0, 1, 0, 0); tmp.clearRect(0, 0, w, h); tmp.setTransform(scale, 0, 0, scale, X, Y); draw(tmp); tmp.restore();
+    const D = new Uint32Array(tmp.getImageData(0, 0, w, h).data.buffer); let y0 = 0, y1 = h, x0 = w, x1 = 0; const blank = y => { for (let i = y * w, e = i + w; i < e; i++) if (D[i]) return false; return true; }; while (y0 < y1 && blank(y0)) y0++; while (y1 > y0 && blank(y1 - 1)) y1--;
+    for (let y = y0; y < y1; y++) { const o = y * w; let i = 0; while (i < x0 && !D[o + i]) i++; if (i < x0) x0 = i; i = w; while (i > x1 && !D[o + i - 1]) i--; if (i > x1) x1 = i; } if (x1 <= x0) { x0 = 0; x1 = y1 = 1; y0 = 0; }
+    const cv = document.createElement('canvas'); cv.width = x1 - x0; cv.height = y1 - y0; cv.getContext('2d').drawImage(T, x0, y0, x1 - x0, y1 - y0, 0, 0, x1 - x0, y1 - y0); X -= x0; Y -= y0;
+    // ชิ้นใหญ่: ขอบบนล่างของเนื้อภาพ 24 แถบ ใช้เช็กว่าบังตัวละครจริงไหม (ตึกเฉียงมีมุมว่างเยอะ)
+    let cols = null; if (cv.width > 150 * scale) { cols = []; for (let k = 0; k < 24; k++) { let a = h, b = 0; for (let x = x0 + Math.floor(k * cv.width / 24), e = x0 + Math.floor((k + 1) * cv.width / 24); x < e; x += 3) { let y = y0; while (y < a && !D[y * w + x]) y++; if (y < a) a = y; y = y1; while (y > b && !D[(y - 1) * w + x]) y--; if (y > b) b = y; } cols.push([(a - y0) / scale, (b - y0) / scale]); } }
+    return Object.assign({ img: cv, X, Y, cols, l: X / scale, r: (cv.width - X) / scale, up: Y / scale, dn: (cv.height - Y) / scale, ax: -box[0], ay: -box[1], w: box[2] - box[0], h: box[3] - box[1] }, more);
+  }
   class Sprites {
     constructor(d, scale) { this.d = d; this.set = ART[d]; this.scale = scale; this.c = new Map(); }
     // key = ชื่อภาพ, n = แบบที่เท่าไร, m = รูปแบบการต่อ (กำแพง รั้ว) หรือสถานะ (จุด), solid = ไม่เอาเงา
@@ -2626,10 +2637,10 @@ const WOLF = {"skeleton":{"skeleton":{"hash":"rigkit","spine":"4.1.24","x":-500,
       const s = Math.max(1, Math.round(zoom * d * CHUNK)) / CHUNK, same = s === this.s && live === this.live; this.s = s; this.zoom = s / d; this.live = live; if (same) return;      // ปัดให้แผ่นพื้นลงพิกเซลพอดี ภาพจึงคมและไม่มีรอยต่อ
       this.mobs = new A.Mobs(s); this.marks.clear(); if (this.map) this.reset();
     }
-    // เลือกระดับเอง: ช้ากว่า 33 fps นาน 0.8 วิ ลดหนึ่งระดับ, เร็วกว่า 52 fps นาน 5 วิ ลองเพิ่ม (ระดับที่เคยไม่ไหวรอ 1 นาที)
+    // เลือกระดับเอง: ช้ากว่า 33 fps นาน 0.8 วิ ลดหนึ่งระดับ (ช้ามากลดสอง), เร็วกว่า 52 fps นาน 5 วิ ลองเพิ่ม (ระดับที่เคยไม่ไหวรอ 1 นาที)   เฟรมที่เพิ่งอบแผ่นไม่นับ
     pace(dt) {
-      if (!this.auto || !this.w) return; this.avg += (Math.min(dt, 0.25) - this.avg) * 0.08; this.hold += dt; const n = this.levels().length;
-      if (this.avg > 0.030) { if (this.hold > 0.8 && this.quality < n - 1) { this.bad[this.quality] = this.time; this.setQuality(this.quality + 1); } } else if (this.avg > 0.019) this.hold = Math.min(this.hold, 1); else if (this.hold > 5 && this.quality > 0 && !(this.time - this.bad[this.quality - 1] < 60)) this.setQuality(this.quality - 1);
+      if (!this.auto || !this.w) return; if (this.baked) { this.baked = 0; return; } this.avg += (Math.min(dt, 0.25) - this.avg) * 0.08; this.hold += dt; const n = this.levels().length;
+      if (this.avg > 0.030) { if (this.hold > 0.8 && this.quality < n - 1) { this.bad[this.quality] = this.time; this.setQuality(Math.min(n - 1, this.quality + (this.avg > 0.055 ? 2 : 1))); } } else if (this.avg > 0.019) this.hold = Math.min(this.hold, 1); else if (this.hold > 5 && this.quality > 0 && !(this.time - this.bad[this.quality - 1] < 60)) this.setQuality(this.quality - 1);
     }
     setQuality(q) { this.quality = Math.max(0, q); this.hold = 0; this.avg = 1 / 45; if (this.w) this.resize(this.w, this.h, this.pr); }
     reset() { this.sprites = new A.Sprites(this.map.dungeon, this.s); this.chunks = new Map(); this.floors = new Map(); this.cellSp = []; this.cellSo = []; }
@@ -2656,7 +2667,7 @@ const WOLF = {"skeleton":{"skeleton":{"hash":"rigkit","spine":"4.1.24","x":-500,
       return memo[c] = this.sprites.get(name, n, m, solid);
     }
     binSprite(e, solid) { const o = e.o; return o ? this.sprites.get(o.broken ? 'rubble' : o.type, o.n === undefined ? e.i : o.n, o.size, solid) : this.sprites.get(e.name, e.n, 0, solid); }
-    fit(e, sp) { const f = e.flip; e.l = f ? sp.w - sp.ax : sp.ax; e.r = f ? sp.ax : sp.w - sp.ax; e.up = sp.ay; e.dn = sp.h - sp.ay; return e; }
+    fit(e, sp) { e.l = e.flip ? sp.r : sp.l; e.r = e.flip ? sp.l : sp.r; e.up = sp.up; e.dn = sp.dn; return e; }
     // ของนิ่งทุกชิ้นที่แตะกรอบ V   all = ไม่สนหมอก (ตอนอบแผ่น)
     statics(V, all) {
       const { w, h, cells } = this.map, { seen, shut } = this.fog, L = []; const lo = Math.floor(V.y0 / HK) - 2, hi = Math.ceil((V.y1 + TALL) / HK), l2 = Math.floor((V.x0 - 80) / K), h3 = Math.ceil((V.x1 + 80) / K);
@@ -2676,7 +2687,7 @@ const WOLF = {"skeleton":{"skeleton":{"hash":"rigkit","spine":"4.1.24","x":-500,
     // full = รวมของนิ่ง   คืน null ถ้าเฟรมนี้อบครบโควตาแล้ว
     plate(cx, cy, full) {
       const M = full ? this.chunks : this.floors, id = cx + ',' + cy; let c = M.get(id); if (c) { M.delete(id); M.set(id, c); return c; } if (this.budget-- <= 0) return null;
-      c = this.floor(cx, cy); if (full) this.furnish(c, cx, cy); M.set(id, c); const cap = full || this.live ? this.cap : 8; while (M.size > cap) M.delete(M.keys().next().value); return c;
+      this.baked = 1; c = this.floor(cx, cy); if (full) this.furnish(c, cx, cy); M.set(id, c); const cap = full || this.live ? this.cap : 8; while (M.size > cap) M.delete(M.keys().next().value); return c;
     }
     furnish(c, cx, cy) {
       const g = c.cv.getContext('2d', { alpha: false }), { s } = this, V = { x0: cx * CHUNK, y0: cy * CHUNK, x1: (cx + 1) * CHUNK, y1: (cy + 1) * CHUNK }, ox = -cx * CHUNK * s, oy = -cy * CHUNK * s; g.setTransform(1, 0, 0, 1, 0, 0);
@@ -2739,7 +2750,8 @@ const WOLF = {"skeleton":{"skeleton":{"hash":"rigkit","spine":"4.1.24","x":-500,
     at(e, x, y) { const g = toGrid(x, y), w = this.map.w; e.u = g.u; e.v = g.v; e.key = g.u + g.v; e.x = x; e.y = y * C.Y_SCALE; e.cell = Math.floor(g.v) * w + Math.floor(g.u); return e; }
     collect(o) {
       const { map, view: V } = this, { seen } = this.fog, L = [], add = (e, see) => { if (hit(e, V) && (see || seen[e.cell])) L.push(e); };
-      for (const m of map.monsters) { if (m.dead) { if (this.ents.has(m)) this.ents.delete(m); continue; } if (Math.abs(m.x - o.x) > 1500 || Math.abs(m.y - o.y) > 2400) continue; const sp = this.mobs.get(m.name, m.kind); if (!sp) continue; const e = this.entity(m, () => ({ t: 'mob', m, ph: (m.id * 0.37) % 6.28, face: h2(m.group, m.id, 5) < 0.5 ? -1 : 1 })); this.at(e, m.x, m.y); e.sp = sp; e.l = e.r = sp.hw; e.up = sp.top + sp.fly + 34; e.dn = 24; add(e); }
+      for (const m of map.monsters) { if (m.dead) { if (this.ents.has(m)) this.ents.delete(m); continue; } if (Math.abs(m.x - o.x) > 1500 || Math.abs(m.y - o.y) > 2400) continue; const sp = this.mobs.get(m.name, m.kind); if (!sp) continue; const e = this.entity(m, () => ({ t: 'mob', m, ph: (m.id * 0.37) % 6.28, face: h2(m.group, m.id, 5) < 0.5 ? -1 : 1 })); this.at(e, m.x, m.y); e.sp = sp;
+        const near = Math.abs(o.x - m.x) + Math.abs(o.y - m.y) < 600, face = m.face || (near ? (o.x > m.x ? 1 : -1) : e.face), f = e.f = this.mobs.frame(m.name, m.kind, face, Math.round(Math.sin(this.time * 2.6 + e.ph) * 2), m.gold); e.fly = sp.fly ? sp.fly + Math.sin(this.time * 2 + e.ph) * 6 : 0; e.l = Math.max(f.l, sp.r); e.r = Math.max(f.r, sp.r); e.up = f.up + e.fly; e.dn = Math.max(f.dn, sp.r * 0.45); add(e); }
       for (const q of map.spots) { const name = SPOT_ART[q.type] || (map.safe ? null : q.type + '_' + q.kind); if (!name) continue; const n = q.dungeon || 0, m = map.safe ? (q.locked ? 0 : 1) : q.state === 'done' ? 2 : q.state ? 1 : 0, sp = this.sprites.get(name, n, m); if (!sp) continue; const e = this.entity(q, () => this.at({ t: 'spot', q, ph: q.id * 1.7 }, q.x, q.y)); e.sp = sp; e.solid = [name, n, m]; this.fit(e, sp); add(e); }
       for (const q of map.npcs || []) { const sp = this.sprites.get('npc_' + q.role, 0, 0); if (!sp) continue; const e = this.entity(q, () => this.at({ t: 'npc', q, ph: q.id * 2.1 }, q.x, q.y)); e.sp = sp; this.fit(e, sp); add(e); }
       for (const q of map.objects) { const sp = !q.broken && this.sprites.get(q.type, q.n || 0, q.size); if (!sp || !sp.live) continue; const e = this.entity(q, () => { const e = this.at({ t: 'live', q }, ...Object.values(A.toWorld(q.u + q.size / 2, q.v + q.size / 2))); e.key += 0.01; return e; }); e.sp = sp; this.fit(e, sp); e.up += 130; add(e); }
@@ -2763,19 +2775,29 @@ const WOLF = {"skeleton":{"skeleton":{"hash":"rigkit","spine":"4.1.24","x":-500,
       this.mob(e, o, X, Y, blit);
     }
     mob(e, o, X, Y, blit) {
-      const { g, s, time: t, map } = this, m = e.m, sp = e.sp, big = m.kind !== 'normal' || m.gold, near = Math.abs(o.x - m.x) + Math.abs(o.y - m.y) < 600, face = m.face || (near ? (o.x > m.x ? 1 : -1) : e.face), fly = sp.fly ? sp.fly + Math.sin(t * 2 + e.ph) * 6 : 0, born = m.wait > 0 ? 1 - m.wait / C.SPAWN.WAIT : 1;
+      const { g, s, map } = this, m = e.m, sp = e.sp, big = m.kind !== 'normal' || m.gold, fly = e.fly, born = m.wait > 0 ? 1 - m.wait / C.SPAWN.WAIT : 1;
       if (big) { const c = m.gold ? '#ffd34e' : { elite: '#7dc4ff', miniboss: '#ffb03c', boss: '#ff5a5a' }[m.kind]; blit(this.once('ring' + c + Math.round(sp.r), () => A.bake(s, [-sp.r * 1.25 - 4, -sp.r * 0.62 - 4, sp.r * 1.25 + 4, sp.r * 0.62 + 4], g => { g.strokeStyle = hex(c, 0.9); g.lineWidth = 4; g.fillStyle = hex(c, 0.2); g.beginPath(); g.ellipse(0, 0, sp.r * 1.25, sp.r * 0.62, 0, 0, 7); g.fill(); g.stroke(); }))); const vr = map.mechanics.visionRadius; if (!vr || (m.x - o.x) ** 2 + (m.y - o.y) ** 2 < vr * vr) this.labels.push([e.x, e.y - sp.top - fly - 16, m.gold ? 'ตัวทอง' : m.name, c, 17]); }
       if (born < 1) { const w = this.sprites.get('spawn_puff', Math.min(3, Math.floor(born * 4)), 0); if (w) blit(w); }
-      if (o.mob && o.mob(g, m, X, Y, s, born) !== false) return; blit(this.shadow(sp.r * (0.4 + born * 0.6))); blit(this.mobs.frame(m.name, m.kind, face, Math.round(Math.sin(t * 2.6 + e.ph) * 2), m.gold), fly - (1 - born) * 30, sp.alpha * born);
+      if (o.mob && o.mob(g, m, X, Y, s, born) !== false) return; blit(this.shadow(sp.r * (0.4 + born * 0.6))); blit(e.f, fly - (1 - born) * 30, sp.alpha * born);
       if (sp.glow || m.gold) this.lights.push([e.x, e.y - 24, big ? 190 : 90, 0.45, m.gold ? '#ffd34e' : sp.glow, 0, big ? 0.5 : 0.22, !big]);
     }
-    // แผ่นอบ: วาดของนิ่งที่อยู่หน้าตัวนี้ซ้ำ เฉพาะส่วนที่ซ้อนกัน
-    cover(e) {
-      const { map, s, ox, oy, g } = this, { w, h, cells } = map, L = [], B = { x0: e.x - e.l, x1: e.x + e.r, y0: e.y - e.up, y1: e.y + e.dn };
-      if (this.occ[e.cell]) { const cu = Math.floor(e.u), cv = Math.floor(e.v); for (let j = -1; j <= REACH; j++) for (let i = -1; i <= REACH; i++) { if (i - j > 3 || j - i > 3) continue; const u = cu + i, v = cv + j; if (u < 1 || v < 1 || u >= w - 1 || v >= h - 1 || u + v + 1 <= e.key) continue; const c = v * w + u, t = cells[c]; if (t !== T.WALL && t !== T.THICK && t !== T.FENCE && !(t === T.SECRET && this.fog.shut[c])) continue; const sp = this.cellSprite(c, u, v); if (!sp) continue; const q = this.fit({ x: (u - v) * K, y: (u + v + 1) * HK, key: u + v + 1, c, u, v }, sp); if (hit(q, B)) L.push(q); } }
-      for (const q of this.near) if (q.key > e.key && !q.floor && hit(q, B)) L.push(q); if (!L.length) return; if (L.length > 1) L.sort(byKey);
-      const X0 = Math.floor(B.x0 * s) + ox, X1 = Math.ceil(B.x1 * s) + ox, Y0 = Math.floor(B.y0 * s) + oy, Y1 = Math.ceil(B.y1 * s) + oy;
-      for (const q of L) { const sp = q.c !== undefined ? this.cellSprite(q.c, q.u, q.v, true) : this.binSprite(q, true); if (!sp) continue; const X = Math.round(q.x * s) + ox, y = Math.round(q.y * s) + oy - sp.Y, pw = sp.img.width, ph = sp.img.height, x = q.flip ? X - (pw - sp.X) : X - sp.X, a = Math.max(x, X0), b = Math.min(x + pw, X1), c = Math.max(y, Y0), d = Math.min(y + ph, Y1); if (b <= a || d <= c) continue; if (q.flip) { g.setTransform(-1, 0, 0, 1, 0, 0); g.drawImage(sp.img, x + pw - b, c - y, b - a, d - c, -b, c, b - a, d - c); g.setTransform(1, 0, 0, 1, 0, 0); } else g.drawImage(sp.img, a - x, c - y, b - a, d - c, a, c, b - a, d - c); }
+    // แผ่นอบ: ของนิ่งที่อยู่หน้าตัว e และซ้อนกัน
+    front(e) {
+      const { map } = this, { w, h, cells } = map, L = [], B = { x0: e.x - e.l, x1: e.x + e.r, y0: e.y - e.up, y1: e.y + e.dn };
+      if (this.occ[e.cell]) { const cu = Math.floor(e.u), cv = Math.floor(e.v); for (let j = -1; j <= REACH; j++) for (let i = -1; i <= REACH; i++) { if (i - j > 3 || j - i > 3) continue; const u = cu + i, v = cv + j; if (u < 1 || v < 1 || u >= w - 1 || v >= h - 1 || u + v + 1 <= e.key) continue; const c = v * w + u, t = cells[c]; if (t !== T.WALL && t !== T.THICK && t !== T.FENCE && !(t === T.SECRET && this.fog.shut[c])) continue; const sp = this.cellSprite(c, u, v, true); if (!sp) continue; const q = this.fit({ x: (u - v) * K, y: (u + v + 1) * HK, key: u + v + 1, sp }, sp); if (hit(q, B)) L.push(q); } }
+      for (const q of this.near) { if (q.key <= e.key || q.floor || !hit(q, B)) continue; const sp = this.binSprite(q, true); if (!sp || (sp.cols && !q.flip && !this.behind(sp, q, B))) continue; L.push({ x: q.x, y: q.y, flip: q.flip, sp }); } return L;
+    }
+    behind(sp, q, B) { const W = (sp.l + sp.r) / 24, x = q.x - sp.l, y = q.y - sp.up; for (let k = Math.max(0, Math.floor((B.x0 - x) / W)); k <= Math.min(23, Math.floor((B.x1 - x) / W)); k++) { const c = sp.cols[k]; if (c[1] > c[0] && y + c[0] < B.y1 && y + c[1] > B.y0) return true; } return false; }
+    // เตรียมชิ้นที่ต้องทับตัวละครกลับลงไป: ตัดเงาทรงของสิ่งที่บัง แล้วเติมสีจากแผ่นอบ แสงกับสีจึงตรงกับฉากพอดี   ทำรวดเดียวใน canvas พักใบเดียว
+    mask(E) {
+      const { s, ox, oy, cv } = this, C1 = this.maskCv || (this.maskCv = mk(1, 1)), g = C1.getContext('2d'), P = []; let x = 0, y = 0, row = 0; const W = Math.max(256, cv.width);
+      for (const e of E) { e.cov = null; if (e.floor || e.t === 'live') continue; const L = this.front(e); if (!L.length) continue; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const q of L) { const f = q.flip, sp = q.sp; x0 = Math.min(x0, q.x - (f ? sp.r : sp.l)); x1 = Math.max(x1, q.x + (f ? sp.l : sp.r)); y0 = Math.min(y0, q.y - sp.up); y1 = Math.max(y1, q.y + sp.dn); }
+        const X = Math.max(0, Math.floor(Math.max(x0, e.x - e.l) * s) + ox), Y = Math.max(0, Math.floor(Math.max(y0, e.y - e.up) * s) + oy), w = Math.min(cv.width, Math.ceil(Math.min(x1, e.x + e.r) * s) + ox) - X, h = Math.min(cv.height, Math.ceil(Math.min(y1, e.y + e.dn) * s) + oy) - Y; if (w <= 0 || h <= 0) continue; if (x + w > W) { x = 0; y += row; row = 0; } e.cov = { X, Y, w, h, x, y, L }; P.push(e.cov); x += w; row = Math.max(row, h); }
+      if (!P.length) return; const H = y + row; if (C1.width < W || C1.height < H) { C1.width = W; C1.height = Math.max(H, 256); } else g.clearRect(0, 0, W, H);
+      for (const p of P) for (const q of p.L) { const sp = q.sp; if (!sp) continue; const cx = Math.round(q.x * s) + ox, pw = sp.img.width, ph = sp.img.height, l = q.flip ? cx - (pw - sp.X) : cx - sp.X, t = Math.round(q.y * s) + oy - sp.Y, a = Math.max(l, p.X), b = Math.min(l + pw, p.X + p.w), c = Math.max(t, p.Y), d = Math.min(t + ph, p.Y + p.h); if (b <= a || d <= c) continue; const dx = a - p.X + p.x, dy = c - p.Y + p.y; if (q.flip) { g.setTransform(-1, 0, 0, 1, 0, 0); g.drawImage(sp.img, l + pw - b, c - t, b - a, d - c, -(dx + b - a), dy, b - a, d - c); g.setTransform(1, 0, 0, 1, 0, 0); } else g.drawImage(sp.img, a - l, c - t, b - a, d - c, dx, dy, b - a, d - c); }
+      g.globalCompositeOperation = 'source-atop'; const S = Math.round(CHUNK * s);
+      for (const p of P) for (let cy = Math.floor((p.Y - oy) / S); cy <= Math.floor((p.Y + p.h - 1 - oy) / S); cy++) for (let cx = Math.floor((p.X - ox) / S); cx <= Math.floor((p.X + p.w - 1 - ox) / S); cx++) { const c = this.chunks.get(cx + ',' + cy); if (!c) continue; const px = cx * S + ox, py = cy * S + oy, a = Math.max(px, p.X), b = Math.min(px + S, p.X + p.w), t = Math.max(py, p.Y), d = Math.min(py + S, p.Y + p.h); if (b > a && d > t) g.drawImage(c.cv, a - px, t - py, b - a, d - t, a - p.X + p.x, t - p.Y + p.y, b - a, d - t); }
+      g.globalCompositeOperation = 'source-over';
     }
     // กำแพงและสิ่งก่อสร้างที่บังผู้เล่นค่อยๆ จาง   คืนกรอบที่ต้องวาดสด หรือ null
     veil(dt) {
@@ -2802,12 +2824,12 @@ const WOLF = {"skeleton":{"skeleton":{"hash":"rigkit","spine":"4.1.24","x":-500,
       this.lights = []; for (const c of base) for (const l of c.lights) this.lights.push(l); const still = this.lights.length; this.labels = []; const E = this.collect(o); this.near = this.binned(V, []); const B = this.veil(dt);
       if (this.live) { const L = this.statics(V).concat(E).sort(byKey); for (const e of L) this.put(e, o); }
       else {
-        for (const e of E) { this.put(e, o); if (!e.floor && e.t !== 'live') this.cover(e); }
+        this.mask(E); for (const e of E) { this.put(e, o); const c = e.cov; if (c) g.drawImage(this.maskCv, c.x, c.y, c.w, c.h, c.X, c.Y, c.w, c.h); }
         if (B) { this.budget = 4; B.x0 = Math.max(B.x0, V.x0); B.y0 = Math.max(B.y0, V.y0); B.x1 = Math.min(B.x1, V.x1); B.y1 = Math.min(B.y1, V.y1); if (B.x1 > B.x0 && B.y1 > B.y0) {      // กรอบที่มีกำแพงจาง: วาดใหม่ทั้งกรอบแบบสด
           const n = this.lights.length, m = this.labels.length, X = Math.floor(B.x0 * s) + ox, Y = Math.floor(B.y0 * s) + oy; g.save(); g.beginPath(); g.rect(X, Y, Math.ceil(B.x1 * s) + ox - X, Math.ceil(B.y1 * s) + oy - Y); g.clip(); this.plates(B, false); this.world((g, p) => this.rings(p)); for (const e of this.statics(B).concat(E.filter(e => hit(e, B))).sort(byKey)) this.put(e, o); this.lights.length = n; this.labels.length = m; this.world(g => { this.shine(g, this.lights.slice(0, still), 1); if (set.tint) { g.fillStyle = set.tint; g.fillRect(B.x0 - 2, B.y0 - 2, B.x1 - B.x0 + 4, B.y1 - B.y0 + 4); } }); g.restore(); } }
       }
       this.world(g => this.shine(g, this.live ? this.lights : this.lights.slice(still))); if (this.live && set.tint) { g.fillStyle = set.tint; g.fillRect(0, 0, W, H); }
-      if (set.weather) this.world((g, p) => set.weather(p, V, this.time, this.live ? 1 : 0.5)); this.shade(o); g.imageSmoothingEnabled = true; g.drawImage(this.dark, 0, 0, W, H);
+      if (set.weather) this.world((g, p) => set.weather(p, V, this.time, this.live ? 1 : 0.5)); this.shade(o); if (this.live) g.drawImage(this.dark, 0, 0, W, H); else { const D = this.half || (this.half = mk(1, 1)), h = D.getContext('2d'), w2 = W >> 1, h2 = H >> 1; if (D.width !== w2 || D.height !== h2) { D.width = w2; D.height = h2; } h.globalCompositeOperation = 'copy'; h.drawImage(this.dark, 0, 0, w2, h2); g.imageSmoothingEnabled = false; g.drawImage(D, 0, 0, W, H); g.imageSmoothingEnabled = true; }
       for (const [x, y, t, c, z] of this.labels) { const l = this.label(t, c, z); g.drawImage(l.img, Math.round(x * s) + ox - l.X, Math.round(y * s) + oy - l.Y); }
       if (left > 0 && !fresh && !o.busy) this.ahead(V);
     }
