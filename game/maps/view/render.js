@@ -8,10 +8,12 @@
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
   const hex = (s, a) => { const n = parseInt(s.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
   const byKey = (p, q) => (p.floor ? p.key - 1e6 : p.key) - (q.floor ? q.key - 1e6 : q.key), hit = (e, V) => e.x - e.l < V.x1 && e.x + e.r > V.x0 && e.y - e.up < V.y1 && e.y + e.dn > V.y0;
+  // กรอบของมอนที่เกมวาดเอง เผื่อท่าโจมตี: [ข้าง, บน, ล่าง] พิกเซลโลก   กำหนดเองรายตัวได้ที่ m.box
+  const ROOM = { normal: [140, 215, 45], elite: [150, 190, 45], miniboss: [180, 270, 60], boss: [360, 460, 100] };
   const SPOT_ART = { dungeon: 'gate' };      // จุดในเมืองที่มีภาพของตัวเอง ที่เหลือภาพคือสิ่งก่อสร้างกับคน
 
   class MapRenderer {
-    constructor(canvas) { this.cv = canvas; this.g = canvas.getContext('2d', { alpha: false }); this.pen = new A.Pen(this.g); this.dark = mk(1, 1); this.dg = this.dark.getContext('2d'); this.time = 0; this.cam = { x: 0, y: 0 }; this.glows = {}; this.marks = new Map(); this.dpr = 1; this.zoom = 1; this.quality = 1; this.auto = true; this.avg = 1 / 60; this.hold = 0; this.bad = {}; this.last = 0; }
+    constructor(canvas) { this.cv = canvas; this.g = canvas.getContext('2d', { alpha: false }); this.pen = new A.Pen(this.g); this.dark = mk(1, 1); this.dg = this.dark.getContext('2d'); this.time = 0; this.cam = { x: 0, y: 0 }; this.glows = {}; this.marks = new Map(); this.dpr = 1; this.zoom = 1; this.quality = 1; this.auto = true; this.win = { t: 0, n: 0 }; this.trial = null; this.good = 0; this.deny = {}; this.last = 0; this.real = 0; }
 
     // ---------- ขนาดจอและระดับภาพ ----------
     // ระดับ 0 = สดทั้งจอ, 1 = แผ่นอบ (เริ่มที่นี่), 2 ขึ้นไป = แผ่นอบและลดความละเอียด
@@ -21,12 +23,18 @@
       this.cv.width = Math.round(w * d); this.cv.height = Math.round(h * d); this.dark.width = Math.ceil(this.cv.width / 4); this.dark.height = Math.ceil(this.cv.height / 4); this.dpr = d;
       const s = Math.max(1, Math.round(zoom * d * CHUNK)) / CHUNK, same = s === this.s && live === this.live; if (s !== this.s) { this.mobs = new A.Mobs(s, this.mobs); this.marks.clear(); } this.s = s; this.zoom = s / d; this.live = live; if (!same && this.map) this.reset(true);      // ปัดให้แผ่นพื้นลงพิกเซลพอดี ภาพจึงคมและไม่มีรอยต่อ
     }
-    // เลือกระดับเอง: ช้ากว่า 33 fps นาน 0.8 วิ ลดหนึ่งระดับ (ช้ามากลดสอง), เร็วกว่า 52 fps นาน 5 วิ ลองเพิ่ม (ระดับที่เคยไม่ไหวรอ 1 นาที)   เฟรมที่เพิ่งอบแผ่นไม่นับ สะดุดครั้งเดียวไม่ลด
+    // เลือกระดับเอง ดูเวลาเฉลี่ยต่อเฟรมทุก 0.8 วิ (ไม่นับเฟรมที่อบแผ่น)
+    //   ละเอียดเกินจอ (มากกว่า 1) แล้วช้ากว่า 45 fps ลดเลย   เหลือเท่าจอแล้วช้ากว่า 33 fps ภาพจะเริ่มเบลอ จึงแค่ลอง ถ้าเร็วขึ้นไม่ถึง 12% กลับที่เดิม
+    //   นิ่งมา 6 วิ (ช้าอยู่รอ 11 วิ): ลองเพิ่มหนึ่งระดับ ถ้าช้าลงเกิน 12% กลับที่เดิม เครื่องที่ช้าเพราะอย่างอื่นจึงได้ภาพคมคืน
+    //   ระดับที่ลองแล้วไม่คุ้มจำไว้ใน deny ไม่ลองซ้ำจนเปลี่ยนแมพ หรือเครื่องเร็วช้าต่างจากตอนนั้นมาก
     pace(dt) {
-      if (!this.auto || !this.w) return; if (this.baked) { this.baked = 0; return; } this.avg += (Math.min(dt, 0.1) - this.avg) * 0.08; this.hold += dt; const n = this.levels().length;
-      if (this.avg > 0.030) { if (this.hold > 0.8 && this.quality < n - 1) { this.bad[this.quality] = this.time; this.setQuality(Math.min(n - 1, this.quality + (this.avg > 0.055 ? 2 : 1))); } } else if (this.avg > 0.019) this.hold = Math.min(this.hold, 1); else if (this.hold > 5 && this.quality > 0 && !(this.time - this.bad[this.quality - 1] < 60)) this.setQuality(this.quality - 1);
+      if (!this.auto || !this.w) return; if (this.baked) { this.baked = 0; return; } const W = this.win; W.t += Math.min(dt, 0.1); W.n++; if (W.t < 0.8 || W.n < 8) return;
+      const ms = W.t / W.n, q = this.quality, L = this.levels(), T = this.trial, { deny } = this, slow = ms > (L[q][0] > 1 ? 0.022 : 0.030); this.win = { t: 0, n: 0 }; this.trial = null;
+      if (T && T.from < q && ms < T.ms * 0.88) for (let i = T.from; i < q; i++) deny[i] = ms;      // ลดแล้วเร็วขึ้นจริง ไม่ต้องลองกลับ
+      else if (T && !T.keep && (T.from < q || ms > 0.019 && ms > T.ms * 1.12)) { deny[q] = T.ms; return this.setQuality(T.from); } else if (T && T.from > q && slow) deny[T.from] = ms;
+      this.good += ms < 0.026 ? 2 : 1; let to = q; if (slow) { to = Math.min(L.length - 1, q + 1); if (ms > 0.055) while (to + 1 < L.length && L[to + 1][0] >= 1) to++; if (ms < deny[to] * 1.25) to = q; } if (to === q && this.good > 14 && q && !(ms > deny[q - 1] * 0.8)) to = q - 1; if (to === q) return; this.trial = { from: q, ms, keep: to > q && L[to][0] >= 1 }; this.setQuality(to);
     }
-    setQuality(q) { this.quality = Math.max(0, q); this.hold = 0; this.avg = 1 / 45; if (this.w) this.resize(this.w, this.h, this.pr); }
+    setQuality(q) { this.quality = Math.max(0, q); this.win = { t: 0, n: 0 }; this.good = 0; if (this.w) this.resize(this.w, this.h, this.pr); }
     // keep = แค่เปลี่ยนขนาดหรือระดับภาพ: เก็บของเดิมไว้ย่อขยายใช้ต่อ เปลี่ยนแล้วจึงไม่ค้าง
     reset(keep) {
       const S = keep && this.sprites && this.sprites.scale ? this.sprites : null, k = S ? this.s / S.scale : 0; this.fill = true; this.cellSp = []; this.cellSo = []; if (k === 1) return;
@@ -47,7 +55,7 @@
       put({ t: 'spr', name: 'spawn', n: 0, floor: true, u: map.spawn.u, v: map.spawn.v }); for (const b of (map.mechanics.bells || [])) put({ t: 'spr', name: 'bell', n: 0, tall: true, u: b.u, v: b.v });
       // ช่องที่มีกำแพงอยู่ด้านหน้าใกล้พอจะบังตัวละคร
       this.occ = new Uint8Array(n); for (let c = 0; c < n; c++) { const t = cells[c]; if (t !== T.WALL && t !== T.THICK && t !== T.FENCE && t !== T.SECRET) continue; const u = c % w, v = (c / w) | 0; for (let j = 0; j <= REACH; j++) for (let i = 0; i <= REACH; i++) if (Math.abs(i - j) <= 3 && u >= i && v >= j) this.occ[(v - j) * w + u - i] = 1; }
-      this.cam.set = false;
+      this.cam.set = false; this.win = { t: 0, n: 0 }; this.trial = null; this.deny = {};
     }
 
     // ---------- ของนิ่ง ----------
@@ -142,8 +150,8 @@
     at(e, x, y) { const g = toGrid(x, y), w = this.map.w; e.u = g.u; e.v = g.v; e.key = g.u + g.v; e.x = x; e.y = y * C.Y_SCALE; e.cell = Math.floor(g.v) * w + Math.floor(g.u); return e; }
     collect(o) {
       const { map, view: V } = this, { seen } = this.fog, L = [], add = (e, see) => { if (hit(e, V) && (see || seen[e.cell])) L.push(e); };
-      for (const m of map.monsters) { if (m.dead) { if (this.ents.has(m)) this.ents.delete(m); continue; } if (Math.abs(m.x - o.x) > 1500 || Math.abs(m.y - o.y) > 2400) continue; const sp = this.mobs.get(m.name, m.kind); if (!sp) continue; const e = this.entity(m, () => ({ t: 'mob', m, ph: (m.id * 0.37) % 6.28, face: h2(m.group, m.id, 5) < 0.5 ? -1 : 1 })); this.at(e, m.x, m.y); e.sp = sp;
-        const near = Math.abs(o.x - m.x) + Math.abs(o.y - m.y) < 600, face = m.face || (near ? (o.x > m.x ? 1 : -1) : e.face), f = e.f = this.mobs.frame(m.name, m.kind, face, Math.round(Math.sin(this.time * 2.6 + e.ph) * 2), m.gold); e.fly = sp.fly ? sp.fly + Math.sin(this.time * 2 + e.ph) * 6 : 0; const z = o.mob ? 1.5 : 1; e.l = Math.max(f.l, sp.r) * z; e.r = Math.max(f.r, sp.r) * z; e.up = f.up * z + e.fly; e.dn = Math.max(f.dn, sp.r * 0.45) * z; add(e); }
+      for (const m of map.monsters) { if (m.dead) { if (this.ents.has(m)) this.ents.delete(m); continue; } if (Math.abs(m.x - o.x) > 1500 || Math.abs(m.y - o.y) > 2400) continue; const sp = this.mobs.info(m.name, m.kind), e = this.entity(m, () => ({ t: 'mob', m, ph: (m.id * 0.37) % 6.28, face: h2(m.group, m.id, 5) < 0.5 ? -1 : 1 })); this.at(e, m.x, m.y); e.sp = sp;
+        if (o.mob) { const b = m.box || ROOM[m.kind]; e.l = e.r = b[0]; e.up = b[1]; e.dn = b[2]; } else { const f = e.f = this.pose(e, o); e.l = Math.max(f.l, sp.r); e.r = Math.max(f.r, sp.r); e.up = f.up; e.dn = Math.max(f.dn, sp.r * 0.45); } add(e); }
       for (const q of map.spots) { const name = SPOT_ART[q.type] || (map.safe ? null : q.type + '_' + q.kind); if (!name) continue; const n = q.dungeon || 0, m = map.safe ? (q.locked ? 0 : 1) : q.state === 'done' ? 2 : q.state ? 1 : 0, sp = this.sprites.get(name, n, m) || this.sprites.get(q.type === 'chest' ? 'chest' : q.type + '_spot', n, m); if (!sp) continue; const e = this.entity(q, () => this.at({ t: 'spot', q, ph: q.id * 1.7 }, q.x, q.y)); e.sp = sp; this.fit(e, sp); add(e); }
       for (const q of map.npcs || []) { const sp = this.sprites.get('npc_' + q.role, 0, 0); if (!sp) continue; const e = this.entity(q, () => this.at({ t: 'npc', q, ph: q.id * 2.1 }, q.x, q.y)); e.sp = sp; this.fit(e, sp); add(e); }
       for (const q of map.objects) { const sp = !q.broken && this.sprites.get(q.type, q.n || 0, q.size); if (!sp || !sp.live) continue; const e = this.entity(q, () => { const e = this.at({ t: 'live', q }, ...Object.values(A.toWorld(q.u + q.size / 2, q.v + q.size / 2))); e.key += 0.01; return e; }); e.sp = sp; this.fit(e, sp); e.up += 130; add(e); }
@@ -153,6 +161,8 @@
       for (const q of o.actors || []) { const e = this.at({ t: 'call', q, floor: !!q.floor, l: (q.w || 120) / 2, r: (q.w || 120) / 2, up: (q.h || 160) + (q.z || 0), dn: 16 }, q.x, q.y); add(e); }
       const z = o.size || 1, me = this.at({ t: 'player', l: 180 * z, r: 180 * z, up: 240 * z, dn: 50 * z }, o.x, o.y); this.me = me; L.push(me); return L.sort(byKey);
     }
+    // ภาพสำรองของมอนตัวนี้ในจังหวะนี้
+    pose(e, o) { const m = e.m, near = Math.abs(o.x - m.x) + Math.abs(o.y - m.y) < 600; return this.mobs.frame(m.name, m.kind, m.face || (near ? (o.x > m.x ? 1 : -1) : e.face), Math.round(Math.sin(this.time * 2.6 + e.ph) * 2), m.gold); }
     // วาดหนึ่งตัว (ของนิ่งหรือตัวที่ขยับ)
     put(e, o) {
       const { g, s, ox, oy, time: t } = this;
@@ -167,10 +177,10 @@
       this.mob(e, o, X, Y, blit);
     }
     mob(e, o, X, Y, blit) {
-      const { g, s, map } = this, m = e.m, sp = e.sp, big = m.kind !== 'normal' || m.gold, fly = e.fly, born = m.wait > 0 ? 1 - m.wait / C.SPAWN.WAIT : 1;
-      if (big) { const c = m.gold ? '#ffd34e' : { elite: '#7dc4ff', miniboss: '#ffb03c', boss: '#ff5a5a' }[m.kind]; blit(this.once('ring' + c + Math.round(sp.r), () => A.bake(s, [-sp.r * 1.25 - 4, -sp.r * 0.62 - 4, sp.r * 1.25 + 4, sp.r * 0.62 + 4], g => { g.strokeStyle = hex(c, 0.9); g.lineWidth = 4; g.fillStyle = hex(c, 0.2); g.beginPath(); g.ellipse(0, 0, sp.r * 1.25, sp.r * 0.62, 0, 0, 7); g.fill(); g.stroke(); }))); const vr = map.mechanics.visionRadius; if (!vr || (m.x - o.x) ** 2 + (m.y - o.y) ** 2 < vr * vr) this.labels.push([e.x, e.y - sp.top - fly - 16, m.gold ? 'ตัวทอง' : m.name, c, 17]); }
+      const { g, s, map } = this, m = e.m, sp = e.sp, big = m.kind !== 'normal' || m.gold, born = m.wait > 0 ? 1 - m.wait / C.SPAWN.WAIT : 1;
+      const c = m.gold ? '#ffd34e' : { elite: '#7dc4ff', miniboss: '#ffb03c', boss: '#ff5a5a' }[m.kind], vr = map.mechanics.visionRadius; if (big && (!vr || (m.x - o.x) ** 2 + (m.y - o.y) ** 2 < vr * vr)) this.labels.push([e.x, e.y - sp.top - 16, m.gold ? 'ตัวทอง' : m.name, c, 17]);
       if (born < 1) { const w = this.sprites.get('spawn_puff', Math.min(3, Math.floor(born * 4)), 0); if (w) blit(w); }
-      if (o.mob && o.mob(g, m, X, Y, s, born) !== false) return; blit(this.shadow(sp.r * (0.4 + born * 0.6))); blit(e.f, fly - (1 - born) * 30, sp.alpha * born);
+      if (!o.mob || o.mob(g, m, X, Y, s, born) === false) { if (big) blit(this.once('ring' + c + Math.round(sp.r), () => A.bake(s, [-sp.r * 1.25 - 4, -sp.r * 0.62 - 4, sp.r * 1.25 + 4, sp.r * 0.62 + 4], g => { g.strokeStyle = hex(c, 0.9); g.lineWidth = 4; g.fillStyle = hex(c, 0.2); g.beginPath(); g.ellipse(0, 0, sp.r * 1.25, sp.r * 0.62, 0, 0, 7); g.fill(); g.stroke(); }))); if (!sp.real) blit(this.shadow(sp.r)); blit(o.mob ? this.pose(e, o) : e.f, 0, born); }
       if (sp.glow || m.gold) this.lights.push([e.x, e.y - 24, big ? 190 : 90, 0.45, m.gold ? '#ffd34e' : sp.glow, 0, big ? 0.5 : 0.22, !big]);
     }
     // แผ่นอบ: ของนิ่งที่อยู่หน้าตัว e และซ้อนกัน
@@ -208,11 +218,11 @@
     // o = { x, y, dt, target: { x, y } จุดที่แตะ, size: ผู้เล่นใหญ่กี่เท่า,
     //       player: (g, sx, sy, s) => {}             sx sy = เท้าบนจอ, s = พิกเซลจอต่อพิกเซลโลก
     //       ground: (g, ox, oy, s) => {}             หลังพื้น ก่อนกำแพงและตัวละคร: วงเตือน วงเวท   จอ = x*s + ox, y*0.5*s + oy   ไม่มีอะไรให้วาดไม่ต้องส่ง
-    //       mob: (g, m, sx, sy, s, born) => {}       วาดมอน m เอง   คืน false = ใช้ภาพใน art/mobs.js
+    //       mob: (g, m, sx, sy, s, born) => {}       วาดมอน m ด้วยตัวจริงจาก game/mobs (ดู cast.js)   คืน false หรือไม่ส่ง = ภาพนิ่งสำรอง
     //       actors: [{ x, y, draw(g, sx, sy, s) }] } ของที่เกมวาดเอง เรียงหน้าหลังกับกำแพงให้   ใส่เพิ่มได้: z ลอยสูง, w h ขนาด, floor = แบนกับพื้น
     // ทุกฟังก์ชันถูกเรียกเฟรมละครั้ง   หลัง draw วาดทับได้ด้วย R.g R.ox R.oy R.s
     draw(o) {
-      const now = performance.now(); if (this.last) this.pace((now - this.last) / 1000); this.last = now; const { map, g, s, set } = this, dt = o.dt; this.time += dt; const W = this.cv.width, H = this.cv.height, py = o.y * C.Y_SCALE, f = this.cam.set ? 1 - Math.exp(-dt * 9) : 1; this.cam.x += (o.x - this.cam.x) * f; this.cam.y += (py - 30 - this.cam.y) * f; this.cam.set = true; this.changed();
+      const now = performance.now(); if (this.last) this.pace(this.real = (now - this.last) / 1000); this.last = now; const { map, g, s, set } = this, dt = o.dt; this.time += dt; const W = this.cv.width, H = this.cv.height, py = o.y * C.Y_SCALE, f = this.cam.set ? 1 - Math.exp(-dt * 9) : 1; this.cam.x += (o.x - this.cam.x) * f; this.cam.y += (py - 30 - this.cam.y) * f; this.cam.set = true; this.changed();
       const ox = this.ox = Math.round(W / 2 - this.cam.x * s), oy = this.oy = Math.round(H / 2 - this.cam.y * s), V = this.view = { x0: -ox / s, y0: -oy / s, x1: (W - ox) / s, y1: (H - oy) / s }, fresh = this.fill; this.fill = false; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = set.fog; g.fillRect(0, 0, W, H);
       this.cap = Math.max(16, Math.ceil((V.x1 - V.x0) / CHUNK + 2) * Math.ceil((V.y1 - V.y0) / CHUNK + 2)); this.budget = fresh ? 99 : 1; const base = this.plates(V, !this.live), left = this.budget, S = Math.round(CHUNK * s);
       this.lights = []; for (const c of base) for (const l of c.lights) this.lights.push(l); const still = this.lights.length; this.labels = []; const E = this.collect(o); this.near = this.binned(V, []); const B = this.box(this.veil(dt)), low = E.filter(e => e.floor), marks = map.runs && map.runs.some(r => r.marks.some(k => k.kind !== 'ring' && k.kind !== 'glow'));
