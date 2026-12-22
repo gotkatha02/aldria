@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><title>ชุดแต่งตัวอัศวิน</title>
+<meta name="claude:search" content="หน้าลองชุดแต่งตัวของอัศวินในเกม Aldria มี 37 ชุดใน 6 ธีม: จอมทัพ อัศวินเจ็ดบาป นักเวท ซามูไร นินจา คาวบอย แต่ละชุดมีสามสี ชุดจอมทัพมาครบทั้งทรงผมและอาวุธยักษ์ กดชุดแล้วตัวละครลายเส้นการ์ตูนใส่ทันทีบนฉากของธีมนั้น ลากเพื่อหมุน กดให้เดิน วิ่ง ฟัน ร่าย และผสมหมวก เสื้อ กางเกง อาวุธข้ามชุดได้ คล้ายห้องลองเสื้อหรือหน้า transmog">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2b1d24;--card:#fffdf6;--ground:#e7a6a0;--deep:#b8464f;--line:3px solid var(--ink)}
+[data-t=mage]{--ground:#b7a9e4;--deep:#5b46a4}[data-t=samurai]{--ground:#93c4d6;--deep:#24658c}[data-t=ninja]{--ground:#86c2ae;--deep:#1f6257}[data-t=cowboy]{--ground:#f0b566;--deep:#ad4a22}[data-t=warlord]{--ground:#dfc79b;--deep:#54407f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 16px/1.5 Mitr,"Noto Sans Thai",Thonburi,"Leelawadee UI",sans-serif;overflow-x:clip;transition:background-color .3s}
+button,select{font:500 15px/1.25 Mitr,"Noto Sans Thai",Thonburi,sans-serif;color:var(--ink);background:var(--card);border:var(--line);border-radius:14px;min-height:44px;padding:6px 14px}button{cursor:pointer}
+button[aria-pressed=true],button[aria-selected=true]{background:var(--deep);color:#fff}:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px var(--ink)}
+h2{font-size:21px;line-height:1.2;font-weight:600;margin:0}section{padding:18px 16px 0}.row{display:flex;flex-wrap:wrap;gap:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+#stage{position:relative;height:min(58vh,520px);min-height:380px;overflow:hidden;border-bottom:var(--line);background:var(--deep)}#scene,#scene svg{position:absolute;inset:0;width:100%;height:100%}#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+#who{position:absolute;left:16px;right:16px;top:12px;pointer-events:none}#who h1{margin:0;font-size:clamp(25px,6.4vw,36px);line-height:1.15;font-weight:600;color:#fff;text-wrap:balance;text-shadow:3px 0 var(--ink),-3px 0 var(--ink),0 3px var(--ink),0 -3px var(--ink),2.2px 2.2px var(--ink),-2.2px 2.2px var(--ink),2.2px -2.2px var(--ink),-2.2px -2.2px var(--ink),0 5px var(--ink),2px 4.6px var(--ink),-2px 4.6px var(--ink)}
+#go{position:absolute;inset:auto 0 0;padding:4px 8px 12px;display:flex;gap:5px;justify-content:safe center;overflow-x:auto;scrollbar-width:none}#go button{flex:none;min-width:46px;padding:6px 7px}
+.nav{position:absolute;top:50%;width:46px;height:56px;padding:0;margin-top:-28px}.nav svg{display:block;margin:auto}#prev{left:12px}#next{right:12px}
+#say{padding-top:14px}#say p{margin:0 0 12px;max-width:62ch}#tints button{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 6px}#tints i,.dot{display:block;width:32px;height:32px;border-radius:50%;border:2.5px solid var(--ink);flex:none}
+</style>
+<div id="stage"><div id="scene" aria-hidden="true"></div><canvas id="cv" aria-label="อัศวินที่กำลังลองชุด ลากเพื่อหมุนดูรอบตัว"></canvas><div id="who"><h1 id="name"></h1></div>
+<button class="nav" id="prev" aria-label="ชุดก่อนหน้า"><svg width="18" height="26" viewBox="0 0 18 26"><path d="M14 4L5 13l9 9" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="nav" id="next" aria-label="ชุดถัดไป"><svg width="18" height="26" viewBox="0 0 18 26"><path d="M4 4l9 9-9 9" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div id="go" role="group" aria-label="ท่า"></div></div>
+<div id="panel">
+<section id="say"><p id="line"></p><div class="row" id="tints" role="group" aria-label="สีของชุด"></div></section>
+<style>
+#themes{display:flex;flex-wrap:wrap;gap:8px;padding:18px 16px 4px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:9px;padding-top:10px}.cards button{display:flex;flex-direction:column;align-items:center;padding:4px 4px 8px;gap:2px;border-radius:16px;font-size:14px;line-height:1.3}.cards canvas{width:100%;max-width:120px;aspect-ratio:3/4}.cards span{width:100%;overflow-wrap:anywhere}
+</style>
+<div id="themes" role="tablist"></div><section style="padding-top:0"><div class="cards" id="suits"></div></section>
+<style>
+#mix .row{padding-top:10px}#parts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;padding-top:12px}#parts button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 3px 7px;border-radius:16px;font-size:14px;line-height:1.25}#parts canvas{width:64px;height:64px}#parts small{font-size:13px;font-weight:400;width:100%;overflow-wrap:anywhere}
+#pieces{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}#pieces canvas{aspect-ratio:1}.head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+label{display:block;font-weight:500;flex:1 1 150px}select{width:100%;margin-top:4px;display:block}#info{font-size:14px;margin:0;padding:18px 16px 32px}
+@media(min-width:560px){#go{gap:8px}#go button{padding:6px 15px}}
+@media(min-width:900px){main{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr)}#stage{position:sticky;top:0;height:100vh;max-height:none;border:0;border-right:var(--line)}section{padding-inline:24px}#themes{padding-inline:24px}#info{padding-inline:24px}}
+</style>
+<section id="mix"><div class="head"><h2>ผสมทีละชิ้น</h2><button id="rnd">สุ่มผสม</button></div><div id="parts" role="tablist"></div><div class="row" id="from" role="group" aria-label="เลือกจาก"></div><div class="cards" id="pieces"></div></section>
+<section><h2>คนใส่กับอาวุธ</h2><div class="row" style="padding-top:10px"><label for="sin">อัศวิน<select id="sin"></select></label><label for="wp">อาวุธ<select id="wp"></select></label></div></section>
+<p id="info"></p>
+</div></main>
+<!--SCRIPTS-->
+</body></html>

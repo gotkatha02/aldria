@@ -173,6 +173,8 @@
     if (g.cooldown_s) parts.push(`คูลดาวน์ ${g.cooldown_s} วิ`);
     if (g.sp_cost) parts.push(`SP ${g.sp_cost.L1}→${g.sp_cost.L20}`);
     if (g.reserve) parts.push(`จอง SP ${g.reserve}%`);
+    if (g.hp_cost) parts.push(`HP ${g.hp_cost}%`);
+    if (g.school) parts.push(g.chakra_reserve ? `จองจักระ ${g.chakra_reserve}` : g.chakra ? `จักระ ${g.chakra}` : 'ไม่เสียจักระ');
     if (g.damage) parts.push(`${g.damage.L1}→${g.damage.L20}% ${g.power} ${g.damage.kind}`);
     for (const f of g.effects) parts.push(`${f.label} ${f.L1}→${f.L20}`);
     return parts.map(esc).join(' · ') + `<br>${esc(g.desc)}${g.special.length ? ' · ' + g.special.map(esc).join(' · ') : ''}`;
@@ -518,6 +520,7 @@
         ${bar('เป้าเดียว', rep.cmp.st, '×' + rep.cmp.st.toFixed(2))}${bar('ฝูง', rep.cmp.pk, '×' + rep.cmp.pk.toFixed(2))}${bar('คะแนนเคลียร์ดัน', rep.cmp.score, '×' + rep.cmp.score.toFixed(2))}</div>
         <p class="note">บิ้วตัวอย่างใส่ไอเท็มแบบผู้เล่นทั่วไปตามเลเวล คะแนนเคลียร์ดันในเกณฑ์สมดุลคือ 0.85–1.15</p>`;
     }
+    if (r.chakra && r.chakra.want > r.chakra.have * 1.02) html += `<p class="mid">จักระไม่พอ สกิลนินจาอยากใช้ ${r.chakra.want.toFixed(1)} ต่อวิ แต่ได้ ${r.chakra.have.toFixed(1)} ต่อวิ จึงใช้ได้ราว ${pct(r.chakra.have / r.chakra.want)} ของที่คูลดาวน์พร้อม</p>`;
     if (r.starve > 0.005) html += `<p class="mid">SP ไม่พอ ${pct(r.starve)} ของเวลา (ต้องตีปกติแทน) ลองใส่ SP สูงสุด ฟื้น SP หรือลด SP ที่ใช้</p>`;
     const total = Object.values(r.share_st).reduce((a, v) => a + v, 0) || 1;
     const rows = Object.entries(r.share_st).sort((a, b) => b[1] - a[1]).filter(([, v]) => v / total > 0.004);
