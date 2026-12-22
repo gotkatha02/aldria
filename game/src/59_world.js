@@ -22,7 +22,7 @@
     CHEST_BACK: 1800,                  // seconds until a chest is full again
     // health and blows against the tables of design/monsters (level × kind × role), used until order 60's measured ones are there.
     // An ordinary one falls to 3–5 blows, one lying in wait to 15–25, a field boss keeps one knight busy for 2–4 minutes
-    HP: { normal: 1.4, elite: 0.8, miniboss: 5.5 }, ROLE_HP: { normal: 1, elite: 0.4, miniboss: 0.4 },      // how much of the role's own share of health counts
+    HP: { normal: 1.4, elite: 0.8, miniboss: 5.5 }, ROLE_HP: { normal: 0.5, elite: 0.4, miniboss: 0.4 },      // how much of the role's own share of health counts
     HIT: { normal: [[1, 0.3], [14, 0.36], [28, 0.5], [42, 0.7], [56, 0.85], [70, 1.1], [84, 1.35], [99, 1.6]], elite: [[1, 0.8], [14, 0.9], [28, 1.1], [56, 1.4], [84, 1.7], [99, 2]], miniboss: [[1, 1.9], [14, 2.3], [42, 3.2], [70, 3.8], [99, 4.2]] },
     LORD: { cd: 0.62, rage: 0.5, haste: 1.3, hit: 1.2 },      // a field boss: how soon its skills come again, and what happens below half its health
     XP: { normal: 1, elite: 1, miniboss: 2.4 },

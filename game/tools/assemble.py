@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Build game/dist/aldria_game.html: the page with its styles, data and code inlined, so it opens by double-click or as a
 shared page. Everything on screen is drawn by code; the pictures of a dungeon are made on the device when it is entered.
-usage: python3 game/tools/assemble.py"""
-import json, os, re
+usage: python3 game/tools/assemble.py [out.html]      without a name: game/dist/aldria_game.html"""
+import json, os, re, sys
 GAME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src = open(os.path.join(GAME, 'index.dev.html'), encoding='utf-8').read()
 read = lambda rel: open(os.path.normpath(os.path.join(GAME, rel)), encoding='utf-8').read()
@@ -35,7 +35,7 @@ tags = [(f, d) for f, d in tags if has(f) or 'later' not in d]
 naps = [(str(int(re.search(r'z(\d\d)', f).group(1))), f) for f in world['mobs'] + world['zones']] + [(d['nap'], f) for f, d in tags if 'nap' in d]
 js = '\n'.join('<script>' + inline(f) + '</script>' for f, d in tags if 'nap' not in d) + '\n' + '\n'.join('<script type="text/plain" data-nap="%s" data-src="%s">%s</script>' % (k, f, inline(f)) for k, f in naps)
 out = src[:block.start()] + js + src[block.end():]
-os.makedirs(os.path.join(GAME, 'dist'), exist_ok=True)
-path = os.path.join(GAME, 'dist', 'aldria_game.html')
+path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(GAME, 'dist', 'aldria_game.html')
+os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
 open(path, 'w', encoding='utf-8').write(out)
 print('wrote', path, round(len(out.encode()) / 1e6, 2), 'MB')
