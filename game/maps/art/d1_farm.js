@@ -9,11 +9,6 @@
     p.path(`M${x + 4 + lean * 0.5} ${y - h * 0.46}q12 -8 10 -28q-13 2 -14 22z`, '#f4c63d', 3); p.path(`M${x + lean} ${y - h + 2}q-9 -12 -5 -22q3 7 5 8q0 -10 4 -15q2 9 2 14q3 -4 7 -6q0 12 -8 21z`, '#e0b35a', 2.5);
   }
   const corn = { n: 6, sway: 1, box: [-72, -158, 72, 34], draw(p) { const P = [[-20, -8], [18, -12], [-2, 2], [24, 6], [-26, 8], [2, 14]]; P.sort((a, b) => a[1] - b[1]).forEach(([x, y], i) => stalk(p, x + p.rr(-5, 5), y, p.rr(92, 122), i % 2)); } };
-  // รั้ว: m บิต 1 = ต่อไปทาง +u, 2 = +v, 4 = -u, 8 = -v
-  const fence = { n: 3, box: [-60, -84, 60, 34], draw(p, m, n) {
-    const W = '#c08a58', D = '#96653c', L = '#dcae7a', rail = (a, b, z) => { const s = [iso(a[0], a[1], z), iso(b[0], b[1], z), iso(b[0], b[1], z - 11), iso(a[0], a[1], z - 11)]; p.poly(s, a[1] === b[1] ? W : D, 3); p.seg([s[0], s[1]], 2, L); };
-    for (const z of [50, 28]) { if (m & 8) rail([0, -0.5], [0, 0], z); if (m & 4) rail([-0.5, 0], [0, 0], z); }
-    p.shadow(14, 7); p.box(-0.1, -0.1, 0.1, 0.1, 0, n === 2 ? 52 : 64, [L, W, D], 3.5); for (const z of [50, 28]) { if (m & 1) rail([0, 0], [0.5, 0], z - (n === 1 ? 2 : 0)); if (m & 2) rail([0, 0], [0, 0.5], z); } } };
   A.artSet(1, {
     name: 'ไร่ร้างชายแดน', under: '#6b7d33', fog: '#26220f', dark: 0, tint: 'rgba(255,186,92,.10)', shade: 'rgba(84,58,20,.30)',
     map: { floor: '#d8c987', low: '#7a5a34', wall: '#6d8439', liquid: '#5fa3b8' },
@@ -25,7 +20,7 @@
     ],
     liquid: { fill: '#5fa3b8', light: '#9ed4dc', lip: 13, lipC: '#8a6a3c' },
     sprites: {
-      thick: corn, wall: corn, fence,
+      thick: corn, wall: corn,
       secret: { n: 6, sway: 1, box: corn.box, draw(p) { corn.draw(p); p.path('M-24 0q24 -26 48 -2M-20 -34q22 14 42 -4', null, 5, '#f4c63d'); } },
       barn: { box: [-370, -420, 370, 190], draw(p) {
         const h = 3.35, H = 150, R = 292, red = '#c24a38', redD = '#9c3529', roof = '#6d4a52', roofL = '#8a626a'; p.ell(16, 8, 322, 160, 'rgba(60,30,20,.28)', 0);
