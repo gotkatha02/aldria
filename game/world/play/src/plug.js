@@ -14,7 +14,12 @@
   X.marksFrom.push(W => (W.pl.level < 4 && !X.save(W.pl).seen.z01_f1 && X.has('z01_f1') ? [{ map: 'z01_f1', name: 'ทุ่งกังหันลม', icon: 'quest' }] : []));      // วันแรกของเกมใหม่
 
   // ------------------------------------------------------------ ตัววาด
-  const stage = G.stage; G.stage = cv => { const R = stage(cv); B.hook(R); const label = R.label; R.label = (t, c, z) => { const W = on(); return label(W && ((z === 19 && c === '#fff1d2') || (z === 17 && (W.boss && t === W.boss.name || G.plated && [...G.plated].some(e => e.name === t)))) ? '' : t, c, z); }; return R; };      // ชื่อประตูย้ายขึ้นไปอยู่เหนือวงแสง (scene.js) ใต้วงมีปุ่มของหน้าจอบังอยู่   ชื่อเจ้าถิ่นอยู่บนแถบเลือด ชื่อตัวซุ่มอยู่บนป้ายของหน้าจอแล้ว
+  // ชื่อในฉากที่อยู่ใต้ป้ายชื่อแมพหรือประกาศกลางจอ ไม่วาดจนกว่าป้ายจะหาย ตัวหนังสือสองชุดไม่ซ้อนกัน
+  let hid = [], hidAt = 0; const covered = (x, y, w, h) => {
+    const t = performance.now(); if (t - hidAt > 100) { hidAt = t; const D = G.stageR.dpr; hid = [...document.querySelectorAll('#wsign .in, .ah .say.go b, .ah .say.go span')].map(e => { const r = document.createRange(); r.selectNodeContents(e); const b = (e.className === 'in' ? e : r).getBoundingClientRect(); return [b.left * D, b.top * D, b.right * D, b.bottom * D]; }).filter(b => b[2] > b[0]); }
+    return hid.some(b => x < b[2] && x + w > b[0] && y < b[3] && y + h > b[1]);
+  };
+  const stage = G.stage; G.stage = cv => { const R = stage(cv); B.hook(R); const label = R.label; R.label = (t, c, z) => { const W = on(); return label(W && ((z === 19 && c === '#fff1d2') || (z === 17 && (W.boss && t === W.boss.name || G.plated && [...G.plated].some(e => e.name === t)))) ? '' : t, c, z); }; R.covered = covered; return R; };      // ชื่อประตูย้ายขึ้นไปอยู่เหนือวงแสง (scene.js) ใต้วงมีปุ่มของหน้าจอบังอยู่   ชื่อเจ้าถิ่นอยู่บนแถบเลือด ชื่อตัวซุ่มอยู่บนป้ายของหน้าจอแล้ว
   const asleep = G.sleeperView; if (asleep) G.sleeperView = m => { if (m.view || !on()) return asleep(m); const n = X.lookOf(m.name); return n === m.name ? asleep(m) : (m.view = asleep({ name: n, id: m.id })); };      // ยังไม่มีภาพของตัวเอง ยืมตัวที่ใกล้ที่สุด
 
   // ------------------------------------------------------------ เพลง: แมพโลกเปิดดูแลเองใน game/audio/world/src/plug.js (เจ้าถิ่น เสียงเท้า บรรยากาศด้วย) ที่นี่เหลือแค่เมืองหลวงแบบเดิม
