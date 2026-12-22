@@ -140,7 +140,7 @@
   function label(map, s) {
     const pl = G.pl; if (s.type === 'dungeon') { const d = G.MON.dungeons.find(q => q.no === s.dungeon); s.title = d ? d.name : s.name; s.locked = !pl || !G.farmOpen(pl); s.label = s.locked ? s.title + ' · เปิดที่ Lv ' + C.FARM_LEVEL : 'เข้า ' + s.title; if (map.world) s.name = s.title; }
     else if (s.type === 'pit') { s.locked = !pl || !G.farmOpen(pl) || (pl.cleared || 0) < 7; s.label = !s.locked ? 'ลงหลุมดาวตก' : pl && G.farmOpen(pl) ? 'หลุมดาวตก · ปราบครบ 7 ดันก่อน' : 'หลุมดาวตก · เปิดที่ Lv ' + C.FARM_LEVEL; }
-    else if (s.type === 'gather' || s.type === 'chest') { s.gather = s.gather || 'chest'; s.label = PICK[s.gather] || 'เก็บ'; s.r = s.r || 100; }
+    else if (s.type === 'gather' || s.type === 'chest') { s.gather = s.gather || 'chest'; s.label = PICK[s.gather] || 'เก็บ'; s.r = Math.max(s.r || 0, 120); }
     else s.label = DO[s.type] || s.name || 'ดู';
   }
   // somebody at the south gate of the capital who shows a new knight the way
