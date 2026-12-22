@@ -10,6 +10,7 @@
     boss: { lv: -12, gap: .4, max: 2, pr: 5, room: 2, rev: .26, heat: .5, n: 1, duck: [-7, 1.6] }, mech: { lv: -14, gap: .3, max: 2, pr: 5, room: 2, rev: .22, heat: .15, n: 1, duck: [-4, 1] }, big: { lv: -10.5, gap: .25, max: 3, pr: 6, room: 2.4, rev: .24, heat: .1 },
     ui: { lv: -23, gap: .03, max: 4, pr: 5, room: 1.8, rev: 0, heat: 0, n: 1 }, world: { lv: -15, gap: .2, max: 3, pr: 3, room: 2, rev: .28, heat: 0, n: 1 },
   };
+  Object.assign(GROUP, S.GROUPS);                               // กลุ่มเสียงที่ใบอื่นเพิ่มเข้ามา (game/audio/world)
   const VOICES = 26;                                            // เพดานเสียงเอฟเฟกต์พร้อมกันทั้งเกม
   const sound = name => { const k = S.ALIAS[name] || name, d = S.SFX[k]; return d ? Object.assign({ name: k, n: 1, key: 0 }, GROUP[d.g], d) : null; };
   const TABLE = Object.fromEntries(Object.keys(S.SFX).map(k => [k, sound(k)]));
@@ -39,7 +40,7 @@
     at(now) { const dt = Math.max(0, now - this.t), idle = clamp(now - this.hit - 2.5, 0, dt); this.h *= Math.exp(-(dt - idle) / 7 - idle / 3); this.t = now; return Math.min(1, this.h); }
     add(name, now, vol = 1) { const d = TABLE[S.ALIAS[name] || name]; if (!d || !d.heat) return; this.at(now); this.h = Math.min(1.25, this.h + d.heat * Math.min(1, vol)); this.hit = now; }
   }
-  const FLOOR = { town: .4, boss1: .45, boss2: .45 }, intensityOf = (song, heat) => { const f = FLOOR[song] == null ? .08 : FLOOR[song]; return song === 'town' ? f : f + (1 - f) * heat; };
+  const FLOOR = { town: .4, boss1: .45, boss2: .45 }, intensityOf = (song, heat) => { const g = G.SONGS[song] || {}, f = FLOOR[song] != null ? FLOOR[song] : g.floor != null ? g.floor : .08; return song === 'town' || g.calm ? f : f + (1 - f) * heat; };
 
   // ชื่อในข้อมูลเกม -> ชื่อเสียง
   const WEAPON = { one: ['ดาบ', 'ขวาน', 'กระบอง', 'หอก', 'ประชิดมือเดียว'], two: ['ดาบใหญ่', 'ขวานยักษ์', 'ค้อนยักษ์', 'หอกยาว', 'เคียวใหญ่', 'ไม้พลอง', 'ประชิดสองมือ'], dual: ['ดาบคู่', 'มีดคู่', 'เคียวคู่', 'สนับมือ', 'กรงเล็บ', 'คาทาร์', 'ถือคู่'], shot: ['ธนู', 'หน้าไม้', 'ดาวยักษ์', 'ยิง/ขว้าง'], gun: ['ปืนพกคู่', 'ลูกซอง'], cast: ['คทา', 'ออร์บ', 'คัมภีร์', 'ตะเกียง', 'กระดิ่งวิญญาณ', 'เครื่องดนตรี', 'คบเพลิง', 'ร่าย'], line: ['แส้', 'ด้ายเหล็ก', 'ไม้เชิดหุ่น', 'เส้น'] };

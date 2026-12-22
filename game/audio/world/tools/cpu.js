@@ -1,0 +1,9 @@
+// cpu.js — วัดว่าเพลงใหม่กินเครื่องแค่ไหนเทียบกับเพลงเดิม:  node game/audio/world/tools/cpu.js   (ให้ Chrome เรนเดอร์ 16 วิของเพลงที่ความเข้มเต็ม แล้วจับเวลา)
+const P = require('./page.js');
+async function cpu(ids, sec = 16, runs = 4) {
+  const o = await P.open(); if (!o) return null; const out = {}; for (let k = 0; k < runs; k++) for (const [id, zone] of ids) out[id] = Math.min(out[id] || 1e9, await o.page.evaluate(async ([id, zone, sec]) => {
+    const A = AldriaAudio, X = A._test; X.gate.pool = {}; const off = new OfflineAudioContext(2, sec * 44100, 44100); X.store.clear(); X.attach(off); A.music(null); if (zone) { A.zone(zone, { music: false, emit: [{ k: 'crowd', x: 0, y: 0 }, { k: 'gate', x: 90, y: 0 }, { k: 'waves', x: 99, y: 0 }] }); A.hear(0, 0); } else if (A.zone) A.zone(null); A.music(id, { intensity: 1 }); while (!X.cur || X.cur.name !== id) await new Promise(r => setTimeout(r, 10)); X.tick(); await Promise.all([...X.store.values()].map(j => j.ok || j.p)); await new Promise(r => setTimeout(r, 30));
+      const go = at => { if (at >= sec) return; off.suspend(at).then(() => { X.tick(); go(at + .25); off.resume(); }); }; X.tick(); go(.25); const t = performance.now(); await off.startRendering(); return (performance.now() - t) / sec / 10; }, [id, zone, sec])); await o.b.close(); return out;      // % ของหนึ่งคอร์
+}
+module.exports = { cpu };
+if (require.main === module) (async () => { const { SONGS } = require('../src'), base = Object.keys(SONGS).filter(k => !/^z/.test(k)), z = Object.keys(SONGS).filter(k => /^z\d/.test(k)), r = await cpu([...base.map(k => [k]), ...z.map(k => [k, k.endsWith('town') ? k.replace('z00_town', 'z00_city') : k.slice(0, 3) + '_f1']), ['zboss_13'], ['zboss_01']]); for (const k in r) console.log(k.padEnd(10), r[k].toFixed(2) + '%'); })();

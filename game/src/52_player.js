@@ -110,6 +110,7 @@
   // ------------------------------------------------------------------ input -> movement
   G.updatePlayer = (W, dt, inp) => {
     const p = W.player; if (!p || p.dead) return;
+    if (G.mount) G.mount.step(W, dt, inp);                             // AldriaMounts (game/mounts/src/plug.js)
     for (const k of ['slow', 'curse', 'silence', 'stun', 'root', 'sleep', 'iframe', 'dodgeCd', 'gcd']) p[k] = Math.max(0, p[k] - dt);
     for (const k in p.cds) p.cds[k] = Math.max(0, p.cds[k] - dt);
     G.tickSupport(W, p, dt);
@@ -142,7 +143,7 @@
     }
     // nobody around: the hero breaks into a run (a third faster) until the next fight
     const alone = !!W.map && W.kind !== 'boss' && !G.nearestEnemy(W, p.x, p.z, 520) && W.t - p.lastHurt > 1.2; p.sprint = G.clamp((p.sprint || 0) + (alone ? dt : -dt * 3), 0, 0.8);
-    const speed = BASE_SPEED * (1 + 0.35 * G.clamp((p.sprint - 0.3) * 2, 0, 1)) * p.st.move * p.moveK * (F.move || 1) * (p.slow > 0 ? 0.7 : 1) * (1 - (W.slowAura || 0));
+    const speed = BASE_SPEED * (1 + 0.35 * G.clamp((p.sprint - 0.3) * 2, 0, 1)) * p.st.move * p.moveK * (F.move || 1) * (G.mount ? G.mount.k(W) : 1) * (p.slow > 0 ? 0.7 : 1) * (1 - (W.slowAura || 0));
     let mx = inp.mx, mz = inp.mz;
     if (cantAct || p.root > 0) { mx = 0; mz = 0; }
     const mag = Math.hypot(mx, mz), moving = mag > 0.05 && p.dodgeT <= 0;
@@ -168,7 +169,7 @@
       else p.anim.locomote(moving ? speed : 0, 1);
     }
     if (p.anim.face) p.anim.face(p.dir);
-    if (!cantAct && !W.safe) {
+    if (!cantAct && !W.safe && !(G.mount && G.mount.on)) {             // AldriaMounts: no swings from the saddle
       G.playerAttack(W, p, inp, moving);
       G.playerSkills(W, p, inp);
     }
