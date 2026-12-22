@@ -1,5 +1,5 @@
 <!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>มอนบนแมพจริง</title>
-<!-- เปิดได้ตรงๆ: scene.html?d=3  (&s=เลขสุ่มแมพ &z=ซูม &p=เฟสบอส &hp=0..1)  ใช้ดูว่ามอนเด่นจากพื้น เข้าชุดกับแมพ และสูงถูกเมื่อเทียบกับอัศวิน (สูง 120) -->
+<!-- เปิดได้ตรงๆ: scene.html?d=3  (&s=เลขสุ่มแมพ &f=boss ห้องบอส &z=ซูม &p=เฟสบอส &hp=0..1)  ใช้ดูว่ามอนเด่นจากพื้น เข้าชุดกับแมพ และสูงถูกเมื่อเทียบกับอัศวิน (สูง 120) -->
 <style>body{margin:0;background:#1e141f;color:#f3e6cf;font:15px/1.5 "Noto Sans Thai",sans-serif}canvas{display:block;width:100%;height:auto}p{margin:8px 14px}a{color:#ffc53d}</style><body><p id="nav"></p>
 <script>
 const Q = new URLSearchParams(location.search), N = k => Q.get(k) === null ? undefined : +Q.get(k), D = N('d') || 1, W = 1420, H = 760, Z = N('z') || 1.1;
@@ -7,8 +7,8 @@ document.getElementById('nav').innerHTML = [1, 2, 3, 4, 5, 6, 7].map(d => d === 
 const load = f => new Promise(ok => { const s = document.createElement('script'); s.src = '../../' + f + '.js'; s.onload = s.onerror = ok; document.body.append(s); });
 (async () => {
   const art = ['d1_farm', 'd2_bamboo', 'd3_mine', 'd4_floating', 'd5_factory', 'd6_volcano', 'd7_belltower'][D - 1];
-  for (const f of [...['config', 'grid', 'layouts', 'data', 'gen', 'nav', 'pit'].map(f => 'maps/src/' + f), 'maps/art/kit', 'maps/art/common', 'maps/art/' + art, 'maps/art/mobs', 'maps/view/render', ...['data', 'model', 'weapons', 'moves', 'render', 'hero'].map(f => 'heroes/src/' + f), ...['data', 'moves', 'pen', 'fx', 'boxes', 'art' + D, 'mobs'].map(f => 'mobs/src/' + f)]) await load(f);
-  const M = AldriaMaps, A = AldriaMobs, K = window.AldriaHeroes, cv = document.createElement('canvas'), R = new M.MapRenderer(cv), map = M.generate({ dungeon: D, floor: 1, seed: N('s') || 7 }), fog = new M.Fog(map), w = map.w, h = map.h, ok = (u, v) => u >= 0 && v >= 0 && u < w && v < h && M.isWalk(map.cells[v * w + u]);
+  for (const f of [...['config', 'grid', 'layouts', 'data', 'gen', 'nav', 'pit'].map(f => 'maps/src/' + f), 'maps/art/kit', 'maps/art/common', 'maps/art/' + art, 'maps/art/mobs', 'maps/view/render', ...['data', 'model', 'weapons', 'moves', 'render', 'hero'].map(f => 'heroes/src/' + f), ...['data', 'moves', 'pen', 'fx', 'boxes', ...[1, 2, 3, 4, 5, 6, 7].map(i => 'art' + i), 'mobs'].map(f => 'mobs/src/' + f)]) await load(f);
+  const M = AldriaMaps, A = AldriaMobs, K = window.AldriaHeroes, cv = document.createElement('canvas'), R = new M.MapRenderer(cv), map = M.generate({ dungeon: D, floor: Q.get('f') || 1, seed: N('s') || 7 }), fog = new M.Fog(map), w = map.w, h = map.h, ok = (u, v) => u >= 0 && v >= 0 && u < w && v < h && M.isWalk(map.cells[v * w + u]);
   document.body.append(cv); fog.all(); map.monsters.forEach(m => m.dead = true); R.setMap(map, fog); R.resize(W, H, 1); R.s = R.zoom = Z; R.dpr = 1; R.sprites = new M.Sprites(D, Z); R.chunks = new Map();
   let best = [0, 0, 0]; for (let v = 4; v < h - 4; v++) for (let u = 4; u < w - 4; u++) { let r = 0; for (; r < 14; r++) { let a = true; for (let i = -r; i <= r && a; i++) a = ok(u + i, v - r) && ok(u + i, v + r) && ok(u - r, v + i) && ok(u + r, v + i); if (!a) break; } if (r > best[0]) best = [r, u, v]; }
   const p = M.toWorld(best[1] + 0.5, best[2] + 0.5), hero = K && await K.load({ sin: 'โทสะ', weapon: 'ดาบใหญ่' }); if (hero) { hero.light = K.scene(D); hero.face(0.35, true); hero.play('ready'); hero.update(0.1); }
