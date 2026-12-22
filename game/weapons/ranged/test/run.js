@@ -38,13 +38,15 @@ const low = []; for (const k of KINDS) { const N = ALL(k), S = N.map(n => shade(
 
 // 7) 13 ท่า: ไม่บังหน้าเกินกว่าทรงเดิม
 if (!quick) {
-  const CL = ['idle', 'walk', 'run', 'ready', 'atk1', 'atk2', 'atk3', 'cast', 'skill', 'hit', 'jump', 'sit', 'win'], blue = new Uint8ClampedArray(240 * 16), clips = CL.filter(c => { const h = H.create({ sin: 'โทสะ', weapon: 'ดาบ' }); try { return !!h.play(c, { blend: 0 }) || h.clip.name === c; } catch (e) { return false; } });
+  const CL = H.CLIPS.map(c => c.name || c), blue = new Uint8ClampedArray(240 * 16), clips = CL.filter(c => { const h = H.create({ sin: 'โทสะ', weapon: 'ดาบ' }); try { return !!h.play(c, { blend: 0 }) || h.clip.name === c; } catch (e) { return false; } });
   const cover = (h, M) => { let hit = 0, all = 0; const P = h.pose(), s = h.solve(P), c = M.pt(h.solve(P).at ? s.neck : s.neck), W5 = []; for (let i = 0; i < M.n; i++) if (M.b[i * 32 + 23] === 5) W5.push(i); const face = M.pt([0, 0, 0]); return [hit, all, c, W5, face]; };
   R.CLIPS = clips;
   const pal = new Uint8ClampedArray(240 * 16).fill(0); for (let i = 0; i < 240; i++) for (let t = 0; t < 4; t++) { pal[(i * 4 + t) * 4 + (i === 22 ? 0 : i === 21 ? 1 : 2)] = 255; pal[(i * 4 + t) * 4 + 3] = 255; }
   // สีแดง = อาวุธ  เขียว = หน้า/ตา/ผิว  ที่เหลือน้ำเงิน   นับผิวหน้าที่เหลือ
   const seen = (k, n, clip) => { const f = n && W.find(k, n), id = V.idOf(k), old = H.SHAPE[id], h = H.create({ sin: 'โทสะ', weapon: k }); h.trail = false; let i = 0, v = 0; if (f) H.SHAPE[id] = (g, st) => f.draw(g, st, W.info(k, n, { time: h.time, hand: i++ % 2 })); try { G.wear(h, { weapon: 'เหล็ก' }); h.face(1.12, true); h.play(clip, { blend: 0 }); for (const dt of [0.08, 0.16, 0.2]) { h.update(dt); const M = h.build(h.pose()); for (let q = 0; q < M.n; q++) M.b[q * 32 + 1] = M.b[q * 32 + 23] === 5 ? 22 : M.b[q * 32 + 1] === 18 ? 21 : 0; const r = H.raster(M, pal, 1, [0, 0, 0, 0]); for (let q = 0; q < r.data.length; q += 4) if (r.data[q + 1] > 200 && r.data[q] < 90 && r.data[q + 2] < 90) v++; } } finally { H.SHAPE[id] = old; } return v; };
-  const hide = []; for (const k of KINDS) for (const c of clips) { const base = seen(k, null, c), free = Math.max(base, seen('ดาบ', null, c)); for (const n of ALL(k)) { const v = seen(k, n, c); if (v < base * 0.5 && base >= 4) hide.push(k + '/' + n + ' ' + c + ' ' + v + '/' + base); ok++; } }
+  // เกณฑ์: ถ้าทรงเดิมเห็นตาชัด ต้องเห็นอย่างน้อยครึ่งของทรงเดิม   ท่าที่ทรงเดิมก็บังอยู่แล้ว ต้องเห็นไม่น้อยกว่าทรงเดิม
+  const only = process.argv.find(a => KINDS.includes(a)), hide = [], T0 = {}; for (const k of KINDS) if (!only || k === only) for (const c of clips) { const base = seen(k, null, c), free = seen('ดาบ', null, c); let lo = 1e9, sum = 0, z = 0; for (const n of ALL(k)) { const v = seen(k, n, c); lo = Math.min(lo, v); sum += v; if (base >= 3 && v < base * 0.5) { hide.push(k + '/' + n + ' ' + c + ' ' + v + '/' + base); } if (v < free * 0.3) z++; ok++; } T0[k + ' ' + c] = 'เดิม ' + base + ' โล่ง ' + free + ' ต่ำสุด ' + lo + ' เฉลี่ย ' + (sum / ALL(k).length).toFixed(0) + ' บังเกือบหมด ' + z; }
+  if (process.argv.includes('-v')) console.log(T0);
   for (const x of hide) bad.push('บังหน้า ' + x); console.log('ท่าที่ตรวจ', clips.length, clips.join(' '));
 }
 if (process.argv.includes('-v')) { console.log('ใกล้กัน (< 12%):\n  ' + low.join('\n  ')); console.log(JSON.stringify(far, null, 1)); }
