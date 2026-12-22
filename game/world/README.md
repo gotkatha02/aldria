@@ -72,6 +72,8 @@ node game/world/test/run.js z05                             # ตรวจปร
 | `warp('n', x, y)` | ประตู ห่างขอบแมพ 5–6 ก้าว ต้องครบทุกด้านตาม atlas |
 | `light(x, y, สี, รัศมี)` | แสงลอย |
 
+ในเกม: `W.load(id)` ได้แมพ · `W.has(id)` มีแมพนี้ไหม · `W.gateAt(map, x, y)` ผู้เล่นเดินเข้าประตูไหน (คืน `{ to, at, name, lv }`) · `W.MAPS[id]` ข้อมูลแมพ · `W.MOBS[โซน]` `W.mob(ชื่อ)` ข้อมูลมอน
+
 ## ทำภาพ (`art.js`)
 
 `W.zone(เลขโซน, { name, fog, tint, dark, darkC, lands, sprites, sky })`
