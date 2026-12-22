@@ -65,13 +65,15 @@
         if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || !new OffscreenCanvas(1, 1).getContext('2d')) throw new Error('ไม่มี OffscreenCanvas'); const L = await sources(); if (L.length < 20) throw new Error('หาโค้ดไม่ครบ');
         const src = 'self.window=self;self.document={createElement:()=>new OffscreenCanvas(1,1)};const __e=[];\n' + L.map(([f, t]) => 'try{' + t + '\n}catch(e){__e.push(' + JSON.stringify(f) + '+": "+e.message)}').join('\n') + '\n(' + WORKER + ')(self);\n', url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
         worker = new Worker(url); await new Promise((ok, no) => { const t = setTimeout(() => no(new Error('ช่างไม่ตอบ')), 9000); worker.onmessage = e => { clearTimeout(t); if (e.data.ok) ok(); else no(new Error('ช่างโหลดโค้ดไม่ครบ')); }; worker.onerror = e => { clearTimeout(t); if (e.preventDefault) e.preventDefault(); no(new Error(e.message || 'เปิดช่างไม่ได้')); }; });
-        worker.onmessage = e => { const t = now(), d = e.data, a = now(); got(d); const q = B.stats.msg[d.op] || (B.stats.msg[d.op] = [0, 0, 0]); q[0]++; q[1] = Math.max(q[1], Math.round(a - t)); q[2] = Math.max(q[2], Math.round(now() - a)); }; worker.onerror = e => { if (e.preventDefault) e.preventDefault(); stop(e.message || 'ช่างหยุด'); }; B.on = true; B.why = 'ทำงานในเธรดหลังบ้าน'; if (FEW) tell('rest', { k: 0.8 }); URL.revokeObjectURL(url);
+        worker.onmessage = e => { const t = now(), d = e.data, a = now(); got(d); const q = B.stats.msg[d.op] || (B.stats.msg[d.op] = [0, 0, 0]); q[0]++; q[1] = Math.max(q[1], Math.round(a - t)); q[2] = Math.max(q[2], Math.round(now() - a)); }; worker.onerror = e => { if (e.preventDefault) e.preventDefault(); stop(e.message || 'ช่างหยุด'); }; B.on = true; B.why = 'ทำงานในเธรดหลังบ้าน'; ease(0); URL.revokeObjectURL(url);
       } catch (e) { stop(String(e.message || e)); }
       return B.on;
     })();
   };
+  // เครื่องสองแกน: ช่างพักเป็นช่วงๆ ตอนกำลังเล่น   จอโหลดขึ้นอยู่ทำเต็มที่
+  let loads = 0; const ease = d => { loads += d; if (FEW) tell('rest', { k: loads > 0 ? 0 : 0.8 }); };
   function stop(why) { taught.clear(); B.on = false; B.why = why; if (worker) { try { worker.terminate(); } catch (e) { /* ปิดไปแล้ว */ } worker = null; } for (const q of waiting.values()) q.no(new Error(why)); waiting.clear(); }
-  const send = (op, o) => { const n = ++seq; worker.postMessage(Object.assign({ op, n, pr: 5 }, o)); return new Promise((ok, no) => waiting.set(n, { ok, no, op, at: now(), o })); };
+  const send = (op, o) => { if (o.id) teach(zoneOf(o.id)); const n = ++seq; worker.postMessage(Object.assign({ op, n, pr: 5 }, o)); return new Promise((ok, no) => waiting.set(n, { ok, no, op, at: now(), o })); };
   const tell = (op, o) => { if (worker) worker.postMessage(Object.assign({ op, n: ++seq, pr: -1 }, o)); };
   function got(d) { if (d.op === 'note') { console.warn('AldriaWorld baker', d.err); return; } const q = waiting.get(d.n); if (!q) return; waiting.delete(d.n); if (d.err) { console.warn('AldriaWorld baker', d.op, d.id, d.err); if (++fails > 6) stop('ช่างทำงานผิดหลายครั้ง'); q.no(new Error(d.err)); } else q.ok(d); }
 
@@ -120,15 +122,15 @@
   const moodOf = id => { const P = W.plans[id], o = P && P[0], m = {}; if (!o) return null; for (const k of ['dark', 'darkC', 'tint', 'fog', 'sky']) if (o[k] !== undefined && typeof o[k] !== 'boolean') m[k] = o[k]; return Object.keys(m).length ? m : null; };
   B.prepare = async (id, o, prog, lazy) => {
     R = G.stageR; const b = boxOf(id); if (b.job && !lazy) b.rush = true; if (b.job) return b.job; b.rush = !lazy;
-    return b.job = (async () => {
-      const step = f => { if (prog) prog(f); }, z = zoneOf(id); step(0.05); teach(z); const code = rouse(b, z), map = await getMap(id); await code; if (map && map.moody) { map.mood = moodOf(id); map.moody = false; } if (!map) return null; if (map.city && B.on && !b.sent) { b.sent = true; const { ents, livers, at, ...m } = map; tell('put', { id, map: Object.assign({}, m, { npcs: m.npcs.map(({ talk, now: _, ...n }) => n) }) }); } if (lazy) await frame();
+    if (!lazy) ease(1); return b.job = (async () => {
+      const step = f => { if (prog) prog(f); }, z = zoneOf(id); step(0.05); if (!lazy && B.asked && !B.on) await Promise.race([B.asked, new Promise(r => setTimeout(r, 3000))]); teach(z); const code = rouse(b, z), map = await getMap(id); await code; if (map && map.moody) { map.mood = moodOf(id); map.moody = false; } if (!map) return null; if (map.city && B.on && !b.sent) { b.sent = true; const { ents, livers, at, ...m } = map; tell('put', { id, map: Object.assign({}, m, { npcs: m.npcs.map(({ talk, now: _, ...n }) => n) }) }); } if (lazy) await frame();
       if (!b.guts || b.guts.map !== map || b.s !== R.s) { if (!(R.map === map && b.s === R.s)) { b.guts = makeGuts(map); } b.s = R.s; b.asked.clear(); } step(0.2); if (lazy) await frame();
       const to = X.arrival(map, o || {}), L = around(to.x, to.z, 0).filter(q => inside(map, q[0], q[1])), have = () => (R.map === map ? R.chunks : b.guts.chunks); let n = 0; const more = () => step(0.2 + 0.7 * ++n / (L.length + 2));
       if (B.on) { await Promise.all(L.map(q => lacks(have(), q[0] + ',' + q[1]) ? askPlate(b, q[0], q[1], lazy ? 3 : 0).then(more) : more()).concat(send('folk', { id, s: b.s, pr: lazy ? 3.5 : 0.5 }).then(d => { addPieces(d.art, b.s, d.pieces); more(); }, () => 0))); }
       // ไม่มีช่าง หรือช่างทำแผ่นไหนไม่ได้: ทำเองทีละแผ่น คั่นเฟรม
       for (const q of L) { const k = q[0] + ',' + q[1]; if (!lacks(have(), k)) continue; if (R.map !== map) { const r = B.hand || (B.hand = new A.MapRenderer(document.createElement('canvas'))); Object.assign(r, { auto: false, s: b.s, live: false, zoom: b.s, w: 0, cap: 99 }, b.guts, { sprites: spriteOf(map.dungeon, b.s) }); r.make('chunks', k, q[0], q[1]); } B.stats.main++; more(); await frame(); }
       const mob = B.mobs(map); if (!lazy || b.rush) await Promise.race([mob, new Promise(r => setTimeout(r, lazy ? 200 : 2500))]); if (X.miniBase && !X.hasMini(map)) { let img = null; if (B.on) try { img = (await send('mini', { id, s: b.s, pr: lazy ? 4 : 0.6 })).img; } catch (e) { /* วาดเอง */ } X.miniBase(map, img); } step(1); return map;
-    })().finally(() => { b.job = null; });
+    })().finally(() => { b.job = null; if (!lazy) ease(-1); });
   };
   // แมพที่เตรียมภาพไว้ต้องเป็นตัวเดียวกับที่กติกาหยิบไปใช้ (ตัวสร้างแมพอาจทิ้งของเก่าไปแล้ว)
   B.hold = id => { const b = shelf.get(id), m = b && b.guts && b.guts.map; if (m && !m.city) W.maps[id] = m; };
@@ -175,7 +177,7 @@
       const live = queue.filter(q => q.op === 'plate').length; let room = INFLIGHT - live; const L = around(p.x + dir[0] * 300, p.z + dir[1] * 420, 1).filter(q => inside(R.map, q[0], q[1])); for (const q of L) { if (room <= 0) break; const k = q[0] + ',' + q[1]; if (!lacks(R.chunks, k) || b.asked.has(k)) continue; askPlate(b, q[0], q[1], 1); room--; }
       if (folkAt !== R.s && !queue.length) { folkAt = R.s; const s = R.s, id = R.map.id; send('folk', { id, s, pr: 4 }).then(d => addPieces(d.art, s, d.pieces), () => 0); if (Wd.map.monsters.length) B.mobs(Wd.map); }
     }
-    const g = X.gateNear(Wd), id = g && g.steps < (B.on ? EARLY : X.C.AHEAD) ? g.gate.to : null; if (id !== B.next) { B.next = id; if (id) tidy(); } if (id && !shelf.get(id)?.job && !B.ready(id, { gate: g.gate.at }) && t - (B.tried || 0) > 600) { B.tried = t; B.prepare(id, { gate: g.gate.at }, null, true).catch(e => console.warn(e)); }
+    const g = X.gateNear(Wd), id = g && g.steps < (B.on ? EARLY : X.C.AHEAD) ? g.gate.to : null; if (id !== B.next) { B.next = id; if (id) tidy(); } if (id && Wd.t > 0.9 && !shelf.get(id)?.job && !B.ready(id, { gate: g.gate.at }) && t - (B.tried || 0) > 600) { B.tried = t; B.prepare(id, { gate: g.gate.at }, null, true).catch(e => console.warn(e)); }
   };
   B.info = () => ({ on: B.on, why: B.why, stats: B.stats, waiting: waiting.size, shelf: [...shelf.values()].map(b => [b.id, b.guts && b.guts.chunks ? b.guts.chunks.size : R && R.map && R.map.id === b.id ? 'อยู่ที่นี่ ' + R.chunks.size : 0, !!b.job]), arts: [...arts].map(([k, a]) => [k, a.c.size]) });
 })();

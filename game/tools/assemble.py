@@ -2,7 +2,7 @@
 """Build game/dist/aldria_game.html: the page with its styles, data and code inlined, so it opens by double-click or as a
 shared page. Everything on screen is drawn by code; the pictures of a dungeon are made on the device when it is entered.
 usage: python3 game/tools/assemble.py [out.html]      without a name: game/dist/aldria_game.html"""
-import json, os, re, sys
+import base64, json, os, re, sys, zlib
 GAME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src = open(os.path.join(GAME, 'index.dev.html'), encoding='utf-8').read()
 read = lambda rel: open(os.path.normpath(os.path.join(GAME, rel)), encoding='utf-8').read()
@@ -28,13 +28,18 @@ inline = lambda f: '/* ' + f + ' */\n' + read(f).replace('</script', '<\\/script
 block = re.search(r'<!--SCRIPTS-->(.*?)<!--/SCRIPTS-->', src, re.S)
 has = lambda f: os.path.exists(os.path.normpath(os.path.join(GAME, f)))
 # data-later: a file another order brings; left out until it is there
-# data-nap: code that sleeps in the page as plain text until somebody needs it (world/play/src/list.js), like the code of every
-# zone: the game opens as fast with sixteen zones as with one
+# data-nap: code that sleeps in the page until somebody needs it (world/play/src/list.js), like the code of every zone: the game
+# opens as fast with sixteen zones as with one. It is squeezed (name, code, name, code ... of one key) and comes after the line that
+# starts the game, so the title is there before the rest of the page has been read; the names are told at the top
 tags = [(f, dict(re.findall(r'data-(\w+)="([^"]*)"', more))) for f, more in re.findall(r'<script src="([^"]+)"([^>]*)></script>', re.sub(r'<!--WORLD-(MOBS|ZONES)-->.*?<!--/WORLD-\1-->', '', block.group(1), flags=re.S))]
 tags = [(f, d) for f, d in tags if has(f) or 'later' not in d]
 naps = [(str(int(re.search(r'z(\d\d)', f).group(1))), f) for f in world['mobs'] + world['zones']] + [(d['nap'], f) for f, d in tags if 'nap' in d]
-js = '\n'.join('<script>' + inline(f) + '</script>' for f, d in tags if 'nap' not in d) + '\n' + '\n'.join('<script type="text/plain" data-nap="%s" data-src="%s">%s</script>' % (k, f, inline(f)) for k, f in naps)
+js = '<script>window.ALDRIA_NAPS = ' + json.dumps(naps, separators=(',', ':')) + ';</script>\n' + '\n'.join('<script>' + inline(f) + '</script>' for f, d in tags if 'nap' not in d)
+packs = {}
+for k, f in naps: packs.setdefault(k, []).extend([f, '/* ' + f + ' */\n' + read(f)])
+late = '\n'.join('<script type="text/plain" data-nap="%s">%s</script>' % (k, base64.b64encode(zlib.compress('\0'.join(L).encode(), 9)).decode()) for k, L in packs.items())
 out = src[:block.start()] + js + src[block.end():]
+end = out.rindex('</body>'); out = out[:end] + late + '\n' + out[end:]
 path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(GAME, 'dist', 'aldria_game.html')
 os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
 open(path, 'w', encoding='utf-8').write(out)

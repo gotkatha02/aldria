@@ -26,16 +26,18 @@
     const W = X.enter(id, o), H = window.AldriaHeroes; G.stageR.cam.set = false; if (G.knight) { G.knight.h.light = H ? H.scene(W.map.dungeon) : null; G.knight.play('idle_gd'); } X.hush(); P.signOff(); if (UI.cur !== 'play') UI.blank(); UI.show('play'); UI.hud(); tune(W); G.save(); W.met = new Set(); return W;
   }
   // ไปแมพ id   o: { gate, spot, x, y, hp, heal, from, dark: true = จอมืดอยู่แล้ว, say: [หัวข้อ, ข้อความ] }   ม่านปิดในเกม หรือจอมืดทันทีเมื่อมาจากหน้าอื่น
-  let going = null; X.go = (id, o) => going || (going = (async () => {
-    o = o || {}; for (const f of X.first) f(); G.paused = true; P.signOff(); if (UI.closeModal) UI.closeModal(); G.paused = true; const seen = on() && UI.cur === 'play', ready = B.ready(id, o); let bar = null; const prep = ready ? null : B.prepare(id, o, f => bar && bar(f));
+  let going = null; for (const k of ['titleScene', 'drawScene']) { const f = G[k]; if (f) G[k] = (...a) => (going ? null : f(...a)); }      // กดเล่นต่อทันทีที่หน้าแรกขึ้น: ไม่เสียเวลาวาดฉากหลังของหน้าแรกอยู่ใต้จอโหลด
+  X.go = (id, o) => going || (going = (async () => {
+    o = o || {}; const F = window.AldriaFiles; if (F && F.ready && !F.ready()) { G.paused = true; document.body.classList.add('wdark'); P.late(nameOf(id), 'กำลังโหลดโลก')(0.02); await F.when(); }      // เน็ตช้า: ไฟล์เกมยังมาไม่ครบ
+    for (const f of X.first) f(); G.paused = true; P.signOff(); if (UI.closeModal) UI.closeModal(); G.paused = true; const seen = on() && UI.cur === 'play'; if (!seen && !window.ALDRIA_NO_BAKER) B.start(); const ready = B.ready(id, o), F1 = [ready ? 1 : 0, 1], bars = () => bar && bar(F1[0] * 0.65 + F1[1] * 0.35); let bar = null; const prep = ready ? null : B.prepare(id, o, f => { F1[0] = f; bars(); });
     try {
-      if (seen && !o.dark) await X.close(); else { I.k = I.to = 0; document.body.classList.add('wdark'); if (!seen) bar = P.late(nameOf(id), 'กำลังเตรียมแมพ'); }
+      if (seen && !o.dark) await X.close(); else { I.k = I.to = 0; document.body.classList.add('wdark'); if (!seen) bar = P.late(nameOf(id), 'กำลังเตรียมแมพ'); } const fit = seen ? null : steady(f => { F1[1] = f; bars(); });
       if (prep) { let ok = false; prep.then(() => { ok = true; }, () => { ok = true; }); await Promise.race([prep, wait(260)]); if (!ok && !bar) bar = P.late(nameOf(id), 'กำลังเตรียมแมพ'); await prep; }
-      await G.loadMobs('world', G.stageR.s); if (!seen) await steady(bar); B.hold(id); const W = arrive(id, o); X.open(); await frames(2); P.lateOff(); G.paused = false; P.sign(W.map, first); if (o.say) setTimeout(() => { if (G.W === W) UI.say(...o.say); }, 3100); B.tick(W); return W;
+      await G.loadMobs('world', G.stageR.s); await fit; B.hold(id); const W = arrive(id, o); X.open(); await frames(2); P.lateOff(); G.paused = false; P.sign(W.map, first); if (o.say) setTimeout(() => { if (G.W === W) UI.say(...o.say); }, 3100); B.tick(W); return W;
     } catch (e) { console.error(e); X.clearIris(); P.lateOff(); if (on()) G.paused = false; else UI.title(); return null; }
   })().finally(() => { going = null; }));
-  // เครื่องช้า: ทำภาพท่าประจำของอัศวินไว้หลังจอมืดครั้งแรก เหมือนตอนเข้าดัน
-  let warmed = false; async function steady(bar) { if (!G.thrift || warmed || !G.keepAhead) return; warmed = true; G.heroFigure(); await G.keepAhead(G.knight, G.stageR.s, 2200, f => bar && bar(0.7 + f * 0.3)); }
+  // เครื่องช้า: ทำภาพท่าประจำของอัศวินไว้หลังจอมืดครั้งแรก เหมือนตอนเข้าดัน   ทำไปพร้อมกับที่ช่างเตรียมแมพ
+  let warmed = false; async function steady(prog) { if (!G.thrift || warmed || !G.keepAhead) return; warmed = true; prog(0); G.heroFigure(); await G.keepAhead(G.knight, G.stageR.s, 2200, prog); prog(1); }
 
   // ------------------------------------------------------------ ประตู
   X.cross = async (W, g) => {
@@ -112,6 +114,6 @@
   const save = G.save; G.save = () => { save(); const pl = G.pl; if (pl && pl.id != null && pl.world && pl.world.map) G.store.set('aldria_at', { id: pl.id, map: pl.world.map, x: pl.world.x, y: pl.world.y }); };
 
   // ------------------------------------------------------------ เปิดเกม: หน้าแรกขึ้นก่อน แล้วค่อยปลุกช่างกับเตรียมแมพที่ค้างไว้
-  const soon = () => idle(async () => { if (UI.cur !== 'title' && UI.cur !== 'create') return; await B.start(); if (UI.cur !== 'title' && UI.cur !== 'create' || !G.stageR || !G.stageR.s) return; const h = G.saves && G.saves.heroes().find(q => q.current), w = h && G.store.get('aldria_at', null), q = w && w.id === h.id && X.has(w.map) ? [w.map, { x: w.x, y: w.y }] : [C.CAPITAL, h ? {} : { gate: C.FIRST_GATE }]; B.prepare(q[0], q[1], null, true).catch(() => {}); });
+  const soon = () => idle(async () => { if (window.AldriaFiles && AldriaFiles.when) await AldriaFiles.when(); if (UI.cur !== 'title' && UI.cur !== 'create') return; await B.start(); if (UI.cur !== 'title' && UI.cur !== 'create' || !G.stageR || !G.stageR.s) return; const h = G.saves && G.saves.heroes().find(q => q.current), w = h && G.store.get('aldria_at', null), q = w && w.id === h.id && X.has(w.map) ? [w.map, { x: w.x, y: w.y }] : [C.CAPITAL, h ? {} : { gate: C.FIRST_GATE }]; B.prepare(q[0], q[1], null, true).catch(() => {}); });
   const boot = G.boot; G.boot = async () => { await boot(); if (!window.ALDRIA_NO_BAKER) soon(); };
 })();
