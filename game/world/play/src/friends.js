@@ -20,6 +20,8 @@
 
   // ============================================================ ภารกิจ (AldriaQuests)
   let link = null, page = null, Q = null; const tracked = () => Q.own(inv()).track;
+  // เรื่องที่คนนี้มีให้คุยตอนนี้   ฟังจบแล้วจำไว้ที่ n.heard ปุ่มจึงกลับเป็นของร้าน จนกว่าจะมีเรื่องใหม่หรือถึงเวลาส่ง
+  let talking = null; const says = n => Q.topics(inv(), n.quester).map(t => t.id + t.kind + ((Q.own(inv()).on[t.id] || {}).i || 0)).join();
   // ไม่ได้ทำเรื่องหลักอยู่ ป้ายแถวแรกกับลูกศรบอกอันถัดไปเสมอ: ไปหาใคร หรือไปสู้ที่ไหนจนเลเวลถึง
   function lead() {
     const S = inv(), m = Q && Q.main && S ? Q.main(S) : null, lv = S ? G.pl.level : 1, M = window.AldriaWorld.MAPS; if (!m || (m.state !== 'new' && m.state !== 'low')) return null;
@@ -32,7 +34,7 @@
     link.where = () => { const W = on(); if (!W) return null; const [x, y] = X.steps(W.map, W.player.x, W.player.z); return { x, y }; };
     // หน้าคนในกล่องคุย ใช้ภาพที่โซนวาดไว้
     const sprite = who => { const W = on(), n = W && W.map.npcs.find(v => v.quester === who && v.art), s = n && ((A.ART[W.map.art] || {}).sprites || {})[n.art]; return s && s.draw ? s : null; };
-    page = U.mount(stage, { link, sprite, sfx, onOpen: () => { if (!free) free = hold(); stage.classList.add('wtalk'); }, onClose: () => { stage.classList.remove('wtalk'); if (free) { free(); free = null; } marksAt = 0; }, onTrack: go, lead });
+    page = U.mount(stage, { link, sprite, sfx, onOpen: () => { if (!free) free = hold(); stage.classList.add('wtalk'); }, onClose: () => { stage.classList.remove('wtalk'); if (talking) talking.heard = says(talking); talking = null; if (free) { free(); free = null; } marksAt = 0; }, onTrack: go, lead });
     if (window.ResizeObserver) new ResizeObserver(() => { const r = page.tracker.getBoundingClientRect(), b = stage.getBoundingClientRect(); hud.keepOff(r.height && r.right - b.left, r.height && r.bottom - b.top); }).observe(page.tracker);      // ของที่เก็บกับลูกศรหลบป้ายภารกิจ
     G.listen((what, d) => { if (what === 'questNews') page.news(link.news()); else if (what === 'quest' && d.state === 'done' && d.story != null) horse(d.story); }); X.onLoad.push(map => { if (map.world) link.enter(map); }); for (const id in window.AldriaWorld.maps) { const m = window.AldriaWorld.maps[id]; if (m.tuned) link.enter(m); } return link;
   }
@@ -120,10 +122,10 @@
   let bite = 0; X.ticks.push((W, real) => { if (food && food.mods.cdr && !G.paused) { const p = W.player; for (const k in p.cds) if (p.cds[k] > 0) p.cds[k] -= real * pct('cdr'); } if ((bite -= real) <= 0) { bite = 1; eat(); } });
 
   // ============================================================ คนกับสถานที่: ใครมีเครื่องหมาย ! หรือ ? คุยก่อน   รอบถัดไปใช้บริการตามปกติ
-  const FEAT = [[/ซุป|ก๋วยเตี๋ยว|ครัว|ขนม/, () => cabin(['cook', 'book'])], [/เรือเหาะ|รถราง/, comet], [/โรงประกอบ/, () => UI.town('smith')]], asks = n => n && n.quester && (n.mark === '!' || n.mark === '?') && n.heard !== n.mark;
+  const FEAT = [[/ซุป|ก๋วยเตี๋ยว|ครัว|ขนม/, () => cabin(['cook', 'book'])], [/เรือเหาะ|รถราง/, comet], [/โรงประกอบ/, () => UI.town('smith')]], asks = n => n && n.quester && (n.mark === '!' || n.mark === '?') && n.heard !== says(n);
   X.hint = (W, s) => { if (work) return { label: 'กดตอนวงทับกัน', key: 'E' }; if (!s) { const t = glow(W); return t && { label: t, key: 'E' }; } const n = X.whoAt(W, s); return asks(n) ? { label: 'คุยกับ' + Q.shortOf(n.quester), key: 'E' } : null; };
   X.users.push((W, q) => {
-    const n = q.npc, s = q.spot; if (link && n && n.quester) { if (asks(n) || q.type === 'talk') { n.heard = n.mark; page.here = W.world.zone; page.talk(n.quester, { hello: n.hello }); return true; } n.heard = ''; }      // ใช้บริการแล้ว กดอีกทีได้คุยอีก คนที่ตอบ "ไว้ก่อน" จึงกลับมารับได้
+    const n = q.npc, s = q.spot; if (link && n && n.quester) { if (asks(n) || q.type === 'talk') { talking = n; page.here = W.world.zone; page.talk(n.quester, { hello: n.hello }); return true; } n.heard = ''; }      // ใช้บริการแล้ว กดอีกทีได้คุยอีก คนที่ตอบ "ไว้ก่อน" จึงกลับมารับได้
     if (q.type === 'board' && link) { page.here = W.world.zone; page.board(W.world.zone); return true; } if (q.type === 'comet') { comet(W); return true; }
     if (q.type === 'inn') { P.card({ cls: 'inn', icon: 'inn', title: s.name && s.name !== 'โรงแรม' && !/พัก/.test(s.name) ? s.name : 'โรงแรม', sub: n && n.hello ? n.hello : 'ห้องว่าง ผ้าห่มอุ่น', body: [], buttons: [['เข้าครัว', () => { P.close(); cabin(['cook', 'book']); }], ['นอนพัก ฟื้นเต็ม', () => { P.close(); X.sleep(W, s, n); }, 'go']] }); return true; }
     if (q.type === 'feature') { const f = FEAT.find(v => v[0].test(s.name)); if (f) { f[1](W); return true; } } return false;
