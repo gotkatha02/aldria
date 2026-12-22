@@ -56,7 +56,7 @@ hud.show('pause', data);  hud.hide();  hud.screen;             // ชื่อ�
 | `select` | `sin style sins gear(sin, style) onPick({ sin, style, weapon }) onBack` |
 | `pause` | `place sub pages: [{ id, label, icon }] onPage(id) onResume onTown townSub` |
 | `dead` | `by reason tip onRetry retryLabel onTown` |
-| `result` | `kind title sub unlocks items rows damage onItem onAgain againLabel onTown` |
+| `result` | `kind title sub unlocks items rows damage onItem onAgain againLabel onMore moreLabel onTown` |
 | `settings` | `onClose` เปิดทับหน้าอื่นได้ ปิดแล้วกลับหน้าเดิม |
 
 - หน้าจอไม่ปิดตัวเองหลังกดปุ่ม (ยกเว้นตั้งค่า) เกมเรียก `hud.hide()` หรือ `hud.show()` หน้าถัดไป

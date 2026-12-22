@@ -31,7 +31,7 @@
   let going = 0;
   const travel = async (title, sub, fn) => {
     const me = ++going, box = document.getElementById('load'), bar = box.querySelector('i'); box.querySelector('b').textContent = title; box.querySelector('span').textContent = sub || ''; bar.style.width = '0'; box.hidden = false; G.paused = true; await paint();
-    try { await fn(f => { bar.style.width = Math.round(f * 100) + '%'; }); if (G.thrift && G.knight && G.stageR) { await G.bakeRest(1600); await G.keepAhead(G.knight, G.stageR.s, 2600); } } finally { if (me === going) { await paint(); box.hidden = true; } }
+    try { await fn(f => { bar.style.width = Math.round(f * 100) + '%'; }); if (G.thrift && G.knight && G.stageR) { await G.bakeRest(1600); await G.keepAhead(G.knight, G.stageR.s, 2600); } else if (G.knight && G.knight.h.pup && G.stageR) await G.keepAhead(G.knight, G.stageR.s, 900); } finally { if (me === going) { await paint(); box.hidden = true; } }
   };
   const paint = () => new Promise(r => { let n = 0; const go = () => { if (!n++) r(); }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); });
   const newRun = (no, difIndex) => {

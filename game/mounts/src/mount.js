@@ -3,7 +3,7 @@
 //   m.face(มุม) m.update(dt, vx, vy) m.draw(g, sx, sy, s)  ตอนไม่มีคนขี่ เช่นจูงเดินหรือยืนในคอก   พิกัดเดียวกับอัศวิน
 // ตอนมีคนขี่ สัตว์ถูกปั้นลงในเฟรมเดียวกับอัศวิน จึงบังกันถูกทุกมุมและนั่งติดอานเสมอ   มีแค่ draw ที่ต้องมี canvas
 (function (root) {
-  const H = root.AldriaHeroes, X = root.AldriaMounts, { Kit, U } = X, { TAU, sin, cos, cl, fract, smooth, turn } = U, { add, sub, mul, mix, mix3, rx, ry, rz, mv, mm, unit } = H.V3, UNIT = H.UNIT, ART = X.ART = X.ART || {}, HP = H.Hero.prototype;
+  const H = root.AldriaHeroes, X = root.AldriaMounts, { Kit, U } = X, { TAU, sin, cos, cl, fract, smooth, turn } = U, { add, sub, mul, mix, mix3, rx, ry, rz, mv, mm, unit } = H.V3, UNIT = H.UNIT, ART = X.ART = X.ART || {}, HP = (H.Base || H.Hero).prototype;
   X.art = (id, o) => { ART[id] = o; }; X.kitOf = {};
   const near = a => ((a % TAU) + TAU * 1.5) % TAU - Math.PI, ease = (h, t) => 1 - Math.exp(-h / t), SIT = 4.4, UP = 0.52, RUNV = 115, CHEST = [0, 0, 21.5], back = u => { const c = 1.4, q = u - 1; return 1 + (c + 1) * q * q * q + c * q * q; };
   const PAINT = new Map();

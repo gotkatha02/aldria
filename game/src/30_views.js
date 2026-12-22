@@ -26,7 +26,7 @@
     update(dt, vx, vz) { this.pend = (this.pend || 0) + dt; this.v = vx == null ? null : [vx, vz]; }
     flush() { const d = this.pend; if (!d) return; this.pend = 0; if (!this.tint) this.h.lite = !!G.thrift;            // no cloth to work out when kept pictures are shown
       if (this.v) this.h.update(d, this.v[0], this.v[1]); else this.h.update(d); }
-    draw(g, sx, sy, s) { this.flush(); if (!G.thrift || !this.kept(g, sx, sy, s)) this.h.draw(g, sx, sy, s); }
+    draw(g, sx, sy, s) { this.flush(); if (this.h.pup) this.h.thrift = G.thrift ? 2 : 1; if (this.h.pup || !G.thrift || !this.kept(g, sx, sy, s)) this.h.draw(g, sx, sy, s); }      // the line hero (game/heroline) keeps its own pictures and makes few new ones a second
     // on a slow device (58_draw.js sets G.thrift) a knight comes from pictures made once: 12 a second, 8 directions. A
     // picture that is missing is made when there is time for it; until then a neighbour stands in
     kept(g, sx, sy, s) {
@@ -54,7 +54,7 @@
   };
   // the common moves made ahead, while a travel screen is up; stops when the time is used up
   G.keepAhead = async (kn, s, ms, progress) => {
-    let slice = performance.now(), done = 0; const MOVES = ['run', 'idle_gd', 'attack1', 'attack2', 'attack3', 'cast', 'idle'], h = kn.h, A = H(), t0 = performance.now(), k = Math.min(A.UNIT * s, 3); if (A.renderer(h.force).soft) return; const was = h.clip;
+    if (kn.h.pup) { kn.h.thrift = G.thrift ? 2 : 1; await window.AldriaHeroLine.warm(kn.h, s, ms, ['run', 'ready', 'combo1', 'combo2', 'combo3', 'cast', 'idle'], progress); return; } let slice = performance.now(), done = 0; const MOVES = ['run', 'idle_gd', 'attack1', 'attack2', 'attack3', 'cast', 'idle'], h = kn.h, A = H(), t0 = performance.now(), k = Math.min(A.UNIT * s, 3); if (A.renderer(h.force).soft) return; const was = h.clip;
     for (const m of MOVES) { kn.play(m); const c = h.clip, n = frames(c), id = kn.shelf(k) + c.name; for (let a = 0; a < DIRS; a++) for (let i = 0; i < n; i++) { if (KEPT.has(id + i + '|' + a)) continue; kn.keep(id, c, n, i, a, k); if (performance.now() - t0 > ms) { h.clip = was; return; } if (performance.now() - slice > 14) { if (progress) progress(Math.max((done + (a + i / n) / DIRS) / MOVES.length, (performance.now() - t0) / ms)); await new Promise(r => setTimeout(r, 0)); slice = performance.now(); } } done++; }
     h.clip = was;
   };

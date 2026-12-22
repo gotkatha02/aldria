@@ -14,7 +14,10 @@
     } }); };
   const box = (M, keep) => { const b = M.b; let n = 0; for (let i = 0; i < M.n; i++) if (keep(b, i * 32)) { if (n !== i) b.copyWithin(n * 32, i * 32, i * 32 + 32); n++; } M.n = n; return M; };
   // วาดรูปทรงใน M ที่จุด (x, y) ของพื้นที่วาดปัจจุบัน  S = พิกเซลจริงต่อหน่วย
-  function blit(H, h, g, M, x, y, S, z) { if (!M.n) return; const k = Math.min(6, (z || L.K[0]) * S), q = (z || L.K[0]) / k; const line = H.LINE; H.LINE = line.map(v => v * L.K[0] * BIG / (z || L.K[0])); let R = H.renderer(), r; try { r = R.render(M, h.pal, k, [0, 0, 0, 0]); } catch (e) { r = H.renderer('soft').render(M, h.pal, k, [0, 0, 0, 0]); } finally { H.LINE = line; } if (r.w > 0 && r.h > 0) g.drawImage(r.cv, r.sx, r.sy, r.w, r.h, x + r.x * q, y + r.y * q, r.w * q, r.h * q); }
+  function ask(H, h, M, x, y, S, z, use) { if (!M.n) return null; const k = Math.min(6, (z || L.K[0]) * S), q = (z || L.K[0]) / k; const line = H.LINE; H.LINE = line.map(v => v * L.K[0] * BIG / (z || L.K[0])); let R = H.renderer(), r; try { r = R.render(M, h.pal, k, [0, 0, 0, 0]); } catch (e) { r = H.renderer('soft').render(M, h.pal, k, [0, 0, 0, 0]); } finally { H.LINE = line; } return r.w > 0 && r.h > 0 ? use(r, x + r.x * q, y + r.y * q, r.w * q, r.h * q) : null; }
+  const blit = (H, h, g, M, x, y, S, z) => { ask(H, h, M, x, y, S, z, (r, X, Y, w, t) => g.drawImage(r.cv, r.sx, r.sy, r.w, r.h, X, Y, w, t)); };
+  // ภาพเดียวกันแต่คัดลอกออกมาเก็บได้
+  L.shot = (H, h, M, x, y, S, z) => ask(H, h, M, x, y, S, z, (r, X, Y, w, t) => { const cv = Object.assign(document.createElement('canvas'), { width: r.w, height: r.h }); cv.getContext('2d').drawImage(r.cv, r.sx, r.sy, r.w, r.h, 0, 0, r.w, r.h); return { cv, x: X, y: Y, w, h: t }; });
   // ใบดาบที่หันสันเข้าหาจอจะเหลือเป็นเส้นบาง: พลิกรอบด้ามให้เห็นหน้าใบเสมอ (ทิศที่ชี้ไม่เปลี่ยน)
   const FLATS = /^(sword|gsword|twin|dagger|sickle|scythe|axe|gaxe|halberd|spear)$/, OPEN = 0.82;
   L.facing = (H, id, ax, ca, sa) => {
