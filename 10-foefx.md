@@ -1,13 +1,13 @@
 # ใบ 10 เอฟเฟกต์ศัตรู
 
 - สาขา: `order/10-foefx` (ต่อจากใบ 2 แชทเดิมทำได้เร็วสุด แต่แชทไหนก็รับได้)
-- ไฟล์ที่แก้ได้: game/foefx
+- ไฟล์ที่แก้ได้: game/foefx, ฟังก์ชัน warn() กับ ground() และจุดวาดลูกยิงศัตรูใน game/src/58_draw.js
 - เริ่มได้เมื่อ: เริ่มได้เลย
 - วิธีจอง ส่งต่อ และส่งงาน: อ่าน [README.md](README.md) ก่อน
 
 งาน: ภาพของการโจมตีจากศัตรู ทั้งบนพื้นและในอากาศ
-อ่านก่อน: design/monsters/monsters.json (skills, elite_mods, sin_mods, bosses, player_status), game/src/54_monsters.js กับ 58_draw.js (ของเดิม) และ design/vfx/README.md หัวข้อ "ยิงได้ทุกทิศบนพื้นเอียง" ในสาขา order/2-vfx
-จองใบแล้วรัน git merge origin/mobs-base จะได้มอนกับหน้า scene.html ไว้ลอง
+อ่านก่อน: design/monsters/monsters.json (skills, elite_mods, sin_mods, bosses, player_status), game/src/54_monsters.js กับ 58_draw.js (ของเดิม) และ design/vfx/README.md หัวข้อ "ยิงได้ทุกทิศบนพื้นเอียง"
+มอนกับหน้า scene.html ไว้ลองอยู่ใน game/mobs
 
 1. วงเตือนบนพื้นเฉียง ครบทุกรูปใน area ของทั้ง 77 ท่า: วง เส้น เส้น 3 เส้น กรวย พัด กากบาท หลายจุด ทั้งห้อง ค่อยๆ เต็มตามเวลาเตือน เต็มเมื่อไรโดนเมื่อนั้น ท่าที่ตายในทีเดียว (lethal) ต้องหน้าตาต่างชัด
 2. ตอนโดน: ลูกยิง คลื่น ลมพ่น ระเบิด ดาวตก ลาวาพุ่ง ตามธาตุของมอน
@@ -25,7 +25,12 @@ fx.hit({ ... }); const h = fx.hazard({ kind: 'poison', x, y, r, dur: 8 }); fx.mo
 fx.update(dt); fx.ground(g, ox, oy, s); fx.top(g, ox, oy, s);      // จอ = x*s + ox, (y*0.5 - z)*s + oy
 ```
 
-เสียงมีให้แล้วจากใบ 5 (สาขา order/5-audio, game/audio/README.md): วงเตือนเรียก AldriaAudio.sfx('warn', { x, dur }) เสียงจบตรงจังหวะโดน บอสใช้ warn_boss
+เสียงมีให้แล้ว (game/audio/README.md): วงเตือนเรียก AldriaAudio.sfx('warn', { x, dur }) เสียงจบตรงจังหวะโดน บอสใช้ warn_boss
+
+## เสียบเข้าเกมจริง
+
+วงเตือนอยู่ใน W.warns พื้นอันตรายใน W.zones ให้ warn() กับ ground() เรียกภาพของใบนี้แทนวงแดงเดิม ม็อดอีลิทติดตัวมอนตอนวาดมอน แล้วให้บอตเล่นดัน 1–7 ดูว่าครบทุกท่า
+เสร็จแล้วใช้ในเกมจริงได้เลย ไม่ใช่แค่หน้าทดลอง
 
 ## ผ่านเมื่อ
 

@@ -2,7 +2,7 @@
 
 - สาขา: `order/17-energy`
 - ไฟล์ที่แก้ได้: design/ninja, design/skills, design/planner, design/build, game/src/53_support.js, game/src/07_ninja.js, game/src/62_gemboard.js กับ 63_window.js เฉพาะชุดนินจาและต้นไม้, game/tools ที่ขึ้นต้นด้วย sim_ make_ninja test_ninja
-- เริ่มได้เมื่อ: เริ่มได้เลย
+- เริ่มได้เมื่อ: รอบ 1 ส่งแล้ว รวมอยู่ในสาขา join-all รอบ 2 (ต้นไม้นินจา) แชทเดิมกำลังทำ
 - วิธีจอง ส่งต่อ และส่งงาน: อ่าน [README.md](README.md) ก่อน
 
 ใบนี้ดูแลสายนินจาทั้งหมด ทำ 2 รอบ รอบละ 1 PR
