@@ -20,14 +20,17 @@
     const l = V.len(V.sub(s.neck, s.hip)), u = V.mul(V.sub(s.neck, s.hip), 1 / l), l2 = V.len(V.sub(nk2, hip2)), u2 = V.mul(V.sub(nk2, hip2), 1 / l2), Rt = turn(u, u2), side = V.col(s.U, 0), mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], fat = t => t < 0.15 ? FAT.waist : t < 0.55 ? mix(FAT.waist, FAT.chest, (t - 0.15) / 0.4) : t < 0.85 ? FAT.chest : FAT.neck;
     const low = (V.len(V.sub(hip2, V.mul(V.add(L2(0)[2], L2(1)[2]), 0.5))) + 2) / (V.len(V.sub(s.hip, V.mul(V.add(s.legs[0].an, s.legs[1].an), 0.5))) + 2);
     out.fam[T] = { a: s.hip, b: s.neck, rho: 7, torso: { u, R: Rt, at(p) { const d = V.sub(p, s.hip), t = V.dot(d, u), r = V.sub(d, V.mul(u, t)), k = fat(t / l), x = V.dot(r, side), q = V.add(V.mul(side, x * k[0]), V.mul(V.sub(r, V.mul(side, x)), k[1])), y = t < 0 ? t * low : t > l ? l2 + (t - l) * 1.1 : t * l2 / l; return V.add(V.add(hip2, V.mul(u2, y)), V.mv(Rt, q)); }, size(h, p) { const t = V.dot(V.sub(p, s.hip), u), k = fat(t / l), a = V.dot(h, u), b = V.dot(h, side), c = Math.max(0, 1 - a * a - b * b), y = t < 0 ? low : l2 / l; return Math.sqrt(a * a * y * y + b * b * k[0] * k[0] + c * k[1] * k[1]); }, r: p => { const k = fat(V.dot(V.sub(p, s.hip), u) / l); return (k[0] + k[1]) / 2; } } };
-    // หัว: ใช้เฉพาะตัดสินว่าของชิ้นไหนอยู่บนหัว (วาดใน cap.js)
-    out.head = V.add(s.neck, V.mv(s.H, [0, 0, 8])); return out;
+    // กางเกงและกระโปรงที่คร่อมสองขา: ห้อยตรงจากสะโพก ไม่เอนตามอก
+    const bs = V.col(s.B, 0), kw = FAT.waist, down = d => d < 0 ? low : 1.05; out.pelvis = { R: [1, 0, 0, 0, 1, 0, 0, 0, 1], at(p) { const d = V.sub(p, s.hip), f = [d[0], d[1], 0], x = V.dot(f, bs), q = V.add(V.mul(bs, x * kw[0]), V.mul(V.sub(f, V.mul(bs, x)), kw[1])); return V.add(V.add(hip2, q), [0, 0, d[2] * down(d[2])]); }, size(h, p) { const a = h[2], b = V.dot(h, bs), c = Math.max(0, 1 - a * a - b * b), y = down(p[2] - s.hip[2]); return Math.sqrt(a * a * y * y + b * b * kw[0] * kw[0] + c * kw[1] * kw[1]); }, r: () => (kw[0] + kw[1]) / 2 };
+    out.mid = V.mul(V.add(s.legs[0].an, s.legs[1].an), 0.5); return out;
   }
+  // ของชิ้นนี้อยู่บนหัวไหม (มงกุฎ ต่างหู วงแหวน ของช่องอื่นที่ลอยรอบหัว) ถ้าใช่ cap.js วาด
+  L.onHead = (H, s, c) => { if (H) V = H.V3; return c[2] > s.neck[2] + 1.5 && V.len(V.sub(c, V.add(s.neck, V.mv(s.H, [0, 0, 9])))) < 13; };
   const mid = (b, o) => b[o] === 0 ? [(b[o + 4] + b[o + 7]) / 2, (b[o + 5] + b[o + 8]) / 2, (b[o + 6] + b[o + 9]) / 2] : [b[o + 4], b[o + 5], b[o + 6]];
   // รูปทรงนี้ใกล้ครอบครัวไหนที่สุด (ระยะเทียบความหนา)
   function vote(G, c, tag, armed) {
-    if (tag === SLOT.shield) return armed ? AL : T; const f = G.fam, d = k => Math.min(...f[k].segs.map(q => near(c, q.a, q.b))) / f[k].rho, can = tag === SLOT.top ? [AR, AL] : tag === SLOT.bottom ? [LR, LL] : [AR, AL, LR, LL], low = tag === SLOT.bottom ? V.add(G.s.hip, [0, 0, -11]) : null; let best = T, m = (low ? Math.min(near(c, G.s.hip, low) / 8, near(c, f[T].a, f[T].b) / 7) : near(c, f[T].a, f[T].b) / f[T].rho);
-    if (tag > SLOT.weapon) { const q = V.len(V.sub(c, G.head)) / 9; if (q < m) { m = q; best = HD; } } for (const k of can) { const q = d(k); if (q < m) { m = q; best = k; } } return best;
+    if (tag === SLOT.shield) return armed ? AL : T; const f = G.fam, d = k => Math.min(...f[k].segs.map(q => near(c, q.a, q.b))) / f[k].rho, can = tag === SLOT.top ? [AR, AL] : tag === SLOT.bottom ? [LR, LL] : [AR, AL, LR, LL], low = tag === SLOT.bottom; let best = T, m = (low ? Math.min(near(c, G.s.hip, G.mid) / 8, near(c, f[T].a, f[T].b) / 7) : near(c, f[T].a, f[T].b) / f[T].rho); if (tag > SLOT.weapon && L.onHead(null, G.s, c)) return HD;
+    for (const k of can) { const q = d(k); if (q < m) { m = q; best = k; } } return best;
   }
   // ย้ายรูปทรงทั้งหมดของ M (แกนตัวละคร ยังไม่หมุนเข้ากล้อง) ไปเกาะตัวใหม่
   L.refitShapes = (H, M, s, P, armed) => {
@@ -36,7 +39,7 @@
     for (const q of group.values()) { const n = q.reduce((x, y) => x + y, 0), best = q.indexOf(Math.max(...q)); q.to = n < 2 ? -1 : q[LR] && q[LL] || q[AR] && q[AL] || q[T] >= n * 0.4 ? T : best; }
     for (let i = 0; i < M.n; i++) {
       const o = i * 32, tag = b[o + 23]; if (tag < 2 || tag === SLOT.weapon) continue; const q = group.get(b[o + 2] * 16 + tag), f = q.to >= 0 ? q.to : F[i]; if (f === HD) { b[o + 23] = 10 + tag; continue; }
-      const c = mid(b, o), fam = G.fam[f]; let B = fam.torso; M.arm[i] = 0; if (!B) { let m = 1e9; for (const g of fam.segs) { const d = near(c, g.a, g.b); if (d < m) { m = d; B = g; } } if (f === AR || f === AL) M.arm[i] = B === fam.segs[0] ? 0 : f === AL ? 1 : 2; } const put = (k, p) => { b[o + k] = p[0]; b[o + k + 1] = p[1]; b[o + k + 2] = p[2]; }, get = k => [b[o + k], b[o + k + 1], b[o + k + 2]], fat = B.r ? B.r(c) : B.k;
+      const c = mid(b, o), fam = G.fam[f]; let B = f === T && tag === SLOT.bottom ? G.pelvis : fam.torso; M.arm[i] = 0; if (!B) { let m = 1e9; for (const g of fam.segs) { const d = near(c, g.a, g.b); if (d < m) { m = d; B = g; } } if (f === AR || f === AL) M.arm[i] = B === fam.segs[0] ? 0 : f === AL ? 1 : 2; } const put = (k, p) => { b[o + k] = p[0]; b[o + k + 1] = p[1]; b[o + k + 2] = p[2]; }, get = k => [b[o + k], b[o + k + 1], b[o + k + 2]], fat = B.r ? B.r(c) : B.k;
       if (b[o] === 0) { const p = get(4), q2 = get(7), l = V.len(V.sub(q2, p)) || 1, p2 = B.at(p), r2 = B.at(q2), e = V.len(V.sub(r2, p2)) / l; put(4, p2); put(7, r2); b[o + 10] *= fat; b[o + 11] *= fat; if (b[o + 15]) put(12, V.mv(B.R, get(12))); if (b[o + 24] >= 0) { b[o + 25] *= e; b[o + 26] *= e; } }
       else { put(4, B.at(c)); const cut = b[o + 24]; for (let k = 0; k < 3; k++) { const h = get(7 + k * 3), z = B.size(h, c); b[o + 16 + k] *= z; put(7 + k * 3, V.mv(B.R, h)); if (cut === k) { b[o + 25] *= z; b[o + 26] *= z; } } b[o + 19] *= fat; }
       b[o + 3] *= fat; if (b[o + 20]) b[o + 21] *= fat;

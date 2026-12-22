@@ -1,4 +1,5 @@
 // render.js: วาดรูปทรงจาก model.js เป็นลายเส้นหมึกแบบเดียวกับแมพ  WebGL2 เป็นหลัก ถ้าเครื่องไม่มีใช้ Soft (JavaScript ล้วน)
+// วัสดุ 239 = รูปทรงล่องหน: บังของที่อยู่ข้างหลังแต่ไม่มีสีและไม่มีเส้น ใช้เจาะช่องหน้าในฮู้ด
 // จอ: u = x, w = y·sin30 + z·cos30 (หน่วยตัวละคร)  สามรอบ: ยิงรังสีใส่รูปทรง -> หาขอบ -> เติมสี ตีเส้น ลดขอบหยัก
 (function () {
   const H = globalThis.AldriaHeroes, SP = 0.5, CP = Math.sqrt(3) / 2, SS = 2, NM = 240;
@@ -69,7 +70,7 @@ float nl=dot(N,L);bool me=kd==1;float tone=kd==2?5.:nl<(me?-.02:-.08)?0.:me&&nl>
 float z=clamp(t/400.,0.,1.);gl_FragDepth=z;float q=z*65535.;float g=q0.z;o0=vec4((float(m)+1.)/255.,tone/255.,floor(q/256.)/255.,mod(floor(q),256.)/255.);o1=vec4(mod(g,256.)/255.,floor(g/256.)/255.,(float(c)+1.)/255.,clamp((nl+.15)/1.35,0.,1.));}`;
   const VSQ = HEAD + 'void main(){gl_Position=vec4(vec2(float(gl_VertexID&1),float(gl_VertexID>>1))*4.-1.,0.,1.);}';
   const FS2 = HEAD + `uniform sampler2D A,B;uniform ivec2 sz;uniform int soft;out vec4 o;struct P{int m;int t;float z;int g;int c;};
-P at(ivec2 p){if(p.x<0||p.y<0||p.x>=sz.x||p.y>=sz.y)return P(-1,0,1e6,0,0);vec4 a=texelFetch(A,p,0)*255.+.5,b=texelFetch(B,p,0)*255.+.5;int m=int(a.x)-1;return P(m,int(a.y),m<0?1e6:(floor(a.z)*256.+floor(a.w))/65535.*400.,int(b.x)+int(b.y)*256,m<0?0:int(b.z));}
+P at(ivec2 p){if(p.x<0||p.y<0||p.x>=sz.x||p.y>=sz.y)return P(-1,0,1e6,0,0);vec4 a=texelFetch(A,p,0)*255.+.5,b=texelFetch(B,p,0)*255.+.5;int m=int(a.x)-1;if(m==239)m=-1;return P(m,int(a.y),m<0?1e6:(floor(a.z)*256.+floor(a.w))/65535.*400.,int(b.x)+int(b.y)*256,m<0?0:int(b.z));}
 void main(){ivec2 p=ivec2(gl_FragCoord.xy);P a=at(p);int k=9,w=0;for(int i=0;i<4;i++){P b=at(p+ivec2(i==0?1:i==2?-1:0,i==1?1:i==3?-1:0));int s=9;if(a.m<0){if(b.m>=0)s=0;}else if(b.m>=0){float d=a.z-b.z;if(a.t>3||b.t>3)s=9;else if(d>7.)s=1;else if(d>2.2)s=1;else if(d>=0.&&a.m!=b.m)s=a.m==0&&b.m==2?2:1;else if(d>1.1&&a.g!=b.g)s=2;}if(s<k){k=s;w=b.c;}}
 if(soft>0&&k<9&&(a.m<0||a.t<4))a.t=min(8+w,255);o=vec4(float(a.c)/255.,float(a.t)/255.,float(k==9?0:k+1)/255.,soft>0?texelFetch(B,p,0).a:1.);}`;
   const FS3 = HEAD + `uniform sampler2D A,C;uniform int soft;uniform vec3 lw;uniform vec4 amb;uniform ivec2 sz;uniform vec2 taps[TAPS];out vec4 o;
@@ -112,6 +113,7 @@ float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rg
       const o = i * 32, ty = b[o], m = b[o + 1], kd = b[o + 27], me = kd === 1, cu = b[o + 28], cw = b[o + 29] * SP + b[o + 30] * CP, R = b[o + 31], X0 = Math.max(0, Math.floor((cu - R) * e - x * s)), X1 = Math.min(W - 1, Math.ceil((cu + R) * e - x * s)), Y0 = Math.max(0, Math.floor((cw - R) * e - y * s)), Y1 = Math.min(Q - 1, Math.ceil((cw + R) * e - y * s)), f = b.subarray(o, o + 32), hit = ty < 0.5 ? coneHit(f) : solidHit(f, ty), wv = f[20] > 0 ? weave(f, ty) : null, alt = (f[20] & 255) + 1;
       for (let Y = Y0; Y <= Y1; Y++) { const v = (Y + y * s + 0.5) / e; for (let X = X0; X <= X1; X++) { const t = hit((X + x * s + 0.5) / e, v * SP, v * CP), j = Y * W + X; if (t < dep[j]) { dep[j] = t; mat[j] = m + 1; cid[j] = wv && wv((X + x * s + 0.5) / e, v * SP + Dy * t, v * CP + Dz * t) ? alt : m + 1; grp[j] = f[2]; const nl = nx * L[0] + ny * L[1] + nz * L[2]; ton[j] = kd === 2 ? 5 : nl < (me ? -0.02 : -0.08) ? 0 : me && nl > 0.86 ? 2 : 1; } } }
     }
+    for (let j = 0; j < N; j++) if (mat[j] === 240) mat[j] = 0;
     const ink = new Float32Array(w * h), face = new Uint8Array(w * h), lw = H.LINE.map((q, i) => Math.max(q * k, [0.45, 0.35, 0.22][i])), acc = new Float32Array(w * h * 4); for (let j = 0; j < N; j++) if (mat[j]) { const p = ((j / W | 0) >> 1) * w + ((j % W) >> 1), c = ((cid[j] - 1) * 4 + (ton[j] & 3)) * 4; acc[p * 4] += P[c]; acc[p * 4 + 1] += P[c + 1]; acc[p * 4 + 2] += P[c + 2]; acc[p * 4 + 3]++; if (ton[j] > 3) face[p] = 1; }
     for (let Y = 0; Y < Q; Y++) for (let X = 0; X < W; X++) {
       const j = Y * W + X, a = mat[j] - 1; let c = 9; for (let q = 0; q < 4; q++) { const U = X + (q === 0) - (q === 2), V = Y + (q === 1) - (q === 3); if (U < 0 || V < 0 || U >= W || V >= Q) continue; const i = V * W + U, n = mat[i] - 1; if (n < 0) continue; if (a < 0) { c = 0; break; } if (ton[j] > 3 || ton[i] > 3) continue; const d = dep[j] - dep[i], z = d > 2.2 ? 1 : d >= 0 && a !== n ? (a === 0 && n === 2 ? 2 : 1) : d > 1.1 && grp[j] !== grp[i] ? 2 : 9; if (z < c) c = z; }

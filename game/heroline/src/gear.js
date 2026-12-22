@@ -5,7 +5,11 @@
   const cam = (H, ca, sa) => H.V3.mm(H.V3.rx(PITCH), [-ca, sa, 0, -sa, -ca, 0, 0, 0, 1]);
   // ลงทะเบียนสีและเส้นกับระบบเดิม: สีสดขึ้น เส้นน้ำตาลเข้มหนาเท่าเส้นของตัว
   L.register = H => {
-    if (H.design('line')) return; H.design('line', { th: 'ลายเส้นชาวเมือง', note: 'ตัววาดด้วย game/heroline', soft: 1, line: [0.68, 0.34, 0.18], ink: '#43222c', colors(P, { color, mix }) {
+    if (H.design('line')) return; H.TAGS.hold = 20; H.design('line', { th: 'ลายเส้นชาวเมือง', note: 'ตัววาดด้วย game/heroline', soft: 1,
+      // ผมล่องหน: ครึ่งหลังของมงกุฎและผ้าคาดหัวหายไปหลังผมเหมือนของจริง
+      hair(M, s, style, hat) { if (H.hides(hat) > 2) return; const t = M.tag; M.tag = 'hold'; M.head = true; M.ell(239, H.headAt(s)(0, -3, 17), [12.2, 11.7, 11.6], { ax: s.H, clip: [2, -7.5, 20] }); M.head = false; M.tag = t; },
+      // หัวล่องหน (วัสดุ 239): หมวกส่วนที่อยู่หลังหัวหายไปเอง และฮู้ดมีช่องหน้าจริง หน้ากับผมที่วาดเองจึงโผล่ตรงช่องพอดี
+      head(M, s) { const p = (x, y, z) => H.headAt(s)(x, y, z), t = M.tag, g = M.grp(); M.tag = 'hold'; M.head = true; M.ell(239, p(0, 0, 14.2), [10.7, 11.2, 11], { ax: s.H, g }); M.ell(239, p(0, 2.9, 8.2), [7.4, 7.4, 6], { ax: s.H, g }); M.ell(239, p(0, 5.4, 4), [3.6, 3.8, 3.2], { ax: s.H, g }); M.cone(239, p(0, -1, -3.6), p(0, 0.2, 6), 3.9); M.head = false; M.tag = t; }, line: [0.68, 0.34, 0.18], ink: '#43222c', colors(P, { color, mix }) {
       const X = H.MAT, r = (a, b, c) => [a, b, c], c = color; return { [X.STEEL]: r('#8c91b0', '#cdd3e2', '#f3f6fd'), [X.BLADE]: r('#98a1c0', '#e6eaf4', '#ffffff'), [X.GOLD]: r('#b5702c', '#eab44d', '#ffe49c'), [X.WOOD]: r('#6a3d2c', '#9b6343', '#c48d5e'), [X.LEATHER]: r('#573226', '#865338', '#ad7750'), [X.WHITE]: r('#cdbba6', '#f3e8d3', '#fffaf0'), [X.CLOTH]: r(mix(c, '#33194a', 0.36), c, mix(c, '#fff2cc', 0.3)), [X.CAPE]: r(mix(c, '#33194a', 0.44), mix(c, '#33194a', 0.1), mix(c, '#fff2cc', 0.24)), [X.GEM]: r(c, mix(c, '#fff2b8', 0.34), '#fff6d8'), [X.PANTS]: r('#3a3450', '#5a5272', '#7c7394') };
     } }); };
   const box = (M, keep) => { const b = M.b; let n = 0; for (let i = 0; i < M.n; i++) if (keep(b, i * 32)) { if (n !== i) b.copyWithin(n * 32, i * 32, i * 32 + 32); n++; } M.n = n; return M; };
