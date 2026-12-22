@@ -15,12 +15,15 @@
   const beaten = c => (Array.isArray(c) ? c.map(v => typeof v === 'number' ? BOSS[v - 1] : v) : BOSS.slice(0, c || 0)).filter(b => T.boss[b]);
   // จบไปกี่บทแล้ว  -1 = ยังไม่ได้เริ่มเรื่อง
   function chapter(S) { const d = (S && S.quests && S.quests.done) || {}; let n = d[QD.order.main[0]] ? 0 : -1; for (const c of QD.chapters) { if (!c.quests.every(q => d[q])) break; n = c.no; } return n; }
-  function hello(name, S, o) {
-    const p = T.people[name]; if (!p) return ''; o = o || {}; S = S || {}; const m = S.story && typeof S.story === 'object' ? S.story : (S.story = {}), said = m.said || (m.said = {}), turn = m.turn || (m.turn = {}), d = (S.quests && S.quests.done) || {}, ch = chapter(S), home = !!d['late-8'];
+  // peek = ดูว่าจะพูดอะไรโดยยังไม่จำ  told = พูดไปแล้วจริง ค่อยจำ  hello = ทั้งสองอย่างในทีเดียว
+  function peek(name, S, o) {
+    const p = T.people[name]; if (!p) return null; o = o || {}; S = S || {}; const m = S.story && typeof S.story === 'object' ? S.story : {}, said = m.said || {}, turn = (m.turn || {})[p.key] || 0, d = (S.quests && S.quests.done) || {}, ch = chapter(S), home = !!d['late-8'];
     const news = beaten(o.cleared).flatMap(b => p.boss[b].map((t, i) => [p.key + 'b' + T.boss[b].no + i, t])), c = p.chapter.filter(c => c.after <= ch).pop(), now = home ? p.all.map((t, i) => [p.key + 'a' + i, t]) : c ? c.say.map((t, i) => [p.key + 'c' + c.after + i, t]) : []; news.push(...now); if (o.pit || d['late-9']) news.push(...p.pit.map((t, i) => [p.key + 'p' + i, t]));
-    const fresh = news.filter(([k]) => !said[k]).pop(); if (fresh) { said[fresh[0]] = 1; return fresh[1]; }
-    const L = p.hello.concat((o.sin && p.sin[o.sin]) || [], now.map(v => v[1])); turn[p.key] = (turn[p.key] || 0) + 1; return L[(turn[p.key] - 1) % L.length];
+    const fresh = news.filter(([k]) => !said[k]).pop(); if (fresh) return { who: p.key, text: fresh[1], news: fresh[0] };
+    const L = p.hello.concat((o.sin && p.sin[o.sin]) || [], now.map(v => v[1])); return { who: p.key, text: L[turn % L.length], news: null };
   }
+  function told(S, v) { if (!S || !v) return; const m = S.story && typeof S.story === 'object' ? S.story : (S.story = {}); if (v.news) (m.said || (m.said = {}))[v.news] = 1; else { const t = m.turn || (m.turn = {}); t[v.who] = (t[v.who] || 0) + 1; } }
+  function hello(name, S, o) { const v = peek(name, S = S || {}, o); told(S, v); return v ? v.text : ''; }
   const flavor = n => T.powers[n] || T.sets[n] || T.partSets[n] || T.dungeons[n] || T.zones[n] || '', tip = r => typeof r === 'number' ? at(T.tips, r) : T.tips[Math.floor((r || Math.random)() * T.tips.length)];
 
   // ================= ภารกิจ: ใส่ในข้อมูลของใบ 57 แล้วเพิ่มสิ่งที่ตัวเล่นยังไม่มี (ต่อคิวข้ามโซน รางวัลเฉพาะ ขั้นของดัน) =================
@@ -70,5 +73,5 @@
   // หน้าของคนเมืองหลวงเมื่อไปอยู่เมืองอื่น ใช้ภาพชุดเดียวกับเมืองหลัก (game/maps/art/town.js)
   function faces(A, M) { A = A || root.AldriaQuests; M = M || root.AldriaMaps; const SP = M && M.ART && M.ART.town && M.ART.town.sprites; if (!A || !A.FACES || !SP) return 0; let n = 0; for (const z in QD.zones) for (const k in QD.zones[z].people) { const p = QD.zones[z].people[k], id = id2(z) + '.' + k; if (p.look && SP[p.look] && !A.FACES[id]) { A.FACES[id] = Object.assign({ crop: [-54, -120, 108] }, SP[p.look]); n++; } } return n; }
 
-  const API = root.AldriaStory = { data: T, quests: QD, BOSS, CITY, scenes: T.scenes, boss, hello, chapter, flavor, tip, join, extend, install, faces }; if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  const API = root.AldriaStory = { data: T, quests: QD, BOSS, CITY, scenes: T.scenes, boss, hello, peek, told, chapter, flavor, tip, join, extend, install, faces }; if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof self !== 'undefined' ? self : globalThis);
