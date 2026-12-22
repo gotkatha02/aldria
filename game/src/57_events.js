@@ -7,9 +7,9 @@
   G.whereNow = W => { const d = dun(W); return { dungeon: d ? d.no : 0, sin: d ? d.sin : null, floor: (W && W.run && W.run.floor) || 0, kind: W ? W.kind : null, pit: (W && W.run && W.run.pit) || 0, difficulty: (W && W.run && W.run.difIndex) || 0, hero: G.pl && G.pl.sin, level: G.pl && G.pl.level, t: W ? +W.t.toFixed(1) : 0 }; };
   // the end of a floor, however it came
   G.floorOver = W => {
-    if (W.toldOver || !W.over) return; W.toldOver = true; const o = W.over, at = G.whereNow(W); if (W.kind === 'town' || W.kind === 'dummy') return;
+    if (W.toldOver || !W.over) return; W.toldOver = true; const o = W.over, at = G.whereNow(W); if (W.kind === 'town' || W.kind === 'dummy') return; const R = W.run; R.clock = (R.clock || 0) + W.t;      // the whole run so far
     if (!o.win) { if (!o.left) G.tell('death', Object.assign(at, { reason: o.reason, by: Object.entries(W.hurtBy || {}).sort((a, b) => b[1] - a[1]).map(q => q[0]).slice(0, 3), blow: W.lastBlow || null })); return; }
-    if (o.boss) G.tell('clear', Object.assign(at, { first: at.dungeon > (G.pl.cleared || 0), time: ((W.run.totals && W.run.totals.t) || 0) + W.t })); else if (o.pit) G.tell('pit', at); else G.tell('floorDone', at);
+    if (o.boss) G.tell('clear', Object.assign(at, { first: at.dungeon > (G.pl.cleared || 0), time: Math.round(R.clock) })); else if (o.pit) G.tell('pit', at); else G.tell('floorDone', at);
   };
 
   let CLS = null; G.classOf = g => { if (!CLS) { CLS = {}; for (const k in G.GEM_CLASS) for (const id of G.GEM_CLASS[k].split(' ')) CLS[id] = k; } return CLS[g.id] || null; };

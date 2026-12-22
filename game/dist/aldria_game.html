@@ -11237,7 +11237,7 @@ fit();
 
   G.updateMonsters = (W, dt) => {
     const p = W.player;
-    if (W.turns != null) W.turns = Math.min(TURN_MAX, W.turns + TURNS * dt);
+    if (W.turns != null) W.turns = Math.min(TURN_MAX, W.turns + TURNS * (LATE[W.map ? W.map.dungeon : 0] || 1) * dt);
     if (W.map && p && (W.fieldT = (W.fieldT || 0) - dt) <= 0) { W.fieldT = 0.22; W.field = A.distField(W.map, p.x, p.z, { max: 1700 }); }      // one map of walking distances for the whole pack
     for (const e of W.ents) {
       if (e.team !== 'm') continue;
@@ -11307,7 +11307,7 @@ fit();
   };
 
   // however many crowd around, ordinary monsters take turns: about as many blows a second as the design gives one full pack
-  const TURNS = 4.4, TURN_MAX = 3;
+  const TURNS = 4.4, TURN_MAX = 3, LATE = { 5: 0.9, 6: 0.65, 7: 0.85 };      // one blow takes a bigger share of the HP in the late dungeons, so they come slower
   const myTurn = (W, e) => { if (e.kind !== 'normal' || !W.player || e.tg !== W.player) return true; if ((W.turns == null ? TURN_MAX : W.turns) < 1) { e.atkT = 0.1 + W.rng() * 0.3; return false; } W.turns = (W.turns == null ? TURN_MAX : W.turns) - 1; return true; };
   G.monAttack = (W, e, d) => {
     const p = e.tg || W.player, close = e.r + p.r * 0.6;
@@ -12010,9 +12010,9 @@ fit();
   G.whereNow = W => { const d = dun(W); return { dungeon: d ? d.no : 0, sin: d ? d.sin : null, floor: (W && W.run && W.run.floor) || 0, kind: W ? W.kind : null, pit: (W && W.run && W.run.pit) || 0, difficulty: (W && W.run && W.run.difIndex) || 0, hero: G.pl && G.pl.sin, level: G.pl && G.pl.level, t: W ? +W.t.toFixed(1) : 0 }; };
   // the end of a floor, however it came
   G.floorOver = W => {
-    if (W.toldOver || !W.over) return; W.toldOver = true; const o = W.over, at = G.whereNow(W); if (W.kind === 'town' || W.kind === 'dummy') return;
+    if (W.toldOver || !W.over) return; W.toldOver = true; const o = W.over, at = G.whereNow(W); if (W.kind === 'town' || W.kind === 'dummy') return; const R = W.run; R.clock = (R.clock || 0) + W.t;      // the whole run so far
     if (!o.win) { if (!o.left) G.tell('death', Object.assign(at, { reason: o.reason, by: Object.entries(W.hurtBy || {}).sort((a, b) => b[1] - a[1]).map(q => q[0]).slice(0, 3), blow: W.lastBlow || null })); return; }
-    if (o.boss) G.tell('clear', Object.assign(at, { first: at.dungeon > (G.pl.cleared || 0), time: ((W.run.totals && W.run.totals.t) || 0) + W.t })); else if (o.pit) G.tell('pit', at); else G.tell('floorDone', at);
+    if (o.boss) G.tell('clear', Object.assign(at, { first: at.dungeon > (G.pl.cleared || 0), time: Math.round(R.clock) })); else if (o.pit) G.tell('pit', at); else G.tell('floorDone', at);
   };
 
   let CLS = null; G.classOf = g => { if (!CLS) { CLS = {}; for (const k in G.GEM_CLASS) for (const id of G.GEM_CLASS[k].split(' ')) CLS[id] = k; } return CLS[g.id] || null; };

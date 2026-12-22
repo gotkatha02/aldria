@@ -86,7 +86,7 @@
 
   G.updateMonsters = (W, dt) => {
     const p = W.player;
-    if (W.turns != null) W.turns = Math.min(TURN_MAX, W.turns + TURNS * dt);
+    if (W.turns != null) W.turns = Math.min(TURN_MAX, W.turns + TURNS * (LATE[W.map ? W.map.dungeon : 0] || 1) * dt);
     if (W.map && p && (W.fieldT = (W.fieldT || 0) - dt) <= 0) { W.fieldT = 0.22; W.field = A.distField(W.map, p.x, p.z, { max: 1700 }); }      // one map of walking distances for the whole pack
     for (const e of W.ents) {
       if (e.team !== 'm') continue;
@@ -156,7 +156,7 @@
   };
 
   // however many crowd around, ordinary monsters take turns: about as many blows a second as the design gives one full pack
-  const TURNS = 4.4, TURN_MAX = 3;
+  const TURNS = 4.4, TURN_MAX = 3, LATE = { 5: 0.9, 6: 0.65, 7: 0.85 };      // one blow takes a bigger share of the HP in the late dungeons, so they come slower
   const myTurn = (W, e) => { if (e.kind !== 'normal' || !W.player || e.tg !== W.player) return true; if ((W.turns == null ? TURN_MAX : W.turns) < 1) { e.atkT = 0.1 + W.rng() * 0.3; return false; } W.turns = (W.turns == null ? TURN_MAX : W.turns) - 1; return true; };
   G.monAttack = (W, e, d) => {
     const p = e.tg || W.player, close = e.r + p.r * 0.6;
