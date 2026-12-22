@@ -18,3 +18,5 @@
 #rideBtn{left:max(16px,env(safe-area-inset-left));bottom:16px}
 @media (pointer:coarse){#rideBtn{left:auto;right:calc(clamp(54px,15vh,70px)*3 + 58px + env(safe-area-inset-right));bottom:18px}}
 @media (pointer:coarse) and (orientation:portrait){#rideBtn{right:14px;bottom:calc(clamp(54px,15vh,70px)*2 + 78px)}}
+@media (pointer:coarse){#rideBtn.town{right:max(14px,env(safe-area-inset-right));bottom:88px}}
+@media (pointer:coarse) and (orientation:portrait){#rideBtn.town{bottom:154px}}

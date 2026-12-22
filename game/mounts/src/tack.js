@@ -4,7 +4,8 @@
   // ผ้ารองอาน: สองแผ่นห้อยข้างตัว  o = { y กลาง, z สันหลัง, w ครึ่งความกว้างตัวที่อก, dz ห้อยลงเท่าไหร่, r ครึ่งความยาวผ้า, out }
   T.cloth = (k, o) => {
     o = Object.assign({ y: 0, z: 40, w: 10, dz: 13, r: 9, th: 2.4 }, o); const g = k.g(), e = k.g();
-    k.both(s => { const n = [s, 0, 0.55], a = [s * o.w * 0.42, o.y, o.z - 0.6], b = [s * (o.w + 0.5), o.y, o.z - o.dz * 0.55], c = [s * (o.w + 0.9), o.y, o.z - o.dz]; k.tube('T', [a, b, [c[0], c[1], c[2] - 0.9]], [o.r + 1.1, o.r + 1.1, o.r * 0.9 + 0.9], { g: e, flat: [n, (o.r + 1.1) / (o.th - 0.5)], clip: [-2, 99] }); k.tube('S', [a, b, c], [o.r, o.r, o.r * 0.88], { g, flat: [n, o.r / o.th], pat: o.pat, clip: [-2, 99] }); });
+    k.both(s => { const n = [s, 0, 0.55], a = [s * o.w * 0.42, o.y, o.z - 0.6], b = [s * (o.w + 0.5), o.y, o.z - o.dz * 0.55], c = [s * (o.w + 0.9), o.y, o.z - o.dz]; const seg = (m, P, R, q) => { k.cap(m, P[0], P[1], R[0], R[1], Object.assign({ clip: [-2, 99] }, q)); k.cap(m, P[1], P[2], R[1], R[2], q); };      // ตัดเฉพาะขอบบนไม่ให้โผล่พ้นสันหลัง
+      const low = v => [v[0] - s * 1, v[1], v[2] - 0.5]; seg('T', [low(a), low(b), [c[0] - s * 1, c[1], c[2] - 1.4]], [o.r + 1.1, o.r + 1.1, o.r * 0.9 + 0.9], { g: e, flat: [n, (o.r + 1.1) / (o.th - 0.5)] }); seg('S', [a, b, c], [o.r, o.r, o.r * 0.88], { g, flat: [n, o.r / o.th], pat: o.pat }); });
     k.ell('S', [0, o.y, o.z - 0.4], [o.w * 0.62, o.r, 1.9], { g }); return k;
   };
   // อานหนัง: เบาะ หัวอานกับพนักหลัง   seat = จุดที่นั่ง
