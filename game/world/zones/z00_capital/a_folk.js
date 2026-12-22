@@ -43,7 +43,5 @@
     // ---------------- เด็กๆ
     kid1: kid({ skin: '#a9744e', hair: '#2a1a24', style: 'twin', wear: 'dress', c: '#ffd45a', c2: '#fff3de', eyes: 'happy', over(p) { stick(p, [22, -20], [24, -46], 3, '#e8c890'); p.dot(24, -56, 11, '#ffb0cc', 3.6, '#8a3a5a').dot(20, -60, 3.4, '#ffffff', 0); } }), kid2: kid({ skin: '#f2c9a2', hair: '#7a4a2a', style: 'short', wear: 'overall', c: '#e2574c', c2: '#4a5a8a', eyes: 'happy' }), kid3: kid({ skin: '#f6d6b8', hair: '#f0cf72', style: 'curly', wear: 'dress', c: '#8fb8ff', c2: '#fff3de' }), kid4: kid({ skin: '#dca880', hair: '#3a3a5a', style: 'spiky', wear: 'tunic', c: '#6fae5a', c2: '#ffe0a0', cape: '#e2574c', over(p) { stick(p, [20, -18], [40, -66], 5, '#c98f5a'); stick(p, [14, -26], [32, -20], 4, '#8a5630'); } }),
   });
-  // คนเดินหันซ้ายแล้วภาพกลับด้าน ขอบภาพจึงต้องกว้างเท่ากันสองข้าง ไม่อย่างนั้นร่มกับว่าวโดนตัดตอนมีของบังอยู่ข้างหน้า
-  for (const k of ['kite', 'lady', 'gent', 'postman', 'courier', 'student', 'student2', 'sweep', 'granny', 'tourist', 'guard', 'guard2', 'kid2', 'kid4']) { const d = SP[k], f = d.draw, b = d.box, w = Math.max(-b[0], b[2]); d.box = [-w, b[1], w, b[3]]; d.draw = (p, ...a) => { f(p, ...a); for (const s of [-1, 1]) p.dot(s * (w - 2), -30, 1, 'rgba(255,255,255,.03)', 0); }; }
   void PI;
 })(typeof self !== 'undefined' ? self : this);

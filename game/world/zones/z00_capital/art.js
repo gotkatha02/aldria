@@ -1,6 +1,8 @@
 // z00 นครรอยดาว: สายๆ แดดทอง เมืองหินขาวหลังคาน้ำเงิน ล้อมหลุมที่ดาวตก   สีและพื้นอยู่ไฟล์นี้ ชิ้นภาพอยู่ใน a_*.js (โหลดก่อน เก็บใน W.z00.s)
 (function (root) {
   const W = root.AldriaWorld, Z = W.z00;
+  // กรอบภาพพอดีตัว วัดจากภาพจริงทุกแบบ (บวก 3 พิกเซล)   ตัวอบภาพอ่านทุกพิกเซลในกรอบ กรอบหลวมทำให้เข้าเมืองครั้งแรกช้า
+  const FIT = { castle: [-320, -671, 320, 59], castle_w: [-303, -461, 281, 72], castle_e: [-281, -461, 303, 72], gate_f: [-383, -545, 383, 58], gate_l: [-364, -619, 364, 176], gate_r: [-364, -619, 364, 176], wall: [-181, -215, 181, 94], wallb: [-181, -215, 181, 94], walli: [-181, -215, 181, 94], wtower: [-112, -352, 112, 52], wtower2: [-109, -224, 110, 57], boat: [-119, -51, 119, 33], boat2: [-119, -51, 119, 33], jaca: [-122, -275, 126, 20], plane: [-125, -274, 123, 20], hedger: [-141, -115, 140, 75], hedgev: [-140, -116, 141, 75], blossom: [-124, -275, 136, 20], hedge: [-140, -115, 140, 75], st_fruit: [-147, -298, 145, 74], st_flower: [-147, -298, 145, 74], st_cloth: [-145, -304, 148, 74], st_pot: [-147, -298, 145, 74], st_lamp: [-160, -331, 160, 74], st_sweet: [-157, -290, 157, 66], st_fish: [-145, -304, 148, 74], st_spice: [-157, -290, 157, 66], st_potion: [-160, -331, 160, 74], st_hat: [-160, -331, 160, 74], wagon: [-189, -275, 192, 69], willow: [-147, -299, 148, 22], birch: [-114, -301, 119, 20], oak: [-147, -315, 149, 21], maple: [-137, -297, 141, 20], gemshop: [-167, -377, 167, 101], vault: [-214, -340, 214, 106], chapel: [-365, -657, 488, 184], library: [-355, -540, 446, 226], inn: [-378, -617, 441, 215], station: [-362, -381, 363, 183], glasshouse: [-244, -251, 246, 124], hal: [-237, -415, 236, 118], hbl: [-287, -375, 287, 129], hcl: [-271, -450, 270, 148], hdl: [-280, -397, 280, 135], hcr: [-270, -444, 298, 129], har: [-236, -441, 237, 118], hdr: [-280, -397, 280, 135], hbr: [-287, -441, 287, 132] }, fit = s => { for (const k in FIT) s[k].box = FIT[k]; Object.assign(s.fence, { box: [-114, -112, 114, 60] }); Object.assign(s.fencew, { box: [-114, -120, 114, 60] }); s.reeds.box = [s.reeds.box[0], s.reeds.box[1] - 16, s.reeds.box[2], s.reeds.box[3]]; s.shroom.box = [s.shroom.box[0], s.shroom.box[1] - 20, s.shroom.box[2], s.shroom.box[3]]; return s; };
   W.zone(0, { name: 'นครรอยดาว', fog: '#33507a', tint: 'rgba(255,214,128,.07)',
     lands: {
       grass: { fill: '#9ccb66', dark: '#76ae52', light: '#c6e282', blade: '#c0e486' },
@@ -20,6 +22,6 @@
       water: { fill: '#58c0d8', deep: '#2f93bd', light: '#c6f5ee', lip: '#b89a72', shore: '#d2cc92' },
       canal: { fill: '#5fcbe0', deep: '#2f95c2', light: '#c9f8f2', lip: '#d8ccba', shore: '#cfc2ae', bank: 24, fringe: null, foam: '#f4ffff' },
       stairs: { fill: '#ebe1d1' }, cliff: { fill: '#d8ccbc', moss: '#93c062' }, bridge: { fill: '#b98452' }, stone: '#d3c8b9' },
-    sprites: Z.s,
+    sprites: fit(Z.s),
     sky: { clouds: 0.2, wind: [18, 6], rays: 0.2, fall: ['petal', 'petal', 'star'], colors: ['#ffffff', '#f4d8ff', '#ffe9a8'], n: 18, speed: [26, 16], sway: 20 } });
 })(typeof self !== 'undefined' ? self : this);
