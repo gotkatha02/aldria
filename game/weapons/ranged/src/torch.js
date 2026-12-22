@@ -27,7 +27,7 @@
   };
   // หัวที่ไม่มีเปลวไฟ ตอนดับ (st.out) ให้สีเรืองกลายเป็นสีเข้ม
   const dim = (M, n0) => { const g = M.map ? M.map[G] : G, d = M.map ? M.map[D] : D; for (let i = n0; i < M.n; i++) if (M.b[i * 32 + 1] === g) M.b[i * 32 + 1] = d; };
-  const tor = (own, hd, fn, o) => [own, c => { P[hd](c); if (o !== 0) fire(c, o); const n0 = c.M.n, off = !!c.st.out; c.k.off = off; fn(c.on(15.4, 0, 0, 'd', 'e', 1.1), c); if (off && o === 0) dim(c.M, n0); }];
+  const tor = (own, hd, fn, o) => [own, c => { P[hd](c); if (o !== 0) fire(c, o); const n0 = c.M.n, off = !!c.st.out; c.k.off = off; fn(c.on(15.4, 0, 0, 'd', 'e', c.st.coil ? 0.76 : 1.1), c); if (off && o === 0) dim(c.M, n0); }];
   const cup = (f, m, r, h, rim) => { f.cyl(m, [0, -2.4, 0], [0, h, 0], r * 0.62, r); f.cyl(rim === undefined ? m : rim, [0, h - 0.7, 0], [0, h + 0.7, 0], r + 0.6); };
   (R.MK = R.MK || {})['คบเพลิง'] = { mk: tor, cup };      // ให้ boss.js ใช้โครงเดียวกัน
   R.make('คบเพลิง', {

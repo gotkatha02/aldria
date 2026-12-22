@@ -13,7 +13,8 @@
     dark: c => { const f = c.on(0, 0, 0); f.path(D, [[1.6, -7, 0], [0, -3, 0], [0, 5.4, 0]], 1, 1.5); f.path(D, [[0, -3.4, 0], [-2.6, -6.4, 0]], 1, 0.4); },
     candle: c => { c.g.rod(C, -3, 5, 1.35); c.g.rod(B, -5, -3.4, 2.2); },
   };
-  const bel = (own, hd, fn, s) => [own, c => { P[hd](c); fn(c.on(12, 0, 0, 'd', 'e', (s || 1.2) * (1 + c.lit * 0.03)), c); }];
+  // เหน็บเอว (st.coil) หุบหัวลงหน่อย ไม่ให้จมสะโพก
+  const bel = (own, hd, fn, s) => [own, c => { P[hd](c); fn(c.on(12, 0, 0, 'd', 'e', (s || 1.2) * (1 + c.lit * 0.03) * (c.st.coil ? 0.76 : 1)), c); }];
   // ตัวระฆัง: ปากอยู่บน (+Y)   ลูกตุ้มโผล่ที่ปาก สั่นเมื่อร่าย
   const body = (f, m, o) => { o = o || {}; const a = o.r0 || 2.8, b = o.r1 || 5, y0 = o.y0 === undefined ? -4 : o.y0, y1 = o.y1 || 3.6; f.b(m, [0, y0, 0], [a, a * 0.9, a]); f.cyl(m, [0, y0, 0], [0, y1, 0], a, b); f.cyl(o.rim === undefined ? m : o.rim, [0, y1 - 1.2, 0], [0, y1 + 0.6, 0], b + 0.4, b + 1); f.b(o.dark === undefined ? D : o.dark, [0, y1 + 0.5, 0], [b, 0.8, b]); clap(f, y1 + 1, o.clap); };
   const clap = (f, y, m) => f.b(m === undefined ? G : m, [Math.sin(f.t * (3 + f.i * 6)) * 1.1, y, 0], 1.7 + f.i * 0.15);

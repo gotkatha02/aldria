@@ -49,5 +49,11 @@ if (!quick) {
   if (process.argv.includes('-v')) console.log(T0);
   for (const x of hide) bad.push('บังหน้า ' + x); console.log('ท่าที่ตรวจ', clips.length, clips.join(' '));
 }
+// 8) ไม่ทะลุตัว: ความลึกที่ผิวอาวุธจมเข้าไปในลำตัว (แคปซูลสะโพก-อก) เทียบทรงเดิม ทุกท่า
+if (!quick) {
+  const only = process.argv.find(a => KINDS.includes(a)), sink = {}, seg = (p, a, b) => { const d = b.map((v, i) => v - a[i]), t = Math.max(0, Math.min(1, dot(p.map((v, i) => v - a[i]), d) / dot(d, d))); return Math.hypot(...p.map((v, i) => v - a[i] - d[i] * t)); };
+  const heroes = {}, deep = (k, n, c) => { const h = heroes[k + c] || (heroes[k + c] = (() => { const h = H.create({ sin: 'โทสะ', weapon: k }); h.trail = false; h.face(1.12, true); h.play(c, { blend: 0 }); h.update(0.16); return h; })()), P = h.pose(), s = h.solve(P), M = h.rot(P), f = n && W.find(k, n), lo = s.at(0, 0, 1, s.B), hi = s.at(0, 0, 13, s.U); let d = -99; h.frames(P, s, M).forEach((q, i) => { const m = new H.Model(), g = H.gripAt(m, q.o, q.ax); if (f) f.draw(g, q.st, W.info(k, n, { time: 0.7, hand: i })); else H.SHAPE[V.idOf(k)](g, q.st); for (let j = 0; j < m.n; j++) { const b = m.b.subarray(j * 32, j * 32 + 32), Q = b[0] === 0 ? [0, 0.25, 0.5, 0.75, 1].map(u => [[4, 5, 6].map(z => b[z] + (b[z + 3] - b[z]) * u), Math.min(b[10], b[11])]) : [[[b[4], b[5], b[6]], Math.min(b[16], b[17], b[18])]]; for (const [p, r] of Q) d = Math.max(d, 4.6 + r * 0.5 - seg(p, M.F ? lo.map((v, z) => v) : lo, hi)); } }); return d; };
+  for (const k of KINDS) if (!only || k === only) for (const c of H.CLIPS) if (c !== 'down' && c !== 'dodge' && c !== 'sit') { const base = Math.max(0, deep(k, null, c)); for (const n of ALL(k)) { const d = deep(k, n, c); if (d > base + 3) (sink[k] = sink[k] || []).push(n + ' ' + c + ' ' + d.toFixed(1) + '/' + base.toFixed(1)); is(d <= base + 3.6, 'จมตัว ' + k + '/' + n + ' ' + c + ' ' + d.toFixed(1) + ' เดิม ' + base.toFixed(1)); } }
+}
 if (process.argv.includes('-v')) { console.log('ใกล้กัน (< 12%):\n  ' + low.join('\n  ')); console.log(JSON.stringify(far, null, 1)); }
 console.log('ชื่อทั้งหมด', total, '+ บอส', Object.keys(R.BOSS).length * KINDS.length, '| ผ่าน', ok, 'ไม่ผ่าน', bad.length); for (const b of bad.slice(0, 80)) console.log(' ✗', b); process.exit(bad.length ? 1 : 0);
