@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><title>เสียงของ Aldria</title>
+<meta name="claude:search" content="หน้าทดลองเสียงของเกม Aldria ฟังเพลงประกอบ 11 เพลงที่เข้มขึ้นเองเมื่อกำลังสู้ และเสียงเอฟเฟกต์ 90 เสียง มีเวทีการ์ตูนมุมเฉียงที่อัศวินสู้กับมอน 80 ตัว โคมแต่ละดวงคือเครื่องดนตรีหนึ่งชิ้น Game soundtrack and sound effect tester with adaptive music and a crowd stress test.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#21161f;--paper:#fff1d2;--sun:#ffc23d;--red:#e4572e;--sky:#6fd0e8;--night:#2b1d33;--dim:#e8cfae;--sin:#ffc23d}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:12px}body{margin:0;background:#1a1020;color:var(--paper);font:400 16px/1.5 Mitr,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,select{font:inherit;color:var(--ink);touch-action:manipulation}button{min-height:44px;padding:6px 14px;border:3px solid var(--ink);border-radius:14px;background:var(--paper);box-shadow:0 4px 0 var(--ink);cursor:pointer;font-weight:500}
+button:active,button.hit{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}button[aria-pressed=true],button[aria-current=true]{background:var(--sun)}:focus-visible{outline:4px solid var(--sky);outline-offset:2px}
+main{max-width:1180px;margin:auto;padding:0 max(14px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}h1,h2,h3,p{margin:0}h2{font-size:24px;font-weight:600;line-height:1.2;margin:34px 0 4px}h3{font-size:17px;font-weight:500;margin:20px 0 8px;color:var(--dim)}.sub{color:var(--dim);max-width:62ch;margin-bottom:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#top{position:relative;height:min(62svh,520px);min-height:340px;overflow:hidden;border-bottom:4px solid var(--ink)}#stage{display:block;width:100%;height:100%;touch-action:manipulation}
+#name{position:absolute;left:max(16px,env(safe-area-inset-left));right:16px;bottom:14px;pointer-events:none;text-shadow:0 0 6px var(--ink),0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}#name h1{font-size:clamp(26px,5vw,44px);font-weight:600;line-height:1.1;text-wrap:balance}#name p{font-size:15px;max-width:58ch}
+#wake{position:absolute;left:50%;top:21%;transform:translate(-50%,-50%);font-size:20px;min-height:60px;padding:8px 26px;background:var(--sun);border-radius:20px;white-space:nowrap}#wake:active{transform:translate(-50%,calc(-50% + 3px))}#wake.gone{display:none}
+</style>
+<div id="top"><canvas id="stage" role="img" aria-label="เวทีทดลอง: อัศวินยืนกลางฝูงมอน โคมด้านบนคือเครื่องดนตรีแต่ละชิ้น สว่างเมื่อกำลังเล่น"></canvas><button id="wake">แตะเพื่อเปิดเสียง</button><div id="name"><h1>เสียงของ Aldria</h1><p>เพลง 11 เพลง เสียงเอฟเฟกต์ 90 เสียง สร้างด้วยโค้ดทั้งหมด</p></div></div>
+<main>
+<style>
+#bar{display:grid;grid-template-columns:repeat(var(--n,8),minmax(0,1fr));gap:3px;margin:12px 0 4px}#bar i{height:26px;border:3px solid var(--ink);border-radius:9px;background:#4a3a5c;overflow:hidden;font-style:normal;font-size:13px;line-height:20px;text-align:center;position:relative}#bar i u{position:absolute;inset:0 auto 0 0;width:0;background:var(--sin)}#bar i b{position:relative;font-weight:500;text-shadow:0 0 3px var(--ink),0 0 3px var(--ink)}
+#band{min-height:28px;font-size:14px;color:var(--dim)}@media(max-width:700px){#band{min-height:66px}}#deck{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px 22px;margin-top:10px}label{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;min-height:44px}label output{min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer}input[type=range]::-webkit-slider-runnable-track{height:14px;border:3px solid var(--ink);border-radius:9px;background:linear-gradient(90deg,var(--sin) var(--v,50%),#4a3a5c var(--v,50%))}input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border:3px solid var(--ink);border-radius:50%;background:var(--paper)}input[type=range]::-moz-range-track{height:8px;border:3px solid var(--ink);border-radius:9px;background:#4a3a5c}input[type=range]::-moz-range-progress{height:8px;background:var(--sin);border-radius:9px}input[type=range]::-moz-range-thumb{width:22px;height:22px;border:3px solid var(--ink);border-radius:50%;background:var(--paper)}
+select{min-height:44px;width:100%;padding:4px 12px;border:3px solid var(--ink);border-radius:14px;background:#fffaf0}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 140px}#fight{background:var(--red);color:#fff;font-size:18px;min-height:54px}#fight[aria-pressed=true]{background:var(--sun);color:var(--ink)}
+#num{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 0}#num div{border:3px solid var(--ink);border-radius:14px;background:var(--night);padding:8px 10px}#num b{display:block;font-size:26px;line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums}#num span{font-size:13px;color:var(--dim);display:block;line-height:1.3}@media(max-width:600px){#num{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<div id="bar" aria-hidden="true"></div><p id="band" role="status">เลือกเพลงข้างล่าง หรือกดสู้กับฝูงเพื่อฟังเพลงเข้มขึ้นเอง</p>
+<div class="row"><button id="fight" aria-pressed="false">สู้กับฝูง 80 ตัว</button><button id="stop">หยุดเพลง</button><button id="mute" aria-pressed="false">ปิดเสียง</button></div>
+<div id="deck">
+<label>ความเข้ม<input id="inten" type="range" min="0" max="100" value="10"><output>เอง</output></label>
+<label>โดนตีต่อวิ<input id="rate" type="range" min="5" max="600" value="240"><output>240</output></label>
+<label>เพลง<input id="vm" type="range" min="0" max="100" value="60"><output>60</output></label>
+<label>เอฟเฟกต์<input id="vs" type="range" min="0" max="100" value="100"><output>100</output></label>
+</div>
+<div class="row" style="margin-top:8px"><button id="auto" aria-pressed="true">เข้มเองตามการต่อสู้</button><select id="weapon" aria-label="อาวุธที่ใช้ตี"></select><select id="elem" aria-label="ธาตุที่ใช้ตี"></select></div>
+<div id="num"><div><b id="n1">0</b><span>เกมเรียกเสียงต่อวิ</span></div><div><b id="n2">0</b><span>ได้เล่นจริงต่อวิ</span></div><div><b id="n3">0</b><span>ดังพร้อมกันตอนนี้</span></div><div><b id="n4">0.00</b><span>ยอดคลื่น (แตกที่ 1.00)</span></div></div>
+<h2>เพลง</h2><p class="sub">ทุกเพลงมีหลายชั้น เดินสำรวจได้ยินแค่ทำนองกับเสียงบรรยากาศ พอเริ่มตี กลองและเครื่องอื่นเข้ามาเอง</p>
+<style>#songs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px}#songs button{display:grid;grid-template-columns:30px 1fr;gap:4px 10px;align-items:center;text-align:left;padding:8px 12px}#songs i{width:28px;height:28px;border-radius:50%;border:3px solid var(--ink);grid-row:1/3}#songs small{font-weight:400;font-size:14px;line-height:1.35}#songs b{font-weight:600;line-height:1.2}</style>
+<div id="songs"></div>
+<h2>เสียงเอฟเฟกต์</h2><p class="sub">กดฟังทีละเสียง แล้วแตะบนเวทีเพื่อเล่นเสียงเดิมจากจุดนั้น ซ้ายดังซ้าย ขวาดังขวา</p>
+<style>#now{position:sticky;top:0;z-index:3;margin:0 -14px;padding:8px 14px;background:#1a1020;border-bottom:3px solid var(--ink);font-size:15px;min-height:44px}#now code{color:var(--sun);font:500 15px ui-monospace,Menlo,monospace;margin-right:8px}.pads{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,164px),1fr));gap:9px}.pads button{font-size:15px;line-height:1.25;padding:6px 10px}.pads.two{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}.pair{display:grid;grid-template-columns:minmax(0,1.1fr) 1fr 1fr;gap:8px;align-items:center}.pair span{font-size:15px;line-height:1.25;display:flex;align-items:center;gap:8px}.pair i{flex:none;width:18px;height:18px;border-radius:50%;border:3px solid var(--ink)}</style>
+<p id="now"><span>ยังไม่ได้เลือกเสียง</span></p><div id="fx"></div>
+</main>
+<!--SCRIPTS-->
+</body></html>

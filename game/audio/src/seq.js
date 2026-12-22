@@ -49,7 +49,7 @@
             if (kind === 'drm') { notes.push({ s: p.s + s, n: 1, m: 60, v: ch === 'X' ? 1 : ch === 'o' ? .42 : .7 }); continue; }
             let n = 1; while (s + n < len && L[(s + n) % L.length] === '.' && n < (o.hold || S.bar)) n++; [...ch].forEach((d, i) => notes.push({ s: p.s + s, n: kind === 'bass' ? n : Math.max(n, o.ring || 0), m: tone(at(s), d, o.lo) + (o.tp || 0), v: strong * (i ? .85 : 1), dt: i * (o.strum || 0) })); } }
       }
-      const hum = kind === 'drm' ? .004 : kind === 'pad' ? 0 : .007; for (const q of notes) { q.dt = (q.dt || 0) + (kind === 'bed' ? 0 : r() * hum); q.v *= 1 - r() * .12; }
+      const hum = kind === 'drm' ? .004 : kind === 'pad' ? 0 : .007; for (const q of notes) { q.dt = (q.dt || 0) + (kind === 'bed' ? 0 : r() * hum); q.v *= 1 - r() * .12; q.k = kind === 'drm' ? 1 + (r() - .5) * .035 : 1; }
       notes.sort((a, b) => a.s - b.s); T.tracks.push(Object.assign({ on: 0, off: null, v: 0, pan: 0, rev: .2, ech: 0, turn: null }, o, { ins, kind, notes }));
     }); return T;
   }

@@ -30,28 +30,29 @@
     const AC = root.AudioContext || root.webkitAudioContext; if (!c && !AC) return false; offline = !!c; ctx = c || new AC({ latencyHint: 'interactive' });
     // ปลายทาง: ตัวกดยอด (limiter) แล้วตัวกันล้น เสียงซ้อนแค่ไหนก็ไม่แตก
     const clip = ctx.createWaveShaper(), n = 2049, cv = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1) * 2 - 1) * 2, a = Math.abs(x); cv[i] = Math.sign(x) * (a < .8 ? a : .8 + .18 * Math.tanh((a - .8) / .18)); } clip.curve = cv; clip.connect(ctx.destination);
-    const pre = gain(.5, clip), lim = ctx.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 4; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .16; lim.connect(gain(db(-1), pre));                       // ตัวกดยอดของเบราว์เซอร์ดันความดังขึ้นเอง 2.7 dB จึงหักออกบางส่วน N.lim = lim; N.out = clip;
+    const pre = gain(.5, clip), lim = ctx.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 4; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .16; lim.connect(gain(db(-1), pre)); N.lim = lim; N.out = clip;      // ตัวกดยอดของเบราว์เซอร์ดันความดังขึ้นเอง 2.7 dB จึงหักออก 1
     N.master = gain(muted ? 0 : 1, lim); N.music = gain(vol.music * db(MUSIC_REF), N.master); N.duck = gain(1, N.music); N.sfx = gain(vol.sfx, N.master); N.send = gain(vol.sfx); N.bus = {}; for (const g in R.GROUP) { N.bus[g] = gain(1, N.sfx); if (R.GROUP[g].rev) N.bus[g].connect(gain(R.GROUP[g].rev, N.send)); }
     startWorker(); if (!c) hook(); setRoom({ len: 1.4, damp: .55 }); return true;
   }
   // ห้องก้อง: เพลงและเสียงเอฟเฟกต์ใช้ห้องเดียวกัน ตีในหอระฆังจึงก้องกว่าตีในไร่
   function setRoom(sp) {
     const me = { in: gain(1), out: gain(1) }; me.out.connect(N.master); const was = room; room = me; const j = need('r|' + JSON.stringify(sp), 9); j.p.then(() => { if (!j.ok || lite) return; me.conv = ctx.createConvolver(); me.conv.normalize = false; me.conv.buffer = j.buf; me.in.connect(me.conv); me.conv.connect(me.out); });
-    try { N.send.disconnect(); } catch (e) { /* ยังไม่ได้ต่อ */ } N.send.connect(me.in); if (was) setTimeout(() => { was.in.disconnect(); was.out.disconnect(); }, 4000); return me;
+    try { N.send.disconnect(); } catch (e) { /* ยังไม่ได้ต่อ */ } N.send.connect(me.in); me.k = j.k; if (was) setTimeout(() => { was.in.disconnect(); was.out.disconnect(); for (const k of store.keys()) if (k[0] === 'r' && k !== room.k) store.delete(k); }, 4000); return me;
   }
 
   // ---------- เพลง ----------
   const instKeys = T => { const s = new Map(); T.tracks.forEach((tr, i) => { for (const q of tr.notes) { const k = `i|${tr.ins}|${I.rootOf(tr.ins, q.m)}`; if (!s.has(k)) s.set(k, 8 - i * .02 - (tr.on > .5 ? 2 : 0)); } }); return s; };
   async function play(name, fade) {
-    loading = name; const id = ++seq, T = Q.compile(Object.assign({ id: name }, G.SONGS[name])), keys = instKeys(T), first = [], soon = T.tracks.filter(tr => tr.on < .5); keys.forEach((pr, k) => { const j = need(k, pr); if (soon.some(tr => tr.ins === k.split('|')[1])) first.push(j.p); });
+    loading = name; const id = ++seq, T = Q.compile(Object.assign({ id: name }, G.SONGS[name])), soon = T.tracks.filter(tr => tr.on < .5); keep(name); const first = [...instKeys(T).keys()].filter(k => soon.some(tr => tr.ins === k.split('|')[1])).map(k => need(k, 8).p);
     await Promise.all(first); if (id !== seq || !want || want !== name) return; loading = null; const boss = name.startsWith('boss'), out = gain(0, N.duck), rm = setRoom(T.song.space), hushW = gain(1, rm.in), send = gain(db(MUSIC_REF) * vol.music, hushW), wet = gain(1, send);
     const dl = ctx.createDelay(3), fb = gain(T.song.echo.fb), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; dl.delayTime.value = Math.min(2.9, T.song.echo.t * T.spb); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(out); lp.connect(gain(.3, wet));
     const tracks = T.tracks.map(tr => { const g = gain(0), p = panner(tr.pan, out); g.connect(p); if (tr.rev) (p === out ? g : p).connect(gain(tr.rev, wet)); if (tr.ech) (p === out ? g : p).connect(gain(tr.ech, dl)); return { tr, g, lv: -1, next: null, off: 0 }; });
     if (cur) retire(cur, fade == null ? (boss ? .5 : 1.4) : fade); cur = { name, T, out, wet, send, hushW, tracks, dl, t0: t() + .15, gain: db(T.song.gain || 0) }; ease(out.gain, cur.gain, boss ? .05 : (fade == null ? .5 : fade / 3), cur.t0 - .05); tick();
+    const next = name === 'pit' ? R.bossSong(0) : /^d\d$/.test(name) ? R.bossSong(+name[1]) : null; if (next && !offline) keep(next, 1);                          // เพลงบอสพร้อมก่อนถึงห้องบอส
   }
   function retire(s, sec) { ease(s.out.gain, 0, sec / 3); ease(s.wet.gain, 0, sec / 3); s.end = t() + sec * 1.6 + .2; old.push(s); }
   function note(s, k, ev, now) {
-    const { tr } = k, { q } = ev, j = store.get(`i|${tr.ins}|${I.rootOf(tr.ins, q.m)}`); if (!j || !j.ok) return; const at = Math.max(now, s.t0 + ev.t * s.T.spb + (q.dt || 0)), src = ctx.createBufferSource(), g = ctx.createGain(), rate = Math.pow(2, (q.m - j.root) / 12), hold = q.n * s.T.spb, long = j.loop || q.n * s.T.spb < j.buf.duration / rate;
+    const { tr } = k, { q } = ev, j = store.get(`i|${tr.ins}|${I.rootOf(tr.ins, q.m)}`); if (!j || !j.ok) return; const at = Math.max(now, s.t0 + ev.t * s.T.spb + (q.dt || 0)), src = ctx.createBufferSource(), g = ctx.createGain(), rate = Math.pow(2, (q.m - j.root) / 12) * (q.k || 1), hold = q.n * s.T.spb, long = j.loop || q.n * s.T.spb < j.buf.duration / rate;
     src.buffer = j.buf; if (q.sl != null) { src.playbackRate.setValueAtTime(rate * Math.pow(2, (q.sl - q.m) / 12), at); src.playbackRate.exponentialRampToValueAtTime(rate, at + Math.min(.11, hold / 2)); } else src.playbackRate.value = rate;
     if (j.loop) { src.loop = true; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(q.v, at + Math.min(j.att, hold)); } else g.gain.value = q.v;
     src.connect(g); g.connect(k.g); src.start(at, j.loop ? (ev.L * 7.919 + ev.t * .131 + q.m * .977) % j.buf.duration : 0);
@@ -69,11 +70,11 @@
   const intensity = () => manual != null ? manual : R.intensityOf(cur ? cur.name : want, heat.at(t()));
   function tick() {
     if (!alive()) return; const now = t(); if (want && loading !== want && (!cur || cur.name !== want)) play(want); if (cur) { const I0 = intensity(); cur.I = cur.I == null ? I0 : cur.I + (I0 - cur.I) * (I0 > cur.I ? .35 : .12); if (Math.abs(I0 - cur.I) < .01) cur.I = I0; run(cur, cur.I); const e = cur.gain * db(-1.5 + 3 * cur.I); if (Math.abs(e - (cur.e || 0)) > .01) { cur.e = e; if (now > cur.t0 + .6) ease(cur.out.gain, e, .4); } }
-    if (old.length) { old.forEach(s => { if (now > s.end && !s.dead) { s.dead = true; s.tracks.forEach(k => { if (k.bed) k.bed.stop(); k.g.disconnect(); }); s.out.disconnect(); s.wet.disconnect(); s.send.disconnect(); s.hushW.disconnect(); s.dl.disconnect(); } }); old = old.filter(s => !s.dead); if (!old.length) sweepStore(); }
+    if (old.length) { old.forEach(s => { if (now > s.end && !s.dead) { s.dead = true; s.tracks.forEach(k => { if (k.bed) k.bed.stop(); k.g.disconnect(); }); s.out.disconnect(); s.wet.disconnect(); s.send.disconnect(); s.hushW.disconnect(); s.dl.disconnect(); } }); old = old.filter(s => !s.dead); }
     pace(now);
   }
-  // เก็บตัวอย่างเครื่องดนตรีไว้แค่เพลงนี้กับเพลงก่อนหน้า หน่วยความจำจะได้ไม่บาน
-  let kept = []; function sweepStore() { if (!cur) return; const ks = instKeys(cur.T); kept = [ks, kept[0] && cur.name !== kept.name ? kept[0] : null].filter(Boolean); kept.name = cur.name; for (const k of store.keys()) if (k[0] === 'i' && !kept.some(m => m.has(k))) store.delete(k); }
+  // เก็บตัวอย่างเครื่องดนตรีไว้แค่ 3 เพลงล่าสุด (เพลงนี้ เพลงก่อน และเพลงบอสของดันนี้ที่เตรียมรอไว้) หน่วยความจำจะได้ไม่บาน
+  let kept = []; const keep = (name, pr) => { const ks = instKeys(Q.compile(Object.assign({ id: name }, G.SONGS[name]))); kept = [{ name, ks }, ...kept.filter(x => x.name !== name)].slice(0, 3); const p = []; ks.forEach((q, k) => p.push(need(k, pr == null ? q : pr).p)); for (const k of store.keys()) if (k[0] === 'i' && !kept.some(x => x.ks.has(k))) store.delete(k); return p; };
   // เครื่องช้า: ถ้านาฬิกาเสียงเดินไม่ทันเวลาจริงหลายครั้ง ตัดเสียงก้องออก
   let mark = null, late = 0; function pace(now) { const p = performance.now() / 1000; if (!mark || p - mark.p > 6) { mark = { p, a: now }; return; } if (p - mark.p < 3) return; const lag = (p - mark.p) - (now - mark.a); mark = { p, a: now }; if (lag > .12 && !lite && ++late >= 3) setLite(true); else if (lag < .02) late = Math.max(0, late - .5); }
   function setLite(v) { lite = v; if (room && room.conv) { try { room.in.disconnect(); if (!v) room.in.connect(room.conv); } catch (e) { /* ไม่มีอะไรต้องถอด */ } } }
@@ -93,7 +94,7 @@
   }
   function halt(id) { const v = live.get(id); if (!v) return; const n = t(); v.g.gain.cancelScheduledValues(n); v.g.gain.setTargetAtTime(0, n, .012); v.src.stop(n + .07); live.delete(id); }
   // เตรียมเสียงเอฟเฟกต์ไว้ก่อน (ทำเบื้องหลัง เสียงที่ใช้บ่อยมาก่อน)
-  function preload(names) { if (!ctx) return Promise.resolve(); return Promise.all((names || Object.keys(R.TABLE)).map(n => R.TABLE[S.ALIAS[n] || n]).filter(Boolean).flatMap(d => Array.from({ length: d.n }, (_, i) => (DURS[d.name] || [0]).map(q => need(`s|${d.name}|${i}${q ? '|' + q : ''}`, 3 - i * .4 + (d.g === 'hit' || d.g === 'swing' || d.g === 'ui' || d.g === 'player' ? 1 : 0) + d.pr * .05).p)).flat())); }
+  function preload(names) { if (!ctx) return Promise.resolve(); const songs = (names || []).filter(n => G.SONGS[n]).flatMap(n => keep(n, 2)); return Promise.all(songs.concat((names || Object.keys(R.TABLE)).map(n => R.TABLE[S.ALIAS[n] || n]).filter(Boolean).flatMap(d => Array.from({ length: d.n }, (_, i) => (DURS[d.name] || [0]).map(q => need(`s|${d.name}|${i}${q ? '|' + q : ''}`, 3 - i * .4 + (d.g === 'hit' || d.g === 'swing' || d.g === 'ui' || d.g === 'player' ? 1 : 0) + d.pr * .05).p)).flat()))); }
 
   // ---------- ปลุกเสียง หยุดเมื่อสลับแอป ----------
   const hidden = () => typeof document !== 'undefined' && document.hidden, wake = () => { if (!ctx || hidden() || ctx.state === 'running' || ctx.state === 'closed') return Promise.resolve(ctx && ctx.state === 'running'); return ctx.resume().then(() => true, () => false); };
