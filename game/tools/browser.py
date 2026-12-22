@@ -42,7 +42,7 @@ if __name__ == '__main__':
         g = session(vw=vw, vh=vh, touch=touch); shot = lambda n: out and g.screenshot(path=f'{out}/{name}_{n}.jpg', type='jpeg', quality=82)
         g.evaluate('G.upright(%s)' % ('true' if name == 'upright' else 'false')); shot('1_title'); g.evaluate('G.UI.create()'); g.evaluate('__step(20)'); shot('2_create')
         g.evaluate("void G.newGame('โทสะ', G.stylesOf('โทสะ')[0].title)"); settle(g); g.evaluate('__step(30)'); shot('3_town')
-        for t in ['hero', 'items', 'skills', 'tree', 'smith', 'shop', 'gates']: g.evaluate(f"G.UI.town('{t}')"); g.evaluate('__step(8)'); shot('4_' + t)
+        for t in ['hero', 'items', 'ward', 'skills', 'tree', 'pets', 'smith', 'shop', 'gates']: g.evaluate(f"G.UI.town('{t}')"); g.evaluate('__step(8)'); shot('4_' + t)
         g.evaluate('G.UI.closePage()'); g.evaluate('void G.startRun(1,0)'); settle(g, 30000); g.evaluate('G.botOn=true'); run(g, 14, 'W=>W.ents.length>12'); run(g, 1.5); g.evaluate('__show()'); shot('5_fight')
         g.evaluate("G.jumpTo(1,4)"); settle(g, 30000); g.evaluate('G.botOn=true'); run(g, 9); g.evaluate('__show()'); shot('6_boss')
         for e in g.er[:6]: print(name, 'ERROR', e)

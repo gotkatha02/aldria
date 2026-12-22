@@ -32,7 +32,7 @@
       const g = q.g, pay = G.costNow(p, g); q.cost = pay.cost; q.pool = pay.pool; q.ok = G.canPay(p, g); q.hot = ''; const rx = q.ok && !(p.cds[g.name] > 0) && !(p.silence > 0) && G.rxOf(p, g)[0]; if (!rx) continue;
       const reach = G.reachOf(g), e = G.enemiesIn(W, e => G.dd(p.x, p.z, e.x, e.z) - e.r <= reach && G.wouldReact(e, rx))[0]; if (e) q.hot = G.wouldReact(e, rx).name + '!';
     }
-    const B = R.buffs = [], add = (name, g, left, n) => { const k = R.total[name]; R.total[name] = k && left <= k ? k : left; B.push({ name, icon: g ? () => G.gemCanvas(g, 60) : undefined, left, total: R.total[name], n }); };
+    const B = R.buffs = [], add = (name, g, left, n) => { const k = R.total[name]; R.total[name] = k && left <= k ? k : left; B.push({ name, icon: g ? G.gemCanvas(g, 60) : undefined, left, total: R.total[name], n }); };
     for (const b of W.buffs || []) add(b.name, null, b.left); const cl = W.allies.filter(a => a.clone && !a.dead); if (cl.length) add('ร่างแยก', G.GEM.get('แยกเงาร่าง'), Math.max(...cl.map(a => a.life)), cl.length);
     for (const b of p.buffs) add(b.name, b.gem, b.until - W.t); for (const s of p.shields) if (!p.buffs.some(b => b.name === s.name)) add(s.name, G.GEM.get(s.name), s.until - W.t); for (const k in R.total) if (!B.some(b => b.name === k)) delete R.total[k];
     for (const [k, n] of STAT) if (p[k] > 0) B.push({ name: n, left: p[k], bad: true }); if (W.slowAura > 0 && !(p.slow > 0)) B.push({ name: 'ช้าลง', left: null, bad: true });
@@ -60,7 +60,7 @@
       if (!R.blood) for (const q of G.energyBars(p)) { const K = q.key === 'sp' ? 'Sp' : 'Chakra'; st[q.key] = q.now; st['max' + K] = q.max; st[q.key + 'Held'] = 1 - q.usable / q.max; }
       for (const q of R.act) { q.cd = p.cds[q.g.name] || 0; q.cdMax = G.periodOf(p, q.g); } st.dodge = { cd: p.dodgeCd, cdMax: R.dodge = p.dodgeCd > 0 ? Math.max(R.dodge || 0, p.dodgeCd) : 0 };
       if (W.kind !== 'dummy') st.toggles = [{ id: 'auto', label: 'ใช้สกิลเอง', on: p.auto }, { id: 'bot', label: 'เดินเอง', on: !!G.botOn }]; st.elites = plates(W, p);
-      if (b) st.boss = { name: b.name, level: b.L, hp: b.hp, maxHp: b.maxHp, phases: [66, 33], phase: b.phase || 1, enraged: b.enraged, marks: G.marksOf(W, b).map(([ic, col]) => ({ name: ic, icon: () => G.badge(ic, col) })) };
+      if (b) st.boss = { name: b.name, level: b.L, hp: b.hp, maxHp: b.maxHp, phases: [66, 33], phase: b.phase || 1, enraged: b.enraged, marks: G.marksOf(W, b).map(([ic, col]) => ({ name: ic, icon: G.badge(ic, col) })) };
       if (W.pit && !W.pitBoss) st.pit = { level: W.run.pit, progress: W.pit.progress, left: Math.max(0, W.pit.time - (W.run.pitTime || 0)), total: W.pit.time }; if (run) st.event = { name: run.name, goal: run.goal, n: run.n, need: run.need, left: run.left, total: run.total };
     }
     const d = R.town || W.kind === 'dummy' ? null : G.dunInfo(W.map.dungeon), [hx, hy] = css(W, p.x, p.z, 0); st.map = Object.assign(map, { name: R.town ? 'เมืองรอยดาว' : d ? d.name : 'ลานซ้อม', floor: !d ? undefined : W.kind === 'boss' || W.pitBoss ? 'boss' : W.floor, cleared: n && !b ? (W.cleared || 0) / n : undefined, at: { x: p.x, y: p.z }, hero: { x: hx, y: hy }, scale: G.stageR.zoom, exits: R.town ? [] : R.exits });
@@ -79,14 +79,15 @@
   UI.blank = () => { hud.hide(); hud.clear(); R = null; pages(false); train(null); };
   UI.say = (a, b) => hud.say(a, b); UI.bigMap = () => hud.bigMap();
 
+  const pic = (it, px) => () => { const c = G.itemPic(it, px); c.style.cssText = ''; return c; };      // the screen gives it its size
   // what was picked up, at the side: things with their picture, the ones better than what is worn with an arrow
   G.listen((what, d) => {
-    if (what === 'loot') for (const it of d.kept || []) { let up = false; try { up = G.compareItem(G.pl, it).arrow === 'up'; } catch (e) { /* no arrow */ } hud.loot({ name: it.name, rar: it.rar, icon: G.itemIcon(it, 44), better: up }); }
+    if (what === 'loot') for (const it of d.items || []) { let up = false; try { up = G.compareItem(G.pl, it).arrow === 'up'; } catch (e) { /* no arrow */ } hud.loot({ name: it.name, rar: it.rar, icon: pic(it, 44), better: up }); }
     else if (what === 'parts') for (const n in d) hud.loot({ name: G.partName(n), rar: 1, n: d[n], color: '#e8b06a' });
   });
 
   // ------------------------------------------------------------------ in town: the pages in reach of the thumb
-  const PAGES = [['hero', 'ตัวละคร', 'home'], ['items', 'ไอเท็ม', 'bag'], ['skills', 'สกิล', 'แสง'], ['tree', 'ต้นไม้', 'ลม'], ['gates', 'ประตูดัน', 'map']], ic = (n, c) => el('p', { html: window.AldriaHud.kit.icon(n, c || '#ffc23d') });
+  const PAGES = [['hero', 'ตัวละคร', 'home'], ['items', 'กระเป๋า', 'bag'], ['skills', 'สกิล', 'แสง'], ['tree', 'ต้นไม้', 'ลม'], ['gates', 'ประตูดัน', 'map']], ic = (n, c) => el('p', { html: window.AldriaHud.kit.icon(n, c || '#ffc23d') });
   let bar = null; function pages(on) { if (bar) { bar.remove(); bar = null; } if (!on) return; bar = el('div', { class: 'pages' }, ...PAGES.map(([k, n, i]) => el('button', { class: 'bt', type: 'button', onclick: () => { G.sfx('ui_open'); UI.town(k); } }, ic(i, k === 'items' ? '#d9925a' : undefined), n))); hud.play.append(bar); }
 
   // ------------------------------------------------------------------ the training ground: live damage and what happened
@@ -110,10 +111,10 @@
     G.W = null; UI.blank(); UI.show('create'); hud.show('select', { sin: G.saves.heroes().length ? undefined : 'โทสะ', gear: (sin, style) => { const q = G.stylesOf(sin).find(s => s.title === style); return { helmet: null, top: null, bottom: null, shield: q && G.sys.usesShield(q.weapon) ? 'อัศวิน' : null }; }, onPick: q => { hud.hide(); G.newGame(q.sin, q.style); }, onBack: UI.title });
   };
   UI.pause = on => {
-    if (!on) { hud.hide(); return; } const W = G.W, town = W.kind === 'town', d = town || W.kind === 'dummy' ? null : G.dunInfo(W.map.dungeon), P = [['items', 'ไอเท็ม', 'bag'], ['skills', 'สกิล', 'แสง'], ['tree', 'ต้นไม้', 'ลม'], ['hero', 'ตัวละคร', 'home'], ['help', 'วิธีเล่น', 'hand']];
+    if (!on) { hud.hide(); return; } const W = G.W, town = W.kind === 'town', d = town || W.kind === 'dummy' ? null : G.dunInfo(W.map.dungeon), P = [['items', 'กระเป๋า', 'bag'], ['skills', 'สกิล', 'แสง'], ['tree', 'ต้นไม้', 'ลม'], ['hero', 'ตัวละคร', 'home'], ['help', 'วิธีเล่น', 'hand']];
     hud.show('pause', { place: town ? 'เมืองรอยดาว' : d ? d.name : 'ลานซ้อม', sub: !d ? '' : W.run.pit ? 'หลุมดาวตก ระดับ ' + W.run.pit : (W.kind === 'boss' ? 'ห้องบอส' : 'ชั้น ' + W.floor) + ' · ' + G.MON.difficulty[W.run.difIndex || 0].name, pages: P.map(([id, label, icon]) => ({ id, label, icon })), onPage: id => (id === 'help' ? UI.help() : UI.town(id)), onResume: () => G.pause(false),
       onTown: town ? () => { G.save(); UI.title(); } : () => G.leaveRun(), townLabel: town ? 'เปลี่ยนตัวละคร' : 'กลับเมือง', townSub: town ? '' : 'เก็บของที่ได้' });
   };
   UI.fallen = o => { UI.show('results'); hud.show('dead', o); };
-  UI.results = o => { UI.show('results'); hud.show('result', Object.assign(o, { items: o.items.map(it => ({ name: it.name, rar: it.rar, icon: G.itemIcon(it, 56), it })), onItem: q => UI.modal(q.name, [UI.itemCard(q.it)]) })); };
+  UI.results = o => { UI.show('results'); hud.show('result', Object.assign(o, { items: o.items.map(it => ({ name: it.name, rar: it.rar, icon: pic(it, 56), it })), onItem: q => UI.modal(q.name, [UI.itemCard(q.it)]) })); };
 })();

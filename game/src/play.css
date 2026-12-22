@@ -9,17 +9,14 @@
 
 #load { position: absolute; inset: 0; z-index: 30; background: #160d1c; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; } #load[hidden] { display: none; } #load b { font-size: clamp(26px, 5vw, 46px); font-family: "Chonburi", "Sarabun", serif; font-weight: 400; color: #ffe9b0; } #load span { color: #cbb8dc; } #load .lb { width: min(280px, 60vw); height: 8px; border-radius: 5px; background: #33232d; overflow: hidden; margin-top: 8px; } #load .lb i { display: block; height: 100%; width: 0; background: #ffb24a; }
 
-#town .hdr .back { margin-left: auto; } .center { text-align: center; } .bslot { padding: 0; min-width: 0; } .eslot .bslot { width: 54px; margin: 0 auto; }
+#town .hdr .back { margin-left: auto; } .center { text-align: center; }
 @media (orientation: portrait) and (max-width: 760px) { body.playing.intown #rotate, body.cine #rotate, body.playing.upright #rotate { display: none; } }
 
 /* the header of the pages: gold, help and the way back always in the same corner */
 #town .hdr .who { order: 0; } #town .hdr .xpbar { order: 1; } #town .hdr .money { order: 2; } #town .hdr .helpb { order: 3; } #town .hdr .back { order: 4; margin-left: 0; } #town .hdr .money { margin-left: auto; }
-.row.tokens { border-top: 1px solid var(--line); padding: 8px 0; margin: 0; flex-wrap: wrap; } .row.tokens b { min-width: 13em; }
 @media (max-height: 520px) {
-  #town .panel { margin: 0 auto; border-radius: 0 0 18px 18px; border-top: 0; padding-top: 6px; } #town .hdr { top: 6px; gap: 10px; } #town .hdr .who { display: none; } #town .hdr .back { padding: 8px 16px; } #town .tabs { margin: 0 262px 6px 0; }
+  #town .panel { margin: 0 auto; border-radius: 0 0 18px 18px; border-top: 0; padding-top: 6px; } #town .hdr { top: 6px; gap: 10px; } #town .hdr .who { display: none; } #town .hdr .back { padding: 8px 16px; } #town .tabs { margin: 0 196px 6px 0; }
 }
-
-.purse { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 6px; color: var(--dim); font-size: .95em; } .purse b { color: #ffe9b0; }
 
 .gate { display: flex; align-items: center; justify-content: space-between; gap: 16px; border: 3px solid var(--ink); border-radius: 14px; padding: 12px 16px; margin: 8px 0; text-shadow: 0 1px 3px rgba(0,0,0,.6); } .gate p { margin: 3px 0; } .gate .big { flex: none; }
 @media (max-height: 520px) { .mbox { padding-top: 12px; padding-bottom: 12px; } .mbox h3 { margin: 0 0 6px; } }
@@ -29,6 +26,14 @@ body.cine #hud { display: none; }
 
 @media (max-height: 520px) { #town .tabs:has(> :nth-child(8)) button { padding: 7px 8px; font-size: 14px; } #town .tabs:has(> :nth-child(8)) { gap: 4px; } }
 #town .hdr .back, #town .tabs button { white-space: nowrap; }
-/* the wardrobe brings its own layout and only needs a height */
-#town .wardbox { position: relative; height: calc(100dvh - 128px); min-height: 270px; }
-@media (max-height: 520px) { #town .wardbox { height: calc(100dvh - 62px); } }
+/* the bag, the shop, the smith and the wardrobe bring their own layout and only need a height */
+#town .itembox, #town .wardbox { position: relative; height: calc(100dvh - 128px); min-height: 270px; } @media (min-width: 821px) and (min-height: 521px) { #town .itembox, #town .wardbox { height: calc(100dvh - 172px); } }
+#town[data-tab=items] .money, #town[data-tab=smith] .money, #town[data-tab=shop] .money, #town[data-tab=ward] .money { display: none; }      /* they show the purse themselves */
+@media (max-height: 520px) { #town .itembox, #town .wardbox { height: calc(100dvh - 62px); } }
+
+/* the frame of the pages is the look of game/hud: thick ink lines, paper and sun */
+#town, .modal, .toast { font-family: Mitr, "Noto Sans Thai", sans-serif; --ink: #21161f; }
+#town { background: #1b1020; } #town .panel { background: none; border: 0; box-shadow: none; border-radius: 0; }
+#town .tabs button { background: #46324f; color: #fff1d2; border: 2.5px solid var(--ink); border-radius: 12px; font-weight: 500; } #town .tabs button.on { background: #ffc23d; color: #21161f; }
+#town .hdr button, .mbox button { border: 2.5px solid var(--ink); border-radius: 13px; font-weight: 500; } #town .hdr .back, .mbox .primary { background: #ffc23d; color: #21161f; box-shadow: 0 3px 0 var(--ink); }
+.mbox { border: 3px solid var(--ink); border-radius: 20px; box-shadow: 0 5px 0 var(--ink); } .mbox h3 { color: #ffe08a; } .toast { border: 2.5px solid var(--ink); }

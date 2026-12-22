@@ -39,9 +39,9 @@
   };
   // ------------------------------------------------------------------ pages: opened from places in town or while paused
   UI.tab = 'hero';
-  const TABS = [['hero', 'ตัวละคร'], ['items', 'ไอเท็ม'], ['skills', 'สกิล'], ['tree', 'ต้นไม้'], ['smith', 'โรงตีเหล็ก'], ['shop', 'ร้าน'], ['gates', 'ประตูดัน']]; if (window.AldriaWardrobeUI && G.ward) TABS.splice(2, 0, ['ward', 'ตู้เสื้อผ้า']);
+  const TABS = [['hero', 'ตัวละคร'], ['items', 'กระเป๋า'], ['ward', 'ตู้เสื้อผ้า'], ['skills', 'สกิล'], ['tree', 'ต้นไม้'], ['smith', 'โรงตีเหล็ก'], ['shop', 'ร้าน'], ['gates', 'ประตูดัน']];
   UI.town = tab => {
-    if (wardUi) { if (wardUi.destroy) wardUi.destroy(); wardUi = null; } if (tab === 'ward' && !(G.ward && window.AldriaWardrobeUI)) tab = 'items';
+    if (wardUi) { if (wardUi.destroy) wardUi.destroy(); wardUi = null; } UI.dropItems();
     if (tab) UI.tab = tab; const pl = G.pl; if (!pl) return; if (UI.tab === 'dungeons') UI.tab = 'gates'; if (UI.cur !== 'town') { UI.fromPause = UI.screen.screen === 'pause'; UI.screen.hide(); G.paused = true; UI.was = JSON.stringify([pl.gems, pl.runes, pl.nodes, pl.notables, pl.inv.equip, pl.kit]); }
     G.stats = G.statsOf(pl); const S = pl.inv, h = $('#town .hdr'); h.innerHTML = '';
     h.append(el('div', { class: 'who' }, el('b', {}, 'บาป' + pl.sin), el('span', {}, ' Lv ' + pl.level)), xpBar(pl), el('button', { class: 'helpb', 'aria-label': 'วิธีเล่น', onclick: () => UI.help() }, '?'),
@@ -49,14 +49,14 @@
     const tabs = $('#town .tabs'), fighting = G.W && G.W.kind !== 'town'; tabs.innerHTML = ''; for (const [k, n] of TABS) if (!(fighting && (k === 'gates' || k === 'shop'))) tabs.append(el('button', { class: k === UI.tab ? 'on' : '', onclick: () => { G.sfx('ui_tap'); UI.town(k); } }, n));
     const body = $('#town .tbody'); body.innerHTML = ''; $('#town').dataset.tab = UI.tab; $('#town').scrollTop = 0;
     UI.show('town');                       // shown first: the gem board and the tree measure their own size
-    ({ ward: tabWard, hero: tabHero, items: UI.tabItems, skills: UI.tabSkills, tree: UI.tabTree, smith: UI.tabSmith, shop: UI.tabShop, gates: tabGates })[UI.tab](body, pl);
+    (UI.itemPages[UI.tab] || { ward: tabWard, hero: tabHero, skills: UI.tabSkills, tree: UI.tabTree, gates: tabGates }[UI.tab])(body, pl);
     G.tell('page', { tab: UI.tab }); G.save();
   };
   // the wardrobe (order 19): its own screen inside this page
   let wardUi = null;
   function tabWard(body, pl) { const box = el('div', { class: 'wardbox' }); body.append(box); wardUi = window.AldriaWardrobeUI.mount(box, { sys: G.sys, S: pl.inv, wardrobe: G.ward, hero: G.knight ? G.knight.h : { sin: pl.sin, weapon: G.weaponOf(pl) }, tab: UI.wardTab || 'look', onChange: () => { G.refreshHero(); G.save(); } }); }
   UI.closePage = () => {
-    const pl = G.pl; if (!G.W) { UI.title(); return; } const now = JSON.stringify([pl.gems, pl.runes, pl.nodes, pl.notables, pl.inv.equip, pl.kit]); if (now !== UI.was) G.rebuilt(); G.sfx('ui_close');
+    const pl = G.pl; if (!G.W) { UI.title(); return; } const now = JSON.stringify([pl.gems, pl.runes, pl.nodes, pl.notables, pl.inv.equip, pl.kit]); if (now !== UI.was) G.rebuilt(); G.sfx('ui_close'); UI.dropItems(); if (wardUi && wardUi.destroy) wardUi.destroy(); wardUi = null; $('#town .tbody').replaceChildren();
     UI.show('play'); UI.hud(); G.paused = false; if (UI.fromPause) G.pause(true);
   };
   function xpBar(pl) { const need = G.xpNeed(pl.level), f = pl.level >= G.MAX_LEVEL ? 1 : pl.xp / need; return el('div', { class: 'xpbar', title: 'XP ' + G.fmt(pl.xp) + ' / ' + G.fmt(need) }, el('i', { style: 'width:' + (f * 100).toFixed(1) + '%' })); }

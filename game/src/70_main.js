@@ -202,7 +202,7 @@
       if (e.pointerType === 'mouse') { if (e.button) return; held = true; area.setPointerCapture(e.pointerId); go(e, true); return; }
       if (e.clientX > innerWidth * 0.5 || id != null) return; id = e.pointerId; ox = e.clientX; oy = e.clientY; area.setPointerCapture(id); input.stick = { x: 0, y: 0, ox, oy };
     };
-    const go = (e, now) => { const t = performance.now(); if (!G.W || !G.W.map || G.paused || (!now && t - lastGo < 110)) return; lastGo = t; const b = cv.getBoundingClientRect(), q = G.toFloor(e.clientX - b.left, e.clientY - b.top); G.walkTo(G.W, q.x, q.z); };
+    const go = (e, now) => { const t = performance.now(); if (!G.W || !G.W.map || G.paused || (!now && t - lastGo < 110)) return; lastGo = t; const b = cv.getBoundingClientRect(), q = G.toFloor(e.clientX - b.left, e.clientY - b.top), l = now && G.lootAt(G.W, q.x, q.z); if (l) G.walkTo(G.W, l.x, l.y); else G.walkTo(G.W, q.x, q.z); };
     const move = e => {
       if (e.pointerType === 'mouse') { const b = cv.getBoundingClientRect(); if (G.stageR && G.stageR.view) input.aim = G.toFloor(e.clientX - b.left, e.clientY - b.top); if (held) go(e); return; }
       if (e.pointerId !== id) return; let dx = e.clientX - ox, dy = e.clientY - oy; const d = Math.hypot(dx, dy), m = 50; if (d > m) { if (d > m * 1.7) { ox += dx * (1 - m * 1.7 / d); oy += dy * (1 - m * 1.7 / d); } dx = dx / d * m; dy = dy / d * m; }      // the stick follows a thumb that wanders off
