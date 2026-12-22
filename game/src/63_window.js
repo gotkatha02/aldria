@@ -10,7 +10,7 @@
 
   // the ninja nodes (design/build, ids 707-770) belong to no sin: a flower of violet glass per school at the rim and the
   // chakra ring around the middle, whose glass follows the sin of the player
-  const NINJA = 'นินจา', HUB = 'กลาง', GLASS = { [NINJA]: { col: '#b79bff', acc: '#e3d6ff' }, [HUB]: { col: '#b79bff', acc: '#ffe9b8' } }, glassOf = s => GLASS[s] || G.SIN[s];
+  const NINJA = 'นินจา', HUB = 'กลาง', GLASS = { [NINJA]: { col: '#a585ff', acc: '#b79bff' }, [HUB]: { col: '#b79bff', acc: '#ffe9b8' } }, glassOf = s => GLASS[s] || G.SIN[s];
   const SIGN = [[/^จักระสูงสุด|^ฟื้นจักระ|หายใจ/, 'wind'], [/^ดาเมจสกิลนินจา|มาแล้วไม่บอก/, 'shuriken'], [/^ดาเมจกระบวนท่า|มือเปล่า/, 'fist'], [/ไม่เคาะประตู/, 'crack'], [/เตะหนัก/, 'kick'], [/^เวลาควบคุม/, 'cage'], [/ฝันซ้อน/, 'eye'], [/ยันต์/, 'seal'], [/ตื่นไม่เป็น/, 'moon'],
     [/^ดาเมจใส่เป้า|เก็บงาน/, 'reaper'], [/เหลือแค่เงา/, 'ghost'], [/^ดาเมจร่างแยก|ร่างที่สี่/, 'clones'], [/อยู่ต่อ/, 'hourglass'], [/ใครตัวจริง/, 'mask'], [/ของว่าง/, 'jaws'], [/ไม่มีก้น/, 'drop'], [/^ดาเมจปฏิกิริยา/, 'burst'], [/ติดมือ/, 'flame'], [/ข้างบ้าน/, 'chain'], [/ฟ้าดิน/, 'bolt'], [/^SP|ถังเดียว/, 'bubble'], [/^ดาบก่อน/, 'sword'], [/^คาถาก่อน/, 'blades']];
   for (const n of T.nodes) if (n.ninja) n._ic = [(SIGN.find(([re]) => re.test(n.name)) || [0, 'shuriken'])[1], n.kind === 'keystone' ? '#fff4dc' : '#d9c8ff'];
@@ -149,7 +149,7 @@
     const pt = x.createPattern(grainTile(), 'repeat'), glow = canvas(Math.round(GP / 9)), y = glow.getContext('2d'); y.setTransform(GS / 9, 0, 0, GS / 9, glow.width / 2, glow.width / 2);
     const changed = g.pieces.filter((q, i) => { const l = litOf(q, have); if (l > 0.02) { y.fillStyle = rgba(q.col, l); y.fill(q.path); } if (l === base.lit[i]) return false; q.lit = base.lit[i] = l; return true; }), all = changed.length === g.pieces.length;
     for (const q of changed) {
-      const l = q.lit, own = q.sector === sin || q.sector === NINJA || q.sector === HUB, k = own ? 1 : 0.84, dim = mix(lum(q.col, 0.52 * k), '#2a1040', 0.14), dim2 = mix(lum(q.col, 0.33 * k), '#1c0a30', 0.18), hot = mix(lum(q.col, 1.42), '#fff0b8', 0.36), warm = lum(q.col, 1.16);
+      const l = q.lit, own = q.sector === sin || q.sector === HUB, k = q.sector === NINJA ? 1.4 : own ? 1 : 0.84, dim = mix(lum(q.col, 0.52 * k), '#2a1040', 0.14), dim2 = mix(lum(q.col, 0.33 * k), '#1c0a30', 0.18), hot = mix(lum(q.col, 1.42), '#fff0b8', 0.36), warm = lum(q.col, 1.16);
       let r = 0; for (const p of q.poly) r = Math.max(r, Math.hypot(p[0] - q.c[0], p[1] - q.c[1]));
       const gr = x.createRadialGradient(q.c[0] + Math.cos(q.ang) * r * 0.25, q.c[1] + Math.sin(q.ang) * r * 0.25, 0, q.c[0], q.c[1], r); gr.addColorStop(0, mix(dim, hot, l)); gr.addColorStop(0.55, mix(mix(dim, dim2, 0.5), mix(warm, hot, 0.25), l)); gr.addColorStop(1, mix(dim2, warm, l));
       x.fillStyle = gr; x.fill(q.path);

@@ -49,8 +49,11 @@ console.log(`\n${fights} การต่อสู้ ใช้เวลา ${((D
 if (EVERY) {
   const live = {}; for (const s of sum) if (s.kit) (live[s.kit] = live[s.kit] || {})[s.sin] = +s.all.toFixed(3);
   fs.writeFileSync(require('path').join(__dirname, '../../design/ninja/live.json'), JSON.stringify({ about: 'ผลสู้จริงของแต่ละชุดกับแต่ละบาป (game/tools/sim_fight.js --sins) 1 = ค่าเฉลี่ยบิ้วแนะนำ 7 บาป', fights, levels: LEVELS, score: live }, null, 1) + '\n');
-  // a kit must be worth playing on at least two sins and too strong on none
-  let bad = 0; for (const k of G.NINJA.kits) { const v = Object.values(live[k.key]).sort((a, b) => b - a), ok = v[1] >= 0.85 && v[0] <= 1.2; if (!ok) bad++; console.log((ok ? '  ผ่าน   ' : '  ไม่ผ่าน ') + k.name + ' สองบาปที่ดีที่สุด ' + v[0].toFixed(2) + ' ' + v[1].toFixed(2)); }
+  // a kit must be worth playing on at least two sins and too strong on none; every sin needs a kit as good as the
+  // recommended builds, sloth and gluttony, whose powers do little for ninja skills, one that comes near
+  let bad = 0; const line = (ok, t) => { if (!ok) bad++; console.log((ok ? '  ผ่าน   ' : '  ไม่ผ่าน ') + t); }, NEAR = { 'เกียจคร้าน': 0.85, 'ตะกละ': 0.85 };
+  for (const k of G.NINJA.kits) { const v = Object.values(live[k.key]).sort((a, b) => b - a); line(v[1] >= 0.85 && v[0] <= 1.2, k.name + ' สองบาปที่ดีที่สุด ' + v[0].toFixed(2) + ' ' + v[1].toFixed(2) + ' (อันที่สองอย่างน้อย 0.85 ไม่เกิน 1.20)'); }
+  for (const s of G.D.sins) { const [v, k] = G.NINJA.kits.map(k => [live[k.key][s.name], k.name]).sort((a, b) => b[0] - a[0])[0], need = NEAR[s.name] || 0.95; line(v >= need, s.name + ' ชุดที่ดีที่สุด ' + k + ' ' + v.toFixed(2) + ' (อย่างน้อย ' + need + ')'); }
   if (bad) process.exitCode = 1;
 }
 if (arg('json')) fs.writeFileSync(arg('json'), JSON.stringify({ fights, per, levels: LEVELS, rows: out, summary: sum }));
