@@ -255,6 +255,22 @@ def main():
                    runes={}, nodes=[], asc=None, notables=[],
                    items={'slots': {s_: {'aff': [], 'pow': None} for s_ in SLOTS.values()}, 'set': None, 'shield': False})
         cases.append(dict(cfg=cfg, dps=dps(cfg)))
+    # the ninja kits (design/ninja/kits.json) pay with chakra, some with SP beside it; and the two ways to pay with HP
+    kits = json.load(open(os.path.join(REPO, 'design', 'ninja', 'kits.json'), encoding='utf-8'))['presets']
+    pact = next(n['id'] for n in SBD.NODES if n['name'] == 'สัญญาเลือด')
+    for kit in dict.fromkeys(p['kit'] for p in kits):
+        p = max((p for p in kits if p['kit'] == kit), key=lambda p: p['score'])
+        b = dict(p, items=dict(aff=p['typical']['aff'], pow=p['typical']['pow'], set=None))
+        for L in (96, 50, 15):
+            cfg = build_cfg(b, L, f'{p["title"]} L{L}')
+            cases.append(dict(cfg=cfg, dps=dps(cfg)))
+        blood = build_cfg(b, 96, p['title'] + ' รูนเลือด')
+        for g in blood['gems'][::2]:
+            blood['runes'][g] = [['รูนเลือด', 2]]
+        cases.append(dict(cfg=blood, dps=dps(blood)))
+        vow = build_cfg(b, 96, p['title'] + ' สัญญาเลือด')
+        vow['nodes'] = vow['nodes'][:-1] + [pact]
+        cases.append(dict(cfg=vow, dps=dps(vow)))
     # check: the explicit defence equals build_monsters.defence when given the curve's tree and typical items
     curve = {c['lv']: c for c in json.load(open(os.path.join(REPO, 'design', 'build', 'level_curve.json'),
                                                 encoding='utf-8'))['levels']}

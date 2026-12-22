@@ -22,6 +22,8 @@ R20 = B.GEM_MAX_REQ
 DMAIN = B.D0 * B.eff(R20)          # main-skill single-target DPS per power at gem level 20
 MAXSP = B.max_sp(R20)
 REGEN = 0.025
+# own regen, and the hits of the main attack: in the game it swings on while skills are cast
+CHAKRA_REGEN = B.CHAKRA['regen'] + B.CHAKRA['regen_per_level'] * R20 + B.CHAKRA['main_attack_per_s']
 BASE_CRIT = 0.05
 FIGHT = 60.0
 
@@ -187,6 +189,8 @@ class Sim:
         self.reserve = sum(g.get('sp_reserve_pct', 0) for g in self.g if g['role'] == 'aura') / 100
         self.maxsp = MAXSP * (1 - self.reserve)
         self.sp = self.maxsp
+        self.maxch = B.CHAKRA['max'] - sum(g.get('chakra_reserve', 0) for g in self.g)     # ninja gems have their own bar
+        self.ch = self.maxch
         self.cd = {g['name']: 0.0 for g in self.g}
         self.buffs = []          # (end, {effect: value}, gem)
         self.minions = []        # (end, dps, gem)
@@ -230,7 +234,16 @@ class Sim:
 
     def cost(self, g):
         c = g.get('sp_cost')
-        return c['L20'] if c else 0
+        return min(self.maxch, g['chakra_cost']) if g.get('chakra_cost') else c['L20'] if c else 0
+
+    def has(self, g):
+        return self.unlimited or (self.ch if g.get('ninja_school') else self.sp) >= self.cost(g)
+
+    def pay(self, g, share=1.0):
+        if g.get('ninja_school'):
+            self.ch -= self.cost(g) * share
+        else:
+            self.sp -= self.cost(g) * share
 
     def advance(self, dt):
         f = self.fx()
@@ -242,6 +255,7 @@ class Sim:
         for k in self.cd:
             self.cd[k] = max(0.0, self.cd[k] - dt * (1 + f.get('cdr', 0)))
         self.sp = min(self.maxsp, self.sp + MAXSP * REGEN * dt)
+        self.ch = min(self.maxch, self.ch + CHAKRA_REGEN * dt)
         self.t += dt
 
     def hit(self, g, amount):
@@ -266,7 +280,7 @@ class Sim:
         return False
 
     def ready(self, g):
-        return self.cd[g['name']] <= 0 and (self.unlimited or self.sp >= self.cost(g))
+        return self.cd[g['name']] <= 0 and self.has(g)
 
     def run(self):
         spam = [g for g in self.g if g['role'] in ('spam', 'channel') and 'spam_dot' not in spec(g).get('sp', [])]
@@ -294,7 +308,7 @@ class Sim:
                     if fx_label_next6(g):
                         eff['dmg_all'] = eff.get('dmg_all', 0) + 0.40 * 1.4 * 0.5
                     self.buffs.append((self.t + e['t'] + (e.get('dur') or 6), eff, g))
-                    self.sp -= self.cost(g)
+                    self.pay(g)
                     self.cd[g['name']] = e['cd']
                     self.advance(e['t'] or 0.3)
                     acted = True
@@ -306,7 +320,7 @@ class Sim:
                             k, m = EFFECTS[fx['label']]
                             eff[k] = eff.get(k, 0) + fx['L20'] / 100 * m
                     self.buffs.append((self.t + e['dur'], eff, g))
-                    self.sp -= self.cost(g)
+                    self.pay(g)
                     self.cd[g['name']] = e['cd']
                     self.advance(e['t'] or 0.3)
                     acted = True
@@ -330,7 +344,7 @@ class Sim:
                                 continue
                             self.minions = [m for m in self.minions if m[2] is not g]
                             self.minions.append((self.t + e['dur'], per_minion * e.get('n', 1), g))
-                    self.sp -= self.cost(g)
+                    self.pay(g)
                     self.cd[g['name']] = e['cd']
                     self.advance(0.5)
                     acted = True
@@ -343,22 +357,22 @@ class Sim:
                 e = spec(g)
                 need_minion = 'needs_minion' in e.get('sp', []) and not self.minions
                 if not need_minion:
-                    self.sp -= self.cost(g)
+                    self.pay(g)
                     self.cd[g['name']] = e['cd']
                     self.hit(g, use_damage(g))
                     for pg, dps in procs:
                         self.hit(pg, dps * e['t'])
                     self.advance(e['t'] / self.speed(g, f))
                     continue
-            if main and (self.unlimited or self.sp >= self.cost(main)):
+            if main and self.has(main):
                 e = spec(main)
                 if main['role'] == 'channel':
                     dt = 0.25
-                    self.sp -= self.cost(main) * dt
+                    self.pay(main, dt)
                     self.hit(main, spam_dps(main) * dt * self.speed(main, f))
                 else:
                     dt = e['t'] / self.speed(main, f)
-                    self.sp -= self.cost(main)
+                    self.pay(main)
                     self.hit(main, spam_dps(main) * e['t'])
                 for pg, dps in procs:
                     self.hit(pg, dps * dt)
