@@ -26,8 +26,10 @@
     set(o) {
       const S = o.sin ? SINS[o.sin] || Object.values(SINS).find(s => s.id === o.sin) : this.look ? null : SINS['โทสะ']; if (o.sin && !S) throw new Error('ไม่รู้จักบาป ' + o.sin); const L = Object.assign({}, this.look, S, S && { sin: Object.keys(SINS).find(k => SINS[k] === S) });
       for (const k of ['sex', 'hair', 'hairColor', 'color']) if (o[k]) L[k] = o[k]; const was = this.w && this.w.id; let id = was; if (o.weapon) { id = weaponId(o.weapon); if (!id) throw new Error('ไม่รู้จักอาวุธ ' + o.weapon); } else if (!id) id = L.weapon;
-      if (o.gear) { const g = Object.assign({}, L.gear); for (const k of SLOTS) if (k in o.gear) { const v = o.gear[k]; g[k] = !v ? null : REALMS[v] || (Object.values(REALMS).includes(v) ? v : null); if (v && !g[k]) throw new Error('ไม่รู้จักชุด ' + v); } L.gear = g; }
-      this.look = L; this.shielded = !!(L.gear && L.gear.shield && H.weapon(id).group === 'one'); this.w = H.weapon(id, this.shielded && SHIELD.free); this.pal = H.palette(L.color, L.hairColor); this.cache = null; this.swing = this.w.group === 'magic' ? L.color : '#bfc3cf';
+      const wear = v => { const W = H.WEAR || {}; return !v ? null : REALMS[v] || (Object.values(REALMS).includes(v) || W[v] ? v : Object.keys(W).find(k => W[k].name === v) || null); };
+      if ('outfit' in o) { const v = wear(o.outfit); if (o.outfit && !v) throw new Error('ไม่รู้จักชุด ' + o.outfit); L.gear = Object.assign({}, L.gear, { helmet: v, top: v, bottom: v }); L.tint = 0; }      // ใส่ทั้งชุด  null = ชุดเริ่มต้น
+      if (o.gear) { const g = Object.assign({}, L.gear); for (const k of SLOTS) if (k in o.gear) { g[k] = wear(o.gear[k]); if (o.gear[k] && !g[k]) throw new Error('ไม่รู้จักชุด ' + o.gear[k]); } if (g.shield && (H.WEAR || {})[g.shield]) g.shield = null; L.gear = g; } if (o.tint !== undefined) L.tint = o.tint || 0;
+      this.look = L; this.shielded = !!(L.gear && L.gear.shield && H.weapon(id).group === 'one'); this.w = H.weapon(id, this.shielded && SHIELD.free); this.pal = H.palette(L.color, L.hairColor, H.dye && H.dye(L.gear || {}, L.tint || 0)); this.cache = null; this.swing = this.w.group === 'magic' ? L.color : '#bfc3cf';
       if (was && was !== id) { this.hist.length = 0; if (!this.clip.loop && /combo|cast/.test(this.clip.name)) this.play('ready'); this.sw = this.sw || { k: 1 }; this.sw.w = 1; } return this;
     }
     keys(name) { const m = /^combo([123])$/.exec(name); return m ? this.w.moves[m[1] - 1] : name === 'cast' ? this.w.cast : null; }
@@ -87,7 +89,7 @@
     // มือเอื้อมไปที่เก็บอาวุธตอนชักและเก็บ
     solve(P, still) {
       const g = still ? (this.armed ? 1 : 0) : this.grab, w = this.w; let S = null; const k = g > 0 && g < 1 && w.carry !== 'worn' && w.carry !== 'hand' ? H.smooth(g / 0.42) * (1 - H.smooth((g - 0.58) / 0.42)) * this.pull * Math.max(0, 1 - this.fall * 4) : 0; P.main = w.main; P.off = w.off;
-      const r = H.solve(P, this.look.sex, k > 0.001 ? (s, n) => { S = S || H.socket(w, s, this.time); const q = S[n === w.main ? 0 : 1], o = n === 'r' ? 1 : -1; return q && [q.o, k, H.V3.mv(s.U, q.o[2] > s.hip[2] + 18 ? [o * 0.8, 0.1, 0.5] : [o * 0.7, -0.7, 0.1])]; } : null); r.gear = this.look.gear || {}; return r;
+      const r = H.solve(P, this.look.sex, k > 0.001 ? (s, n) => { S = S || H.socket(w, s, this.time); const q = S[n === w.main ? 0 : 1], o = n === 'r' ? 1 : -1; return q && [q.o, k, H.V3.mv(s.U, q.o[2] > s.hip[2] + 18 ? [o * 0.8, 0.1, 0.5] : [o * 0.7, -0.7, 0.1])]; } : null); r.gear = this.look.gear || {}; r.time = this.time; return r;
     }
     // หมุนอาวุธจากกรอบ a ไป b  จำทางที่หมุนไว้ จะได้ไม่พลิกกลับทางกลางคัน
     twist(id, a, b, t, still) { if (t <= 0) return a; if (t >= 1) return b; const p = qm(a), was = this.arc[id]; let w = qlog(qmul(qm(b), qinv(p))); const l = Math.hypot(...w); if (was && l > 0.2) { const u = mul(w, 1 - TAU / l), d = q => Math.hypot(q[0] - was[0], q[1] - was[1], q[2] - was[2]); if (d(u) < d(w)) w = u; } if (!still) this.arc[id] = w; return H.V3.mq(qmul(qexp(mul(w, t)), p)); }
@@ -112,8 +114,9 @@
 
     // still = ภาพนิ่ง ไม่ใช้ผ้าจำลอง (ตัววาดสำรอง)
     build(P, still) {
-      const L = this.look, w = this.w, M = this.rot(P), s = this.solve(P, still), c = this.clip, G = s.gear, v = q => mv(s.U, q); if (!still && this.cloth && !this.lite) { this.cloth.fit(s, M); s.cloth = this.cloth; s.sway = this.cloth.sway(M); }
-      H.body(M, s); const strike = this.keys(c.name) && c.t > c.T * 0.25 && c.t < c.T * 0.8, look = c.name === 'down' || c.name === 'hurt' || this.blink < 0 ? 'shut' : strike || c.name === 'dodge' ? 'shout' : ''; H.head(M, s, look); H.hair(M, s, L.hair, G.helmet); if (G.helmet) H.helmet(M, s, G.helmet);
+      const L = this.look, w = this.w, M = this.rot(P), s = this.solve(P, still), c = this.clip, G = s.gear, v = q => mv(s.U, q), W = H.WEAR || {}; if (!still && this.cloth && !this.lite) { this.cloth.fit(s, M); s.cloth = this.cloth; s.sway = this.cloth.sway(M); }
+      else if (H.Cloth && (W[G.top] || W[G.bottom] || W[G.helmet])) { const c = s.cloth = this.calm || (this.calm = new H.Cloth()); c.key = ''; const u = moving(this.clip.name) ? this.pace(this.clip) : 0; c.fit(s, M, [Math.cos(this.dir) * u, -Math.sin(this.dir) * u]); }      // ภาพนิ่ง: ปล่อยผ้าให้ทิ้งตัวครั้งเดียว
+      H.body(M, s); const strike = this.keys(c.name) && c.t > c.T * 0.25 && c.t < c.T * 0.8, look = c.name === 'down' || c.name === 'hurt' || this.blink < 0 ? 'shut' : strike || c.name === 'dodge' ? 'shout' : ''; H.head(M, s, look); H.hair(M, s, L.hair, G.helmet && (H.WEAR && H.WEAR[G.helmet] ? H.WEAR[G.helmet].hair || 0 : 1)); if (G.helmet) H.helmet(M, s, G.helmet);
       const g = still ? (this.armed ? 1 : 0) : this.grab; if (this.shielded && !(g < 0.5 && (c.name === 'sit' || c.name === 'down'))) { const k = H.smooth((g - 0.3) / 0.55), n1 = unit(v([-0.45, 1, 0.1])), n = unit(add(mix3(v([0, -1, 0.05]), n1, k), v([-0.9 * Math.sin(Math.PI * k), 0, 0]))), a = add(s.hip, v([0, w.carry === 'back' ? -12.5 : -9, 15.5])), b = add(s.hands.l[0], mul(n1, 3.2)); H.shield(M, add(mix3(a, b, k), v([-11 * Math.sin(Math.PI * k), 0, 0])), n, G.shield, mix3(v([0, 0, 1]), [0, 0, 1], k)); }
       H.sheath(M, w, s); const F = M.F, fr = this.frames(P, s, M, still); M.F = null; for (const f of fr) H.SHAPE[w.id](H.gripAt(M, f.o, f.ax), f.st); M.F = F; return M;
     }
