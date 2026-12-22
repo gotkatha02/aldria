@@ -21,6 +21,8 @@ AldriaGear.wear(hero, null);                                  // ถอดหม
 AldriaGear.icon('helmet', 'ภูเขาไฟ', 64 * dpr);               // canvas ไอคอน ปั้นจากชิ้นเดียวกับที่ใส่บนตัว
 ```
 
+ของจริงจาก `game/items`: `AldriaGear.wear(hero, AldriaGear.from(S))` เรียกใหม่ทุกครั้งที่ใส่ ถอด หรือตีบวก (`AldriaGear.look(item)` = หน้าตาของชิ้นเดียว)
+
 ช่อง: `helmet top bottom shield weapon accessory` ช่องที่ไม่ใส่ใช้ชุดเริ่มต้นตามสีบาป เครื่องประดับเห็นที่คอ บ่า และหลัง
 
 ## หน้าตาหนึ่งตัวมาจาก 4 ชั้น

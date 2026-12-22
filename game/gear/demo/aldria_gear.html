@@ -917,6 +917,12 @@ float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rg
   }
   const wear = (hero, items) => { const o = items ? outfit(items) : null; hero.worn = items || null; return hero.dress(o); };
 
+  // ---------------- ต่อกับ game/items: AldriaGear.wear(hero, AldriaGear.from(S))   it.d = เลขดันที่ดรอป (ยังไม่มีก็เดาจากเลเวลของชิ้น)
+  const SLOT_TH = { 'อาวุธ': 'weapon', 'หมวก': 'helmet', 'เสื้อ': 'top', 'กางเกง (รวมรองเท้า)': 'bottom', 'เครื่องประดับ': 'accessory', 'มือรอง: โล่': 'shield' }, AREA = ['ไร่ร้าง', 'ป่าไผ่', 'เหมืองทอง', 'หมู่บ้านหมอก', 'โรงหุ่น', 'ภูเขาไฟ', 'หอระฆังดาว'];
+  const BOSS = { 'เซ็ตนายอำเภอหลับใหล': 'หมีนายอำเภอ', 'เซ็ตหมูป่าตะกละ': 'หมูป่าตะกละ', 'เซ็ตคางคกมือปืนทอง': 'คางคกทองคำ', 'เซ็ตจิ้งจอกในหมอก': 'จิ้งจอกในหมอก', 'เซ็ตอัศวินงูเชิดหุ่น': 'งูเชิดหุ่น', 'เซ็ตกระทิงลาวา': 'กระทิงลาวา', 'เซ็ตราชสีห์ดาวตก': 'ราชสีห์ดาวตก' };
+  function look(it) { const slot = SLOT_TH[it.slot], d = it.d || Math.max(1, Math.min(7, Math.ceil(it.lv / 14))), p = it.pow && it.pow[0]; return { slot, set: it.set ? BOSS[it.set] : AREA[d - 1], plus: it.plus || 0, power: p && POWERS[p] && POWERS[p][slot] ? p : undefined }; }
+  const from = S => { const w = {}; for (const k in S.equip) if (S.equip[k]) { const q = look(S.equip[k]); w[q.slot] = q; } return w; };
+
   // ---------------- ไอคอน: ปั้นจากชิ้นเดียวกับที่ใส่บนตัว จึงหน้าตาตรงกันเสมอ  คืนรูปทรงกับสี ส่งต่อให้ H.renderer().render()
   const POSE = {};
   function piece(slot, item, o) {
@@ -936,7 +942,7 @@ float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rg
     const d = g.getImageData(0, 0, r.w, r.h).data; let x0 = r.w, y0 = r.h, x1 = 0, y1 = 0; for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) if (d[(y * r.w + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } const w = x1 - x0 + 1, h = y1 - y0 + 1, z = px * 0.94 / Math.max(w, h), q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; if (w > 0) q.drawImage(t, x0, y0, w, h, (px - w * z) / 2, (px - h * z) / 2, w * z, h * z); if (ICONS.size > 600) ICONS.delete(ICONS.keys().next().value); ICONS.set(key, c); return c;
   }
 
-  globalThis.AldriaGear = { SLOTS, SETS, POWERS, DYES, STAGES, PLUS, kit, outfit, wear, piece, icon, colours, mixc };
+  globalThis.AldriaGear = { SLOTS, SETS, POWERS, DYES, STAGES, PLUS, AREA, BOSS, SLOT_TH, kit, outfit, wear, look, from, piece, icon, colours, mixc };
 })();
 </script>
 <script>
