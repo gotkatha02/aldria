@@ -22,7 +22,8 @@ sys.path.insert(0, HERE)
 from skill_spec import SPEC  # noqa: E402
 from ninja_spec import NINJA, SCHOOL_OF, LIGHTNING, RX_ELEMENTS  # noqa: E402
 
-CHAKRA = json.load(open(os.path.join(REPO, 'design', 'ninja', 'ninja.json'), encoding='utf-8'))['chakra']
+NINJA_RULES = json.load(open(os.path.join(REPO, 'design', 'ninja', 'ninja.json'), encoding='utf-8'))
+CHAKRA = NINJA_RULES['chakra']
 
 # ------------------------------------------------------------------ budget constants
 D0 = 2.0              # single-target skill DPS (x power per second) at effectiveness 1

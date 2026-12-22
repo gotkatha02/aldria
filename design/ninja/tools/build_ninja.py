@@ -39,7 +39,7 @@ def kit_gems(k):
 
 def one(job):
     k, sin = job
-    build = {'title': f"{k['name']} · {sin}", 'sin': sin, 'weapon': WEAPON, 'gems': kit_gems(k)}
+    build = {'title': f"{k['name']} · {sin}", 'sin': sin, 'weapon': WEAPON, 'gems': kit_gems(k), 'ninja': True}
     F, runes, asc, combo, nodes, spent, off, items, leg, _ = SBD.optimise(build)
     M = SBD.make_mods(build, runes, nodes, asc, combo, items=leg)          # legendaries, no boss set (as presets)
     su, pu, sb, pb, sv = SBD.full(build, M)

@@ -18,6 +18,9 @@ The outer part (OUTER, BORDER) was added later and is built after the core, so c
                R1 R2 = rosettes, a wheel of five small nodes and a notable at the top; K2 = second keystone at the rim
   BORDER[i]    between SECTORS[i] and the next sin, reachable from both: `guard` = defence wheel near the starts,
                `dual` = wheel with a keystone that belongs to both sins
+  NINJA_RING   the chakra ring in the middle of the tree, two points from every start
+  NINJA[i]     a flower at the rim between SECTORS[i] and the next sin: one ninja school each (or the chakra bar, or both
+               kinds of skill together), with a keystone in its middle
 
 Mods
   ('inc', scope, x)    increased damage, added together with every other 'inc' that fits the gem
@@ -34,6 +37,21 @@ Mods
   ('hp', x) ('def', x) ('mdef', x) ('flee', x) ('res', x) ('dr', x) ('leech', x) ('regen_hp', x) ('move', x)
   keystone specials: ('blood_pact',) ('still', x, up) ('frenzy', x) ('minion_share', share, self_less)
                      ('overload', x) ('focus', x, other_less) ('unbreakable',) ('hybrid', share)
+
+Mods of the ninja nodes (rules and averages: design/ninja/ninja.json; the sheet counts the average, a fight in the game
+switches each one on and off for real, game/src/53_support.js)
+  scopes for 'inc' and 'more': 'นินจา' = every ninja skill, 'สำนัก:X' = the skills of a school, 'นอก:X' = all others,
+                               'ติดธาตุ' = skills that leave an element mark, 'ร่างแยก!' = the skill that calls clones
+  ('chakra', n) bar +n   ('chakra_regen', x) own regen   ('chakra_kill', n[, school]) chakra for a kill (by a skill of the
+  school)   ('bottomless', x) bar +x, but no own regen: only hits and kills fill it
+  ('one_bar', size) SP and chakra in one bar that holds size x one full bar; prices are % of the old bars
+  ('sunder', x, s) cracked armour takes +x more, s longer   ('afterdodge', x) first taijutsu skill after a dash or dodge
+  ('control', x) control lasts longer   ('dream', x, s) enemies just out of control take +x for s
+  ('seal', n) the seal lands on n more   ('boss_control', share) of the full time   ('slower', scope, x) cooldown +x
+  ('lowhp', x) damage to enemies under 30% HP   ('unseen', x) first skill out of stealth or after 4 s without a hit
+  ('kill_stealth', s) a kill hides you   ('clones', n) ('clone_life', s, hp) ('clone_swap',) ('own', x) your own damage
+  ('rx', x) reaction damage   ('rx_mark', s) marks last longer   ('rx_spread', n) one more enemy   ('rx_rest', s)
+  ('weave', 'chakra' | 'sp', x) after a skill of the other kind, the next skill of this kind within 4 s
 """
 
 SECTORS = ['โทสะ', 'ราคะ', 'โลภ', 'ริษยา', 'เกียจคร้าน', 'ตะกละ', 'หยิ่งผยอง']
@@ -79,6 +97,16 @@ SMALL = {
     'aura': ('ผลของบัฟและออร่า +1.5%', [('aura_all', 0.015)]),
     'channel': ('ดาเมจสกิลกดค้าง +6%', [('inc', 'กดค้าง', 0.06)]),
     'regenhp': ('ฟื้น HP 0.1% ต่อวิ', [('regen_hp', 0.001)]),
+    # ninja nodes
+    'chakra': ('จักระสูงสุด +4', [('chakra', 4)]),
+    'ninja': ('ดาเมจสกิลนินจา +4%', [('inc', 'นินจา', 0.04)]),
+    'taijutsu': ('ดาเมจกระบวนท่า +5%', [('inc', 'สำนัก:กระบวนท่า', 0.05)]),
+    'control': ('เวลาควบคุม +5%', [('control', 0.05)]),
+    'lowhp': ('ดาเมจใส่เป้าที่ HP ต่ำกว่า 30% +5%', [('lowhp', 0.05)]),
+    'clone': ('ดาเมจร่างแยก +8%', [('inc', 'ร่างแยก!', 0.08)]),
+    'chregen': ('ฟื้นจักระ +6%', [('chakra_regen', 0.06)]),
+    'rx': ('ดาเมจปฏิกิริยาธาตุ +8%', [('rx', 0.08)]),
+    'both': ('SP สูงสุด +3% จักระสูงสุด +2', [('sp', 0.03), ('chakra', 2)]),
 }
 
 # sector content: small = stats cycled on the paths leaving the start
@@ -196,7 +224,7 @@ TREE['ริษยา'] = dict(
     small=['minion', 'all', 'line'],
     notables={
         'A1': ('จ่าฝูง', 'ดาเมจทั้งหมดของคุณและมินเนียน +12%', [('inc', 'all', 0.12)], 'all'),
-        'A2': ('วิชานินจา', 'FLEE +20 ดาเมจลูกยิง +6% SP สูงสุด +5%', [('flee', 20), ('inc', 'ลูกยิง', 0.06), ('sp', 0.05)], 'flee'),
+        'A2': ('วิชานินจา', 'FLEE +20 ดาเมจสกิลนินจา +6% จักระสูงสุด +10', [('flee', 20), ('inc', 'นินจา', 0.06), ('chakra', 10)], 'flee'),
         'B1': ('สายใยสัตว์ป่า', 'มินเนียนดาเมจ +8% (คูณแยก) คุณและมินเนียนตีเป้าเดียวกันได้ดาเมจ +5%',
                [('minion', 0.08), ('cond', 0.05, 1.0)], 'minion'),
         'B2': ('ดาวคู่', 'ลูกยิงมีโอกาส 20% ยิงซ้ำอีกลูก 40% ของดาเมจ', [('more', 'ลูกยิง', 0.08)], 'proj'),
@@ -443,6 +471,46 @@ BORDER = [
                ['melee', 'mspeed', 'attack', 'all', 'light', 'melee'], ['melee', 'melee'])),              # หยิ่งผยอง | โทสะ
 ]
 
+# ------------------------------------------------------------------ ninja part (design/ninja), built last: ids 707-770
+NINJA_RING = dict(small=['chakra', 'ninja'],                        # in turn around the ring, from SECTORS[0]
+                  notable=('ลมหายใจแรก', 'จักระสูงสุด +15 ฟื้นจักระ +10%', [('chakra', 15), ('chakra_regen', 0.10)]))
+# between SECTORS[i] and the next sin: small key, two notables, keystone (strong, at a price)
+NINJA = [
+    dict(school='กระบวนท่า', small='taijutsu',                                                   # โทสะ | ราคะ
+         notables=[('หมัดไม่เคาะประตู', 'เกราะที่ร้าวทำให้เป้ารับดาเมจเพิ่ม 9% (เดิม 6%) และร้าวนานขึ้น 2 วิ', [('sunder', 0.03, 2)]),
+                   ('เท้าเบาแต่เตะหนัก', 'สกิลกระบวนท่าครั้งแรกใน 4 วิ หลังพุ่งหรือหลบ แรงขึ้น 30%', [('afterdodge', 0.30)])],
+         keystone=('มือเปล่าก็พอ', 'กระบวนท่าแรงขึ้น 30% แต่สกิลอื่นเบาลง 20%',
+                   [('more', 'สำนัก:กระบวนท่า', 0.30), ('more', 'นอก:กระบวนท่า', -0.20)])),
+    dict(school='มายา', small='control',                                                        # ราคะ | โลภ
+         notables=[('ฝันซ้อนฝัน', 'ศัตรูที่เพิ่งหลุดจากการควบคุมรับดาเมจ +8% อีก 3 วิ', [('dream', 0.08, 3)]),
+                   ('ยันต์สองแผ่น', 'ผนึกวิชาโดนศัตรูข้างๆ เพิ่มอีก 1 ตัว', [('seal', 1)])],
+         keystone=('ตื่นไม่เป็น', 'บอสโดนควบคุม 45% ของเวลาเต็ม (เดิม 25%) แต่สกิลมายาคูลดาวน์นานขึ้น 30%',
+                   [('boss_control', 0.45), ('slower', 'สำนัก:มายา', 0.30)])),
+    dict(school='ลอบสังหาร', small='lowhp',                                                     # โลภ | ริษยา
+         notables=[('มาแล้วไม่บอก', 'สกิลครั้งแรกหลังล่องหน หรือหลังไม่โดนตีครบ 4 วิ แรงขึ้น 40%', [('unseen', 0.40)]),
+                   ('เก็บงานเรียบร้อย', 'ฆ่าศัตรูด้วยสกิลลอบสังหารคืนจักระ 8', [('chakra_kill', 8, 'ลอบสังหาร')])],
+         keystone=('เหลือแค่เงา', 'ฆ่าศัตรูแล้วล่องหน 1.5 วิ แต่ HP สูงสุด −15%', [('kill_stealth', 1.5), ('hp', -0.15)])),
+    dict(school='ร่างแยก', small='clone',                                                       # ริษยา | เกียจคร้าน
+         notables=[('ร่างที่สี่', 'แยกเงาร่างได้เพิ่มอีก 1 ตัว', [('clones', 1)]),
+                   ('อยู่ต่ออีกนิด', 'ร่างแยกอยู่นานขึ้น 3 วิ HP ของร่างแยก +50%', [('clone_life', 3, 0.50)])],
+         keystone=('ใครตัวจริง', 'ร่างแยก +2 ตัว กดหลบแล้วสลับที่กับร่างที่ใกล้ที่สุด แต่ดาเมจของตัวจริง −20%',
+                   [('clones', 2), ('clone_swap',), ('own', -0.20)])),
+    dict(school='จักระ', small='chregen',                                                       # เกียจคร้าน | ตะกละ
+         notables=[('หายใจให้ลึก', 'จักระสูงสุด +20', [('chakra', 20)]),
+                   ('กินจักระเป็นของว่าง', 'ฆ่าศัตรูได้จักระ 2', [('chakra_kill', 2)])],
+         keystone=('ถังไม่มีก้น', 'จักระสูงสุด +60% แต่ไม่ฟื้นเอง ได้จากการตีโดนกับการฆ่าเท่านั้น', [('bottomless', 0.60)])),
+    dict(school='คาถาธาตุ', small='rx',                                                         # ตะกละ | หยิ่งผยอง
+         notables=[('ธาตุติดมือ', 'ธาตุติดศัตรูนาน 6 วิ (เดิม 4)', [('rx_mark', 2)]),
+                   ('ลามไปข้างบ้าน', 'ปฏิกิริยาธาตุโดนศัตรูข้างๆ เพิ่มอีก 1 ตัว', [('rx_spread', 1)])],
+         keystone=('ฟ้าดินไม่พัก', 'ศัตรูพักปฏิกิริยาแค่ 1 วิ (เดิม 2) แต่ดาเมจตรงของสกิลธาตุ −20%',
+                   [('rx_rest', -1), ('more', 'ติดธาตุ', -0.20)])),
+    dict(school='สองวิชา', small='both',                                                        # หยิ่งผยอง | โทสะ
+         notables=[('ดาบก่อนคาถา', 'ใช้สกิล SP แล้ว สกิลนินจาครั้งถัดไปใน 4 วิ แรงขึ้น 15%', [('weave', 'chakra', 0.15)]),
+                   ('คาถาก่อนดาบ', 'ใช้สกิลนินจาแล้ว สกิล SP ครั้งถัดไปใน 4 วิ แรงขึ้น 15%', [('weave', 'sp', 0.15)])],
+         keystone=('ถังเดียวพอ', 'SP กับจักระรวมเป็นถังเดียว จุ 160% ของถังเดิม ทุกสกิลจ่ายจากถังนี้ ราคาคิดเป็น % ของถังเดิมแต่ละแบบ',
+                   [('one_bar', 1.6)])),
+]
+
 assert list(TREE) == SECTORS or set(TREE) == set(SECTORS)
 for s in SECTORS:
     assert len(TREE[s]['notables']) == 10, s
@@ -450,4 +518,6 @@ for s in SECTORS:
 assert len(BORDER) == len(SECTORS)
 _names = [v[0] for s in SECTORS for v in list(TREE[s]['notables'].values()) + [TREE[s]['keystone']] + [v for k, v in OUTER[s].items() if k != 'path']]
 _names += [b[k][0] for b in BORDER for k in ('guard', 'dual')]
+_names += [NINJA_RING['notable'][0]] + [x[0] for f in NINJA for x in f['notables'] + [f['keystone']]]
+assert len(NINJA) == len(SECTORS)
 assert len(set(_names)) == len(_names), 'notable names must be unique'

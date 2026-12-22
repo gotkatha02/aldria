@@ -31,6 +31,7 @@ import build_runes as BR  # noqa: E402
 import build_ascendancy as BA  # noqa: E402
 from asc_spec import FORM_UPTIME  # noqa: E402
 from sin_spec import SINS  # noqa: E402
+import ninja_tree as NT  # noqa: E402
 sys.path.insert(0, os.path.join(REPO, 'design', 'items', 'tools'))
 import build_items as BI  # noqa: E402
 from item_spec import SET_TARGET_RATIO, PER_GEM_CAP, FIXED_K_CAP  # noqa: E402
@@ -52,7 +53,7 @@ PWR = {p['name']: p for p in POWER_L}
 SETS = {s['name']: s for s in SET_L}
 FIGHT, DMAIN, MAXSP, REGEN, BASE_CRIT = SB.FIGHT, SB.DMAIN, SB.MAXSP, SB.REGEN, SB.BASE_CRIT
 LEVEL = 96
-CHAKRA = B.CHAKRA                                     # the bar of the ninja gems (design/ninja/ninja.json)
+NINJA = B.NINJA_RULES                                 # chakra, reactions, clones ... (design/ninja/ninja.json)
 DMG_ROLES = ('spam', 'burst', 'dot', 'channel', 'trap', 'control', 'util', 'move')
 CASTER = ('คทา', 'ออร์บ', 'คัมภีร์', 'ตะเกียง', 'กระดิ่งวิญญาณ', 'เครื่องดนตรี', 'คบเพลิง')
 FAIL = []
@@ -147,6 +148,10 @@ class Mods:
         self.hybrid = 0.0
         self.wound_amp = 0.0
         self.aura_all = 1.0                              # buffs, auras and curses together (for the fast model)
+        self.nt = {}                                     # totals of the ninja nodes, and what they come to (ninja_tree.py)
+        self.live = [1.0, 1.0]
+        self.boost = {}
+        self.clone_s, self.clone_up, self.clone_k = 0.0, 1.0, 1.0
         self.notes = []
 
     def copy(self):
@@ -174,7 +179,8 @@ def scope_fits(scope, g, weapon):
         return ('เวท' in g['tags']) if weapon in CASTER else ('โจมตี' in g['tags'])
     if scope == 'กายภาพ!':
         return g['element'] == 'กายภาพ'
-    return scope in g['tags']
+    ninja = NT.fits(scope, g)
+    return scope in g['tags'] if ninja is None else ninja
 
 
 def apply_mod(M, m, build, src=''):
@@ -185,7 +191,7 @@ def apply_mod(M, m, build, src=''):
     W = build['weapon']
     if k == 'inc':
         for g in gems:
-            if g['role'] == 'summon':
+            if g['role'] == 'summon' and NT.fits(m[1], g) is None:
                 if m[1] == 'มินเนียน':
                     M.inc[g['name']] += m[2]
                     M.inc_min_scope[g['name']] += m[2]
@@ -200,7 +206,7 @@ def apply_mod(M, m, build, src=''):
                     M.inc[g['name']] += m[2]
     elif k == 'more':
         for g in gems:
-            if g['role'] != 'summon' and scope_fits(m[1], g, W):
+            if (g['role'] != 'summon' or NT.fits(m[1], g) is not None) and scope_fits(m[1], g, W):
                 M.g_mul(g['name'], 1 + m[2], 1 + m[2])
     elif k == 'more_pack':
         for g in gems:
@@ -336,6 +342,16 @@ def apply_mod(M, m, build, src=''):
         M.wounds = max(M.wounds, m[1])
     elif k == 'wound_amp':
         M.wound_amp += m[1]
+    elif k == 'own':                  # your own damage, not that of minions and clones
+        M.selfm[0] *= 1 + m[1]
+        M.selfm[1] *= 1 + m[1]
+    elif k == 'slower':
+        for g in gems:
+            if scope_fits(m[1], g, W):
+                M.cdm[g['name']] *= 1 + m[2]
+                M.g_mul(g['name'], 1.0, 1.0, fast=(1 / (1 + m[2]), 1 / (1 + m[2])))
+    elif NT.add(M.nt, m):             # ninja nodes: worked out together in finish()
+        pass
     elif k in ('def', 'hp', 'mdef', 'flee', 'res', 'dr', 'leech', 'regen_hp', 'move', 'unbreakable'):
         pass
     else:
@@ -456,18 +472,14 @@ def finish(M, build):
         M.taken_st += w * 10
         M.aura['taken_pk_w'] = w * min(10, 2 + 2 * M.wounds)
     M.aura['taken'] += M.taken_rune
+    if M.nt:
+        NT.average(M, [BY[n] for n in build['gems']], build.get('main'), NINJA)
     return M
 
 
-# ------------------------------------------------------------------ the chakra bar
-# SP bonuses of items, tree and runes do nothing for it
-def chakra_pool(M, names):
-    return CHAKRA['max'] - sum(BY[n].get('chakra_reserve', 0) for n in names if n not in M.hpcost and not M.blood)
-
-
-def chakra_regen(M):
-    """Per second in a fight: its own regen, and the hits of the main attack (in the game it swings on while skills are cast)."""
-    return CHAKRA['regen'] + CHAKRA['regen_per_level'] * LEVEL + CHAKRA['main_attack_per_s']
+def main_of(names):
+    """The first main skill of a build: the one that swings all the time."""
+    return next((n for n in names if BY[n]['role'] in ('spam', 'channel')), None)
 
 
 # ------------------------------------------------------------------ event simulation
@@ -480,10 +492,16 @@ class FullSim:
         res = sum(g.get('sp_reserve_pct', 0) for g in self.g
                   if g['role'] == 'aura' and g['name'] not in M.hpcost and not M.blood) / 100
         self.maxsp = MAXSP * (1 + M.sp) * (1 - res)
-        self.sp = self.maxsp
         self.regen = MAXSP * (1 + M.sp) * REGEN * (1 + M.regen)
-        self.ch = self.maxch = chakra_pool(M, names)                 # the second bar: ninja gems pay chakra
-        self.chregen = chakra_regen(M)
+        # the second bar: ninja gems pay chakra
+        self.fullch, reserve = NT.full_bar(M, NINJA), NT.held(M, self.g)
+        self.maxch = self.fullch - reserve
+        self.chregen = NT.income(M, self.g, main_of(names), pack, NINJA, LEVEL)
+        self.one = M.nt.get('one_bar')
+        if self.one:                             # one bar in % of the old ones
+            self.maxsp = 100 * self.one - 100 * res - 100 * reserve / self.fullch
+            self.regen = NINJA['tree']['one_bar_regen'] * (100 * REGEN * (1 + M.regen) + 100 * self.chregen / self.fullch)
+        self.sp, self.ch = self.maxsp, self.maxch
         self.cd = {g['name']: 0.0 for g in self.g}
         self.buffs, self.minions = [], []
         self.dmg = 0.0
@@ -529,7 +547,7 @@ class FullSim:
             cf *= 1 + M.overload * (1 - (1 - min(crit, 1.0)) ** hits6)
         taken = 1 + f.get('taken', 0) + (1.5 * f.get('taken_min2', 0) if minion else f.get('taken_min2', 0))
         taken += M.taken_st if not self.pack else f.get('taken_pk_w', 0)
-        v = (1 + base_inc + tree_inc) * cf * taken
+        v = (1 + base_inc + tree_inc) * cf * taken * M.live[1 if self.pack else 0]
         # record for the fast model
         return v, base_inc, crit, cdmg, taken
 
@@ -541,9 +559,14 @@ class FullSim:
         if self.M.blood or g['name'] in self.M.hpcost:
             return 0
         if g.get('ninja_school'):
-            return min(self.maxch, g.get('chakra_cost', 0) * self.M.costm[g['name']])
+            c = min(self.maxch, g.get('chakra_cost', 0) * self.M.costm[g['name']])
+            return 100 * c / self.fullch if self.one else c
         c = g.get('sp_cost')
-        return c['L20'] * self.M.costm[g['name']] * max(0.5, 1 - self.M.cost) if c else 0
+        c = c['L20'] * self.M.costm[g['name']] * max(0.5, 1 - self.M.cost) if c else 0
+        return 100 * c / (MAXSP * (1 + self.M.sp)) if self.one else c
+
+    def own_bar(self, g):
+        return bool(g.get('ninja_school')) and not self.one
 
     def advance(self, dt, acting=None):
         M = self.M
@@ -584,8 +607,8 @@ class FullSim:
             amount *= 1.5
         for sp, extra in B.CLONE_BONUS.items():        # stronger with live shadow clones (แยกเงาร่าง in the build)
             if sp in spec(g).get('sp', []) and any(spec(o).get('clones') for o in self.g):
-                amount *= 1 + extra
-        amount *= SB.special_avg(g, self.pack)
+                amount *= 1 + extra * M.clone_k
+        amount *= SB.special_avg(g, self.pack) * M.boost.get(g['name'], (1.0, 1.0))[x]
         v, inc, c, cd_, tk = self.mult(g, f)
         amt = amount * v * pk * M.gm[g['name']][x] * M.selfm[x]
         self.dmg += amt
@@ -610,11 +633,11 @@ class FullSim:
         return self.cd[g['name']] <= 0 and self.has(g)
 
     def has(self, g):
-        return self.unlimited or (self.ch if g.get('ninja_school') else self.sp) >= self.cost(g)
+        return self.unlimited or (self.ch if self.own_bar(g) else self.sp) >= self.cost(g)
 
     def pay(self, g, share=1.0):
         c = self.cost(g) * share
-        if g.get('ninja_school'):
+        if self.own_bar(g):
             self.ch -= c
             self.rec[g['name']]['ch'] += c
         else:
@@ -672,6 +695,7 @@ class FullSim:
                     break
                 if role == 'summon' and self.ready(g):
                     live = [m for m in self.minions if m[2] is g]
+                    more = M.clone_s if e.get('clones') else 0.0
                     cap = e.get('cap') or e.get('n', 1)
                     per_minion = g['damage']['L20'] / 100 / e['every']
                     if e.get('dur') is None:
@@ -683,12 +707,12 @@ class FullSim:
                             if len(live) >= cap:
                                 continue
                             for _ in range(min(e['n'], cap - len(live))):
-                                self.minions.append((self.t + e['dur'], per_minion, g))
+                                self.minions.append((self.t + e['dur'] + more, per_minion, g))
                         else:
                             if live and live[0][0] - self.t > e['cd'] * M.cdm[g['name']]:
                                 continue
                             self.minions = [m for m in self.minions if m[2] is not g]
-                            self.minions.append((self.t + e['dur'], per_minion * e.get('n', 1), g))
+                            self.minions.append((self.t + e['dur'] + more, per_minion * e.get('n', 1), g))
                     self.use(g, e['cd'])
                     self.advance(0.5)
                     acted = True
@@ -913,6 +937,11 @@ def pick_items(F, build, runes, nodes, asc, combo):
     add_power(leg, 'atk')
     add_power(leg, 'atk')
     add_power(leg, 'sup')
+    return try_sets(sc, leg)
+
+
+def try_sets(sc, leg):
+    """(the better of the legendaries and the best boss set, the legendaries, how each set compares)."""
     best = (sc(leg), leg)
     sets = {}
     for sname in SETS:
@@ -984,7 +1013,7 @@ class Fast:
         d0, rec = self.base[pack]
         x = 1 if pack else 0
         buffs = 1 + self.aura_gain[pack] * (M.aura_all - 1)
-        tot = by_chakra = 0.0
+        tot = by_chakra = by_sp = 0.0
         for key, r in rec.items():
             amt = r.get('dmg', 0)
             if not amt:
@@ -1014,6 +1043,13 @@ class Fast:
             tk = tk0 + M.aura['taken'] + (M.aura.get('taken_pk_w', 0) if pack else M.taken_st)
             f *= tk / tk0
             M0 = self.M0       # the recorded base fight already includes M0: scale by the change only
+            if name in M.boost and not aura:
+                f *= M.boost[name][x]
+            if M.clone_k != 1.0:
+                f *= M.clone_up if spec(g).get('clones') else 1.0
+                for sp, extra in B.CLONE_BONUS.items():
+                    if sp in spec(g).get('sp', []):
+                        f *= (1 + extra * M.clone_k) / (1 + extra)
             if minion:
                 f *= (M.gm_fast[name][x] / M0.gm_fast[name][x] * M.minm[x] / M0.minm[x]
                       * (1 + M.min_speed) / (1 + M0.min_speed))
@@ -1029,23 +1065,47 @@ class Fast:
             tot += amt
             if name in self.ninja and not aura:
                 by_chakra += amt
+            elif g.get('sp_cost') and name != self.main[pack] and not aura:
+                by_sp += amt
         for share, pk, up in M.procs:
             c = BASE_CRIT + M.aura['crit']
             cf = (1 + c * (0.5 + (0 if M.overload else M.aura['critdmg']))) / (1 + BASE_CRIT * 0.5)
             tot += share * DMAIN * (pk if pack else up) * (1 + M.inc_all) * cf * M.selfm[x]
-        if sp_limited and self.ninja and not M.blood:
-            # chakra asked for but not coming in: those skills are used less often, and the free main attack makes up for
-            # a quarter of them (measured on the ninja kits with FullSim)
-            need, have = self.chakra_need(M, pack), chakra_pool(M, self.names) / FIGHT + chakra_regen(M)
-            if need > have:
-                tot -= by_chakra * (1 - have / need) * 0.75
+        tot *= M.live[x]
         if sp_limited and not M.blood:
-            # the SP that comes in pays for the cooldown skills first; the main skill waits when it runs out
-            # (10% stays unused: with SP near zero the big skills are not ready when their cooldown ends)
-            need_cd, need_main = self.sp_need(M, pack)
-            have = 0.9 * MAXSP * (1 + M.sp) * ((1 - self.reserve) / FIGHT + REGEN * (1 + M.regen))
-            if need_main and need_cd + need_main > have:
-                tot *= 1 - (1 - max(0.0, have - need_cd) / need_main) * self.main_share(pack) * 0.95
+            tot = self.energy(M, pack, tot, by_chakra * M.live[x], by_sp * M.live[x])
+        return tot
+
+    def energy(self, M, pack, tot, by_chakra, by_sp):
+        """The damage that is left when the bars do not fill as fast as the build would spend them."""
+        gems = [BY[n] for n in self.names]
+        need_cd, need_main = self.sp_need(M, pack)
+        need, full = self.chakra_need(M, pack), NT.full_bar(M, NINJA)
+        pool, comes = full - NT.held(M, gems), NT.income(M, gems, main_of(self.names), pack, NINJA, LEVEL)
+        spmax = MAXSP * (1 + M.sp)
+        main = lambda short: 1 - short / need_main * self.main_share(pack) * 0.95  # noqa: E731
+        # a cooldown skill that has to wait is used less often; the main attack makes up for a quarter of it (measured on
+        # the ninja kits with FullSim)
+        if M.nt.get('one_bar'):
+            have = 0.9 * ((100 * M.nt['one_bar'] - 100 * self.reserve - 100 * (full - pool) / full) / FIGHT
+                          + NINJA['tree']['one_bar_regen'] * (100 * REGEN * (1 + M.regen) + 100 * comes / full))
+            need_cd, need_main = 100 * need_cd / spmax + 100 * need / full, 100 * need_main / spmax
+            short = need_cd + need_main - have
+            if short > 0:
+                m = min(short, need_main)
+                if m:
+                    tot *= main(m)
+                if short > m:
+                    tot -= (by_chakra + by_sp) * (short - m) / need_cd * 0.75
+            return tot
+        have = pool / FIGHT + comes
+        if need > have:
+            tot -= by_chakra * (1 - have / need) * 0.75
+        # the SP that comes in pays for the cooldown skills first; the main skill waits when it runs out
+        # (10% stays unused: with SP near zero the big skills are not ready when their cooldown ends)
+        have = 0.9 * spmax * ((1 - self.reserve) / FIGHT + REGEN * (1 + M.regen))
+        if need_main and need_cd + need_main > have:
+            tot *= main(need_main - max(0.0, have - need_cd))
         return tot
 
     def sp_need(self, M, pack):
@@ -1157,13 +1217,14 @@ DEF_W = {'hp': 100, 'def': 0.08, 'mdef': 0.08, 'flee': 0.1, 'res': 40, 'dr': 150
 HP_NODE = 4.0        # what one small HP node (+4%) is worth on that scale
 LOOK = (6, 9, 12)    # how many nodes ahead a player looks for the next notable
 FAR = 22             # keystones up to this many points away are worth planning a whole build around
+NINJA_FAR = 36       # the same for the ninja flowers at the rim (6 of the 7), notables included
 
 
-def defence_value(nid):
+def defence_value(nid, w=DEF_W):
     v = 0.0
     for m in NODES[nid]['mods']:
-        if m[0] in DEF_W:
-            v += DEF_W[m[0]] * (m[1] if len(m) > 1 and isinstance(m[1], (int, float)) else 1)
+        if m[0] in w:
+            v += w[m[0]] * (m[1] if len(m) > 1 and isinstance(m[1], (int, float)) else 1)
     return v
 
 
@@ -1173,8 +1234,18 @@ def lost_defence(path):
                if m[0] in DEF_W and len(m) > 1) / HP_NODE
 
 
+PLAIN = {n['id'] for n in NODES if not n.get('ninja')}
+
+
+def for_build(build):
+    """The nodes a player of this build looks at: None = all, for the ninja kits (design/ninja/tools/build_ninja.py). The
+    14 sample builds are the measure of the whole game, so they stay on the nodes they had."""
+    return None if build.get('ninja') else PLAIN
+
+
 def bfs(have, only=None):
-    """Nearest way from the taken nodes to every other one (only through the nodes in `only`, if given)."""
+    """Nearest way from the taken nodes to every other one (only through the nodes in `only`, if given), never through
+    the start of another sin: a start can only be yours."""
     prev, dist = {}, {s0: 0 for s0 in have}
     q = list(have)
     i = 0
@@ -1182,7 +1253,7 @@ def bfs(have, only=None):
         u = q[i]
         i += 1
         for v in ADJ[u]:
-            if v not in dist and (only is None or v in only):
+            if v not in dist and (only is None or v in only) and NODES[v]['kind'] != 'start':
                 dist[v] = dist[u] + 1
                 prev[v] = u
                 q.append(v)
@@ -1204,27 +1275,32 @@ def pick_tree(F, build, points, runes=None, asc=None, notables=(), offence_share
     keystone in reach); the best one is kept (damage first, toughness counts half), its damage nodes in the order
     that pays off soonest while levelling."""
     off_points = round(points * offence_share)
-    start = start_node(build['sin'])
+    start, look_at = start_node(build['sin']), for_build(build)
+    w = dict(DEF_W, **NT.guard_worth([BY[n] for n in build['gems']], NINJA)) if look_at is None else DEF_W
     rest = raw_mods(build, runes, (start,), asc, notables, items)          # everything but the tree
     walk = functools.partial(walk_damage, F, build, rest, points=off_points)
-    prev, dist = bfs([start])
-    plans = [walk([start], look=look) for look in LOOK]
-    plans += [walk([start] + path_to(n['id'], {start}, prev)[::-1], look=LOOK[1]) for n in NODES
-              if n['kind'] == 'keystone' and dist.get(n['id'], FAR + 1) <= min(FAR, off_points)]
+    prev, dist = bfs([start], look_at)
+
+    def worth_a_plan(n):
+        far = NINJA_FAR if n.get('ninja') else FAR
+        return (n['kind'] == 'keystone' or n.get('ninja') and n['kind'] == 'notable') and dist.get(n['id'], far + 1) <= min(far, off_points)
+    plans = [walk([start], look=look, only=look_at) for look in LOOK]
+    plans += [walk([start] + path_to(n['id'], {start}, prev)[::-1], look=LOOK[1], only=look_at) for n in NODES if worth_a_plan(n)]
 
     def worth(plan):
-        nodes = walk_defence(plan, points)
+        nodes = walk_defence(plan, points, only=look_at, w=w)
         damage = F.score(finish(add_nodes(rest.copy(), nodes[1:], build), build))
-        return damage * (100 + sum(defence_value(v) for v in nodes)) ** 0.5
+        return damage * (100 + sum(defence_value(v, w) for v in nodes)) ** 0.5
     plan = max(plans, key=worth)
-    alloc = walk([start], look=len(NODES), only=set(plan))
-    defence = as_they_come(alloc, walk_defence(alloc, points)[len(alloc):])
+    alloc = walk([start], look=len(NODES), only=set(plan), all_of_it=True)
+    defence = as_they_come(alloc, walk_defence(alloc, points, only=look_at, w=w)[len(alloc):], w)
     return alloc[1:] + defence, points, len(alloc) - 1
 
 
-def walk_damage(F, build, rest, alloc, points, look, only=None):
+def walk_damage(F, build, rest, alloc, points, look, only=None, all_of_it=False):
     """Spend the points on the best damage per point, one walk to a notable (or a node next door) at a time. A
-    drawback that costs HP also costs the points to get that HP back. `only`: just put these nodes in order."""
+    drawback that costs HP also costs the points to get that HP back. `only`: just these nodes; `all_of_it`: put them
+    all in order, also those that add no damage."""
     alloc = list(alloc)
     have, M = set(alloc), add_nodes(rest.copy(), alloc[1:], build)
     cur = F.score(finish(M.copy(), build))
@@ -1239,7 +1315,7 @@ def walk_damage(F, build, rest, alloc, points, look, only=None):
             gain = (sc / cur) ** (1 / (len(path) + lost_defence(path))) - 1
             if best is None or gain > best[0]:
                 best = (gain, path, sc)
-        if best is None or (best[0] <= 0 and only is None):
+        if best is None or (best[0] <= 0 and not all_of_it):
             break
         alloc += best[1]
         have.update(best[1])
@@ -1248,7 +1324,7 @@ def walk_damage(F, build, rest, alloc, points, look, only=None):
     return alloc
 
 
-def walk_defence(alloc, points, look=LOOK[0], only=None):
+def walk_defence(alloc, points, look=LOOK[0], only=None, w=DEF_W):
     """Spend what is left of the points on the best defence per point nearby."""
     alloc = list(alloc)
     have = set(alloc)
@@ -1259,7 +1335,7 @@ def walk_defence(alloc, points, look=LOOK[0], only=None):
             if v in have or dv > min(look, points - len(alloc) + 1):
                 continue
             path = path_to(v, have, prev)[::-1]
-            val = sum(defence_value(w) for w in path) / len(path)
+            val = sum(defence_value(n, w) for n in path) / len(path)
             if best is None or val > best[0]:
                 best = (val, path)
         if best is None:
@@ -1269,13 +1345,13 @@ def walk_defence(alloc, points, look=LOOK[0], only=None):
     return alloc
 
 
-def as_they_come(damage, defence):
+def as_they_come(damage, defence, w=DEF_W):
     """The defence nodes in the order they come into reach while the damage nodes are taken one by one, so a
     levelling player finds the first ones close to the start."""
     out, left = [], set(defence)
     for i in range(1, len(damage) + 1):
         have = damage[:i] + out
-        out += walk_defence(have, len(damage) + len(defence), len(NODES), left)[len(have):]
+        out += walk_defence(have, len(damage) + len(defence), len(NODES), left, w)[len(have):]
         left -= set(out)
     return out
 
@@ -1294,6 +1370,31 @@ def optimise(build, level=LEVEL, sockets=3, tier=2, asc_points=8):
     nodes, spent, off = pick_tree(F, build, points, runes, asc, combo, items=items)
     items, leg, sets = pick_items(F, build, runes, nodes, asc, combo)
     return F, runes, asc, combo, nodes, spent, off, items, leg, sets
+
+
+def last_run(build):
+    """What the last run recommended for this build (sample_builds.json) in the shape optimise() returns, or None when
+    it is not allowed any more. A recommended build changes only for a better one, not because the search took another
+    way after some node or rune it does not use has changed."""
+    F = fast_for(build)
+    try:
+        b = next(b for b in json.load(open(os.path.join(BUILD_DIR, 'sample_builds.json'), encoding='utf-8'))['builds']
+                 if (b['title'], b['gems']) == (build['title'], build['gems']))
+        runes = {g: [(r['rune'], TIER_TH.index(r['tier'])) for r in picks] for g, picks in b['runes'].items()}
+        asc = next(a for a in ASCS if a['name'] == b['ascendancy'])
+        combo = tuple(next(i for i, n in enumerate(asc['notables']) if n['name'] == x) for x in b['ascendancy_notables'])
+        t = b['typical_items']
+        leg = {'aff': {slot: [(k, affix_v(k, LEVEL, ITEM_Q)) for k in keys] for slot, keys in t['affixes'].items()},
+               'pow': [(n, 2) for n in t['legendary_powers']], 'set': None}
+        have = {start_node(build['sin'])}
+        for v in b['tree_nodes']:
+            if NODES[v]['kind'] == 'start' or not have.intersection(ADJ[v]):
+                return None
+            have.add(v)
+        items, leg, sets = try_sets(lambda it: F.score(make_mods(build, runes, b['tree_nodes'], asc, combo, items=it)), leg)
+        return F, runes, asc, combo, b['tree_nodes'], b['tree_points'], b['tree_offence_points'], items, leg, sets
+    except (OSError, StopIteration, KeyError, IndexError, ValueError):
+        return None
 
 
 # ------------------------------------------------------------------ run
@@ -1752,7 +1853,9 @@ def run_all():
     rows = []
     for title, sin, weapon, _g in BUILDS:
         build = {'title': title, 'sin': sin, 'weapon': weapon, 'gems': GEMS_OF[title]}
-        F, runes, asc, combo, nodes, spent, off, items, leg, sets = optimise(build)
+        plans = [p for p in (optimise(build), last_run(build)) if p]
+        F, runes, asc, combo, nodes, spent, off, items, leg, sets = max(
+            plans, key=lambda p: p[0].score(make_mods(build, p[1], p[4], p[2], p[3], items=p[7])))
         if items.get('set'):            # like a player: try the set and the legendaries in a real fight, keep the better
             a = full(build, make_mods(build, runes, nodes, asc, combo, items=items))
             b = full(build, make_mods(build, runes, nodes, asc, combo, items=leg))

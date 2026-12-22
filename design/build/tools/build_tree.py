@@ -10,6 +10,8 @@ Layout: 7 sectors clockwise from the top. In each sector (angle offsets in degre
          rosettes R1/R2 (wheels centred at 15.0, -/+9.7) between F1-F2 and F2-F3
   border (halfway to the next sector) guard wheel (7.2) hanging from the B3-B1 ring, dual keystone wheel (10.95)
          between this sector's E2 and the next one's E1
+  ninja  (design/ninja) a ring of seven at 1.2 around a notable in the very middle, one point from every start; and at the
+         rim, halfway to the next sector, a flower on the F3-F1 ring: stem (13.6), wheel (15.25) with a keystone inside
 The core is built first and exactly as before, so its node ids stay the same; add new parts after it.
 
 usage (repo root):  python3 design/build/tools/build_tree.py
@@ -26,7 +28,7 @@ REPO = os.path.dirname(os.path.dirname(BUILD_DIR))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(REPO, 'design', 'skills', 'tools'))
 import build_skills as BS  # noqa: E402
-from tree_spec import SECTORS, TREE, SMALL, OUTER, BORDER  # noqa: E402
+from tree_spec import SECTORS, TREE, SMALL, OUTER, BORDER, NINJA, NINJA_RING  # noqa: E402
 
 STEP = 360 / len(SECTORS)
 ANCHORS = {
@@ -48,6 +50,8 @@ ROSETTE = {'R1': (15.0, -9.7, 'F1', 'F2'), 'R2': (15.0, 9.7, 'F2', 'F3')}      #
 R_ROSETTE, R_GUARD, R_DUAL = 1.05, 0.95, 1.08                                     # wheel radii
 GUARD_AT, DUAL_AT = 7.2, 10.95
 SPOKES = (0, 60, 120, 180, 240, 300)      # places around a wheel, clockwise from the outward one
+R_CHAKRA, STEM_AT, FLOWER_AT, R_FLOWER = 1.2, 13.6, 15.25, 1.08                   # ninja part
+FLOWER = ((180, None), (240, None), (300, 0), (0, None), (60, 1), (120, None))    # way in first; numbers are notables
 POINTS_AT_99 = 98
 SIZE = {'small': 0.17, 'notable': 0.31, 'keystone': 0.5, 'start': 0.33}   # node radii the game draws, for check()
 #                                                                  (a start is drawn at 0.44, over the first bead)
@@ -182,6 +186,7 @@ def build():
     for i, sin in enumerate(SECTORS):
         nxt, mid = SECTORS[(i + 1) % len(SECTORS)], (i + 0.5) * STEP
         path(index[(sin, 'F3')], index[(nxt, 'F1')], 1, [TREE[sin]['small'][0]], sin)
+        index[(sin, 'f-ring')] = len(nodes) - 1
         # guard wheel: defence for both sins, a few points from either start
         name, text, mods, keys = BORDER[i]['guard']
         ring = [add_xy('notable', sin, name, text, mods, spoke(GUARD_AT, mid, R_GUARD, 0), 'G', sector2=nxt)]
@@ -196,6 +201,25 @@ def build():
         edges.append([ring[0], ks])
         between(index[(sin, 'E2')], ring[4], way[0], sin)
         between(index[(nxt, 'E1')], ring[2], way[1], nxt)
+    # ------------------------------------------------------------ ninja part: after everything else
+    first = len(nodes)
+    ring = [small_at(NINJA_RING['small'][i % 2], sin, polar(R_CHAKRA, i * STEP)) for i, sin in enumerate(SECTORS)]
+    heart = add_xy('notable', SECTORS[0], *NINJA_RING['notable'], (0, 0), 'N')
+    for i, sin in enumerate(SECTORS):
+        edges.extend([[ring[i], ring[(i + 1) % len(ring)]], [index[(sin, 'S')], ring[i]], [ring[i], heart]])
+    for n in nodes[first:]:
+        n['ninja'] = 'วงจักระ'
+    for i, sin in enumerate(SECTORS):
+        t, nxt, mid, first = NINJA[i], SECTORS[(i + 1) % len(SECTORS)], (i + 0.5) * STEP, len(nodes)
+        side = lambda phi: nxt if 0 < phi < 180 else sin  # noqa: E731, B023
+        stem = small_at(t['small'], sin, polar(STEM_AT, mid))
+        ring = [add_xy('notable', side(phi), *t['notables'][k], spoke(FLOWER_AT, mid, R_FLOWER, phi), f'N{k + 1}') if k is not None
+                else small_at(t['small'], side(phi), spoke(FLOWER_AT, mid, R_FLOWER, phi)) for phi, k in FLOWER]
+        ks = add_xy('keystone', sin, *t['keystone'], polar(FLOWER_AT, mid), 'NK', sector2=nxt)
+        edges.extend([[index[(sin, 'f-ring')], stem], [stem, ring[0]], [ring[3], ks]])
+        edges.extend([ring[k], ring[(k + 1) % 6]] for k in range(6))
+        for n in nodes[first:]:
+            n['ninja'] = t['school']
     return nodes, edges
 
 
@@ -256,6 +280,8 @@ def write(nodes, edges):
             'coords': 'x, y in tree units, centre (0, 0), y down; draw at about 60 px per unit',
             'ids': 'ids never change: nodes 0-321 are the first version of the tree, later nodes come after them',
             'sector2': 'the second sin of a node that belongs to two sins (guard wheels and dual keystones)',
+            'other starts': 'the start node of another sin can never be taken: the chakra ring touches all seven',
+            'ninja': 'set on the ninja nodes (707-770): the school, or จักระ, สองวิชา, วงจักระ',
         },
         'counts': dict(Counter(n['kind'] for n in nodes)),
         'nodes': nodes,
@@ -266,6 +292,8 @@ def write(nodes, edges):
 
 SECTOR_COL = {'โทสะ': (0.86, 0.27, 0.22), 'หยิ่งผยอง': (0.93, 0.74, 0.25), 'เกียจคร้าน': (0.47, 0.62, 0.86),
               'ตะกละ': (0.91, 0.52, 0.20), 'ริษยา': (0.35, 0.72, 0.42), 'โลภ': (0.85, 0.70, 0.35), 'ราคะ': (0.80, 0.40, 0.70)}
+
+NINJA_COL = (0.72, 0.61, 1.0)
 
 
 def render(nodes, edges, path_png, size=3400, labels=True):
@@ -287,9 +315,9 @@ def render(nodes, edges, path_png, size=3400, labels=True):
         ctx.stroke()
     for n in nodes:
         x, y = P(n)
-        col = SECTOR_COL[n['sector']]
+        col = NINJA_COL if n.get('ninja') else SECTOR_COL[n['sector']]
         rad = {'small': 7, 'notable': 17, 'keystone': 26, 'start': 30}[n['kind']]
-        if n.get('sector2'):                # belongs to two sins: a half of each colour
+        if n.get('sector2') and not n.get('ninja'):                # belongs to two sins: a half of each colour
             ctx.arc(x, y, rad, 0, 2 * math.pi)
             ctx.set_source_rgb(*SECTOR_COL[n['sector2']])
             ctx.fill()
