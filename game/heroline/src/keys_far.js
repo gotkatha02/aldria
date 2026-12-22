@@ -12,6 +12,7 @@
   };
   // ประกายสี่แฉก: r = ความยาวแฉก
   const glint = (g, i, q, r) => {
+    if (!(r > 0.4)) return;
     const c = i.h.lk.star, f = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], r * 1.1); f.addColorStop(0, c + 'cc'); f.addColorStop(0.4, c + '55'); f.addColorStop(1, c + '00'); g.fillStyle = f; g.beginPath(); g.arc(q[0], q[1], r * 1.1, 0, 7); g.fill();
     g.fillStyle = '#fffdf2'; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, d = k % 2 ? r * 0.17 : k % 4 ? r * 0.72 : r; g[k ? 'lineTo' : 'moveTo'](q[0] + Math.sin(a) * d, q[1] - Math.cos(a) * d); } g.closePath(); g.fill();
   };
@@ -306,5 +307,78 @@
         p.ex = t < 0.07 ? mixP(coil(H, 0, fl), ring, step(0, 0.07, t)) : t < 0.21 ? ring : t < 0.3 ? mixP(ring, lash(H, 92, back, fl), step(0.2, 0.28, t)) : t < 0.356 ? lash(H, 98, roll, fl) : lash(H, 98, wave, fl); }
       return p; },
     draw(g, i) { rim(g, i, '#fff0dc', 0.75, 150); const d = since(i.h, i.P.clip, i.P.u, k => k !== 'cast'); if (d < 0.05) { const e = i.w.st.whip, q = e && e[e.length - 1]; if (q) glint(g, i, i.at(q), 13 * (1 - d * 10)); } } };
+
+  // ด้ายเหล็ก: คนชักใยใจเย็น  มือซ้ายนำหน้า มือขวาดึงหลัง ด้ายขึงตึงเฉียงผ่านอก  ฟันด้วยเส้นด้าย ไม่ใช่กำปั้น
+  // เส้นด้ายเรืองแสง: แสงสีบาป ขอบเข้ม ไส้ขาว
+  const cord = (g, i, P, w, alpha) => {
+    if (P.length < 2 || alpha < 0.03) return; g.beginPath(); g.moveTo(P[0][0], P[0][1]); for (let k = 1; k < P.length - 1; k++) g.quadraticCurveTo(P[k][0], P[k][1], (P[k][0] + P[k + 1][0]) / 2, (P[k][1] + P[k + 1][1]) / 2); const z = P[P.length - 1]; g.lineTo(z[0], z[1]); g.lineCap = g.lineJoin = 'round';
+    for (const [d, c, a] of [[4.2, i.h.lk.star, 0.3], [1.3, i.h.pup.lc || '#5a2030', 0.55], [0, '#fffdf4', 1]]) { g.globalAlpha = a * alpha; g.lineWidth = w + d; g.strokeStyle = c; g.stroke(); } g.globalAlpha = 1;
+  };
+  // ปลายนิ้ว j = 0-3 ของมือ k (0 ซ้าย 1 ขวา) บนจอ
+  const finger = (i, k, j) => { const p = i.h.pup, a = i.P.ra[k], h = p.pr(a[2]), e = p.pr(a[1]), x = h[0] - e[0], y = h[1] - e[1], d = Math.hypot(x, y) || 1; return [h[0] + x / d * 5.4 - y / d * (j - 1.5) * 1.9, h[1] + y / d * 5.4 + x / d * (j - 1.5) * 1.9]; };
+  const line2 = (a, b, n, f) => Array.from({ length: n + 1 }, (_, k) => { const s = k / n, x = b[0] - a[0], y = b[1] - a[1], d = Math.hypot(x, y) || 1, w = f ? f(s) : 0; return [a[0] + x * s - y / d * w, a[1] + y * s + x / d * w]; });
+  // เผื่อกรอบภาพถึงจุดของตัว (หน่วยของตัวใหม่) ที่ด้ายไปถึง
+  const widen = (p, i, pts) => { const s = i.H.solve(p, i.h.look.sex), o = L.cv(s.hands.r[0]), [kx, ky, kz] = L.K; p.st = Object.assign({}, p.st, { whip: [...pts.map(q => [(o[0] - q[0]) / kx, (q[2] - o[2]) / kz, (o[1] - q[1]) / ky]), i.V.mul(s.hands.r[1], i.h.w.tip)] }); return p; };
+  const TS = { ready: 1.15, combo1: 0.43, combo2: 0.41, combo3: 0.8, cast: 0.58, channel: 1.4 }, NET = [0, -56, 88];
+  // ใยแมงมุมหลังหัว: กาง k ส่วน  หมุน a องศา  มองจากข้างก็ยังเห็นเป็นวง
+  const web = (g, i, k, a, alpha) => {
+    const p = i.h.pup, R = 45 * k, c = p.pr([0, -84, -13]), wx = Math.max(0.58, Math.abs(i.ca)) * (i.ca < 0 ? -1 : 1), n = 11, at = (j, r) => { const b = (j * 360 / n + a) * D2R, x = Math.sin(b) * r; return [c[0] + x * wx, c[1] - Math.cos(b) * r - x * i.sa * L.M.TILT]; }; for (let j = 0; j < n; j++) cord(g, i, [at(j, 4), at(j, R)], 1, alpha * 0.8);
+    for (const r of [0.38, 0.68, 0.96]) for (let j = 0; j < n; j++) cord(g, i, [at(j, R * r), at(j + 0.5, R * r * 0.86), at(j + 1, R * r)], 1, alpha);
+  };
+  K.thread = { size: 1.15,
+    ready: [
+      { t: 0.2, R: [114, 12, 28], D: [110, 10], L: [-26, -20, 28], LD: [-20, 0], feet: 'wide', lean: 5, z: -9, yaw: -26, tw: -12 },
+      { t: 0.2, R: [114, 13.4, 28], D: [110, 10], L: [-26, -18.8, 28], LD: [-20, 0], feet: 'wide', lean: 4, z: -8, yaw: -26, tw: -13 },
+      { t: 0.2, R: [114, 10.6, 28], D: [110, 10], L: [-26, -21.2, 28], LD: [-20, 0], feet: 'wide', lean: 6, z: -10, yaw: -26, tw: -11 } ],
+    moves: [
+      [ // ยิงด้ายแล้วดึง: ปลายนิ้วพุ่งนำ ด้ายตึง แล้วกระชากกลับทั้งตัว
+        { t: 0.1, R: [104, 6, 15], D: [60, 10], L: [-16, -4, 20], LD: [-10, 0], lean: -2, z: -8, y: -1, yaw: -26, tw: -24 },
+        { t: 0.05, R: [0, 0, 20.6], D: [0, 0], L: [-116, -12, 18.6], LD: [-120, 0], feet: 'lungeR', lean: 20, z: -10, y: 4, yaw: -6, tw: 26, fx: 'thread' },
+        { t: 0.12, R: [2, -3, 20.6], D: [0, 0], L: [-118, -14, 18.6], LD: [-120, 0], feet: 'lungeR', lean: 17, z: -10, y: 4, yaw: -6, tw: 24 },
+        { t: 0.06, R: [110, -14, 18], D: [90, 20], L: [-24, -14, 19], LD: [-10, 0], lean: -12, z: -9, y: -1, yaw: -26, tw: -24, fx: 'pull' },
+        { t: 0.1, R: [114, 4, 25], D: [100, 20], L: [-26, -18, 26], LD: [-10, 0], lean: -4, z: -9, yaw: -26, tw: -18 } ],
+      [ // ตัดไขว้: กางแขนสุดปีก แล้วฟันไขว้เป็นกากบาท
+        { t: 0.11, R: [112, 14, 28], D: [110, 20], L: [-112, 14, 28], LD: [-110, 20], feet: 'wide', lean: -8, z: -6, yaw: 0, tw: 0, cape: 38 },
+        { t: 0.05, R: [-14, -6, 20], D: [-20, 0], L: [14, -18, 20], LD: [20, 0], feet: 'wide', lean: 17, z: -11, y: 1, yaw: 0, tw: 0, fx: 'cross' },
+        { t: 0.17, R: [-58, -22, 18.6], D: [-60, -10], L: [58, -30, 18.6], LD: [60, -10], feet: 'wide', lean: 19, z: -12, y: 1, yaw: 0, tw: 0 },
+        { t: 0.08, R: [104, 0, 24], D: [90, 10], L: [-44, -16, 24], LD: [-50, 10], feet: 'wide', lean: 5, z: -9, yaw: -8, tw: -4 } ],
+      [ // กรงด้ายรัด: หมอบเก็บ ซัดตาข่ายออกไป ขึงค้าง แล้วกระชากรัด
+        { t: 0.14, R: [-26, -44, 15], D: [10, 20], L: [26, -48, 15], LD: [-10, 20], feet: 'wide', lean: 20, z: -15, yaw: 0, tw: 0 },
+        { t: 0.08, R: [62, -2, 25], D: [50, 10], L: [-40, 2, 25], LD: [-30, 10], feet: 'wide', lean: 14, z: -9, y: 2, yaw: 0, tw: 0, fx: 'web', cape: 42 },
+        { t: 0.34, R: [94, 8, 28], D: [80, 20], L: [-62, 10, 28], LD: [-60, 20], feet: 'wide', lean: -5, z: -8, y: 0, yaw: -4, tw: 0, cape: 44 },
+        { t: 0.06, R: [-8, -34, 14.6], D: [-30, 30], L: [20, -40, 14.6], LD: [30, 30], feet: 'wide', lean: 14, z: -14, y: -1, yaw: 0, tw: 0, fx: 'tighten' },
+        { t: 0.18, R: [-30, -32, 14.6], D: [-40, 30], L: [34, -38, 14.6], LD: [40, 30], feet: 'wide', lean: 9, z: -13, y: -1, yaw: 0, tw: 0 } ] ],
+    cast: [
+      { t: 0.14, R: [-24, -42, 14.6], D: [10, 20], L: [24, -46, 14.6], LD: [-10, 20], feet: 'wide', lean: 19, z: -14, yaw: 0, tw: 0 },
+      { t: 0.1, R: [116, 20, 28], D: [110, 40], L: [-116, 20, 28], LD: [-110, 40], feet: 'wide', lean: 2, z: -6, yaw: -6, tw: 0, cape: 36 },
+      { t: 0.11, R: [112, 34, 28], D: [110, 60], L: [-112, 34, 28], LD: [-110, 60], feet: 'wide', lean: -9, z: -3, yaw: -6, tw: 0, fx: 'cast', cape: 50 },
+      { t: 0.23, R: [116, 22, 27], D: [110, 40], L: [-116, 22, 27], LD: [-110, 40], feet: 'wide', lean: -2, z: -6, yaw: -6, tw: 0, cape: 42 } ],
+    channel: [
+      { t: 0.6, R: [114, 16, 27], D: [110, 40], L: [-114, 16, 27], LD: [-110, 40], feet: 'wide', lean: 3, z: -8.8, yaw: -6, tw: 0, cape: 34 },
+      { t: 0.6, R: [114, 21, 27], D: [110, 40], L: [-114, 21, 27], LD: [-110, 40], feet: 'wide', lean: 0, z: -7.2, yaw: -6, tw: 0, cape: 50 } ],
+    pose(p, i) { const c = i.name; if (c === 'combo1') widen(p, i, [[0, -40, 124]]); else if (c === 'combo3') widen(p, i, [[34, -26, 92], [-34, -26, 92], [0, -92, 92]]); else if (c === 'combo2') widen(p, i, [[62, -50, 20], [-62, -50, 20], [0, -40, 66]]); else if (c === 'cast' || c === 'channel') widen(p, i, [[50, -84, -13], [-50, -84, -13], [0, -134, -13]]); else if (c === 'walk' || c === 'run') widen(p, i, [[0, -44, -56]]); return p; },
+    under(g, i) {
+      const P = i.P, c = P.clip, t = P.u * (TS[c] || 1); if (i.w.at !== 'hand' || i.w.i !== (i.ca < -0.05 ? 0 : 1)) return; if (c === 'channel') web(g, i, 1 + 0.03 * Math.sin(P.u * Math.PI * 4), 6 * Math.sin(P.u * Math.PI * 2), 0.9); else if (c === 'cast' && t > 0.13) web(g, i, step(0.13, 0.27, t) + 0.12 * Math.max(0, 1 - Math.abs(t - 0.3) * 18), (t - 0.13) * 60, 0.35 + 0.65 * step(0.13, 0.22, t));
+    },
+    draw(g, i) {
+      const P = i.P, c = P.clip, p = i.h.pup, t = P.u * (TS[c] || 1), sin = Math.sin; if (i.w.at !== 'hand') return; rim(g, i, '#ffffff', 0.6, 30); const D = P.W.map(w => p.depth(P, w, i.h.kit) >= 1 ? 1 : 0), top = D[1] >= D[0] ? 1 : 0;
+      // ด้ายปลิวตามหลังตอนเดินวิ่ง ของใครของมัน
+      if (c === 'walk' || c === 'run' || c === 'idle') { const k = c === 'run' ? 34 : c === 'walk' ? 22 : 0, h = P.ra[i.w.i ? 0 : 1][2]; for (const j of [0, 2]) cord(g, i, Array.from({ length: 9 }, (_, n) => { const s = n / 8, w = sin(P.u * Math.PI * 4 - s * 5 + j); return n ? p.pr([h[0] + w * s * 1.5, h[1] + (k ? 3 + 5 * s * s : 15 * s) + w * s * 3.4 * (k ? 1 : 0.2) + j * s, h[2] - k * s]) : finger(i, i.w.i ? 0 : 1, j); }), 0.9, 0.9); return; }
+      if (i.w.i !== top) return;
+      // ด้ายขึงระหว่างสองมือ: ขอบสองเส้นกับกากบาทกลาง เหมือนเล่นพันด้าย
+      const bind = (alpha, shake) => {
+        const A = finger(i, 1, 1.5), B = finger(i, 0, 1.5), x = B[0] - A[0], y = B[1] - A[1], d = Math.hypot(x, y) || 1, w = Math.min(5.4, d * 0.16), e = (q, s) => [q[0] - y / d * w * s, q[1] + x / d * w * s];
+        [[1, 1], [-1, -1], [1, -1], [-1, 1]].forEach(([m, n], j) => cord(g, i, line2(e(A, m), e(B, n), 8, s => (m === n ? -m * 1.6 * sin(s * Math.PI) : 0) + shake * sin(s * Math.PI) * sin(t * 90 + j * 2)), 1.1, alpha)); };
+      if (c === 'ready') { bind(1, 0.7); const s = (P.u * 2) % 1, a = finger(i, 1, 1.5), b = finger(i, 0, 1.5); glint(g, i, [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s], 5 * sin(s * Math.PI)); }
+      else if (c === 'combo1') {
+        const out = step(0.09, 0.158, t), back = step(0.265, 0.335, t), h = P.ra[1][2], k = out * (1 - 0.7 * back), e = p.pr([h[0] * (1 - k), h[1] + (-44 - h[1]) * k, h[2] + (120 - h[2]) * k]); if (t < 0.1) bind(1 - t * 5, 0.5); if (t > 0.09 && back < 0.98) { for (let j = 0; j < 3; j++) cord(g, i, line2(finger(i, 1, j), e, 14, s => sin(s * Math.PI) * ((1 - out) * 7 * sin(s * 9 + j * 2 - t * 80) + back * (16 + j * 7) + (1 - back) * 1.1 * sin(s * 12 - t * 120 + j))), 1, 1 - back * 0.5); const d = Math.abs(t - 0.16); if (d < 0.05) glint(g, i, e, 13 * (1 - d * 14)); } if (t > 0.32) bind(step(0.32, 0.38, t), 1.6 * (1 - step(0.32, 0.43, t))); }
+      else if (c === 'combo2') {
+        const h = step(0.1, 0.17, t), q = step(0.18, 0.32, t), cut = (sg, y0, y1) => { for (const j of [-1, 0, 1]) cord(g, i, Array.from({ length: 17 }, (_, n) => { const k = h * (q + (1 - q) * n / 16), a = sg * (104 - 184 * k) * D2R, w = Math.sin(Math.PI * (0.06 + 0.88 * n / 16)) * j * 6; return p.pr([-Math.sin(a) * 60, y0 + (y1 - y0) * k + w, 6 + Math.cos(a) * 54]); }), j ? 1 : 1.9, 1 - q); };
+        if (h > 0.06 && q < 0.97) { cut(1, -86, -30); cut(-1, -82, -26); if (t < 0.22) glint(g, i, p.pr([0, -56, 60]), 15 * (1 - Math.abs(t - 0.165) * 16)); } if (t < 0.09) bind(1 - step(0, 0.09, t), 0.6); else if (t > 0.3) bind(step(0.3, 0.38, t), 1.2); }
+      else if (c === 'combo3') {
+        const out = step(0.135, 0.2, t), shut = step(0.555, 0.625, t), n = 8, r = 6 + 24 * out - 25 * shut, C = [NET[0], NET[1], 26 + (NET[2] - 26) * out - 26 * shut], at = (j, k) => { const a = (j * 360 / n + 22) * D2R; return p.pr([C[0] - Math.sin(a) * r * k, C[1] - Math.cos(a) * r * k * 1.12, C[2] + (k < 0.8 ? 7 * out * (1 - shut) : 0)]); };
+        if (t < 0.13) bind(0.9, 0.4); else if (t < 0.7) { const al = 1 - step(0.63, 0.7, t); for (let j = 0; j < n; j++) { const s = j < n / 2 ? 1 : 0; cord(g, i, line2(finger(i, s, j % 4), at(j, 1), 8, x => sin(x * Math.PI) * ((1 - out) * 5 + (1 - shut) * 0.9 * sin(t * 80 + j * 2 + x * 7))), 1, al); cord(g, i, [at(j, 1), at(j + 1, 1)], 1, al); cord(g, i, [at(j, 0.55), at(j + 1, 0.55)], 0.9, al); cord(g, i, [at(j, 0.55), at(j, 1)], 0.9, al); } const d = t - 0.61; if (d > -0.03 && d < 0.07) glint(g, i, p.pr(C), 17 * (1 - Math.abs(d) * 12)); }
+        if (t > 0.66) bind(step(0.66, 0.76, t), 0.8); }
+    } };
 
 })(typeof self !== 'undefined' ? self : globalThis);
