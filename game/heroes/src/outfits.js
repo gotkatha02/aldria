@@ -128,7 +128,7 @@
 
   // ================= นักเวท =================
   costume('แม่มดหม้อยา', {
-    id: 'witch', same: 'DB', theme: 'mage', by: ['ราคะ', 'tome'], hair: 'x', line: 'หมวกปีกกว้างเสียบขวดยา เข็มขัดยาสี่สี ถุงเท้าลายทางกับรองเท้าปลายงอน',
+    id: 'witch', same: 'DB', theme: 'mage', by: ['ราคะ', 'tome'], hair: 'x', line: 'หมวกปีกกว้างเสียบขวดยา เข็มขัดกับสายสะพายห้อยขวดยา ถุงเท้าลายทางกับรองเท้าปลายงอน',
     colors: 'A6a478f B452d63 Cef8f3a D2c2138 Ef3e9d6 F5f4030 G7db04a Xd2483f Scfd3da Te8b44a Q8f86a0 Lc8f06a', tints: [['ฟักทอง', 'Ad97a2e B8a4420 C6a478f D33242a G5c566c'], ['น้ำยาคราม', 'A3a5f9a B263f6c Ce0607a D1e2a44 G7fc4c0']],
     helmet(k) { k.hd(k => {
       k.brim(A, { r: [23, 21.5], z: 20.4, th: 1.7 }); const g = k.g(); k.tube(A, [k.h(0, -2, 22), k.h(0.4, -3, 28), k.h(-1, -4, 33, 0.3), k.h(2, -5, 38, 0.5), k.h(-2, -8, 43, 0.8), k.h(-9, -11, 44, 1.2), k.h(-13.6, -12, 38, 1.7)], [12.4, 9.8, 8.6, 6, 4.4, 2.8, 1], { g }); k.ell(C, k.h(0, -2.2, 24), [12.9, 12.9, 9], { ax: k.Hd, clip: [2, -2, 1.9] }); k.box(T, k.h(0, 10.6, 24), [2.6, 0.7, 2.4], { ax: mm(k.Hd, rx(8)) }); k.box(C, k.h(0, 11.2, 24), [1.4, 0.6, 1.2], { ax: mm(k.Hd, rx(8)) });
@@ -259,7 +259,7 @@
     },
   });
   costume('โรนินม่านหมอก', {
-    id: 'ronin', theme: 'samurai', by: ['หยิ่งผยอง', 'sword'], hair: 'x', line: 'หมวกดำทรงแบนห้อยม่านผ้าขาดบังหน้า ฮาโอริรุ่ยชายกับผ้าพันคอแดง น้ำเต้าคู่ใจ',
+    id: 'ronin', theme: 'samurai', by: ['หยิ่งผยอง', 'sword'], hair: 'x', line: 'หมวกทรงแบนห้อยม่านผ้าขาดรอบศีรษะ ฮาโอริรุ่ยชายกับผ้าพันคอแดง น้ำเต้าคู่ใจ',
     colors: 'A4d6483 B33455e Cb24a3a D262f3d Eece4d2 F7a5a3c G8fa0b0 Xd8bd7c Saab2ba Tc9a35a Q7b8794 Lf5e3a8', tints: [['โรนินดินแดง', 'A8f4a3c B5f332e C3f6f7d D33211f Gb09484'], ['โรนินหิมะ', 'Adfe2e0 B8a96a4 C3f62a0 D454d5a Efbf8f0 G9fb0c0 Xc9b48a']],
     helmet(k) { k.hd(k => { const a = mm(k.Hd, rx(3)); k.ell(D, k.h(0, -1.4, 21.4), [21, 20, 1.8], { ax: a }).ell(B, k.h(0, -1.4, 21.4), [19.6, 18.6, 8.4], { ax: a, clip: [2, 0.8, 9], pat: [2, D, 6, 0.08] }).ell(T, k.h(0, -1.4, 21.4), [21.6, 20.6, 2.2], { ax: a, clip: [2, -0.9, 0.9] }).ell(T, k.h(0, -1.4, 29.8), [2.6, 2.6, 1.8], { ax: a }); }); k.cloth('veil', G, { r: [2.6, 3.1], flat: 1.9, trim: null, pat: [1, A, 9, 0.18] }); },
     top(k) {
@@ -270,7 +270,7 @@
     sew: { helmet(w) { w.ring('veil', { fr: 'H', from: 62, to: 298, n: 11, R: [19.6, 18.4], y: -1.4, z: 20.4, seg: [5.2, 5.4, 5.4], flare: 0.02, stiff: 0.02, torso: true, gap: 1.4, wide: 1.1, cut: i => [1, 1.2, 0.8, 1.1, 0.9, 1.2, 0.86, 1.14, 0.8, 1.2, 1][i] }); }, top(w) { w.ring('coat', { from: 50, to: 310, n: 9, R: [7.8, 6.2], z: 3.6, fr: 'U', seg: [6.2, 6.4, 6.4], flare: 0.24, gap: 1.9, cut: i => [1.1, 0.86, 1.16, 0.9, 1.04, 0.84, 1.18, 0.88, 1.06][i] }); w.sleeves({ seg: [5.4, 6] }); for (const x of [1, -1]) w.tail('scarf', s => s.at(x * 1.8, -5.2, 22.8, s.U), s => mv(s.U, [x * 0.16, -0.7, -0.6]), [5.6, 6, 6, 5.6 + x], { gv: 0.55, dr: 1.4, back: true, flut: x }); } },
   });
   costume('ซากุระพันกลีบ', {
-    id: 'sakura', theme: 'samurai', by: ['ราคะ', 'sword'], hair: null, line: 'กิโมโนลายดอกแขนยาวลากพื้น โบว์หลังใบใหญ่ ปิ่นดอกไม้ กลีบซากุระโปรยตามตัว',
+    id: 'sakura', theme: 'samurai', by: ['ราคะ', 'sword'], hair: null, line: 'กิโมโนลายดอกแขนเสื้อยาวห้อย โบว์หลังใบใหญ่ ปิ่นดอกไม้ กลีบซากุระโปรยตามตัว',
     colors: 'Af0b3c4 Bc94f73 Ca62f55 D5a2238 Efdf3ee F8a4a3c Ge88aa6 Xf7d3dc Se9dfe2 Te2b65c Qc99aa8 Lffdfe8', tints: [['วิสทีเรีย', 'Ab9a6dc B7a5fb0 C54408c D33264f G9a84cc Xddd0f0'], ['ใบเมเปิล', 'Af0b878 Bcf5a34 C9a3026 D4f231c Ge88a4a Xf7d9a8']],
     helmet(k) { k.hd(k => {
       const s1 = mm(k.Hd, mm(rz(-62), rx(20))); k.flower(E, T, k.h(11, 2.4, 22.4), 6, s1).flower(G, T, k.h(9.4, -5, 26), 4.4, mm(k.Hd, mm(rz(-80), rx(40)))).flower(B, T, k.h(8, 8.4, 24.6), 3.8, mm(k.Hd, mm(rz(-34), rx(24)))); for (const [x, y, z, a, b, c] of [[-9, -4, 24, -18, -9, 31], [-8, -6, 26, -14, -13, 34]]) { k.cone(T, k.h(x, y, z), k.h(a, b, c), 1.2, 1.1); k.ell(C, k.h(a, b, c), 2.6); }
@@ -286,7 +286,7 @@
   });
 
   costume('คาบูกิแผงผมแดง', {
-    id: 'kabuki', theme: 'samurai', by: ['โทสะ', 'spear'], hair: 'full', line: 'แผงผมแดงยาวถึงข้อเท้าสะบัดตามท่า หน้าเขียนลายแดง บ่าปีกแข็งกางกว้าง แขนเสื้อผืนใหญ่ลายริ้ว',
+    id: 'kabuki', theme: 'samurai', by: ['โทสะ', 'spear'], hair: 'full', line: 'แผงผมแดงยาวถึงสะโพกสะบัดตามท่า หน้าเขียนลายแดง บ่าปีกแข็งกางกว้าง แขนเสื้อผืนใหญ่ลายริ้ว',
     colors: 'A2d2b38 Ba82c28 Cc8392e D201e2a Ef8f1e6 F8a5a3a Te3b24c Rc8392e', tints: [['สิงโตขาว', 'A2f5a78 Bd9d2c6 Cf3ece0 D1c2f3e R3f7fa8'], ['ผมม่วงราตรี', 'A3d2f52 B634296 C7a55b0 D241a33 Rb03a8a']],
     helmet(k) { k.hd(k => {
       const g = k.g(); k.ell(C, k.h(0, -3, 16.8), [12.9, 12.3, 12.4], { ax: k.Hd, clip: [2, -8, 20], g }); for (const x of [1, -1]) { k.tube(C, [k.h(x * 1.4, 5.6, 27.6), k.h(x * 7.6, 9.6, 21.6), k.h(x * 12, 5.4, 11), k.h(x * 13, 5, -1, 0.5), k.h(x * 12.4, 6, -12, 1)], [4, 4.2, 3.6, 3, 0.6], { g }); k.tube(C, [k.h(x * 6, -1, 26), k.h(x * 13, -3, 27), k.h(x * 19, -6, 20, 0.4), k.h(x * 20.6, -8, 8, 0.8)], [4.6, 5.4, 4.8, 0.8], { g }); k.tube(C, [k.h(x * 9.6, -6, 18), k.h(x * 16.6, -9, 12, 0.3), k.h(x * 18, -10, -2, 0.8)], [4.8, 5.2, 0.8], { g }); } k.tube(C, [k.h(0, 3, 26.4), k.h(0, -4, 28.6), k.h(0, -12, 27), k.h(0, -17, 20)], [4.4, 6.8, 7, 5.4], { g }); for (const x of [1, -1]) k.tube(C, [k.h(x * 3, 1, 27), k.h(x * 9, -6, 30), k.h(x * 13, -13, 25, 0.5)], [4.4, 6, 4.4], { g });
@@ -366,7 +366,7 @@
     sew: { helmet(w) { for (const x of [1, -1]) w.tail('rib', s => H.Sew.head(s, x * 3, -14.6, 18), s => mv(s.H, [x * 0.2, -0.8, -0.6]), [6, 6.4, 6.4, 6], { gv: 0.5, dr: 1.4, back: true, gap: 2.6, flut: x }); }, bottom(w) { w.flap('fire', 0, { seg: [7, 7.2] }).flap('water', 180, { seg: [7, 7.2] }).flap('wind', 90, { n: 2, seg: [6, 6.2] }).flap('earth', -90, { n: 2, seg: [6, 6.2] }); } },
   });
   costume('นินจาผีเสื้อมายา', {
-    id: 'moth', same: 'XG', theme: 'ninja', by: ['ราคะ', 'thread'], hair: null, line: 'หนวดผีเสื้อกลางคืน ปีกลายดวงตากางตอนวิ่ง คอปกขนฟูนุ่ม',
+    id: 'moth', same: 'XG', theme: 'ninja', by: ['ราคะ', 'thread'], hair: null, line: 'หนวดผีเสื้อกลางคืน ปีกลายดวงตากางตอนยืน ลู่ลมตอนวิ่ง คอปกขนฟูนุ่ม',
     colors: 'Acdb9e4 B8f79b8 C7a4f9e D3a2c50 Ef8f1e6 F8a6a78 Ge8cfe0 Xeab0a0 Sd6cfe4 Td9b56a Qa898c4 Lffe9b0', tints: [['ผีเสื้อพระจันทร์', 'Abfe3c8 B6fae94 C3f8a7a D264a48 Ge3f3cf Xf0d98a Q9cc8b0'], ['ผีเสื้อเพลิง', 'Af0b070 Bb0603c Ca8322c D43221f Gf7d9a0 Xe8704a']],
     helmet(k) { k.hd(k => {
       const n = k.hv([0, 1, 0.1]); for (const x of [1, -1]) { const P = [[3.4, 8.4, 25], [5.6, 9.4, 32], [10.4, 8.6, 38], [17.6, 6, 41], [24, 3, 39.6]].map(q => k.h(x * q[0], q[1], q[2])), g = k.g(); k.tube(E, P, [0.8, 2.2, 2.6, 2, 0.5], { g, flat: [n, 1.7] }); for (let i = 0; i < 5; i++) { const u = 0.55 + i * 0.66, b = Math.min(3, Math.floor(u)), p = mix3(P[b], P[b + 1], u - b), d = unit(sub(P[b + 1], P[b])), s = unit(cross(d, n)), l = [5, 6.6, 6.8, 5.6, 4][i]; for (const y of [1, -1]) k.cone(E, p, add(p, mul(unit(add(mul(d, 0.8), mul(s, y))), l * H.HEAD)), 1.7, 0.5, { g, flat: [n, 1.4] }); } k.tube(T, P.map(p => add(p, mul(n, 1.2))), [1, 0.9, 0.8, 0.7, 0.4]); k.ell(C, k.h(x * 6.6, 8.4, 21.8), [4, 3, 4], { ax: mm(k.Hd, rz(-x * 24)) }); k.ell(L, k.h(x * 6, 11.2, 23), [1.2, 0.8, 1.2], { ax: k.Hd }); } k.ell(E, k.h(0, 9.4, 23), [2.7, 2.6, 3.4], { ax: k.Hd }); k.veil(B, { z: 5.6 });
@@ -448,7 +448,7 @@
     sew: { top(w) { w.ring('poncho', { n: 13, R: [8.6, 6], z: 22.2, fr: 'U', seg: [6, 6, 5.6], flare: 0.9, fy: 0.36, stiff: 0.03, arms: true, torso: true, gap: 1.8, wide: 2.3, k: 0.35, cut: (i, a) => 0.86 + 0.3 * Math.abs(cos(a)) ** 3 }); } },
   });
   costume('มือปืนเที่ยงคืน', {
-    id: 'midnight', same: 'DA', theme: 'cowboy', by: ['หยิ่งผยอง', 'pistol'], hair: 'x', line: 'โค้ตดำยาวพลิ้วซับลายจันทร์ บ่าขนนกเงิน หมวกเสียบขนนกเส้นยาว เข็มขัดไขว้คู่',
+    id: 'midnight', same: 'DA', theme: 'cowboy', by: ['หยิ่งผยอง', 'pistol'], hair: 'x', line: 'โค้ตดำยาวลายจันทร์เสี้ยว บ่าขนนกเงิน หมวกเสียบขนนกเส้นยาว เข็มขัดไขว้คู่',
     colors: 'A33364a B5f73ad Cc3ccdf D20222f Eeeeef4 F4a3a3c G43496a X8396cc Sd5d9e3 Tc9b37a Q8d93a8 Ldfe8ff', tints: [['กุหลาบดำ', 'A3b2a33 Bb04a5e Cf0c4c8 G5a333f Xd9687c Se8cfd0 Lffdfe2'], ['จันทร์เต็มดวง', 'Ae6e8ee B8a94b8 C5f6a90 D3a4056 Gb8bfd2 X9fabd0']],
     helmet(k) { k.hd(k => { hat(k, A, B, { r: [21.6, 19.8], curl: 16 }); k.moon(S, k.h(0, 12.2, 26.4), 3.4, k.Hd, { from: -120, to: 120, rot: 125, w: 0.4 }); const n = k.hv([0.9, 0.2, 0.3]); k.leaf(C, k.h(-11, -2, 25), k.h(-17, -19, 40, 0.8), 3, n, { mid: 0.55, flat: 1.8 }); k.leaf(B, k.h(-11.4, 0, 25), k.h(-19, -14, 34, 0.6), 2.2, n, { mid: 0.5, flat: 1.8 }); }); },
     top(k) {
