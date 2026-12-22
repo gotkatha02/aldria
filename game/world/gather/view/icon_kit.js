@@ -11,7 +11,7 @@
     celE(x, y, rx, ry, c, o) { return this.cel(`M${x - rx} ${y}A${rx} ${ry} 0 1 1 ${x + rx} ${y}A${rx} ${ry} 0 1 1 ${x - rx} ${y}Z`, c, o); }
     clipTo(d, fn) { const g = this.g; g.save(); g.clip(new Path2D(d)); fn(this); g.restore(); return this; }
     a(v, fn) { const g = this.g, o = g.globalAlpha; g.globalAlpha = o * v; fn(this); g.globalAlpha = o; return this; }
-    glow(x, y, r, c, k) { const g = this.g, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, fade(c, 0.85 * (k || 1))); q.addColorStop(0.45, fade(c, 0.32 * (k || 1))); q.addColorStop(1, fade(c, 0)); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); return this; }
+    glow(x, y, r, c, k) { if (r <= 0) return this; const g = this.g, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, fade(c, 0.85 * (k || 1))); q.addColorStop(0.45, fade(c, 0.32 * (k || 1))); q.addColorStop(1, fade(c, 0)); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); return this; }
     star(x, y, r, c, lw, rot, n, q) { n = n || 5; let d = ''; for (let i = 0; i < n * 2; i++) { const a = (rot || 0) - Math.PI / 2 + i * Math.PI / n, R = i % 2 ? r * (q || 0.46) : r; d += (i ? 'L' : 'M') + (x + Math.cos(a) * R).toFixed(1) + ' ' + (y + Math.sin(a) * R).toFixed(1); } return lw === 0 ? this.path(d + 'Z', c, 0) : this.cel(d + 'Z', c, { lw: lw || 2.8, k: Math.min(1, r / 16) }); }
     spark(x, y, r, c) { return this.path(`M${x} ${y - r}Q${x + r * 0.14} ${y - r * 0.14} ${x + r} ${y}Q${x + r * 0.14} ${y + r * 0.14} ${x} ${y + r}Q${x - r * 0.14} ${y + r * 0.14} ${x - r} ${y}Q${x - r * 0.14} ${y - r * 0.14} ${x} ${y - r}Z`, c || '#fffdf0', 0); }
     // ใบไม้จากโคน (x,y) ยาว l กว้าง w หันไปมุม a (0 = ขึ้น)

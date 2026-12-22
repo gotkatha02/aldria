@@ -18,7 +18,7 @@
   };
   R.count = (player, id) => R.state(player).bag[id] || 0;
   const add = (s, id, n) => { const v = (s.bag[id] || 0) + n; if (v > 0) s.bag[id] = v; else delete s.bag[id]; };
-  R.give = (player, id, n) => add(R.state(player), id, n === undefined ? 1 : n);
+  R.give = (player, id, n) => { const s = R.state(player); n = n === undefined ? 1 : n; add(s, id, n); if (n > 0 && D.GOODS[id]) (s.seen[id] = s.seen[id] || { n: 0 }).n += n; };
   R.item = id => D.GOODS[id] || D.RECIPES[id] || D.DECOR[id] || D.RODS.find(r => r.id === id) || D.BAITS.find(b => b.id === id) || null;
 
   // ---------------- ทักษะ   ให้แค่ฉายา แบบของแต่งบ้าน และเบ็ดกับเหยื่อ ไม่มีดาเมจ
@@ -41,10 +41,10 @@
   // โซนของจุด: spot.zone หรือแมพที่เกมบอกไว้ด้วย enter(map) หรือหาเองจากแมพที่โหลดอยู่ใน AldriaWorld
   let here = null; R.enter = map => { here = map; };
   const place = spot => { let m = here && here.spots && here.spots.includes(spot) ? here : null; if (!m && root.AldriaWorld && root.AldriaWorld.maps) m = Object.values(root.AldriaWorld.maps).find(q => q && q.spots && q.spots.includes(spot)); m = m || here; const zone = spot.zone || (m && m.zone) || 1; return { zone: clamp(zone, 1, 15), key: (spot.map || (m && m.id) || 'z' + zone) + ':' + (spot.id === undefined ? spot.gather : spot.id) }; };
-  // จุดนี้มีอะไร พร้อมเก็บไหม   { kind, id, name, ready, left (วินาที), zone, key }   ปลาไม่บอกล่วงหน้าว่าตัวไหน
+  // spot.slot = 'herb1' หรือ 'herb2' ถ้าอยากกำหนดชนิดเอง   จุดนี้มีอะไร พร้อมเก็บไหม   { kind, id, name, ready, left (วินาที), zone, key }   ปลาไม่บอกล่วงหน้าว่าตัวไหน
   R.peek = (spot, player, now) => {
     const s = R.state(player), { zone, key } = place(spot), kind = spot.gather, t = now === undefined ? R.clock() : now, left = Math.max(0, (s.nodes[key] || 0) - t);
-    const slot = kind === 'herb' ? 'herb' + (hash(key + '/' + (s.turn[key] || 0)) < 0.5 ? 1 : 2) : kind, g = kind === 'fish' ? null : D.of(zone, slot); return { kind, zone, key, ready: left <= 0, left, id: g ? g.id : null, name: g ? g.name : 'จุดตกปลา', verb: D.JOBS[kind] };
+    const slot = kind === 'herb' && spot.slot ? spot.slot : kind === 'herb' ? 'herb' + (hash(key + '/' + (s.turn[key] || 0)) < 0.5 ? 1 : 2) : kind, g = kind === 'fish' ? null : D.of(zone, slot); return { kind, zone, key, ready: left <= 0, left, id: g ? g.id : null, name: g ? g.name : 'จุดตกปลา', verb: D.JOBS[kind] };
   };
   const rest = (s, key, now, rng) => { s.nodes[key] = Math.round(now + C.RESPAWN[0] + rng() * (C.RESPAWN[1] - C.RESPAWN[0])); s.turn[key] = (s.turn[key] || 0) + 1; for (const k in s.nodes) if (s.nodes[k] < now - 60) delete s.nodes[k]; };
   R.at = (spot, player, o) => {
