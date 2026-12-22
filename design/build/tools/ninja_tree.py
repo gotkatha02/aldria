@@ -10,10 +10,10 @@ import math
 HARD = ('มึน', 'แช่แข็ง', 'ตรึง', 'ใบ้')                                 # control that stops a monster (game: G.CC_KEY)
 HIDERS = ('ซ่อนตัว', 'อำพรางกาย', 'ระเบิดควันนินจา')                      # skills that hide the hero
 SINGLE = ('st', 'st2')
-SUMS = ('chakra', 'chakra_regen', 'bottomless', 'afterdodge', 'control', 'seal', 'lowhp', 'unseen', 'clones', 'rx', 'rx_mark',
+SUMS = ('chakra', 'chakra_regen', 'afterdodge', 'control', 'seal', 'lowhp', 'unseen', 'clones', 'rx', 'rx_mark',
         'rx_spread', 'rx_rest')
-PAIRS = ('sunder', 'dream', 'clone_life')                                 # two numbers: the second is kept under name + '2'
-LAST = ('boss_control', 'one_bar', 'kill_stealth')
+PAIRS = ('sunder', 'dream', 'clone_life', 'kill_stealth', 'bottomless', 'held')                                 # two numbers: the second is kept under name + '2'
+LAST = ('boss_control', 'one_bar')
 
 
 def add(t, m):
@@ -65,6 +65,17 @@ def rates(M, gems):
     return out
 
 
+def under_control(gems, rate, pack):
+    """Seconds of control per second the skills put on a target: (single target, each of a pack)."""
+    out = [0.0, 0.0]
+    for g in gems:
+        if g['name'] in rate:
+            s = max([c['value'] * c['chance'] for c in g['cc'] if c['status'] in HARD] or [0.0]) * rate[g['name']]
+            out[0] += s
+            out[1] += s / (pack if g['shape'] in SINGLE else 1)
+    return out
+
+
 def reaction_share(N, gems, rate, main, mark_s, rest_s, spread, pack):
     """Damage of elemental reactions as a share of the build's DPS. The main attack keeps its element on the target all
     the time; a second element has to land while the first still sticks, and the target rests after every reaction."""
@@ -101,8 +112,11 @@ def average(M, gems, main, N):
         ch = max([c['chance'] for c in g['cc'] if c['status'] in HARD] or [0.0])
         n[0] += ch * rate[g['name']]
         n[1] += ch * rate[g['name']] * (1 / pack if g['shape'] in SINGLE else 1.0)
+    held = under_control(gems, rate, pack)
     for i in (0, 1):
         live[i] *= 1 + get('dream') * min(1.0, get('dream2') * n[i])
+        q = min(1.0, T['held_share'][i] * held[i] * (1 + get('control')))
+        live[i] *= 1 + get('held') * q - get('held2') * (1 - q)
     for g in cast:
         r, sp = rate[g['name']], g['_spec'].get('sp', [])
         if 'sunder' in sp:
@@ -138,11 +152,15 @@ def average(M, gems, main, N):
             for g in L:
                 M.boost.setdefault(g['name'], [1.0, 1.0])[i] *= 1 + x * f
     if get('unseen'):
-        n = T['unhit_share'] / T['unhit_s'] + total([g for g in cast if g['name'] in HIDERS])
-        boost(hits, get('unseen'), [n, n + (T['kills_per_s'] if get('kill_stealth') else 0.0)])
+        n = total([g for g in cast if g['name'] in HIDERS])
+        boost(hits, get('unseen'), [n + T['calm_per_s'][0], n + T['calm_per_s'][1] + (T['shadow_per_s'] if get('kill_stealth') else 0.0)])
     if get('afterdodge'):
-        n = 1 / T['dodge_every_s'] + total([g for g in cast if g['role'] == 'move'])
-        boost([g for g in hits if school(g) == 'กระบวนท่า'], get('afterdodge'), [n, n])
+        n = total([g for g in cast if g['role'] == 'move'])
+        boost([g for g in hits if school(g) == 'กระบวนท่า'], get('afterdodge'), [n + x for x in T['dodge_per_s']])
+    if get('kill_stealth2'):                                              # hidden after a kill: only a pack gives kills
+        for g in gems:
+            if g.get('damage') and school(g) == 'ลอบสังหาร':
+                M.boost.setdefault(g['name'], [1.0, 1.0])[1] *= 1 + get('kill_stealth2') * T['hidden_share']
     if get('weave_chakra'):
         n = total([g for g in cast if not school(g)])
         boost([g for g in hits if school(g)], get('weave_chakra'), [n, n], bool(m and not school(m)))
@@ -166,7 +184,7 @@ def income(M, gems, main, pack, N, level):
     cast), and kills, which only a pack gives."""
     C, t = N['chakra'], M.nt
     own = 0.0 if t.get('bottomless') else (C['regen'] + C['regen_per_level'] * level) * (1 + t.get('chakra_regen', 0.0))
-    v = own + C['main_attack_per_s']
+    v = own + C['main_attack_per_s'] * (1 + ((t.get('bottomless2') or 1) - 1) * N['tree']['swing_share'])      # a boss fight has pauses
     if pack and (t.get('chakra_kill') or t.get('chakra_kill_own')):
         mine = [g['name'] for g in gems if g.get('ninja_school') == 'ลอบสังหาร' and g.get('damage')]
         v += N['tree']['kills_per_s'] * (t.get('chakra_kill', 0.0) + t.get('chakra_kill_own', 0.0) * (0.7 if main in mine else 0.3 if mine else 0.0))

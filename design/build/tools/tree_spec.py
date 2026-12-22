@@ -43,13 +43,15 @@ switches each one on and off for real, game/src/53_support.js)
   scopes for 'inc' and 'more': 'นินจา' = every ninja skill, 'สำนัก:X' = the skills of a school, 'นอก:X' = all others,
                                'ติดธาตุ' = skills that leave an element mark, 'ร่างแยก!' = the skill that calls clones
   ('chakra', n) bar +n   ('chakra_regen', x) own regen   ('chakra_kill', n[, school]) chakra for a kill (by a skill of the
-  school)   ('bottomless', x) bar +x, but no own regen: only hits and kills fill it
-  ('one_bar', size) SP and chakra in one bar that holds size x one full bar; prices are % of the old bars
+  school)   ('bottomless', x, k) bar +x, but no own regen: only kills and hits (k times as much) fill it
+  ('one_bar', size) SP and chakra in one bar that holds size x one full bar and fills 30% slower; prices are % of the
+  old bars, the main skill is free
   ('sunder', x, s) cracked armour takes +x more, s longer   ('afterdodge', x) first taijutsu skill after a dash or dodge
   ('control', x) control lasts longer   ('dream', x, s) enemies just out of control take +x for s
-  ('seal', n) the seal lands on n more   ('boss_control', share) of the full time   ('slower', scope, x) cooldown +x
+  ('held', x, less) enemies under control take +x, all others -less   ('seal', n) the seal lands on n more
+  ('boss_control', share) of the full time   ('slower', scope, x) cooldown +x
   ('lowhp', x) damage to enemies under 30% HP   ('unseen', x) first skill out of stealth or after 4 s without a hit
-  ('kill_stealth', s) a kill hides you   ('clones', n) ('clone_life', s, hp) ('clone_swap',) ('own', x) your own damage
+  ('kill_stealth', s, x) a kill hides you (monsters go for the shadow you left), assassin skills do +x while hidden   ('clones', n) ('clone_life', s, hp) ('clone_swap',) ('own', x) your own damage
   ('rx', x) reaction damage   ('rx_mark', s) marks last longer   ('rx_spread', n) one more enemy   ('rx_rest', s)
   ('weave', 'chakra' | 'sp', x) after a skill of the other kind, the next skill of this kind within 4 s
 """
@@ -103,9 +105,9 @@ SMALL = {
     'taijutsu': ('ดาเมจกระบวนท่า +5%', [('inc', 'สำนัก:กระบวนท่า', 0.05)]),
     'control': ('เวลาควบคุม +5%', [('control', 0.05)]),
     'lowhp': ('ดาเมจใส่เป้าที่ HP ต่ำกว่า 30% +5%', [('lowhp', 0.05)]),
-    'clone': ('ดาเมจร่างแยก +8%', [('inc', 'ร่างแยก!', 0.08)]),
-    'chregen': ('ฟื้นจักระ +6%', [('chakra_regen', 0.06)]),
-    'rx': ('ดาเมจปฏิกิริยาธาตุ +8%', [('rx', 0.08)]),
+    'clone': ('ดาเมจร่างแยก +20%', [('inc', 'ร่างแยก!', 0.20)]),
+    'chregen': ('ฟื้นจักระ +6% ดาเมจสกิลนินจา +3%', [('chakra_regen', 0.06), ('inc', 'นินจา', 0.03)]),
+    'rx': ('ดาเมจปฏิกิริยาธาตุ +12%', [('rx', 0.12)]),
     'both': ('SP สูงสุด +3% จักระสูงสุด +2', [('sp', 0.03), ('chakra', 2)]),
 }
 
@@ -483,32 +485,35 @@ NINJA = [
                    [('more', 'สำนัก:กระบวนท่า', 0.30), ('more', 'นอก:กระบวนท่า', -0.20)])),
     dict(school='มายา', small='control',                                                        # ราคะ | โลภ
          notables=[('ฝันซ้อนฝัน', 'ศัตรูที่เพิ่งหลุดจากการควบคุมรับดาเมจ +8% อีก 3 วิ', [('dream', 0.08, 3)]),
-                   ('ยันต์สองแผ่น', 'ผนึกวิชาโดนศัตรูข้างๆ เพิ่มอีก 1 ตัว', [('seal', 1)])],
-         keystone=('ตื่นไม่เป็น', 'บอสโดนควบคุม 45% ของเวลาเต็ม (เดิม 25%) แต่สกิลมายาคูลดาวน์นานขึ้น 30%',
-                   [('boss_control', 0.45), ('slower', 'สำนัก:มายา', 0.30)])),
+                   ('ยันต์สองแผ่น', 'ผนึกวิชาโดนศัตรูข้างๆ เพิ่มอีก 1 ตัว และเวลาควบคุม +10%', [('seal', 1), ('control', 0.10)])],
+         keystone=('ตื่นไม่เป็น', 'บอสโดนควบคุม 45% ของเวลาเต็ม (เดิม 25%) ศัตรูที่โดนควบคุมอยู่รับดาเมจ +60% แต่ตัวที่ไม่โดน −10% และสกิลมายาคูลดาวน์นานขึ้น 20%',
+                   [('boss_control', 0.45), ('held', 0.60, 0.10), ('slower', 'สำนัก:มายา', 0.20)])),
     dict(school='ลอบสังหาร', small='lowhp',                                                     # โลภ | ริษยา
-         notables=[('มาแล้วไม่บอก', 'สกิลครั้งแรกหลังล่องหน หรือหลังไม่โดนตีครบ 4 วิ แรงขึ้น 40%', [('unseen', 0.40)]),
+         notables=[('มาแล้วไม่บอก', 'สกิลครั้งแรกหลังล่องหน หรือหลังไม่โดนตีครบ 4 วิ แรงขึ้น 35%', [('unseen', 0.35)]),
                    ('เก็บงานเรียบร้อย', 'ฆ่าศัตรูด้วยสกิลลอบสังหารคืนจักระ 8', [('chakra_kill', 8, 'ลอบสังหาร')])],
-         keystone=('เหลือแค่เงา', 'ฆ่าศัตรูแล้วล่องหน 1.5 วิ แต่ HP สูงสุด −15%', [('kill_stealth', 1.5), ('hp', -0.15)])),
+         keystone=('เหลือแค่เงา', 'ฆ่าศัตรูแล้วล่องหน 1.5 วิ มอนไปรุมเงาที่ทิ้งไว้ ระหว่างนั้นสกิลลอบสังหารแรงขึ้น 25% แต่ HP สูงสุด −15%',
+                   [('kill_stealth', 1.5, 0.25), ('hp', -0.15)])),
     dict(school='ร่างแยก', small='clone',                                                       # ริษยา | เกียจคร้าน
-         notables=[('ร่างที่สี่', 'แยกเงาร่างได้เพิ่มอีก 1 ตัว', [('clones', 1)]),
-                   ('อยู่ต่ออีกนิด', 'ร่างแยกอยู่นานขึ้น 3 วิ HP ของร่างแยก +50%', [('clone_life', 3, 0.50)])],
-         keystone=('ใครตัวจริง', 'ร่างแยก +2 ตัว กดหลบแล้วสลับที่กับร่างที่ใกล้ที่สุด แต่ดาเมจของตัวจริง −20%',
-                   [('clones', 2), ('clone_swap',), ('own', -0.20)])),
+         notables=[('ร่างที่สี่', 'แยกเงาร่างได้เพิ่มอีก 1 ตัว ร่างแยกแรงขึ้น 8%', [('clones', 1), ('more', 'ร่างแยก!', 0.08)]),
+                   ('อยู่ต่ออีกนิด', 'ร่างแยกอยู่นานขึ้น 3 วิ HP ของร่างแยก +50% ร่างแยกแรงขึ้น 8%', [('clone_life', 3, 0.50), ('more', 'ร่างแยก!', 0.08)])],
+         keystone=('ใครตัวจริง', 'ร่างแยก +2 ตัว กดหลบแล้วสลับที่กับร่างที่ใกล้ที่สุด แต่ดาเมจของตัวจริง −10%',
+                   [('clones', 2), ('clone_swap',), ('own', -0.10)])),
     dict(school='จักระ', small='chregen',                                                       # เกียจคร้าน | ตะกละ
-         notables=[('หายใจให้ลึก', 'จักระสูงสุด +20', [('chakra', 20)]),
-                   ('กินจักระเป็นของว่าง', 'ฆ่าศัตรูได้จักระ 2', [('chakra_kill', 2)])],
-         keystone=('ถังไม่มีก้น', 'จักระสูงสุด +60% แต่ไม่ฟื้นเอง ได้จากการตีโดนกับการฆ่าเท่านั้น', [('bottomless', 0.60)])),
+         notables=[('หายใจให้ลึก', 'จักระสูงสุด +25 ดาเมจสกิลนินจา +12%', [('chakra', 25), ('inc', 'นินจา', 0.12)]),
+                   ('กินจักระเป็นของว่าง', 'ฆ่าศัตรูได้จักระ 3 สกิลนินจาคูลดาวน์เร็วขึ้น 8%', [('chakra_kill', 3), ('slower', 'นินจา', -0.08)])],
+         keystone=('ถังไม่มีก้น', 'จักระสูงสุด +60% แต่ไม่ฟื้นเอง ได้จากการตีโดน (2.8 เท่าของเดิม) กับการฆ่า (ตัวละ 3) เท่านั้น',
+                   [('bottomless', 0.60, 2.8), ('chakra_kill', 3)])),
     dict(school='คาถาธาตุ', small='rx',                                                         # ตะกละ | หยิ่งผยอง
-         notables=[('ธาตุติดมือ', 'ธาตุติดศัตรูนาน 6 วิ (เดิม 4)', [('rx_mark', 2)]),
+         notables=[('ธาตุติดมือ', 'ธาตุติดศัตรูนาน 6 วิ (เดิม 4) และดาเมจปฏิกิริยาธาตุ +20%', [('rx_mark', 2), ('rx', 0.20)]),
                    ('ลามไปข้างบ้าน', 'ปฏิกิริยาธาตุโดนศัตรูข้างๆ เพิ่มอีก 1 ตัว', [('rx_spread', 1)])],
-         keystone=('ฟ้าดินไม่พัก', 'ศัตรูพักปฏิกิริยาแค่ 1 วิ (เดิม 2) แต่ดาเมจตรงของสกิลธาตุ −20%',
-                   [('rx_rest', -1), ('more', 'ติดธาตุ', -0.20)])),
+         keystone=('ฟ้าดินไม่พัก', 'ศัตรูพักปฏิกิริยาแค่ 1 วิ (เดิม 2) และดาเมจปฏิกิริยาธาตุ +70% แต่ดาเมจตรงของสกิลธาตุ −15%',
+                   [('rx_rest', -1), ('rx', 0.70), ('more', 'ติดธาตุ', -0.15)])),
     dict(school='สองวิชา', small='both',                                                        # หยิ่งผยอง | โทสะ
          notables=[('ดาบก่อนคาถา', 'ใช้สกิล SP แล้ว สกิลนินจาครั้งถัดไปใน 4 วิ แรงขึ้น 15%', [('weave', 'chakra', 0.15)]),
                    ('คาถาก่อนดาบ', 'ใช้สกิลนินจาแล้ว สกิล SP ครั้งถัดไปใน 4 วิ แรงขึ้น 15%', [('weave', 'sp', 0.15)])],
-         keystone=('ถังเดียวพอ', 'SP กับจักระรวมเป็นถังเดียว จุ 160% ของถังเดิม ทุกสกิลจ่ายจากถังนี้ ราคาคิดเป็น % ของถังเดิมแต่ละแบบ',
-                   [('one_bar', 1.6)])),
+         keystone=('ถังเดียวพอ', 'SP กับจักระรวมเป็นถังเดียว จุ 160% ของถังเดิม ทุกสกิลจ่ายจากถังนี้ ราคาคิดเป็น % ของถังเดิมแต่ละแบบ '
+                                 'สกิลหลักใช้ฟรี สลับใช้สกิล SP กับสกิลนินจาแล้วแรงขึ้น 12% แต่ถังฟื้นช้าลง 30%',
+                   [('one_bar', 1.6), ('weave', 'chakra', 0.12), ('weave', 'sp', 0.12)])),
 ]
 
 assert list(TREE) == SECTORS or set(TREE) == set(SECTORS)

@@ -36,7 +36,7 @@
       const base = pool === 'chakra' ? (g.chakra || 0) * one(M.costm, g.name)
         : g.role !== 'spam' && g.role !== 'channel' ? use : spend ? spend / E.C.MAXSP * spMax(L) : use / (g.role === 'spam' ? g.time_s || 1 : 1);
       // paid with HP: chakra by share of HP (ninja.json), SP by the text of the keystone (1 SP = 1 HP) or of the rune
-      const k = kit[g.name] = { g, pool: one1 ? 'sp' : pool, cd: Math.max(0.8, (g.cooldown_s || 4) * one(M.cdm, g.name) * (1 - st.cdr)), dur: g.duration_s || 6, cost: blood ? 0 : one1 ? base * pc[pool] : base,
+      const k = kit[g.name] = { g, pool: one1 ? 'sp' : pool, cd: Math.max(0.8, (g.cooldown_s || 4) * one(M.cdm, g.name) * (1 - st.cdr)), dur: g.duration_s || 6, cost: blood || (one1 && /spam|channel/.test(g.role)) ? 0 : one1 ? base * pc[pool] : base,
         hpCost: !blood ? 0 : pool === 'chakra' ? base * CH.hp_pct_per_chakra / 100 : base * bloodRate(cfg, g, M) / Math.max(1, st.maxHp), m: 1, fx: {} };
       for (const f of g.effects || []) k.fx[f.label] = (f.L1 + (f.L20 - f.L1) * (lv - 1) / 19) / 100 * eff;
       if (liveNames.has(g.name) && (g.role === 'buff' || g.role === 'curse')) {
@@ -54,7 +54,7 @@
     const keep = cfg.gems.filter(n => !liveNames.has(n)), def = E.fullDefence(Object.assign({}, cfg, { gems: keep }), L, E.defence(cfg, L));
     def.def_ *= st.gear.def; def.max_hp *= st.gear.hp;
     const av = (lab) => auras.reduce((a, g) => a + (kit[g.name].fx[lab] || 0), 0);
-    wrapClones();
+    wrapAllies();
     return { kit, K0, def, dps: st.dps, nt, one: one1 ? { sp: pc.sp, chakra: slow1 * pc.chakra } : null, spMax: spm, pools: { sp, chakra: ch }, basic: st.dps * 1.25 * M.selfm[0] / Math.max(1e-9, r.st_u),
       max: (one1 ? sp : ch).max, reserve: (one1 ? sp : ch).reserve, usable: (one1 ? sp : ch).usable, regen: (one1 ? sp : ch).regen, auras, move: av('ความเร็วเคลื่อนที่ %'), thorns: av('สะท้อนดาเมจประชิด %'), slowNear: av('ศัตรูรอบตัวช้าลง %'),
       procs: auras.filter(g => (st.frac[g.name] || 0) > 0.001) };
@@ -120,6 +120,7 @@
       if (c > 0 && p.sp - c < Math.min(keep, p.num.pools.sp.usable * 0.5)) { dmg = Math.min(dmg, p.num.basic * iv); const s = statOf(W, 'sp'); s.dry += iv; }
       else { p.sp -= c; if (p.num.one) p.ch = p.sp; statOf(W, 'sp').spent += c; if (k.hpCost > 0) p.hp = Math.max(1, p.hp - p.maxHp * k.hpCost * iv); }
     }
+    if (isMain && nodes(p).bottomless2) G.gainChakra(p, CH.main_attack_per_s * G.mainInterval(p, g) * (nodes(p).bottomless2 - 1));      // ถังไม่มีก้น: the swing itself gave 1x
     return useGem(W, p, g, tgt, dmg * nextUse(W, p, g, isMain), isMain);
   };
   // says which bar ran out
@@ -257,6 +258,7 @@
     const t = nodes(p);
     if (t.lowhp && e.hp < e.maxHp * 0.3) m *= 1 + t.lowhp;
     if (e.dream && W.t >= e.dream.from && W.t < e.dream.to) m *= 1 + t.dream;
+    if (t.held) m *= e.st.stun > 0 || e.st.freeze > 0 || e.st.root > 0 || e.st.silence > 0 ? 1 + t.held : 1 - t.held2;
     return m * G.vuln(e);
   };
   G.takenNow = (W, p, mL, magic, el, from) => {
@@ -271,6 +273,7 @@
   const nodes = p => (p && p.num && p.num.nt) || NONE;
   const live = p => p.nj || (p.nj = { opened: -99, dash: -99, sp: -99, chakra: -99, hid: false, roll: false });
   const nearestTo = (W, e, r, n, skip) => G.enemiesIn(W, q => q !== e && !(skip && skip.has(q.id)) && G.inCircle(q, e.x, e.z, r)).sort((a, b) => G.dd(a.x, a.z, e.x, e.z) - G.dd(b.x, b.z, e.x, e.z)).slice(0, n);
+  const count = (W, k) => { if (W.stat) { const q = W.stat.node = W.stat.node || {}; q[k] = (q[k] || 0) + 1; } };          // how often each effect happens (tests, sim_nodes.js)
   const say = (W, p, text, col) => { if (W.t - (p.sayT || -9) < 1.5) return; p.sayT = W.t; G.floatText(W, p.x, p.z, p.h + 34, text, col || '#d8c4ff', 15); };
 
   // a skill that is stronger the next time only: out of hiding or unhurt for 4 s, after a dash, after the other kind of skill
@@ -278,12 +281,13 @@
     const t = nodes(p); if (t === NONE) return 1;
     const j = live(p), k = p.num.kit[g.name], mine = g.school ? 'chakra' : 'sp', other = g.school ? 'sp' : 'chakra'; let m = 1;
     if (!isMain && k) {
-      m = 1 / k.boost;
-      if (t.unseen && ((p.stealth && !j.hid) || W.t - Math.max(p.lastHurt, j.opened) >= N.tree.unhit_s)) { m *= 1 + t.unseen; j.opened = W.t; j.hid = p.stealth; say(W, p, 'มาแล้วไม่บอก!'); }
-      if (t.afterdodge && g.school === 'กระบวนท่า' && W.t - j.dash <= WINDOW) { m *= 1 + t.afterdodge; j.dash = -99; say(W, p, 'เท้าเบาแต่เตะหนัก!', '#ffd9a0'); }
+      m = 1 / k.boost; count(W, 'uses');
+      if (t.unseen && ((p.stealth && !j.hid) || W.t - Math.max(p.lastHurt, j.opened) >= N.tree.unhit_s)) { m *= 1 + t.unseen; count(W, p.stealth && !j.hid ? 'shadow' : 'calm'); j.opened = W.t; j.hid = p.stealth; say(W, p, 'มาแล้วไม่บอก!'); }
+      if (t.afterdodge && g.school === 'กระบวนท่า' && W.t - j.dash <= WINDOW) { m *= 1 + t.afterdodge; count(W, 'dash'); j.dash = -99; say(W, p, 'เท้าเบาแต่เตะหนัก!', '#ffd9a0'); }
       const x = t['weave_' + mine];
-      if (x && W.t - j[other] <= WINDOW) { m *= 1 + x; j[other] = -99; }
+      if (x && W.t - j[other] <= WINDOW) { m *= 1 + x; count(W, 'weave'); j[other] = -99; }
     }
+    if (t.kill_stealth2 && g.school === 'ลอบสังหาร' && p.buffs.some(b => b.name === 'เหลือแค่เงา')) m *= 1 + t.kill_stealth2;
     j[mine] = W.t; if (g.role === 'move') j.dash = W.t;
     return m;
   }
@@ -297,7 +301,7 @@
     if (p.dodgeT > 0 && !j.roll) j.dash = W.t;                       // a skill that carries the hero began
     const r = updatePlayer(W, dt, inp);
     if (p.dodgeCd > cd) { j.dash = W.t; if (t.clone_swap) swap(W, p); }       // the dodge button
-    j.roll = p.dodgeT > 0; if (!p.stealth) j.hid = false;
+    j.roll = p.dodgeT > 0; if (!p.stealth) j.hid = false; if (j.shade && W.t >= j.shade.until) { j.shade.dead = true; j.shade = null; }
     return r;
   };
   // ใครตัวจริง: the hero and the nearest clone change places, and whoever was after the hero now faces the clone
@@ -306,7 +310,7 @@
     [p.x, a.x] = [a.x, p.x]; [p.z, a.z] = [a.z, p.z]; a.tgt = null;
     for (const e of W.ents) if (e.tg === p && !e.boss) { e.tg = a; e.tgT = 1.2; }
     for (const q of [p, a]) G.burst(W, q.x, q.z, 60, '#e6dcf4', 9, 130, 0.45);
-    if (W.stat) W.stat.swap = (W.stat.swap || 0) + 1;
+    count(W, 'swap');
   };
 
   // hits and kills
@@ -320,10 +324,13 @@
   };
   const killed = (W, p, o, t) => {
     const g = o && o.gem && G.GEM.get(o.gem), own = t.chakra_kill_own && g && g.school === 'ลอบสังหาร' ? t.chakra_kill_own : 0, v = (t.chakra_kill || 0) + own;
-    if (v) { G.gainChakra(p, v); if (own) say(W, p, 'คืนจักระ +' + v, '#7ac8ff'); if (W.stat) W.stat.killChakra = (W.stat.killChakra || 0) + v; }
-    if (t.kill_stealth && !p.dead) {
+    if (v) { G.gainChakra(p, v); if (own) say(W, p, 'คืนจักระ +' + v, '#7ac8ff'); count(W, 'kills'); }
+    if (t.kill_stealth && !p.dead) { count(W, 'hide');
       p.buffs = p.buffs.filter(b => b.name !== 'เหลือแค่เงา'); p.buffs.push({ name: 'เหลือแค่เงา', t0: W.t, until: W.t + t.kill_stealth, m: 1, stealth: true });
-      p.stealth = true; live(p).hid = false;
+      p.stealth = true; const j = live(p); j.hid = false; if (j.shade) j.shade.dead = true;
+      // what is left behind: monsters that had their eyes on the hero go for it and strike the air
+      j.shade = { id: 'shade', ally: true, shade: true, x: p.x, z: p.z, vx: 0, vz: 0, r: p.r, h: p.h, face: p.face, dir: p.dir, hp: 1, maxHp: 1, dead: false, iframe: 1e9, st: {}, until: W.t + t.kill_stealth };
+      G.fx(W, { kind: 'puff', x: p.x, z: p.z, life: 0.5 });
     }
   };
 
@@ -343,15 +350,15 @@
     const hit = W.rxHit; W.rxHit = null;
     // ลามไปข้างบ้าน: one more enemy nearby that the reaction itself did not reach
     if (r && t.rx_spread) for (const q of nearestTo(W, e, 340, t.rx_spread, hit)) {
-      G.bolt(W, [[e.x, e.z, e.h * 0.5], [q.x, q.z, q.h * 0.5]], G.RX_COL[r.pair[0]], 0.25); if (W.stat) W.stat.rxSpread = (W.stat.rxSpread || 0) + 1;
+      G.bolt(W, [[e.x, e.z, e.h * 0.5], [q.x, q.z, q.h * 0.5]], G.RX_COL[r.pair[0]], 0.25); count(W, 'spread');
       G.hitEnemy(W, q, (W.player.dps || 0) * r.dps_s, { el: r.element, gem: r.name, noCrit: true, reaction: true, fromX: e.x });
       if (r.status === 'ตาบอด') G.blind(q, r.value / 100, r.seconds); else if (r.status && !q.dead) G.control(W, q, r.status, r.seconds, { cut: true });
     }
     return r;
   };
 
-  // more clones that stay longer and take more (55_allies.js is loaded after this file)
-  const wrapClones = () => {
+  // more clones that stay longer and take more, and the shadow a hidden hero leaves (55_allies.js is loaded after this file)
+  const wrapAllies = () => {
     const spawn = G.spawnClones; if (!spawn || spawn.nodes) return;
     G.spawnClones = (W, p, g) => {
       const t = nodes(p), C = N.clones; if (!t.clones && !t.clone_life) return spawn(W, p, g);
@@ -360,5 +367,7 @@
       try { spawn(W, p, g); } finally { [C.max, C.hp_share, g.s.n, g.duration_s] = was; }
     };
     G.spawnClones.nodes = true;
+    const monTarget = G.monTarget;
+    G.monTarget = (W, e, dt) => { const r = monTarget(W, e, dt), q = !r && W.player && W.player.nj && W.player.nj.shade; if (q) { e.tg = q; e.tgT = 0.5; } return r || q || null; };
   };
 })();

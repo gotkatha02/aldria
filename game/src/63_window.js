@@ -6,7 +6,15 @@
   const el = G.el, UI = G.UI, TAU = Math.PI * 2, mix = G.mix, rgba = G.rgba, T = G.D.tree, NODE = G.E.NODE;
   const calm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const S = UI.tv = { cam: null, sel: null, hover: null, undo: [], pane: 'node', q: '', hits: null, hitAt: 0, seen: false };
-  const RW = 17.3, RF = 18.9, RHUB = 1.18, SIZE = { small: 0.17, notable: 0.31, keystone: 0.5, start: 0.44 };
+  const RW = 17.3, RF = 18.9, RHUB = 1.2, SIZE = { small: 0.17, notable: 0.31, keystone: 0.5, start: 0.44 };
+
+  // the ninja nodes (design/build, ids 707-770) belong to no sin: a flower of violet glass per school at the rim and the
+  // chakra ring around the middle, whose glass follows the sin of the player
+  const NINJA = 'นินจา', HUB = 'กลาง', GLASS = { [NINJA]: { col: '#b79bff', acc: '#e3d6ff' }, [HUB]: { col: '#b79bff', acc: '#ffe9b8' } }, glassOf = s => GLASS[s] || G.SIN[s];
+  const SIGN = [[/^จักระสูงสุด|^ฟื้นจักระ|หายใจ/, 'wind'], [/^ดาเมจสกิลนินจา|มาแล้วไม่บอก/, 'shuriken'], [/^ดาเมจกระบวนท่า|มือเปล่า/, 'fist'], [/ไม่เคาะประตู/, 'crack'], [/เตะหนัก/, 'kick'], [/^เวลาควบคุม/, 'cage'], [/ฝันซ้อน/, 'eye'], [/ยันต์/, 'seal'], [/ตื่นไม่เป็น/, 'moon'],
+    [/^ดาเมจใส่เป้า|เก็บงาน/, 'reaper'], [/เหลือแค่เงา/, 'ghost'], [/^ดาเมจร่างแยก|ร่างที่สี่/, 'clones'], [/อยู่ต่อ/, 'hourglass'], [/ใครตัวจริง/, 'mask'], [/ของว่าง/, 'jaws'], [/ไม่มีก้น/, 'drop'], [/^ดาเมจปฏิกิริยา/, 'burst'], [/ติดมือ/, 'flame'], [/ข้างบ้าน/, 'chain'], [/ฟ้าดิน/, 'bolt'], [/^SP|ถังเดียว/, 'bubble'], [/^ดาบก่อน/, 'sword'], [/^คาถาก่อน/, 'blades']];
+  for (const n of T.nodes) if (n.ninja) n._ic = [(SIGN.find(([re]) => re.test(n.name)) || [0, 'shuriken'])[1], n.kind === 'keystone' ? '#fff4dc' : '#d9c8ff'];
+  const placeOf = n => (n.ninja ? (n.ninja === 'วงจักระ' ? 'วงจักระกลางต้นไม้' : 'ดอกนินจา ' + n.ninja) : 'แดน' + n.sector + (n.sector2 ? 'กับ' + n.sector2 : ''));
 
   // ------------------------------------------------------------------ geometry: faces of the graph cut into glass
   let geo = null;
@@ -24,24 +32,28 @@
     const holds = (f, x, y) => { let on = false; for (const [u, v] of pairs(f)) { const p = P(u), q = P(v); if ((p[1] > y) !== (q[1] > y) && x < (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]) + p[0]) on = !on; } return on; };
     // the outline of a pane: where the walk comes back to a node, something hangs there (a keystone on its stalk, a wheel on a chain); leave it out
     const outline = f => { for (;;) { const at = new Map(); let i = 0; while (i < f.length && !at.has(f[i])) at.set(f[i], i++); if (i === f.length) return f; const k = at.get(f[i]), a = f.slice(k, i), b = f.slice(i).concat(f.slice(0, k)); f = area(a) > area(b) ? a : b; } };
-    const panes = faces.map(f => ({ f, loop: outline(f) })), outer = panes.reduce((m, q) => (area(q.loop) > area(m.loop) ? q : m)), hub = panes.find(q => q !== outer && holds(q.loop, 0, 0));
+    const panes = faces.map(f => ({ f, loop: outline(f) })), outer = panes.reduce((m, q) => (area(q.loop) > area(m.loop) ? q : m));
+    // the middle: an open round window, or the chakra ring around its notable with seven panes between it and the starts
+    const isN = id => !!NODE.get(id).ninja, heart = N.find(n => n.ninja && Math.hypot(n.x, n.y) < 1e-6), hub = heart ? null : panes.find(q => q !== outer && holds(q.loop, 0, 0));
+    const core = heart ? panes.filter(q => q !== outer && (q.loop.includes(heart.id) || (q.loop.some(isN) && !q.loop.every(isN)))) : [], petal = q => q.loop.length === 6 && q.loop.every(isN);
     // wheels: rings of small nodes with a notable on them or a keystone inside. Their sides are drawn round
-    const wheels = panes.filter(q => q !== outer && q !== hub && q.loop.filter(id => !small(id)).length < 2).map(q => {
+    const wheels = panes.filter(q => q !== outer && q !== hub && !core.includes(q) && (petal(q) || q.loop.filter(id => !small(id)).length < 2)).map(q => {
       const c = [0, 1].map(k => q.loop.reduce((s, id) => s + P(id)[k], 0) / q.loop.length), p = P(q.loop[0]), on = new Set(q.loop), side = r => pairs(r.f).some(([u, v]) => on.has(u) && on.has(v));
       return { q, ring: q.loop, on, c, r: Math.hypot(p[0] - c[0], p[1] - c[1]), key: q.f.find(id => NODE.get(id).kind === 'keystone'), rim: side(outer), hosts: panes.filter(r => r !== q && r !== outer && side(r)) };
     });
-    const bend = new Map(), at = (w, p) => Math.atan2(p[1] - w.c[1], p[0] - w.c[0]); for (const w of wheels) for (const [u, v] of pairs(w.ring)) { bend.set(u + '>' + v, w); bend.set(v + '>' + u, w); }
+    const bend = new Map(), at = (w, p) => Math.atan2(p[1] - w.c[1], p[0] - w.c[0]); const round = heart ? adj.get(heart.id).slice().sort((p, q) => Math.atan2(P(p)[1], P(p)[0]) - Math.atan2(P(q)[1], P(q)[0])) : [];
+    for (const w of [...wheels, { ring: round, c: [0, 0], r: RHUB }]) for (const [u, v] of pairs(w.ring)) { bend.set(u + '>' + v, w); bend.set(v + '>' + u, w); }
     const way = ids => ids.flatMap((id, i) => { const w = i && bend.get(ids[i - 1] + '>' + id); return w ? [...arc(w.c, w.r, at(w, P(ids[i - 1])), at(w, P(id))).slice(1, -1), P(id)] : [P(id)]; });
     const link = (path, u, v) => { const w = bend.get(u + '>' + v), p = P(u); path.moveTo(p[0], p[1]); if (w) { const a = at(w, p), b = at(w, P(v)); path.arc(w.c[0], w.c[1], w.r, a, b, turn(b - a) < 0); } else path.lineTo(...P(v)); };
 
     const rng = G.makeRng(77), pieces = [];
     const L = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
     const add = (poly, sector, nodes, o) => {
-      const { col: base, acc } = G.SIN[sector], v = rng();
+      const v = rng(), tint = sector === HUB ? s => (o && o.pale ? mix(G.SIN[s].col, '#fff6dc', 0.42) : v < 0.5 ? G.SIN[s].col : mix(G.SIN[s].col, G.SIN[s].acc, 0.35)) : null, { col: base, acc } = glassOf(sector);
       const col = o && o.pale ? mix(acc, '#ffe9b8', 0.18 + rng() * 0.12) : v < 0.4 ? base : v < 0.6 ? mix(base, acc, 0.3) : v < 0.78 ? mix(base, '#3a0a4a', 0.22) : v < 0.9 ? mix(base, '#ffe9b8', 0.2) : mix(base, acc, 0.72);
-      let x = 0, y = 0; for (const p of poly) { x += p[0]; y += p[1]; } pieces.push({ poly, col, sector, nodes, c: [x / poly.length, y / poly.length], ang: rng() * TAU, core: !!(o && o.core) });
+      let x = 0, y = 0; for (const p of poly) { x += p[0]; y += p[1]; } pieces.push({ poly, col, sector, nodes, tint, c: [x / poly.length, y / poly.length], ang: rng() * TAU, core: !!(o && o.core) });
     };
-    const sectorOf = id => NODE.get(id).sector;
+    const sectorOf = id => (isN(id) ? NINJA : NODE.get(id).sector);
     // a pane cut from its outline towards a round centre. stops: {p, id, cut, via: {ids, a}} in order; a piece goes from one cut to the next
     const around = (stops, c, r) => {
       const ang = s => (s.via ? s.via.a : Math.atan2(s.p[1] - c[1], s.p[0] - c[0])), n = stops.length, cuts = stops.map((s, i) => i).filter(i => stops[i].cut);
@@ -57,7 +69,7 @@
       add(arc(c, r * q, 0, Math.PI).concat(arc(c, r * q, Math.PI, TAU - 0.001).slice(1)), sector(0), all, { pale: true, core: true });
     };
     for (const w of wheels) flower(w.c, w.r, w.key ? 0.54 : 0.46, w.ring.map(id => at(w, P(id))), k => sectorOf(w.ring[k]), k => [w.ring[k], w.ring[(k + 1) % 6]], w.key ? w.ring.concat(w.key, w.key) : w.ring);
-    const taken = new Set([outer, hub, ...wheels.map(w => w.q)]);
+    const taken = new Set([outer, hub, ...core, ...wheels.map(w => w.q)]);
     for (const w of wheels.filter(x => !x.rim)) {                      // panes around a wheel: cut towards the wheel, along the chains that hold it
       const back = new Set(w.hosts.flatMap(q => pairs(q.loop)).map(([u, v]) => v + '>' + u)), next = new Map(); w.hosts.forEach(q => taken.add(q));
       for (const [u, v] of w.hosts.flatMap(q => pairs(q.loop))) if (!back.has(u + '>' + v) && !(w.on.has(u) && w.on.has(v))) next.set(u, v);
@@ -86,22 +98,33 @@
       for (const [u, v] of [[prev, id], [id, next]]) add([...way([u, v]), ...arc(O, RW, dir(P(v)), dir(P(u)), 0.06)], sectorOf(id), [u, v]);
       const j = top[(k + 1) % top.length], gap = []; for (let m = (i + 1) % rim.length; m !== j; m = (m + 1) % rim.length) gap.push(rim[m]);
       const bigs = gap.filter(x => !small(x)), key = bigs.length > 1 ? null : adj.get(bigs[0]).map(v => (gap.includes(v) ? null : adj.get(v).find(y => NODE.get(y).kind === 'keystone'))).find(x => x != null), first = P(gap[0]), last = P(gap[gap.length - 1]);
-      const mid = dir(first) + turn(dir(last) - dir(first)) / 2, c = key != null ? P(key) : polar(O, 15.15, mid), r = key != null ? 0.88 : 1.28;
-      const stops = way(gap).map(p => ({ p })); for (const x of gap) { const q = stops.find(y => Math.hypot(y.p[0] - P(x)[0], y.p[1] - P(x)[1]) < 1e-6); q.id = x; q.sector = sectorOf(x); q.cut = !small(x) || bend.has(x + '>' + gap[gap.indexOf(x) + 1]) || bend.has(gap[gap.indexOf(x) - 1] + '>' + x) || (bigs.length > 1 && gap.indexOf(x) === (gap.length - 1) / 2); }
+      // between two sins: the ninja flower that grows from the middle of the ring (before there were any: a falling star)
+      const root = gap[(gap.length - 1) / 2], stem = bigs.length > 1 ? adj.get(root).find(isN) : null, door = stem != null && adj.get(stem).find(v => v !== root), fl = stem != null && wheels.find(w => w.on.has(door));
+      const mid = dir(first) + turn(dir(last) - dir(first)) / 2, c = key != null ? P(key) : fl ? fl.c : polar(O, 15.15, mid), r = key != null ? 0.88 : fl ? fl.r : 1.28;
+      const stops = way(gap).map(p => ({ p })); for (const x of gap) { const q = stops.find(y => Math.hypot(y.p[0] - P(x)[0], y.p[1] - P(x)[1]) < 1e-6); q.id = x; q.sector = sectorOf(x); q.cut = !small(x) || bend.has(x + '>' + gap[gap.indexOf(x) + 1]) || bend.has(gap[gap.indexOf(x) - 1] + '>' + x) || (bigs.length > 1 && x === root); if (fl && x === root) q.via = { ids: [stem], a: at(fl, P(door)) }; }
       const n = key != null ? 2 : 4; arc(O, RW, dir(last), dir(first), Math.abs(turn(dir(first) - dir(last))) / (n * 3) + 1e-9).forEach((p, h, l) => { const near = h < l.length / 2 ? bigs[bigs.length - 1] : bigs[0]; stops.push({ p, cut: h % 3 === 0, near: [near], sector: sectorOf(near) }); });
       around(stops, c, r);
       if (key != null) flower(c, r, 0.66, Array.from({ length: 8 }, (_, h) => mid + (h + 0.5) * TAU / 8), () => sectorOf(key), () => [key, bigs[0]], [key]);
-      else { const tip = h => mid + h * TAU / 5, near = h => (h < 2.5 ? bigs[1] : bigs[0]); for (let h = 0; h < 5; h++) add([...arc(c, r, tip(h), tip(h + 1)), polar(c, r * 0.86, tip(h + 1)), polar(c, r * 0.4, tip(h + 0.5)), polar(c, r * 0.86, tip(h))], sectorOf(near(h + 0.5)), gap.slice(3, -3)); add(Array.from({ length: 10 }, (_, h) => polar(c, r * (h % 2 ? 0.4 : 0.86), tip(h / 2))), sectorOf(bigs[0]), gap.slice(3, -3), { pale: true, core: true }); }
+      else if (!fl) { const tip = h => mid + h * TAU / 5, near = h => (h < 2.5 ? bigs[1] : bigs[0]); for (let h = 0; h < 5; h++) add([...arc(c, r, tip(h), tip(h + 1)), polar(c, r * 0.86, tip(h + 1)), polar(c, r * 0.4, tip(h + 0.5)), polar(c, r * 0.86, tip(h))], sectorOf(near(h + 0.5)), gap.slice(3, -3)); add(Array.from({ length: 10 }, (_, h) => polar(c, r * (h % 2 ? 0.4 : 0.86), tip(h / 2))), sectorOf(bigs[0]), gap.slice(3, -3), { pale: true, core: true }); }
     });
-    const inner = hub.loop; for (let i = 0; i < inner.length; i += 3) { const ids = [0, 1, 2, 3].map(k => inner[(i + k) % inner.length]).slice(0, Math.min(4, inner.length - i + 1)), p = ids.map(P); add([...p, ...arc(O, RHUB, dir(p[p.length - 1]), dir(p[0]), 0.06)], sectorOf(ids[1] || ids[0]), ids); }
+    if (heart) {
+      // seven panes from the starts to the ring, cut where the way in runs and halfway between two sins; inside the ring two rows of glass in the colour of the player's sin
+      const loop = [...new Set(core.flatMap(q => q.loop.filter(id => !isN(id))))].sort((p, q) => dir(P(p)) - dir(P(q))), stops = [];
+      loop.forEach((id, i) => { const nx = loop[(i + 1) % loop.length]; stops.push({ p: P(id), id, sector: sectorOf(id), cut: !small(id) }); if (small(id) && small(nx)) stops.push({ p: L(P(id), P(nx), 0.5), cut: true, sector: sectorOf(id) }); });
+      around(stops, O, RHUB);
+      round.forEach((id, i) => { const nx = round[(i + 1) % round.length], a = dir(P(id)), b = a + turn(dir(P(nx)) - a), q = 0.62; add([...arc(O, RHUB, a, b, 0.1), ...arc(O, q, b, a, 0.1)], HUB, [id, nx]); add([O, ...arc(O, q, a, b, 0.1)], HUB, [heart.id, id, nx], { pale: true }); });
+    } else { const inner = hub.loop; for (let i = 0; i < inner.length; i += 3) { const ids = [0, 1, 2, 3].map(k => inner[(i + k) % inner.length]).slice(0, Math.min(4, inner.length - i + 1)), p = ids.map(P); add([...p, ...arc(O, RHUB, dir(p[p.length - 1]), dir(p[0]), 0.06)], sectorOf(ids[1] || ids[0]), ids); } }
 
     // the lines in square parts, so that a close view draws only what it shows
     const parts = new Map(), part = (x, y) => { const k = Math.floor(x / 4.5) + '|' + Math.floor(y / 4.5); let q = parts.get(k); if (!q) parts.set(k, q = { lead: new Path2D(), thin: new Path2D(), box: [99, 99, -99, -99] }); return q; }, grow = (q, p) => { const b = q.box; b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); };
     for (const [a, b] of T.edges) { const p = P(a), q = P(b), k = part((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); link(k.lead, a, b); grow(k, p); grow(k, q); }
     for (const q of pieces) { const k = part(...q.c); q.path = new Path2D(); q.poly.forEach((p, i) => { q.path[i ? 'lineTo' : 'moveTo'](p[0], p[1]); grow(k, p); }); q.path.closePath(); k.thin.addPath(q.path); }
     const thin = new Path2D(); for (const q of pieces) thin.addPath(q.path);
-    return (geo = { pieces, thin, parts: [...parts.values()], adj, P, link, starts: N.filter(n => n.kind === 'start') });
+    return (geo = { pieces, thin, parts: [...parts.values()], adj, P, link, heart, starts: N.filter(n => n.kind === 'start') });
   }
+
+  // for the search box and for test_ninja_glass.js
+  Object.assign(S, { RW, build, find: q => T.nodes.filter(n => n.kind !== 'start' && (n.name + ' ' + n.text + (n.ninja ? ' นินจา ' + n.ninja : '')).toLowerCase().includes(q.toLowerCase())).map(n => n.id) });
 
   // ------------------------------------------------------------------ the glass, painted into a bitmap; a change repaints only the pieces it touches
   const WU = 2 * RW, GS = 52, GP = Math.round(WU * GS); let grain = null, base = null, spare = null; const SHADE = 'rgba(16,4,24,.34)';
@@ -121,11 +144,12 @@
     all('lead', '#150811', 0.17); all('lead', '#66525f', 0.1); c.translate(-0.016, -0.016); all('lead', 'rgba(232,212,220,.55)', 0.026); c.translate(0.016, 0.016);
   }
   function paintGlass(have, sin) {
-    const g = build(); if (!base || base.sin !== sin) base = { sin, c: canvas(GP), lit: g.pieces.map(() => -1) }; const x = base.c.getContext('2d'); x.setTransform(GS, 0, 0, GS, GP / 2, GP / 2); x.lineJoin = 'round';
+    const g = build(); for (const q of g.pieces) if (q.tint) q.col = q.tint(sin);
+    if (!base || base.sin !== sin) base = { sin, c: canvas(GP), lit: g.pieces.map(() => -1) }; const x = base.c.getContext('2d'); x.setTransform(GS, 0, 0, GS, GP / 2, GP / 2); x.lineJoin = 'round';
     const pt = x.createPattern(grainTile(), 'repeat'), glow = canvas(Math.round(GP / 9)), y = glow.getContext('2d'); y.setTransform(GS / 9, 0, 0, GS / 9, glow.width / 2, glow.width / 2);
     const changed = g.pieces.filter((q, i) => { const l = litOf(q, have); if (l > 0.02) { y.fillStyle = rgba(q.col, l); y.fill(q.path); } if (l === base.lit[i]) return false; q.lit = base.lit[i] = l; return true; }), all = changed.length === g.pieces.length;
     for (const q of changed) {
-      const l = q.lit, own = q.sector === sin, k = own ? 1 : 0.84, dim = mix(lum(q.col, 0.52 * k), '#2a1040', 0.14), dim2 = mix(lum(q.col, 0.33 * k), '#1c0a30', 0.18), hot = mix(lum(q.col, 1.42), '#fff0b8', 0.36), warm = lum(q.col, 1.16);
+      const l = q.lit, own = q.sector === sin || q.sector === NINJA || q.sector === HUB, k = own ? 1 : 0.84, dim = mix(lum(q.col, 0.52 * k), '#2a1040', 0.14), dim2 = mix(lum(q.col, 0.33 * k), '#1c0a30', 0.18), hot = mix(lum(q.col, 1.42), '#fff0b8', 0.36), warm = lum(q.col, 1.16);
       let r = 0; for (const p of q.poly) r = Math.max(r, Math.hypot(p[0] - q.c[0], p[1] - q.c[1]));
       const gr = x.createRadialGradient(q.c[0] + Math.cos(q.ang) * r * 0.25, q.c[1] + Math.sin(q.ang) * r * 0.25, 0, q.c[0], q.c[1], r); gr.addColorStop(0, mix(dim, hot, l)); gr.addColorStop(0.55, mix(mix(dim, dim2, 0.5), mix(warm, hot, 0.25), l)); gr.addColorStop(1, mix(dim2, warm, l));
       x.fillStyle = gr; x.fill(q.path);
@@ -148,15 +172,15 @@
   // ------------------------------------------------------------------ nodes, as small sprites
   const SPR = new Map();
   function sprite(n, state) {                                       // state: off, next, on
-    const [ic, icol] = G.nodeIcon(n), own = n.kind === 'start' || n.kind === 'keystone', key = n.kind + ic + icol + state + (own ? n.sector + (n.sector2 || '') : ''); let c = SPR.get(key); if (c) return c;
-    const px = n.kind === 'small' ? 72 : 168, h = px / 2, r = h * 0.62; c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d'); x.translate(h, h); const on = state === 'on', sin = G.SIN[n.sector].col;
+    const [ic, icol] = G.nodeIcon(n), own = n.kind === 'start' || n.kind === 'keystone', key = n.kind + ic + icol + state + (own ? (n.ninja ? NINJA : n.sector + (n.sector2 || '')) : ''); let c = SPR.get(key); if (c) return c;
+    const px = n.kind === 'small' ? 72 : 168, h = px / 2, r = h * 0.62; c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d'); x.translate(h, h); const on = state === 'on', sin = n.ninja ? GLASS[NINJA].col : G.SIN[n.sector].col;
     if (on) { const g = x.createRadialGradient(0, 0, r * 0.6, 0, 0, h); g.addColorStop(0, 'rgba(255,226,140,.85)'); g.addColorStop(1, 'rgba(255,200,90,0)'); x.fillStyle = g; x.fillRect(-h, -h, px, px); }
     const metal = on ? ['#fff6cf', '#f0b63c', '#8a4c10'] : state === 'next' ? ['#fff2d4', '#c9a878', '#5b4030'] : ['#a897a4', '#6b5a68', '#2c1e2c'];
     const mg = x.createLinearGradient(-r, -r, r, r); mg.addColorStop(0, metal[0]); mg.addColorStop(0.5, metal[1]); mg.addColorStop(1, metal[2]);
     const shape = q => { x.beginPath(); if (n.kind === 'small' || n.kind === 'start') x.arc(0, 0, q, 0, TAU); else if (n.kind === 'notable') { for (let i = 0; i < 8; i++) { const a = i * TAU / 8, b = a + TAU / 8; if (!i) x.moveTo(Math.cos(a - TAU / 16) * q * 0.93, Math.sin(a - TAU / 16) * q * 0.93); x.quadraticCurveTo(Math.cos(a) * q * 1.2, Math.sin(a) * q * 1.2, Math.cos(b - TAU / 16) * q * 0.93, Math.sin(b - TAU / 16) * q * 0.93); } } else for (let i = 0; i < 16; i++) { const a = i * TAU / 16 - Math.PI / 2, w = i % 4 === 0 ? 1.34 : i % 2 === 0 ? 1.06 : 0.86; x.lineTo(Math.cos(a) * q * w, Math.sin(a) * q * w); } x.closePath(); };
     shape(r * 1.1); x.fillStyle = '#12060f'; x.fill(); shape(r); x.fillStyle = mg; x.fill();
     const inn = r * (n.kind === 'small' ? 0.74 : 0.78), bg = x.createRadialGradient(-inn * 0.3, -inn * 0.4, 0, 0, 0, inn); const face = own ? sin : on ? '#7a2a3a' : '#33203e'; bg.addColorStop(0, own ? mix(sin, '#ffffff', state === 'off' ? 0 : 0.3) : mix(face, '#ffffff', 0.16)); bg.addColorStop(1, mix(face, '#0c0412', own && state !== 'off' ? 0.3 : 0.55)); shape(inn); x.fillStyle = bg; x.fill();
-    if (own && n.sector2) { const s2 = G.SIN[n.sector2].col, g2 = x.createRadialGradient(-inn * 0.3, -inn * 0.4, 0, 0, 0, inn); g2.addColorStop(0, mix(s2, '#ffffff', state === 'off' ? 0 : 0.3)); g2.addColorStop(1, mix(s2, '#0c0412', state === 'off' ? 0.55 : 0.3)); x.save(); x.rotate(Math.atan2(n.y, n.x) + Math.PI / 2); x.beginPath(); x.rect(0, -px, px, 2 * px); x.rotate(-Math.atan2(n.y, n.x) - Math.PI / 2); x.clip(); shape(inn); x.fillStyle = g2; x.fill(); x.restore(); shape(inn); }
+    if (own && n.sector2 && !n.ninja) { const s2 = G.SIN[n.sector2].col, g2 = x.createRadialGradient(-inn * 0.3, -inn * 0.4, 0, 0, 0, inn); g2.addColorStop(0, mix(s2, '#ffffff', state === 'off' ? 0 : 0.3)); g2.addColorStop(1, mix(s2, '#0c0412', state === 'off' ? 0.55 : 0.3)); x.save(); x.rotate(Math.atan2(n.y, n.x) + Math.PI / 2); x.beginPath(); x.rect(0, -px, px, 2 * px); x.rotate(-Math.atan2(n.y, n.x) - Math.PI / 2); x.clip(); shape(inn); x.fillStyle = g2; x.fill(); x.restore(); shape(inn); }
     x.strokeStyle = 'rgba(10,2,14,.75)'; x.lineWidth = r * 0.06; x.stroke();
     const isz = inn * (n.kind === 'small' ? 1.36 : 1.24); G.icon(x, ic, r * 0.03, r * 0.05, isz, 'rgba(8,2,12,.8)', 2); G.icon(x, ic, 0, 0, isz, on ? '#fff6dc' : own ? (state === 'off' ? mix(sin, '#ffffff', 0.55) : '#fff6dc') : state === 'next' ? icol : mix(icol, '#6a5570', 0.34));
     SPR.set(key, c); return c;
@@ -173,7 +197,7 @@
   function homeView(pl) { const ids = [startId(pl), ...(pl.nodes || [])], ns = ids.map(id => NODE.get(id)); let x0 = 99, x1 = -99, y0 = 99, y1 = -99; for (const n of ns) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); } const o = NODE.get(startId(pl)); if (ns.length < 4) { x0 = x1 = o.x * 1.7; y0 = y1 = o.y * 1.7; } const w = W - inset.l - inset.r, h = H - inset.t - inset.b; return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, s: G.clamp(Math.min(w / (x1 - x0 + 3), h / (y1 - y0 + 3)), Math.min(40, 1.6 * fitS() + 14), 62) }; }
 
   function rebuild(pl, animate) {
-    const have = owned(pl); info = { have, next: new Set() }; const g = build(); for (const id of have) for (const v of g.adj.get(id)) if (!have.has(v)) info.next.add(v);
+    const have = owned(pl); info = { have, next: new Set() }; const g = build(); for (const id of have) for (const v of g.adj.get(id)) if (!have.has(v) && NODE.get(v).kind !== 'start') info.next.add(v);      // the start of another sin is never yours
     allocPath = new Path2D(); for (const [a, b] of T.edges) if (have.has(a) && have.has(b)) g.link(allocPath, a, b);
     if (animate && glass && !calm()) { oldGlass = glass; fadeAt = performance.now(); } else spare = glass; glass = paintGlass(have, pl.sin); preview(pl); dirty = true; kick();
   }
@@ -222,7 +246,8 @@
     c.strokeStyle = 'rgba(255,214,120,.32)'; c.lineWidth = 0.42; c.stroke(allocPath); c.strokeStyle = '#ffc64a'; c.lineWidth = 0.15; c.stroke(allocPath); c.strokeStyle = '#fffbe8'; c.lineWidth = 0.055; c.stroke(allocPath);
     if (prevPath) { const bad = info.mode === 'refund'; c.setLineDash([0.26, 0.2]); c.lineDashOffset = calm() ? 0 : -t * 0.9; c.strokeStyle = bad ? '#3a0a14' : '#2a1238'; c.lineWidth = 0.24; c.stroke(prevPath); c.strokeStyle = bad ? '#ff8d7e' : '#ffffff'; c.lineWidth = 0.13; c.stroke(prevPath); c.setLineDash([]); }
     // hub
-    const hg = c.createRadialGradient(-0.3, -0.4, 0, 0, 0, RHUB); hg.addColorStop(0, mix(sinCol, '#fff6dc', 0.6)); hg.addColorStop(0.6, sinCol); hg.addColorStop(1, mix(sinCol, '#1a0620', 0.45)); c.beginPath(); c.arc(0, 0, RHUB, 0, TAU); c.fillStyle = hg; c.fill(); c.strokeStyle = '#150811'; c.lineWidth = 0.2; c.stroke(); c.strokeStyle = '#e9b64a'; c.lineWidth = 0.09; c.stroke(); G.icon(c, G.SIN[pl.sin].ic, 0.04, 0.06, 1.42, 'rgba(20,4,20,.6)'); G.icon(c, G.SIN[pl.sin].ic, 0, 0, 1.42, '#fff8e4'); c.restore();
+    if (!g.heart) { const hg = c.createRadialGradient(-0.3, -0.4, 0, 0, 0, RHUB); hg.addColorStop(0, mix(sinCol, '#fff6dc', 0.6)); hg.addColorStop(0.6, sinCol); hg.addColorStop(1, mix(sinCol, '#1a0620', 0.45)); c.beginPath(); c.arc(0, 0, RHUB, 0, TAU); c.fillStyle = hg; c.fill(); c.strokeStyle = '#150811'; c.lineWidth = 0.2; c.stroke(); c.strokeStyle = '#e9b64a'; c.lineWidth = 0.09; c.stroke(); G.icon(c, G.SIN[pl.sin].ic, 0.04, 0.06, 1.42, 'rgba(20,4,20,.6)'); G.icon(c, G.SIN[pl.sin].ic, 0, 0, 1.42, '#fff8e4'); }
+    c.restore();
     // nodes
     const near = s < 24, pulse = calm() ? 0.5 : 0.5 + 0.5 * Math.sin(t * 3.4), left = G.unlocks(pl).tree - (pl.nodes || []).length, pv = new Set(prevIds), cur = S.hover || S.sel, hits = S.hits;
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; const names = [];
@@ -304,7 +329,7 @@
     const un = G.unlocks(pl), used = (pl.nodes || []).length, left = un.tree - used; hud.innerHTML = '';
     const go = d => { if (!S.hits || !S.hits.size) return; const a = [...S.hits]; S.hitAt = (S.hitAt + d + a.length) % a.length; const n = NODE.get(a[S.hitAt]); S.hover = null; select(pl, n); flyTo(n.x, n.y, Math.max(S.cam.s, 52)); };
     const count = el('span', { class: 'cnt' }), inp = el('input', { type: 'search', id: 'tvSearch', placeholder: 'ค้นโบนัส เช่น คริ', 'aria-label': 'ค้นโบนัสในต้นไม้', value: S.q, oninput: e => { S.q = e.target.value; find(); }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); go(S.hitAt < 0 ? 1 : 1); } } });
-    const find = () => { const q = S.q.trim().toLowerCase(); S.hits = q ? new Set(T.nodes.filter(n => n.kind !== 'start' && (n.name + ' ' + n.text).toLowerCase().includes(q)).map(n => n.id)) : null; S.hitAt = -1; count.textContent = S.hits ? S.hits.size + ' โหนด' : ''; nav.hidden = !(S.hits && S.hits.size); dirty = true; kick(); };
+    const find = () => { const q = S.q.trim(); S.hits = q ? new Set(S.find(q)) : null; S.hitAt = -1; count.textContent = S.hits ? S.hits.size + ' โหนด' : ''; nav.hidden = !(S.hits && S.hits.size); dirty = true; kick(); };
     const nav = el('button', { class: 'round', 'aria-label': 'ไปโหนดถัดไป', hidden: 'hidden', onclick: () => go(1) }, '›');
     hud.append(el('div', { class: 'tv-pts' + (left > 0 ? ' has' : '') }, el('b', {}, left), el('span', {}, 'แต้มเหลือ', el('small', {}, 'ใช้ไป ' + used + ' จาก ' + un.tree))),
       el('div', { class: 'tv-find' }, inp, count, nav), el('button', { class: 'gold', onclick: () => { S.undo.push(snap(pl)); G.autoBuildTree(pl); after(pl); pl.autoBuild = true; G.save(); const v = homeView(pl); flyTo(v.x, v.y, v.s); G.sfx('rare'); UI.toast('จัดต้นไม้ตามบิ้วตัวอย่างแล้ว กดย้อนกลับได้'); } }, 'จัดให้'));
@@ -319,13 +344,13 @@
   function nodePane(pl, box) {
     const n = S.hover || S.sel; if (!n) { box.append(el('p', { class: 'hint' }, 'แตะโหนดเพื่อดูว่าได้อะไรและใช้กี่แต้ม แตะซ้ำเพื่อลงแต้ม ลากเพื่อเลื่อน จีบนิ้วหรือล้อเมาส์เพื่อซูม')); return; }
     const own = info.have.has(n.id), me = n.id === startId(pl), un = G.unlocks(pl), left = un.tree - (pl.nodes || []).length, cost = prevIds.length, art = G.artEl(sprite(n, own ? 'on' : 'next'), 68);
-    box.append(el('div', { class: 'gb-head' }, art, el('div', {}, el('small', {}, KIND[n.kind] + ' แดน' + n.sector + (n.sector2 ? 'กับ' + n.sector2 : '')), el('h3', {}, n.name))));
+    box.append(el('div', { class: 'gb-head' }, art, el('div', {}, el('small', {}, KIND[n.kind] + ' ' + placeOf(n)), el('h3', {}, n.name))));
     if (n.kind !== 'small') box.append(el('p', {}, n.text));
-    if (!me && n.kind !== 'start') {
+    if (!me && (own || n.kind !== 'start')) {                    // an old save may still hold the start of another sin: it can be given back
       const ids = new Set(prevIds); if (cost) box.append(changeOf(pl, { nodes: own ? pl.nodes.filter(x => !ids.has(x)) : (pl.nodes || []).concat(prevIds) }));
       const label = own ? (cost > 1 ? 'คืนโหนดนี้และที่ต่อไปอีก ' + (cost - 1) : 'คืนแต้ม') : cost > left ? 'แต้มไม่พอ ขาดอีก ' + (cost - left) : 'ลงแต้ม ใช้ ' + cost;
       box.append(el('button', { class: own ? '' : 'gold', disabled: !own && cost > left ? 'disabled' : null, onclick: () => { S.sel = n; act(pl, n); } }, label));
-    } else if (!me) box.append(el('p', { class: 'dim' }, 'จุดเริ่มของคนที่เลือกบาป' + n.sector + ' เดินผ่านมาถึงแดนนี้ได้'));
+    } else if (!me) box.append(el('p', { class: 'dim' }, 'จุดเริ่มของคนที่เลือกบาป' + n.sector + ' ลงแต้มและเดินผ่านไม่ได้'));
   }
   function ascPane(pl, box) {
     const un = G.unlocks(pl), max = un.asc / 2, name = pl.asc || G.fullAscList(pl).asc, a = G.D.ascs.find(x => x.name === name), pick = pl.notables || [], seg = el('div', { class: 'tv-asc' });

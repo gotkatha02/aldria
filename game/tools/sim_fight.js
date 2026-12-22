@@ -8,26 +8,7 @@
 const G = require('./sim_core.js'), fs = require('fs');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const TOTAL = +arg('n', 1000), LEVELS = arg('levels', '14,28,45,62,84,99').split(',').map(Number);
-const HUMAN = { bot: true, skill: 0.6, react: 0.35 };                 // reacts late and misses four warnings in ten
-
-const single = (pl, st, seed) => {
-  const W = G.simWorld(pl, { seed, stats: st }), p = W.player, L = pl.level;
-  const d = G.spawnMon(W, 'หุ่นไล่กาคาวบอย', L, { x: p.x + 100, z: p.z, kind: 'elite' });
-  Object.assign(d, { hp: 1e15, maxHp: 1e15, speed: 0, skills: [], atkT: 1e9, mon: null, heavy: true });
-  G.simRun(W, 60); return { v: W.dealt / 60, W };
-};
-const waves = (pl, st, seed) => {
-  const W = G.simWorld(pl, { seed, stats: st }), p = W.player, mons = G.MON.monsters.filter(m => m.dungeon === W.dungeon && m.kind === 'normal'); let k = 0;
-  const wave = () => { k++; for (let i = 0; i < 9; i++) { const m = mons[i % mons.length], s = i % 2 ? 1 : -1; G.spawnMon(W, m.name, pl.level, { x: G.clamp(p.x + s * (300 + W.rng() * 220), 60, W.length - 60), z: 20 + W.rng() * (G.VIEW.band - 40) }); } };
-  wave();
-  G.simRun(W, 150, Object.assign({ until: () => { if (!G.enemies(W).length) { if (k >= 3) return true; wave(); } return false; } }, HUMAN));
-  return { v: W.t, lost: (W.dmgTaken || 0) / p.maxHp, dead: p.dead, W };
-};
-const boss = (pl, st, seed) => {
-  const W = G.simWorld(pl, { seed, stats: st, floor: 4 }), p = W.player;
-  G.simRun(W, 240, HUMAN);
-  return { v: W.boss ? W.boss.fightT || W.t : W.t, win: !!(W.over && W.over.win), left: W.boss ? W.boss.hp / W.boss.maxHp : 0, lost: (W.dmgTaken || 0) / p.maxHp, W };
-};
+const { single, waves, boss } = G.simFights;
 const mean = a => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length), geo = a => Math.exp(mean(a.map(Math.log)));
 
 const OWN = arg('builds') ? JSON.parse(fs.readFileSync(arg('builds'), 'utf8')) : null, builds = OWN || [];

@@ -242,13 +242,15 @@
   const TREE_W = 2 * (Math.max(...D.tree.nodes.map(n => Math.hypot(n.x, n.y))) + 1.2);      // the whole tree with its labels
   let vb = { x: -TREE_W / 2, y: -TREE_W / 2, w: TREE_W, h: TREE_W };
   let selNode = null, searchHits = new Set();
+  const NINJA_COL = '#b79bff', nodeCol = n => (n.ninja ? NINJA_COL : SIN_COL[n.sector]);          // the ninja nodes belong to no sin
+  const nodePlace = n => (n.ninja ? (n.ninja === 'วงจักระ' ? 'วงจักระกลางต้นไม้' : 'ดอกนินจา ' + n.ninja) : 'ฝั่ง' + n.sector + (n.sector2 ? 'กับ' + n.sector2 : ''));
 
   function buildTree() {
     const NS = 'http://www.w3.org/2000/svg';
     const ge = document.createElementNS(NS, 'g'), gn = document.createElementNS(NS, 'g'), gt = document.createElementNS(NS, 'g');
     const defs = document.createElementNS(NS, 'defs'), two = new Map();
     const fillOf = n => {                                   // a node that belongs to two sins is half and half
-      if (!n.sector2) return SIN_COL[n.sector];
+      if (n.ninja || !n.sector2) return nodeCol(n);
       const id = 'two' + n.sector + n.sector2;
       if (!two.has(id)) {
         two.set(id, 'half' + two.size);
@@ -352,13 +354,14 @@
     }
     const n = E.NODE.get(selNode);
     let btn = '';
-    if (n.kind === 'start') btn = '';
+    if (selNode === start) btn = '';
+    else if (n.kind === 'start' && !have.has(selNode)) btn = '<span class="dim">จุดเริ่มของบาปอื่น ลงแต้มและเดินผ่านไม่ได้</span>';
     else if (have.has(selNode)) btn = `<button type="button" data-act="tdel">เอาออก (−${removalOf(selNode).length})</button>`;
     else {
       const p = E.pathTo(selNode, have);
       btn = p ? `<button type="button" data-act="tadd">เพิ่ม (+${p.length} แต้ม)</button>` : '';
     }
-    box.innerHTML = `<div><b style="color:${SIN_COL[n.sector]}">${esc(n.name)}</b> <span class="dim">· ${esc(NODE_KIND[n.kind])} · ฝั่ง${esc(n.sector + (n.sector2 ? 'กับ' + n.sector2 : ''))}</span><br>${esc(n.text)}</div>${btn}`;
+    box.innerHTML = `<div><b style="color:${nodeCol(n)}">${esc(n.name)}</b> <span class="dim">· ${esc(NODE_KIND[n.kind])} · ${esc(nodePlace(n))}</span><br>${esc(n.text)}</div>${btn}`;
   }
 
   function treeAdd(id) {
@@ -662,7 +665,7 @@
   });
   $('tsearch').addEventListener('input', () => {
     const q = $('tsearch').value.trim();
-    searchHits = new Set(q ? D.tree.nodes.filter(n => n.name.includes(q) || n.text.includes(q)).map(n => n.id) : []);
+    searchHits = new Set(q ? D.tree.nodes.filter(n => (n.name + ' ' + n.text + (n.ninja ? ' นินจา ' + n.ninja : '')).includes(q)).map(n => n.id) : []);
     renderTree();
   });
   $('tfit').addEventListener('click', fitTree);

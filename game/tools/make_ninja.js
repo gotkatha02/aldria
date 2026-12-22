@@ -33,6 +33,8 @@ function kitRunes(P, gems, L) {
   return Object.fromEntries(Object.entries(runes).map(([g, rs]) => [g, rs.map(r => r[0])]));
 }
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
+module.exports = { LEVELS, kitGems, kitRunes };
+if (isMainThread && require.main !== module) return;                 // sim_pick.js only borrows the two functions
 if (!isMainThread) { parentPort.postMessage(workerData.jobs.map(([ki, pi, L]) => { const k = N.kits[ki], P = K.presets[pi]; const gems = kitGems(k, L); return [ki, pi, L, gems, kitRunes(P, gems, L)]; })); return; }
 (async () => {
 const jobs = []; N.kits.forEach((k, ki) => K.presets.forEach((P, pi) => { if (P.kit === k.key) for (const L of LEVELS) jobs.push([ki, pi, L]); }));

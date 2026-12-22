@@ -556,7 +556,7 @@ class FullSim:
         return 1 + f.get('spd_all', 0) + (f.get('spd_atk', 0) + f.get('spd_atk_min', 0) if atk else f.get('spd_matk', 0))
 
     def cost(self, g):
-        if self.M.blood or g['name'] in self.M.hpcost:
+        if self.M.blood or g['name'] in self.M.hpcost or (self.one and g['role'] in ('spam', 'channel')):
             return 0
         if g.get('ninja_school'):
             c = min(self.maxch, g.get('chakra_cost', 0) * self.M.costm[g['name']])
@@ -1089,17 +1089,17 @@ class Fast:
         if M.nt.get('one_bar'):
             have = 0.9 * ((100 * M.nt['one_bar'] - 100 * self.reserve - 100 * (full - pool) / full) / FIGHT
                           + NINJA['tree']['one_bar_regen'] * (100 * REGEN * (1 + M.regen) + 100 * comes / full))
-            need_cd, need_main = 100 * need_cd / spmax + 100 * need / full, 100 * need_main / spmax
-            short = need_cd + need_main - have
-            if short > 0:
-                m = min(short, need_main)
-                if m:
-                    tot *= main(m)
-                if short > m:
-                    tot -= (by_chakra + by_sp) * (short - m) / need_cd * 0.75
+            need = 100 * need_cd / spmax + 100 * need / full                    # the main skill is free
+            if need > have:
+                tot -= (by_chakra + by_sp) * (1 - have / need) * 0.75
             return tot
         have = pool / FIGHT + comes
-        if need > have:
+        if self.build.get('ninja'):
+            # a kit lives on this bar. In the game's own fights (game/tools/sim_fight.js) a dry bar costs it about twice its
+            # share of the uses: the big skills and the buffs are what waits, not the cheap skills
+            buff = self.aura_gain[pack] / (1 + self.aura_gain[pack])
+            tot *= 1 - (1 - (1 - by_chakra / tot) * (1 - buff)) * min(1.0, 2 * max(0.0, 1 - 0.9 * have / need)) if need else 1.0
+        elif need > have:
             tot -= by_chakra * (1 - have / need) * 0.75
         # the SP that comes in pays for the cooldown skills first; the main skill waits when it runs out
         # (10% stays unused: with SP near zero the big skills are not ready when their cooldown ends)
@@ -1269,11 +1269,11 @@ def path_to(v, have, prev):
     return path
 
 
-def pick_tree(F, build, points, runes=None, asc=None, notables=(), offence_share=OFFENCE_SHARE, items=None):
+def pick_tree(F, build, points, runes=None, asc=None, notables=(), offence_share=OFFENCE_SHARE, items=None, choose=None):
     """Like a player with a planner: 70% of the points on damage, the rest on the defence nearest to them. Several
     plans are tried (best damage per point first, with a short, a middle and a long view, and one plan around every
     keystone in reach); the best one is kept (damage first, toughness counts half), its damage nodes in the order
-    that pays off soonest while levelling."""
+    that pays off soonest while levelling. `choose`: takes the plans instead (design/ninja/tools/build_ninja.py)."""
     off_points = round(points * offence_share)
     start, look_at = start_node(build['sin']), for_build(build)
     w = dict(DEF_W, **NT.guard_worth([BY[n] for n in build['gems']], NINJA)) if look_at is None else DEF_W
@@ -1281,11 +1281,22 @@ def pick_tree(F, build, points, runes=None, asc=None, notables=(), offence_share
     walk = functools.partial(walk_damage, F, build, rest, points=off_points)
     prev, dist = bfs([start], look_at)
 
-    def worth_a_plan(n):
-        far = NINJA_FAR if n.get('ninja') else FAR
-        return (n['kind'] == 'keystone' or n.get('ninja') and n['kind'] == 'notable') and dist.get(n['id'], far + 1) <= min(far, off_points)
+    def way(n, far):
+        return path_to(n['id'], {start}, prev)[::-1] if dist.get(n['id'], far + 1) <= min(far, off_points) else None
+    seeds = [way(n, FAR) for n in NODES if n['kind'] == 'keystone' and not n.get('ninja')]
+    # the ninja flowers lie further out: for each the way to its notables and its keystone that pays best
+    flowers = defaultdict(list)
+    for n in NODES:
+        if n.get('ninja') and n['kind'] != 'small' and look_at is None:
+            flowers[n['ninja']].append(way(n, NINJA_FAR))
+    for ways in flowers.values():
+        ways = [p for p in ways if p]
+        if ways:
+            seeds.append(max(ways, key=lambda p: F.score(finish(add_nodes(rest.copy(), p, build), build)) ** (1 / (len(p) + lost_defence(p)))))
     plans = [walk([start], look=look, only=look_at) for look in LOOK]
-    plans += [walk([start] + path_to(n['id'], {start}, prev)[::-1], look=LOOK[1], only=look_at) for n in NODES if worth_a_plan(n)]
+    plans += [walk([start] + p, look=LOOK[1], only=look_at) for p in seeds if p]
+    if choose:
+        return choose(plans, w), points
 
     def worth(plan):
         nodes = walk_defence(plan, points, only=look_at, w=w)
@@ -1499,15 +1510,16 @@ def power_at(L):
 
 # The tree a typical player has at level L. The search runs from the tree in allocation order, so the planner
 # (engine.js presetTree) repeats it exactly.
-def walk_to(order, have, left, targets):
+def walk_to(order, have, left, targets, only=None):
     """Walk to the build's own later nodes (`targets`, in plan order): each target with the nodes on the shortest
-    way to it, which cost points too. A target too far for the points left is skipped. Returns the points left."""
+    way to it (through the nodes in `only`, if given), which cost points too. A target too far for the points left is
+    skipped. Returns the points left."""
     for v in targets:
         if left <= 0:
             break
         if v in have:
             continue
-        prev, dist = bfs(order)
+        prev, dist = bfs(order, only)
         if v not in dist or dist[v] > left:
             continue
         for w in reversed(path_to(v, have, prev)):

@@ -157,8 +157,8 @@
     // ------------------------------------------------------------ the ninja nodes of the tree as averages
     // (design/build/tools/ninja_tree.py; a fight in the game takes them out again and does the real thing)
     const NJ = C.NINJA, NT = NJ.tree, HARD = ['มึน', 'แช่แข็ง', 'ตรึง', 'ใบ้'], HIDERS = ['ซ่อนตัว', 'อำพรางกาย', 'ระเบิดควันนินจา'];
-    const NT_SUMS = new Set(['chakra', 'chakra_regen', 'bottomless', 'afterdodge', 'control', 'seal', 'lowhp', 'unseen', 'clones', 'rx', 'rx_mark', 'rx_spread', 'rx_rest']);
-    const NT_PAIRS = new Set(['sunder', 'dream', 'clone_life']), NT_LAST = new Set(['boss_control', 'one_bar', 'kill_stealth']);
+    const NT_SUMS = new Set(['chakra', 'chakra_regen', 'afterdodge', 'control', 'seal', 'lowhp', 'unseen', 'clones', 'rx', 'rx_mark', 'rx_spread', 'rx_rest']);
+    const NT_PAIRS = new Set(['sunder', 'dream', 'clone_life', 'kill_stealth', 'bottomless', 'held']), NT_LAST = new Set(['boss_control', 'one_bar']);
     const oneTarget = g => g.ctx.shape === 'st' || g.ctx.shape === 'st2';
     const hardest = (g, f) => Math.max(0, ...(g.ccv || []).filter(c => HARD.includes(c[0])).map(f));
 
@@ -204,7 +204,9 @@
       const cast = gems.filter(g => rate.has(g.name)), hits = cast.filter(isDmg), live = M.live = [1 + NT.low_hp * get('lowhp'), 1 + NT.low_hp * get('lowhp')];
       const n = [0, 0];                                 // enemies just out of control
       for (const g of cast) { const v = hardest(g, c => c[2]) * rate.get(g.name); n[0] += v; n[1] += v * (oneTarget(g) ? 1 / NT.pack : 1.0); }
-      for (const i of [0, 1]) live[i] *= 1 + get('dream') * Math.min(1.0, get('dream2') * n[i]);
+      const held = [0, 0];                              // seconds of control per second on a target: alone, each of a pack
+      for (const g of cast) { const s = hardest(g, c => c[1] * c[2]) * rate.get(g.name); held[0] += s; held[1] += s / (oneTarget(g) ? NT.pack : 1); }
+      for (const i of [0, 1]) { live[i] *= 1 + get('dream') * Math.min(1.0, get('dream2') * n[i]); const q = Math.min(1.0, NT.held_share[i] * held[i] * (1 + get('control'))); live[i] *= 1 + get('held') * q - get('held2') * (1 - q); }
       for (const g of cast) {
         const r = rate.get(g.name);
         if (g.s.sp.includes('sunder')) {
@@ -238,8 +240,10 @@
           for (const g of L) { if (!M.boost.has(g.name)) M.boost.set(g.name, [1, 1]); M.boost.get(g.name)[i] *= 1 + x * f; }
         }
       };
-      if (get('unseen')) { const q = NT.unhit_share / NT.unhit_s + total(cast.filter(g => HIDERS.includes(g.name))); boost(hits, get('unseen'), [q, q + (get('kill_stealth') ? NT.kills_per_s : 0)]); }
-      if (get('afterdodge')) { const q = 1 / NT.dodge_every_s + total(cast.filter(g => g.role === 'move')); boost(hits.filter(g => g.school === 'กระบวนท่า'), get('afterdodge'), [q, q]); }
+      if (get('unseen')) { const q = total(cast.filter(g => HIDERS.includes(g.name))); boost(hits, get('unseen'), [q + NT.calm_per_s[0], q + NT.calm_per_s[1] + (get('kill_stealth') ? NT.shadow_per_s : 0)]); }
+      if (get('afterdodge')) { const q = total(cast.filter(g => g.role === 'move')); boost(hits.filter(g => g.school === 'กระบวนท่า'), get('afterdodge'), NT.dodge_per_s.map(x => q + x)); }
+      // hidden after a kill: only a pack gives kills
+      if (get('kill_stealth2')) for (const g of gems) if (g.damage && g.school === 'ลอบสังหาร') { if (!M.boost.has(g.name)) M.boost.set(g.name, [1, 1]); M.boost.get(g.name)[1] *= 1 + get('kill_stealth2') * NT.hidden_share; }
       if (get('weave_chakra')) { const q = total(cast.filter(g => !g.school)); boost(hits.filter(g => g.school), get('weave_chakra'), [q, q], Boolean(m && !m.school)); }
       if (get('weave_sp')) { const q = total(cast.filter(g => g.school)); boost(hits.filter(g => !g.school), get('weave_sp'), [q, q], Boolean(m && m.school)); }
     }
@@ -248,7 +252,7 @@
     const chakraOwn = (M, L) => (M.nt.bottomless ? 0 : (NJ.chakra.regen + NJ.chakra.regen_per_level * L) * (1 + (M.nt.chakra_regen || 0)));
     function chakraIncome(M, gems, pack) {
       // own regen, and the hits of the main attack: in the game it swings on while skills are cast
-      const t = M.nt, v = chakraOwn(M, C.LEVEL) + NJ.chakra.main_attack_per_s;
+      const t = M.nt, v = chakraOwn(M, C.LEVEL) + NJ.chakra.main_attack_per_s * (1 + ((t.bottomless2 || 1) - 1) * NT.swing_share);      // a boss fight has pauses
       if (!pack || !(t.chakra_kill || t.chakra_kill_own)) return v;
       const mine = gems.filter(g => g.school === 'ลอบสังหาร' && g.damage), main = gems.find(g => g.role === 'spam' || g.role === 'channel');
       return v + NT.kills_per_s * ((t.chakra_kill || 0) + (t.chakra_kill_own || 0) * (mine.includes(main) ? 0.7 : mine.length ? 0.3 : 0));
@@ -614,7 +618,7 @@
         return 1 + (f.spd_all || 0) + (g.power === 'ATK' ? (f.spd_atk || 0) + (f.spd_atk_min || 0) : (f.spd_matk || 0));
       }
       price(g) {                                       // before the blood keystone and the blood rune, which pay with HP
-        const M = this.M;
+        const M = this.M; if (this.one && (g.role === 'spam' || g.role === 'channel')) return 0;      // one bar: the main skill is free
         if (g.school) { const c = Math.min(this.maxch, (g.chakra || 0) * M.one(M.costm, g.name)); return this.one ? 100 * c / this.fullch : c; }
         const c = g.sp_cost, v = c ? c.L20 * M.one(M.costm, g.name) * Math.max(0.5, 1 - M.cost) : 0;
         return this.one ? 100 * v / (MAXSP * (1 + M.sp)) : v;
