@@ -5,6 +5,10 @@
 
 /* ในเมืองมีแถวปุ่มเมนูอยู่ล่างจอ ปุ่มของสถานที่จึงขึ้นไปอยู่เหนือแถวนั้น */
 .ah:not(.up) .play:has(> .pages) .use { bottom: calc(80px + env(safe-area-inset-bottom)) !important; }
+/* ป้ายภารกิจในมือถือเหลือ 2 แถว ไม่ทับคันโยกกับลูกศร   จอตั้งอยู่ใต้ปุ่มขวาบน หลบให้หลอดเลือดเจ้าถิ่นกับป้ายข่าว และเหลือแถวแรกตอนมีข้อความใหญ่ */
+@media (max-height: 430px), (orientation: portrait) { #stage .aq .tk:nth-child(n+3) { display: none; } }
+@media (max-height: 430px) { #stage .aq .note { width: min(320px, calc(100% - 24px)); } }
+@media (orientation: portrait) { #stage .aq { --trk-top: calc(162px + env(safe-area-inset-top)); } #stage.wlord .aq .trk { display: none; } #stage:has(.say.go) .aq .tk:nth-child(n+2), #stage:has(.aq .nt) .aq .tk { visibility: hidden; } #stage .aq .note { top: calc(162px + env(safe-area-inset-top)); } }
 /* แผนที่ใหญ่เปิดอยู่: ไม่มีอะไรทับ */
 .ah .full:not([hidden]) ~ .pages { display: none; } .ah .play:has(> .full:not([hidden])) .me { visibility: hidden; }
 
