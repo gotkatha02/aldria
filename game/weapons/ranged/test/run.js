@@ -1,5 +1,6 @@
-// node game/weapons/ranged/test/run.js [quick]    เทสต์อาวุธใบ 28 ทั้งหมด (quick = ข้ามท่าถือ)
-const V = require('../tools/view.js'), W = require('../src'), { H, G } = V, R = globalThis.AldriaRanged, KINDS = Object.keys(R.LOOKS.names), quick = process.argv[2] === 'quick';
+// node game/weapons/ranged/test/run.js         เทสต์ทั้งหมดยกเว้นข้อ 7 (ราว 22 วินาที)
+// node game/weapons/ranged/test/run.js full    รวมข้อ 7 บังหน้าไหม ครบ 13 ท่า (ราว 7 นาที)   ใส่ชื่อชนิดต่อท้ายเพื่อตรวจชนิดเดียว   -v = รายละเอียด
+const V = require('../tools/view.js'), W = require('../src'), { H, G } = V, R = globalThis.AldriaRanged, KINDS = Object.keys(R.LOOKS.names), full = process.argv.includes('full');
 let ok = 0; const bad = []; const is = (c, m) => { if (c) ok++; else bad.push(m); };
 const col = (m, i) => [m[i], m[3 + i], m[6 + i]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 // ปั้นลอยๆ บน Grip ตรง: d = z  x = x  แล้วคืนรูปทรงในพิกัด [l, e, f]
@@ -37,7 +38,7 @@ const shade = (k, n) => { const r = V.fit(V.icon(k, n, { time: 0 }), 64), m = ne
 const low = []; for (const k of KINDS) { const N = ALL(k), S = N.map(n => shade(k, n)); for (let i = 0; i < N.length; i++) for (let j = 0; j < i; j++) { let d = 0, u = 0; const a = S[i], b = S[j]; for (let q = 0; q < 4096; q++) { d += a[q] ^ b[q]; u += a[q] | b[q]; } const v = d / u, rose = /เนื้อหนาม/.test(N[i]) && /เนื้อหนาม/.test(N[j]); if (v < 0.12) low.push(k + ' ' + N[i] + ' = ' + N[j] + ' ' + (v * 100).toFixed(1) + '%'); is(v >= (rose ? 0.04 : 0.08), 'เงาซ้ำ ' + k + ' ' + N[i] + ' = ' + N[j] + ' ' + (v * 100).toFixed(1) + '%'); } }
 
 // 7) 13 ท่า: ไม่บังหน้าเกินกว่าทรงเดิม
-if (!quick) {
+if (full) {
   const CL = H.CLIPS.map(c => c.name || c), blue = new Uint8ClampedArray(240 * 16), clips = CL.filter(c => { const h = H.create({ sin: 'โทสะ', weapon: 'ดาบ' }); try { return !!h.play(c, { blend: 0 }) || h.clip.name === c; } catch (e) { return false; } });
   const cover = (h, M) => { let hit = 0, all = 0; const P = h.pose(), s = h.solve(P), c = M.pt(h.solve(P).at ? s.neck : s.neck), W5 = []; for (let i = 0; i < M.n; i++) if (M.b[i * 32 + 23] === 5) W5.push(i); const face = M.pt([0, 0, 0]); return [hit, all, c, W5, face]; };
   R.CLIPS = clips;
@@ -50,10 +51,17 @@ if (!quick) {
   for (const x of hide) bad.push('บังหน้า ' + x); console.log('ท่าที่ตรวจ', clips.length, clips.join(' '));
 }
 // 8) ไม่ทะลุตัว: ความลึกที่ผิวอาวุธจมเข้าไปในลำตัว (แคปซูลสะโพก-อก) เทียบทรงเดิม ทุกท่า
-if (!quick) {
+{
   const only = process.argv.find(a => KINDS.includes(a)), sink = {}, seg = (p, a, b) => { const d = b.map((v, i) => v - a[i]), t = Math.max(0, Math.min(1, dot(p.map((v, i) => v - a[i]), d) / dot(d, d))); return Math.hypot(...p.map((v, i) => v - a[i] - d[i] * t)); };
   const heroes = {}, deep = (k, n, c) => { const h = heroes[k + c] || (heroes[k + c] = (() => { const h = H.create({ sin: 'โทสะ', weapon: k }); h.trail = false; h.face(1.12, true); h.play(c, { blend: 0 }); h.update(0.16); return h; })()), P = h.pose(), s = h.solve(P), M = h.rot(P), f = n && W.find(k, n), lo = s.at(0, 0, 1, s.B), hi = s.at(0, 0, 13, s.U); let d = -99; h.frames(P, s, M).forEach((q, i) => { const m = new H.Model(), g = H.gripAt(m, q.o, q.ax); if (f) f.draw(g, q.st, W.info(k, n, { time: 0.7, hand: i })); else H.SHAPE[V.idOf(k)](g, q.st); for (let j = 0; j < m.n; j++) { const b = m.b.subarray(j * 32, j * 32 + 32), Q = b[0] === 0 ? [0, 0.25, 0.5, 0.75, 1].map(u => [[4, 5, 6].map(z => b[z] + (b[z + 3] - b[z]) * u), Math.min(b[10], b[11])]) : [[[b[4], b[5], b[6]], Math.min(b[16], b[17], b[18])]]; for (const [p, r] of Q) d = Math.max(d, 4.6 + r * 0.5 - seg(p, M.F ? lo.map((v, z) => v) : lo, hi)); } }); return d; };
   for (const k of KINDS) if (!only || k === only) for (const c of H.CLIPS) if (c !== 'down' && c !== 'dodge' && c !== 'sit') { const base = Math.max(0, deep(k, null, c)); for (const n of ALL(k)) { const d = deep(k, n, c); if (d > base + 3) (sink[k] = sink[k] || []).push(n + ' ' + c + ' ' + d.toFixed(1) + '/' + base.toFixed(1)); is(d <= base + 3.6, 'จมตัว ' + k + '/' + n + ' ' + c + ' ' + d.toFixed(1) + ' เดิม ' + base.toFixed(1)); } }
+}
+// 9) แต่งเต็มตัว (ชุดใหญ่ + บอส + ตีบวก 10) ถือชิ้นที่กินรูปทรงมากสุดของแต่ละชนิด ทั้งตัวไม่เกิน 560
+{
+  const x = { plus: 10, keep: true }, tops = Object.keys(G.SETS).filter(n => n.includes('/') && G.SETS[n].top), boss = Object.keys(G.SETS).filter(n => G.SETS[n].full); let most = 0, who = '';
+  for (const k of KINDS) { const n = ALL(k).map(q => [q, raw(k, q, ST[k][0]).length]).sort((a, b) => b[1] - a[1])[0][0], id = V.idOf(k), old = H.SHAPE[id]; let i = 0; H.SHAPE[id] = (g, st) => W.find(k, n).draw(g, st, W.info(k, n, { hand: i++ % 2 }));
+    try { for (const l of tops) for (const b of boss) { const h = H.create({ sin: 'ราคะ', weapon: k }); G.wear(h, { helmet: Object.assign({ set: b }, x), weapon: Object.assign({ set: 'เหล็ก' }, x), accessory: Object.assign({ set: b }, x), top: Object.assign({ set: l, name: 'เสื้อโหราดาว', rar: 2 }, x), bottom: Object.assign({ set: l, name: 'กางเกงโหราดาว', rar: 2 }, x) }); h.play('ready', { blend: 0 }); h.update(0.1); const c = h.build(h.pose()).n; if (c > most) { most = c; who = k + '/' + n + ' + ' + l + ' + ' + b; } } } finally { H.SHAPE[id] = old; } }
+  is(most <= 560, 'ทั้งตัวเกินงบ ' + most + ' ' + who); console.log('รูปทรงทั้งตัวมากสุด', most, who);
 }
 if (process.argv.includes('-v')) { console.log('ใกล้กัน (< 12%):\n  ' + low.join('\n  ')); console.log(JSON.stringify(far, null, 1)); }
 console.log('ชื่อทั้งหมด', total, '+ บอส', Object.keys(R.BOSS).length * KINDS.length, '| ผ่าน', ok, 'ไม่ผ่าน', bad.length); for (const b of bad.slice(0, 80)) console.log(' ✗', b); process.exit(bad.length ? 1 : 0);
