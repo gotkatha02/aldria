@@ -42,6 +42,10 @@ test('ออกจากประตูแล้วหันกลับเข�
   for (const [map, k] of [['z01_f1', 'w'], ['z02_f1', 'e'], ['z01_town', 'w']]) { hero(20); const W = X.enter(map, { gate: k }), g = W.map.warps.find(q => q.key === k); calmDown(W); X.bot = { aim: { x: g.x, y: g.y } }; run(6, () => G.W !== W); X.bot = {}; ok(G.W.world.id === g.to, `${map}.${k} หันกลับแล้วประตูไม่ทำงาน`); }
 });
 
+test('เดินไปเองไม่ลัดผ่านลานเจ้าถิ่น', () => {
+  for (const [id, a, b] of [['z02_f2', 'e', 's'], ['z04_f2', 'n', 'e'], ['z05_f2', 'n', 's'], ['z07_f2', 'w', 'e']]) { hero(20); const W = X.enter(id, { gate: a }), q = W.lords[0].g, g = W.map.warps.find(o => o.key === b); let x = W.player.x, y = W.player.z, d = 1e9; const L = X.pathTo(W, g.x, g.y); ok(L.length, `${id} ${a}→${b} ไม่มีทาง`); for (const o of L) { const n = Math.ceil(G.dd(x, y, o.x, o.y) / 40) || 1; for (let i = 0; i <= n; i++) d = Math.min(d, G.dd(x + (o.x - x) * i / n, y + (o.y - y) * i / n, q.x, q.y)); x = o.x; y = o.y; } ok(d > X.C.LORD_WAKE, `${id} ${a}→${b} ผ่านห่างเจ้าถิ่นแค่ ${Math.round(d / 64)} ก้าว`); ok(X.pathTo(W, q.x, q.y).length, `${id} ตั้งใจไปหาเจ้าถิ่นแล้วไม่มีทาง`); }
+});
+
 test('ไล่ฝูงเองหรือเดินผ่านประตูไปที่อื่น ไม่หลุดออกจากแมพ', () => {
   hero(20); const W = X.enter('z05_f2', { gate: 'e' }), g = W.map.warps.find(q => q.key === 'e'); calmDown(W); W.hold = 0; put(W, g.x, g.y); X.bot = { hunt: true }; run(1); ok(G.W === W, 'ไล่ฝูงเองแล้วออกประตู'); X.bot = { aim: { x: W.map.spawn.x, y: W.map.spawn.y } }; run(1); ok(G.W === W, 'เดินผ่านประตูไปที่อื่นแล้วหลุดออกไป'); put(W, g.x, g.y); X.bot = { aim: { x: g.x, y: g.y } }; run(1); ok(G.W !== W, 'ตั้งใจเข้าประตูแล้วไม่ข้าม'); X.bot = {};
 });

@@ -13,6 +13,7 @@
     FARM_LEVEL: 90,                    // the seven dungeons and the meteor pit open at this level; before that their gates are shut
     CAPITAL: 'z00_city', FIRST_GATE: 's',
     WAKE: 640, AMBUSH: 330,            // a pack wakes this near (walking distance); those lying in wait let the hero come closer
+    LORD_WAKE: 600,                    // a field boss lets those pass who keep to the edge of his ground
     SLEEP: 1300,                       // and goes home to sleep this far behind him
     BOSS_BACK: 900,                    // seconds until a field boss is back
     AHEAD: 14, SKULL: 8,               // steps from a gate where the next map is made ready; levels above the hero that show the skull
@@ -244,7 +245,7 @@
     for (const q of W.lords) {
       const g = q.g, m = W.map.monsters[g.first], far = dd(g.x, g.y, p.x, p.z);
       if (g.dead) { if (!(w.boss[m.name] > now()) && !sees(W, g.hx, g.hy)) raise(W, q); continue; }
-      if (!q.on) { if (far < 900 && G.walkDist(W, g.x, g.y) < 720) rouse(W, q); continue; }
+      if (!q.on) { if (far < 900 && G.walkDist(W, g.x, g.y) < C.LORD_WAKE) rouse(W, q); continue; }
       const e = q.ents[0]; if (!e) { raise(W, q); continue; } if (e.dead) { fell(W, q, e); continue; } g.x = e.x; g.y = e.z; const c = A.toGrid(e.x, e.z); g.u = c.u; g.v = c.v;
       if (dd(e.x, e.z, p.x, p.z) > 1500 && W.t - (e.lastHit || -99) > 5) { q.on = false; W.ents = W.ents.filter(o => o !== e); home(W, q); W.boss = null; }
     }

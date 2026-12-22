@@ -11,7 +11,7 @@
   let trip = null; X.walkTo = q => { trip = q ? Object.assign({ tries: 0, W: null }, q) : null; };
   function leg(W) {
     const p = W.player, q = trip; q.W = W; let t = null; if (q.map === W.world.id) t = q.to(W); else { const way = X.wayTo(W.world.id, q.map); t = way && way[0] && W.map.warps.find(g => g.key === way[0].key); } if (!t) { trip = null; return; }
-    q.x = t.x; q.y = t.y; const L = A.findPath(W.map, p.x, p.z, t.x, t.y); if (!L.length) { trip = null; return; } W.path = L; W.goTo = { x: t.x, z: t.y }; W.stuck = 0;
+    q.x = t.x; q.y = t.y; const L = X.pathTo(W, t.x, t.y); if (!L.length) { trip = null; return; } W.path = L; W.goTo = { x: t.x, z: t.y }; W.stuck = 0;
   }
   X.ticks.push(W => {
     if (!trip || G.paused) return; const p = W.player; if (trip.W !== W) { if (W.t > 0.35) leg(W); return; } if (W.path) return; if (G.dd(p.x, p.z, trip.x, trip.y) < (trip.map === W.world.id ? 150 : 90)) { if (trip.map !== W.world.id) return; if (trip.more && trip.more(W)) leg(W); else trip = null; return; }

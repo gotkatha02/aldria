@@ -2,9 +2,13 @@
 //   G.world.bot = { aim: { x, y } หรือ null, hunt: true = ไล่ฝูงทั่วแมพ }   แล้วเรียก G.world.botStep(W, G.input) ก่อน G.tickFight ทุกก้าว
 (function () {
   'use strict'; const G = window.G, X = G && G.world, A = window.AldriaMaps; if (!X) return;
+  // ทางเดินที่อ้อมลานของเจ้าถิ่นที่ยังอยู่ ถนนหลายสายลากผ่านกลางลาน   จะไปที่ลานนั้นเอง หรืออยู่ในลานแล้ว เดินตรง
+  X.pathTo = (W, x, y) => {
+    const p = W.player, q = (W.lords || []).find(o => !o.g.dead && !o.on), R = X.C.LORD_WAKE + 50, w = W.map.w; if (q && G.dd(x, y, q.g.x, q.g.y) > R && G.dd(p.x, p.z, q.g.x, q.g.y) > R) { const L = A.findPath(W.map, p.x, p.z, x, y, { allow: c => { const o = A.toWorld((c % w) + 0.5, Math.floor(c / w) + 0.5); return G.dd(o.x, o.y, q.g.x, q.g.y) > R; } }); if (L.length) return L; } return A.findPath(W.map, p.x, p.z, x, y);
+  };
   // เส้นทางถึงจุดหมาย หาใหม่เมื่อเปลี่ยนจุดหมายหรือติด
   function walk(W, input, aim) {
-    const p = W.player, B = W.trip = W.trip || {}; if (!B.path || B.ax !== aim.x || B.ay !== aim.y || B.stuck > 40) { B.path = A.findPath(W.map, p.x, p.z, aim.x, aim.y); B.ax = aim.x; B.ay = aim.y; B.stuck = 0; B.miss = (B.miss || 0) + (B.path.length ? 0 : 1); }
+    const p = W.player, B = W.trip = W.trip || {}; if (!B.path || B.ax !== aim.x || B.ay !== aim.y || B.stuck > 40) { B.path = X.pathTo(W, aim.x, aim.y); B.ax = aim.x; B.ay = aim.y; B.stuck = 0; B.miss = (B.miss || 0) + (B.path.length ? 0 : 1); }
     const L = B.path; while (L.length > 1 && G.dd(L[0].x, L[0].y, p.x, p.z) < 20) L.shift(); if (!L.length) { input.mx = input.mz = 0; return; } const dx = L[0].x - p.x, dz = L[0].y - p.z, n = Math.hypot(dx, dz) || 1; input.mx = dx / n; input.mz = dz / n; B.stuck = Math.hypot(p.vx, p.vz) < 20 && p.busy <= 0 ? B.stuck + 1 : 0;
   }
   // ตีไม่โดนสักทีใน 3 วิ (มอนอยู่อีกฝั่งน้ำ) เลิกสนใจแล้วเดินต่อ 5 วิ
