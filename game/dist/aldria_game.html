@@ -17039,7 +17039,7 @@ G.NINJA = {"version":1,"about":"กติกาสายนินจาที่
   };
 
   // a picture of an item (game/items/icons.js): the frame at once, the thing itself a moment later, so nothing waits for it
-  G.itemPic = (it, size) => { const c = G.el('canvas', { role: 'img', 'aria-label': it.name || '' }), d = Math.min(2, window.devicePixelRatio || 1); c.width = c.height = Math.round((size || 56) * d); c.style.width = c.style.height = (size || 56) + 'px'; window.AldriaItemIcons.paint(c, it); return c; };
+  G.itemPic = (it, size) => { const c = G.el('canvas', { role: 'img', 'aria-label': it.name || '' }), d = Math.min(2, window.devicePixelRatio || 1); c.width = c.height = Math.round((size || 56) * d); window.AldriaItemIcons.paint(c, it); return c; };
 })();
 
 </script>
@@ -19675,7 +19675,7 @@ fit();
     for (const k of ['slow', 'curse', 'silence', 'stun', 'root', 'sleep', 'iframe', 'dodgeCd', 'gcd']) p[k] = Math.max(0, p[k] - dt);
     for (const k in p.cds) p.cds[k] = Math.max(0, p.cds[k] - dt);
     G.tickSupport(W, p, dt);
-    p.atkT = Math.max(0, p.atkT - dt);
+    p.atkT = Math.max(-dt, p.atkT - dt);                    // the part of a step past the moment belongs to the next swing
     if (p.vanish > 0) { p.vanish -= dt; if (p.vanish <= 0) { G.fx(W, { kind: 'puff', x: p.x, z: p.z, life: 0.45 }); G.sfx('puff', 0.1); } }
     p.busy = Math.max(0, p.busy - dt);
     // out of combat regen (GDD 2: 4 s without a hit -> 5% HP per s) and the build's own sustain
@@ -19752,7 +19752,7 @@ fit();
       const far = G.dd(p.x, p.z, tgt.x, tgt.z) - tgt.r - 60, q = { x: p.x + Math.cos(ang) * far, z: p.z + Math.sin(ang) * far, r: p.r }; if (inp.mx || inp.mz ? Math.cos(ang - Math.atan2(inp.mz, inp.mx)) < 0.2 : false) return;
       if (W.warns.some(w => !w.fired && w.shape !== 'room' && G.unitInWarn(w, q))) return; p.lunge = { vx: Math.cos(ang) * far / 0.14, vz: Math.sin(ang) * far / 0.14, t: 0.14 };
     }
-    p.atkT = iv; p.busy = iv * 0.9;
+    p.atkT = iv + Math.min(0, p.atkT); p.busy = iv * 0.9;
     G.turn(p, ang);
     const moves = ['attack1', 'attack2', 'attack3'];
     const mv = reach > 200 && g.power === 'MATK' && p.chain % 2 ? 'cast' : moves[p.chain % 3]; p.chain++;
@@ -19798,7 +19798,7 @@ fit();
     if (!G.payFor(W, p, g)) { if (manual) { G.floatText(W, p.x, p.z, p.h + 18, 'จักระไม่พอ', '#7ac8ff', 16); p.chFlash = W.t; } return false; }
     tgt = fieldSpot(W, p, g, tgt); p.cds[g.name] = G.periodOf(p, g); p.gcd = 0.35; if (p.hold) delete p.hold[g.name];
     if (tgt) G.turn(p, G.angTo(p, tgt));
-    if (W.stat) W.stat.casts[g.name] = (W.stat.casts[g.name] || 0) + 1; if (g.damage && !(fracOf(p.st, g.name) > 0) && !G.isSupport(g)) p.atkT += 0.35;      // skills the sheet leaves out take their time from the main attack
+    if (W.stat) W.stat.casts[g.name] = (W.stat.casts[g.name] || 0) + 1; if (g.damage && !(fracOf(p.st, g.name) > 0) && !G.isSupport(g)) p.atkT += 0.42;      // skills the sheet leaves out take their time (the length of the move) from the main attack
     G.tell('skill', { gem: g, name: g.name, manual: !!manual }); G.log(W, 'cast', 'ใช้ ' + g.name + (G.costOf(p, g) > 0.5 ? ' จักระ −' + Math.round(G.costOf(p, g)) : ''));
     const support = G.isSupport(g), summon = g.role === 'summon', at = support || summon ? 0.12 : castAnim(W, p, g);
     const dmg = support || summon ? 0 : skillDmg(p, g) * firstBlow(W, p);
@@ -21096,9 +21096,15 @@ fit();
     G.turn(p, Math.PI / 2); W.field = A.distField(W.map, p.x, p.z, { max: 1700 });
     return p;
   }
+  // how a dungeon looks on the harder levels (game/maps LOOKS): hard wears one that suits the place, torment one or two drawn
+  // by the run, the ones that shorten the sight only from torment III on
+  const SUITS = ['', 'storm', 'poison', 'gold', 'spirit', 'ice', 'blood', 'star'], CALM = ['fire', 'ice', 'poison', 'storm', 'blood', 'gold', 'star', 'spirit'], ALL = CALM.concat('dark', 'mist');
+  G.LOOK_TH = { fire: 'ไฟ', ice: 'น้ำแข็ง', poison: 'พิษ', storm: 'พายุ', dark: 'มืด', mist: 'หมอก', blood: 'จันทร์เลือด', gold: 'ทอง', star: 'เศษดาว', spirit: 'วิญญาณ' };
+  G.nightmare = (no, dif, seed) => { if (!dif) return []; if (dif === 1) return [SUITS[no]]; const r = G.makeRng(seed + no * 131), L = (dif >= 4 ? ALL : CALM).slice(), out = []; for (let i = 0; i < (dif >= 4 ? 2 : 1); i++) out.push(L.splice(Math.floor(r() * L.length), 1)[0]); return out; };
   G.startFloor = (run, floor) => {
     const pl = run.pl, no = run.dungeon, boss = floor === 4;
     let lv = G.monLevelFor(no, pl.level, boss); if (run.difIndex) lv = run.difIndex >= 2 ? 99 : Math.min(99, lv + 3);
+    if (run.look === undefined) run.look = G.nightmare(no, run.difIndex || 0, run.seed);
     const map = A.generate({ dungeon: no, floor: boss ? 'boss' : floor, difficulty: run.difIndex || 0, level: lv, seed: run.seed + ':' + no, mods: run.mods, look: run.look });
     const W = onMap(run, map, { floor, kind: boss ? 'boss' : 'floor', salt: floor * 101 }); W.monLevel = lv; enter(W, run);
     if (boss) bossRoom(W, map); G.tell('floor', { dungeon: no, floor, boss, difficulty: run.difIndex || 0 });
@@ -23023,7 +23029,7 @@ fit();
   UI.blank = () => { hud.hide(); hud.clear(); R = null; pages(false); train(null); };
   UI.say = (a, b) => hud.say(a, b); UI.bigMap = () => hud.bigMap();
 
-  const pic = (it, px) => () => { const c = G.itemPic(it, px); c.style.cssText = ''; return c; };      // the screen gives it its size
+  const pic = (it, px) => () => G.itemPic(it, px);
   // what was picked up, at the side: things with their picture, the ones better than what is worn with an arrow
   G.listen((what, d) => {
     if (what === 'loot') for (const it of d.items || []) { let up = false; try { up = G.compareItem(G.pl, it).arrow === 'up'; } catch (e) { /* no arrow */ } hud.loot({ name: it.name, rar: it.rar, icon: pic(it, 44), better: up }); }
@@ -23768,10 +23774,10 @@ fit();
   function enterFloor(f) {
     const run = G.run, d = G.dunInfo(run.dungeon); run.floor = f; const W = G.startFloor(run, f); place(W); if (f === 4) G.song('boss');
     const first = run.pl.stats.runs <= 1 && f === 1;
-    if (f !== 4) banner(d.name + ' · ชั้น ' + f, first ? (TOUCH ? 'ลากนิ้วฝั่งซ้ายเพื่อเดิน ตัวละครตีเอง แตะปุ่มขวาใช้สกิล' : 'คลิกพื้นหรือ WASD เดิน ตัวละครตีเอง · 1–5 สกิล · Space หลบ') : f === 2 ? 'มีอีลิทสามตัวเฝ้าทางแยก' : f === 3 ? 'มินิบอสเฝ้าทางไปห้องบอส' : 'มอน Lv ' + W.monLevel);
+    if (f !== 4) banner(d.name + ' · ชั้น ' + f, first ? (TOUCH ? 'ลากนิ้วฝั่งซ้ายเพื่อเดิน ตัวละครตีเอง แตะปุ่มขวาใช้สกิล' : 'คลิกพื้นหรือ WASD เดิน ตัวละครตีเอง · 1–5 สกิล · Space หลบ') : f === 2 ? 'มีอีลิทสามตัวเฝ้าทางแยก' : f === 3 ? 'มินิบอสเฝ้าทางไปห้องบอส' : 'มอน Lv ' + W.monLevel + (W.look.length ? ' · ฝันร้าย: ' + W.look.map(k => G.LOOK_TH[k]).join(' + ') : ''));
   }
   function banner(a, b) {
-    if (UI.say) UI.say(a, b);
+    if (UI) UI.say(a, b);
   }
   G.banner = banner; G.say = t => UI.say && UI.say(t);
 
@@ -24082,7 +24088,7 @@ fit();
   // off the weak); returns dealt / (sheet DPS x time). n > 3 = the pack value
   G.dpsCheck = (sin, level, secs, o) => {
     o = o || {}; if (sin) { G.pl = G.testHero(sin, level, o.style); } const run = G.run = G.testRun(1, { seed: o.seed || 5 }), n = o.n || 1; run.dummies = n; const W = G.W = G.makeDummyWorld(run), p = W.player, e = W.ents[0]; p.x = e.x - e.r - (p.mainGem.reach_th === 'ประชิด' ? 60 : 180); p.z = e.z;
-    let from = 0; const N = Math.round((secs || 60) * 60); for (let i = 0; i < N; i++) { G.input.mx = G.input.mz = 0; for (const q of W.ents) q.hp = q.maxHp * Math.max(0.02, 1 - i / N); G.tickFight(1 / 60); if (i === 300) from = W.dealt || 0; } const st = p.st, dps = ((W.dealt || 0) - from) / (N / 60 - 5), sheet = n > 3 ? st.dpsPack : st.dps;
+    let from = 0, t0 = 0; const N = Math.round((secs || 60) * 60); for (let i = 0; i < N; i++) { G.input.mx = G.input.mz = 0; for (const q of W.ents) q.hp = q.maxHp * Math.max(0.02, 1 - i / N); G.tickFight(1 / 60); if (i === 300) { from = W.dealt || 0; t0 = W.t; } } const st = p.st, dps = ((W.dealt || 0) - from) / (W.t - t0), sheet = n > 3 ? st.dpsPack : st.dps;      // on the fight's own clock: it stands still for a moment at a heavy blow
     return { sin: G.pl.sin, style: G.pl.style, level: G.pl.level, n, sheet: Math.round(sheet), game: Math.round(dps), ratio: +(dps / sheet).toFixed(2), main: st.main, by: Object.fromEntries(Object.entries(W.dmgBy || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, +(v / Math.max(1, W.dealt)).toFixed(2)])) };
   };
   // a hero of a sin at a level with the build of a style, wearing what a typical player wears at that level
