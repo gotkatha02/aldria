@@ -3,7 +3,7 @@
 // second lives, stuns, webs, thrown-back blows, a second charge — and shows the ones that go off every few hits.
 'use strict';
 (function () {
-  const S = () => G.sys, FITS = new Map([...G.PWR.values()].map(p => [p.name, new Set(p.fits)]));
+  const S = () => G.sys, FIT = new Map(), fits = (n, g) => { let q = FIT.get(n); if (!q) FIT.set(n, q = new Set(G.PWR.get(n).fits)); return q.has(g); };      // the uniques of the open world join the list later
   let clock = 0; const COOL = new WeakMap(), cool = p => COOL.get(p.pl) || (COOL.set(p.pl, {}), COOL.get(p.pl));      // waits run on from floor to floor
   const ready = (p, k) => !(cool(p)[k] > clock), rest = (p, k, s) => { cool(p)[k] = clock + s; };
 
@@ -43,12 +43,13 @@
   const heal = G.healPlayer; G.healPlayer = (W, v, quiet) => { const p = W.player, L = p && worn(p)['วิญญาณพงไพร']; return heal(W, L ? v * (1 + L.h) : v, quiet); };
 
   // ------------------------------------------------------------------ the hero hits
-  const NTH = { 'หมีดำ': 4, 'พายุสายฟ้า': 5, 'โม่ทองคำ': 6, 'เซ็ตหมูป่าตะกละ': 7, 'เซ็ตคางคกมือปืนทอง': 6, 'เซ็ตกระทิงลาวา': 8 };
+  const CHANCE = { 'เห็ดพราย': 0.08, 'มังกรไพร': 0.05, 'สปอร์ติดปลายศร': 0.1 }, NTH = { 'หมีดำ': 4, 'พายุสายฟ้า': 5, 'โม่ทองคำ': 6, 'ใบกังหันยังหมุนอยู่': 6, 'ยิงสลุตต้อนรับ': 5, 'ก้องใต้ท้องเมฆ': 4, 'เซ็ตหมูป่าตะกละ': 7, 'เซ็ตคางคกมือปืนทอง': 6, 'เซ็ตกระทิงลาวา': 8 };
   const nth = (p, k) => { const c = p.lgN = p.lgN || {}; c[k] = (c[k] || 0) + 1; if (c[k] < NTH[k]) return false; c[k] = 0; return true; };
   const DO = {
     'หมีดำ'(W, p) { G.ring(W, p.x, p.z, 170, '#d9ae7c', 0.35, 12); G.shake(W, 2); p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.03); },
     'พายุสายฟ้า'(W, p, e) { sky(W, e, '#ffe34a'); G.sfxAt(W, 'hit_bolt', e); G.control(W, e, 'มึน', 0.5); },
     'โม่ทองคำ'(W, p, e) { blast(W, e, 120, '#ffd23a'); },
+    'ใบกังหันยังหมุนอยู่'(W, p, e) { for (let i = 0; i < 3; i++) G.slashArc(W, e.x, e.z, e.h * 0.4, i * 2.1, 120, '#e8f4ff', 0.3, 0.3); G.ring(W, e.x, e.z, 130, '#bfe6ff', 0.35, 8); }, 'ยิงสลุตต้อนรับ'(W, p, e) { blast(W, e, 130, '#ffc9a0'); G.shake(W, 3); }, 'ก้องใต้ท้องเมฆ'(W, p, e) { blast(W, e, 120, '#8fd8ff'); G.ring(W, e.x, e.z, 190, '#8fd8ff', 0.55, 6); }, 'สปอร์ติดปลายศร'(W, p, e) { blast(W, e, 130, '#7ff0c8'); },
     'เห็ดพราย'(W, p, e) { blast(W, e, 130, '#a8e06a'); }, 'มังกรไพร'(W, p, e) { G.fx(W, { kind: 'cone', x: p.x, z: p.z, ang: G.angTo(p, e), half: 0.45, len: 330, col: '#ff8a3a', life: 0.4 }); G.burst(W, e.x, e.z, 50, '#ff8a3a', 14, 300); },
     'เซ็ตหมูป่าตะกละ'(W, p, e) { G.slashArc(W, e.x, e.z, e.h * 0.4, 0, 90, '#ffb0a0', 0.24, 0.5); G.slashArc(W, e.x, e.z, e.h * 0.4, Math.PI, 90, '#ffb0a0', 0.24, 0.5); G.floatText(W, e.x, e.z, e.h + 18, 'งับ!', '#ffb0a0', 19); (e.dots = e.dots || {})['เลือดไหล'] = 4; },
     'เซ็ตคางคกมือปืนทอง'(W, p, e) { for (let i = -2; i < 3; i++) G.bolt(W, [[p.x, p.z, 80], [(p.x + e.x) / 2 + i * 26, (p.z + e.z) / 2, 150], [e.x, e.z, e.h * 0.5]], '#ffd23a', 0.2); G.burst(W, e.x, e.z, 50, '#ffd23a', 16, 300); },
@@ -69,11 +70,11 @@
     show(() => {
       if (own && !e.dead) {
         if (L['แมงมุมไหม'] && W.rng() < 0.1) { G.slow(e, 0.4, 2); G.ring(W, e.x, e.z, e.r + 26, '#f4f0ff', 0.45, 5); } if (L['นักทอฝัน'] && W.rng() < 0.08) G.control(W, e, 'มึน', 0.5);
-        if (L['เกล็ดหิมะ'] && FITS.get('เกล็ดหิมะ').has(g.name)) G.slow(e, 0.2, 2); if (L['งูเขียว'] && W.rng() < 0.08) (e.dots = e.dots || {})['พิษ'] = 4; if (L['ถ่านกองไฟ'] && FITS.get('ถ่านกองไฟ').has(g.name)) (e.dots = e.dots || {})['เผา'] = 3;
+        if (L['เกล็ดหิมะ'] && fits('เกล็ดหิมะ', g.name)) G.slow(e, 0.2, 2); if (L['หนาวถึงกระดูก']) G.slow(e, 0.15, 3); if (L['รากไม่ยอมปล่อย'] && fits('รากไม่ยอมปล่อย', g.name) && W.rng() < 0.25 && G.control(W, e, 'ตรึง', 3) > 0) G.ring(W, e.x, e.z, e.r + 30, '#8fb060', 0.6, 8); if (L['งูเขียว'] && W.rng() < 0.08) (e.dots = e.dots || {})['พิษ'] = 4; if (L['ถ่านกองไฟ'] && fits('ถ่านกองไฟ', g.name)) (e.dots = e.dots || {})['เผา'] = 3;
       }
       // one use counts once, however many it strikes
       if (W.t - (p.lgT == null ? -9 : p.lgT) < 0.07 && p.lgG === g.name) return; p.lgT = W.t; p.lgG = g.name; const set = L.full && L.set;
-      if (own) for (const k of ['หมีดำ', 'พายุสายฟ้า', 'โม่ทองคำ']) if (L[k] && FITS.get(k).has(g.name) && nth(p, k)) DO[k](W, p, e); if (own) for (const [k, c] of [['เห็ดพราย', 0.08], ['มังกรไพร', 0.05]]) if (L[k] && FITS.get(k).has(g.name) && W.rng() < c) DO[k](W, p, e);
+      if (own) { for (const k in NTH) if (L[k] && fits(k, g.name) && nth(p, k)) DO[k](W, p, e); for (const k in CHANCE) if (L[k] && fits(k, g.name) && W.rng() < CHANCE[k]) DO[k](W, p, e); }
       if (set && own && NTH[set] && nth(p, set)) DO[set](W, p, e); if (set === 'เซ็ตจิ้งจอกในหมอก' && own && W.rng() < 0.08) DO[set](W, p, e); if (set === 'เซ็ตนายอำเภอหลับใหล' && W.rng() < 0.05) DO[set](W, p, e);
     }); return d;
   };
@@ -84,7 +85,7 @@
   };
 
   // สองฝัก: a cooldown skill keeps a second use, filled again while the first one lies ready
-  const cast = G.cast; const bank = (p, n) => { const B = p.lgB = p.lgB || {}; return B[n] || (B[n] = { n: 1, left: 0 }); }, twice = (p, g) => worn(p)['สองฝัก'] && FITS.get('สองฝัก').has(g.name);
+  const cast = G.cast; const bank = (p, n) => { const B = p.lgB = p.lgB || {}; return B[n] || (B[n] = { n: 1, left: 0 }); }, twice = (p, g) => worn(p)['สองฝัก'] && fits('สองฝัก', g.name);
   G.cast = (W, p, g, tgt, manual) => { const r = cast(W, p, g, tgt, manual); if (r && twice(p, g) && p.cds[g.name] > 0.8) { const q = bank(p, g.name); if (q.n > 0) { q.n = 0; q.left = p.cds[g.name]; p.cds[g.name] = 0.45; } } return r; };
   G.stockOf = (p, g) => (twice(p, g) ? bank(p, g.name).n + (p.cds[g.name] > 0 ? 0 : 1) : 0);
 
@@ -103,7 +104,7 @@
   // walking speed and fire resistance that the sheet of the planner does not know
   const stats = G.statsOf;
   G.statsOf = (pl, over) => {
-    const s = stats(pl, over), eq = Object.assign({}, pl.inv ? pl.inv.equip : {}, over || {}), P = {}; for (const k in eq) { const w = eq[k] && eq[k].pow, q = w && G.PWR.get(w[0]); if (q) P[w[0]] = q.tiers[w[1]].params; }
-    if (P['ผู้เดินตามลม']) s.move += P['ผู้เดินตามลม'].mv; if (P['เมฆราตรี']) s.move += 0.05; if (P['ผู้รักษาเวลา']) { s.haste = 1 + P['ผู้รักษาเวลา'].x; s.cdr = 1 - (1 - s.cdr) / s.haste; } if (P['ช่างตีเหล็ก']) { s.def = Object.assign({}, s.def, { res_el: Object.assign({}, s.def.res_el) }); s.def.res_el['ไฟ'] = (s.def.res_el['ไฟ'] || 0) + 0.15; } return s;
+    const s = stats(pl, over), eq = Object.assign({}, pl.inv ? pl.inv.equip : {}, over || {}), P = {}; let fast = 0; for (const k in eq) { const w = eq[k] && eq[k].pow, q = w && G.PWR.get(w[0]); if (!q || P[w[0]]) continue; P[w[0]] = q.tiers[w[1]].params; for (const m of (q.sim && q.sim.mods) || []) if (m[0] === 'cdr') fast += P[w[0]][m[1]]; }
+    if (P['ผู้เดินตามลม']) s.move += P['ผู้เดินตามลม'].mv; if (P['เมฆราตรี']) s.move += 0.05; if (fast) { s.haste = 1 + fast; s.cdr = 1 - (1 - s.cdr) / s.haste; } if (P['ช่างตีเหล็ก']) { s.def = Object.assign({}, s.def, { res_el: Object.assign({}, s.def.res_el) }); s.def.res_el['ไฟ'] = (s.def.res_el['ไฟ'] || 0) + 0.15; } return s;
   };
 })();

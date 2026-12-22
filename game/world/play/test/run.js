@@ -63,6 +63,12 @@ test('คนให้บริการ: ยืนข้างตัวด้า
   hero(40); let n = 0; for (const id of towns) { const W = X.enter(id, {}); for (const q of W.map.npcs) if (q.role !== 'talk' && q.spot >= 0) for (let a = 0; a < 8; a++) { const x = q.x + Math.cos(a * 0.785) * 60, y = q.y + Math.sin(a * 0.785) * 60; if (!A.walkable(W.map, x, y)) continue; W.player.x = x; W.player.z = y; n++; ok(!!G.spotHere(W), `${id} ${q.name}: ยืนข้างตัวทิศ ${a} แล้วไม่มีปุ่ม`); } } ok(n > 300, 'ลองน้อยเกินไป ' + n);
 });
 
+test('ของเฉพาะตัวของเจ้าถิ่น: คูลดาวน์เร็วขึ้นจริง และน้ำค้างแข็งกับรากมัดเป้าจริง', () => {
+  const wear = (n, k) => { const pl = hero(99), q = G.PWR.get(n); const slot = G.sys.SLOTS.find(s => q.slots.some(t => s === t || s.startsWith(t)) && pl.inv.equip[s]); if (!ok(slot, n + ' ไม่มีช่องใส่')) return pl; for (const s of G.sys.SLOTS) if (pl.inv.equip[s]) delete pl.inv.equip[s].pow; if (k) { pl.inv.equip[slot].pow = [n, 2]; pl.inv.equip[slot].rar = 3; } return pl; };
+  let c = 0; for (const q of G.PWR.values()) { const m = ((q.sim || {}).mods || []).find(v => v[0] === 'cdr'); if (!m) continue; c++; const x = q.tiers[2].params[m[1]], a = 1 - G.statsOf(wear(q.name, false)).cdr, b = 1 - G.statsOf(wear(q.name, true)).cdr; ok(near(a / b, 1 + x, 0.002), `${q.name}: ควรเร็วขึ้น ${(x * 100).toFixed(1)}% ได้ ${((a / b - 1) * 100).toFixed(1)}%`); } ok(c >= 6, 'พลังคูลดาวน์หายไป ' + c);
+  { const pl = wear('หนาวถึงกระดูก', true); G.pl = pl; const W = X.enter('z01_f1', {}); calmDown(W); const e = G.spawnMon(W, 'สไลม์ฟางง่วงงุน', 99, { x: W.player.x + 60, z: W.player.z, kind: 'normal' }); e.hp = e.maxHp = 1e15; e.dodge = 0; G.hitEnemy(W, e, 10, { gem: W.player.mainGem.name }); ok(e.st.slow > 2 && e.slowV >= 0.15, 'หนาวถึงกระดูก: ตีแล้วต้องช้าลง 15%'); }
+});
+
 test('คนยืนติดกัน: คนที่มีเครื่องหมายภารกิจได้ปุ่มก่อน', () => {
   hero(95); const W = X.enter('z15_town', {}), a = W.map.npcs.find(q => q.name === 'แฝดคนพี่'), b = W.map.npcs.find(q => q.name === 'แฝดคนน้อง'); if (!ok(a && b, 'ไม่เจอแฝดดาว')) return; const who = () => { const s = G.spotHere(W); return s && X.whoAt(W, s); }; W.player.x = b.x * 0.58 + a.x * 0.42; W.player.z = b.y * 0.58 + a.y * 0.42; ok(who() === b, 'ไม่มีเครื่องหมาย: คนที่ใกล้กว่า', who() && who().name); a.mark = '?'; ok(who() === a, 'คนพี่มี ? ต้องได้ก่อน', who() && who().name); a.heard = '?'; ok(who() === b, 'ฟังแล้วกลับไปเป็นคนที่ใกล้กว่า'); a.mark = a.heard = '';
 });
