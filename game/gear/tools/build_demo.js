@@ -1,0 +1,4 @@
+// รวมหน้าลองแต่งตัวเป็นไฟล์เดียว: node game/gear/tools/build_demo.js  -> demo/aldria_gear.html
+const fs = require('fs'), path = require('path'), R = path.join(__dirname, '../..'), rd = f => fs.readFileSync(path.join(R, f), 'utf8');
+const files = [...['data', 'model', 'weapons', 'moves', 'render', 'hero'].map(f => `heroes/src/${f}.js`), 'gear/src/gear.js', 'gear/src/sets.js', ...['powers', 'parts', 'dyes'].map(f => `wardrobe/src/${f}.js`)].filter(f => fs.existsSync(path.join(R, f)));
+const html = rd('gear/demo/index.html').replace('<!--SCRIPTS-->', () => files.map(f => `<script>\n${rd(f).replace(/<\/script/g, '<\\/script')}</script>`).join('\n')); fs.writeFileSync(path.join(R, 'gear/demo/aldria_gear.html'), html); console.log('demo/aldria_gear.html', Math.round(html.length / 1024), 'KB', files.length, 'ไฟล์');
