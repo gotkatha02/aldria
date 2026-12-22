@@ -129,7 +129,7 @@
   // off the weak); returns dealt / (sheet DPS x time). n > 3 = the pack value
   G.dpsCheck = (sin, level, secs, o) => {
     o = o || {}; if (sin) { G.pl = G.testHero(sin, level, o.style); } const run = G.run = G.testRun(1, { seed: o.seed || 5 }), n = o.n || 1; run.dummies = n; const W = G.W = G.makeDummyWorld(run), p = W.player, e = W.ents[0]; p.x = e.x - e.r - (p.mainGem.reach_th === 'ประชิด' ? 60 : 180); p.z = e.z;
-    let from = 0; const N = Math.round((secs || 60) * 60); for (let i = 0; i < N; i++) { G.input.mx = G.input.mz = 0; for (const q of W.ents) q.hp = q.maxHp * Math.max(0.02, 1 - i / N); G.tickFight(1 / 60); if (i === 300) from = W.dealt || 0; } const st = p.st, dps = ((W.dealt || 0) - from) / (N / 60 - 5), sheet = n > 3 ? st.dpsPack : st.dps;
+    let from = 0, t0 = 0; const N = Math.round((secs || 60) * 60); for (let i = 0; i < N; i++) { G.input.mx = G.input.mz = 0; for (const q of W.ents) q.hp = q.maxHp * Math.max(0.02, 1 - i / N); G.tickFight(1 / 60); if (i === 300) { from = W.dealt || 0; t0 = W.t; } } const st = p.st, dps = ((W.dealt || 0) - from) / (W.t - t0), sheet = n > 3 ? st.dpsPack : st.dps;      // on the fight's own clock: it stands still for a moment at a heavy blow
     return { sin: G.pl.sin, style: G.pl.style, level: G.pl.level, n, sheet: Math.round(sheet), game: Math.round(dps), ratio: +(dps / sheet).toFixed(2), main: st.main, by: Object.fromEntries(Object.entries(W.dmgBy || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, +(v / Math.max(1, W.dealt)).toFixed(2)])) };
   };
   // a hero of a sin at a level with the build of a style, wearing what a typical player wears at that level

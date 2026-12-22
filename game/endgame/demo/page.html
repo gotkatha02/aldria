@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aldria · ท้ายเกม</title>
+<style>
+:root{--ink:#21161f;--bg:#1b1428;--card:#2c2240;--line:#4b3d66;--gold:#ffcf5a;--dim:#b7a9d0;color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#f3ecff;font:16px/1.55 Sarabun,"Noto Sans Thai",system-ui,sans-serif;padding:14px 14px 40px;max-width:980px;margin:auto}
+h1{font-size:24px;margin:4px 0}h2{font-size:19px;margin:26px 0 8px;color:var(--gold)}p{margin:4px 0}.dim{color:var(--dim)}
+button{font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:10px;min-height:44px;padding:6px 14px;cursor:pointer}button.on{background:#ff9a3c;color:#2a1406;border-color:#ffcf7a;font-weight:700}.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+canvas{width:100%;height:330px;display:block;border-radius:14px;border:3px solid var(--ink);background:radial-gradient(ellipse at 50% 88%,#4a3f7a 0 30%,#241c42 62%)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}.card{background:var(--card);border-left:6px solid var(--c,#888);border-radius:8px;padding:7px 12px}.card b i{font-style:normal;color:var(--c);font-weight:400}.card span{display:block;color:var(--dim);font-size:15px}
+table{border-collapse:collapse;width:100%}td,th{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left}td:last-child,th:last-child{text-align:right}
+</style></head><body>
+<h1>ท้ายเกม Aldria</h1><p class="dim">ลองกติกาจริงของดันฟาร์มและดูผู้เฝ้าหลุมดาวตก ใช้โค้ดชุดเดียวกับในเกม</p>
+<h2>ผู้เฝ้าหลุมดาวตก</h2><div class="row" id="who"></div><canvas id="cv"></canvas><p id="note"></p><p class="dim" id="mech"></p><div class="row" id="moves"></div>
+<h2>กุญแจดัน</h2><div class="row" id="tiers"></div><p id="sum"></p><div class="cards" id="key"></div>
+<h2>ลงดันฟาร์มรวดเดียว</h2><p class="dim">สุ่มของเฉพาะดันตามอัตราจริงด้วยกุญแจด้านบน</p><div class="row" id="runs"></div><table id="loot"></table>
+<!--CODE-->
+<script>
+(() => {
+  const X = AldriaEndgame, A = AldriaMobs, $ = i => document.getElementById(i), E = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.textContent = h; return e; }, COL = ['#7fd6a0', '#ffcf5a', '#ff7a6a'];
+  // ผู้เฝ้า
+  const set = new A.MobSet(1, 1.2), cv = $('cv'); let mob, gi = 0; const btns = (box, L, on, f) => { box.replaceChildren(...L.map((x, i) => { const b = E('button', i === on ? 'on' : '', x); b.onclick = () => f(i); return b; })); };
+  function guard(i) { gi = i; const g = X.D.GUARDS[i]; mob = set.make(g.name, {}); mob.face(0.6); $('note').textContent = g.note; $('mech').textContent = g.mech.join(' · '); btns($('who'), X.D.GUARDS.map(q => q.name), i, guard); btns($('moves'), ['เดิน', 'ตีปกติ', ...g.attacks.slice(1).map(a => a[0]), 'เฟส 2', 'เฟส 3', 'ล้ม'], -1, k => { const n = g.attacks.length - 1; if (k === 0) mob.play(mob.base === 'walk' ? 'idle' : 'walk'); else if (k === 1) mob.play('windup'); else if (k < 2 + n) mob.play('windup', { skill: 'boss:' + g.attacks[k - 1][0] }); else if (k < 4 + n) mob.phase(k - n).hp(k === 2 + n ? 0.6 : 0.3); else { mob.play('die'); setTimeout(() => guard(gi), 2600); } }); }
+  let last = performance.now(); const loop = t => { const dt = Math.min(0.05, (t - last) / 1000); last = t; const r = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); } const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); mob.update(dt); mob.draw(g, w / 2, h - 46, Math.min(0.62, w / 520)); requestAnimationFrame(loop); };
+  // กุญแจ
+  let key = null, tier = 2, n = 0; const all = () => key.mods.reduce((a, m) => a * (1 + X.rewardOf(m)), 1) * X.R.DIFF[key.dif];
+  function show() { btns($('tiers'), [1, 2, 3, 4, 5].map(t => 'สุ่มขั้น ' + t), tier - 1, i => { tier = i + 1; key = X.rollKey(tier, Date.now() + n++); show(); }); $('sum').textContent = 'ความยาก ' + ['', 'ยาก', 'ทรมาน I', 'ทรมาน II', 'ทรมาน III', 'ทรมาน IV'][key.dif] + ' · ของเฉพาะดัน ×' + all().toFixed(2) + ' · แตะม็อดเพื่อเปลี่ยน'; $('key').replaceChildren(...key.mods.map((m, i) => { const d = X.mod(m), c = E('button', 'card'); c.style.cssText = '--c:' + COL[d.c] + ';border-width:0 0 0 6px;text-align:left'; const b = E('b', '', d.name + ' '); b.append(E('i', '', X.D.CLASS[d.c] + ' +' + Math.round(X.rewardOf(m) * 100) + '%')); c.append(b, E('span', '', d.text)); c.onclick = () => { X.swapMod(key, i, { powder: 99 }); show(); }; return c; })); }
+  btns($('runs'), ['10 รอบ', '50 รอบ', '200 รอบ'], -1, i => { const N = [10, 50, 200][i], q = X.rates(all()), r = Math.random, c = v => Math.floor(v) + (r() < v % 1 ? 1 : 0), S = { set: 0, legend: 0, dust: 0, key: 0 }; for (let k = 0; k < N; k++) { S.set += c(q.set); S.legend += c(q.legend); S.dust += c(q.dust); S.key += r() < q.key; } $('loot').replaceChildren(...[['ลงดัน ' + N + ' รอบ (ราว ' + (N * 6.5 / 60).toFixed(1) + ' ชั่วโมง)', 'ได้'], ['ชิ้นส่วนเซ็ตบอส', S.set], ['ตำนานพลังของดัน', S.legend], ['เลือกของเอง (ครบ ' + X.R.PITY + ' รอบ)', Math.floor(N / X.R.PITY)], ['เศษดาว', S.dust], ['เหรียญดัน', N], ['กุญแจ', S.key]].map((x, j) => { const t = E('tr'); t.append(...x.map(v => E(j ? 'td' : 'th', '', v))); return t; })); });
+  key = X.rollKey(2, 7); guard(0); show(); requestAnimationFrame(loop);
+})();
+</script></body></html>

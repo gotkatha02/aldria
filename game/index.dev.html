@@ -10,28 +10,22 @@
 <link rel="stylesheet" href="src/style.css">
 <link rel="stylesheet" href="src/boards.css">
 <link rel="stylesheet" href="src/play.css">
+<link rel="stylesheet" href="hud/src/hud.css">
 <link rel="stylesheet" href="pets/src/pets.css">
 <link rel="stylesheet" href="mounts/src/mounts.css">
+<link rel="stylesheet" href="saves/src/saves.css">
+<link rel="stylesheet" href="endgame/src/endgame.css">
 <!--/STYLE-->
 </head>
 <body>
 <div id="app">
   <div id="stage">
     <canvas id="cv"></canvas>
-    <canvas id="bigmap" hidden></canvas>
     <div id="stickArea"></div>
-    <div id="stick" hidden><i></i></div>
     <div id="hud"></div>
-    <div id="banner"></div>
   </div>
   <div id="rotate"><b>⟳</b>หมุนโทรศัพท์เป็นแนวนอน เห็นสนามกว้างกว่า<span class="dim small">เกมหยุดรอให้แล้ว</span><button class="big" onclick="G.upright(true)">เล่นแนวตั้งไปก่อน</button></div>
 
-  <section class="screen" id="title" hidden>
-    <div class="logo"><h1>ALDRIA</h1><p>อัศวินเจ็ดบาป ล่าดาวเจ็ดเสี่ยง</p></div>
-    <div class="menu"></div>
-    <p class="foot">เกมกำลังพัฒนา · เสียงเริ่มหลังแตะจอครั้งแรก</p>
-  </section>
-  <section class="screen" id="create" hidden><div class="body"></div></section>
   <section class="screen" id="town" hidden>
     <div class="panel wide">
       <div class="hdr"></div>
@@ -40,8 +34,6 @@
     </div>
   </section>
   <section class="screen" id="play" hidden></section>
-  <section class="screen" id="results" hidden><div class="panel"><div class="body"></div></div></section>
-  <div id="pause" hidden><div class="mbox"></div></div>
   <div id="load" hidden><b></b><span></span><div class="lb"><i></i></div></div>
 </div>
 <!--SCRIPTS-->
@@ -87,6 +79,10 @@
 <script src="mobs/src/art5.js"></script>
 <script src="mobs/src/art6.js"></script>
 <script src="mobs/src/art7.js"></script>
+<script src="endgame/src/data.js" data-later="8"></script>
+<script src="endgame/src/balance.js" data-later="8"></script>
+<script src="endgame/src/rules.js" data-later="8"></script>
+<script src="endgame/src/art.js" data-later="8"></script>
 <script src="mobs/src/mobs.js"></script>
 <script src="minions/src/art.js" data-later="15"></script>
 <script src="minions/src/minions.js" data-later="15"></script>
@@ -176,6 +172,21 @@
 <script src="audio/src/rules.js"></script>
 <script src="audio/src/player.js"></script>
 <script src="audio/world/src/live.js" data-later="56"></script>
+<script src="items/loot.js"></script>
+<script src="items/icons.js"></script>
+<script src="items/ui.js"></script>
+<script src="hud/src/data.js"></script>
+<script src="hud/src/rules.js"></script>
+<script src="hud/src/icons.js"></script>
+<script src="hud/src/hud.js"></script>
+<script src="hud/src/scenery.js"></script>
+<script src="hud/src/screens.js"></script>
+<script src="saves/src/pack.js"></script>
+<script src="saves/src/old.js"></script>
+<script src="saves/src/build.js"></script>
+<script src="saves/src/saves.js"></script>
+<script src="saves/src/browser.js"></script>
+<script src="saves/src/ui.js"></script>
 <script src="src/00_util.js"></script>
 <script src="src/05_loadouts.js"></script>
 <script src="src/06_mondata.js"></script>
@@ -201,6 +212,7 @@
 <script src="src/55_allies.js"></script>
 <script src="src/56_floor.js"></script>
 <script src="src/57_events.js"></script>
+<script src="endgame/src/plug.js" data-later="8"></script>
 <script src="src/30_views.js"></script>
 <script src="src/58_draw.js"></script>
 <script src="src/60_ui.js"></script>
@@ -210,6 +222,8 @@
 <script src="src/64_itemui.js"></script>
 <script src="src/65_sfx.js"></script>
 <script src="audio/world/src/plug.js" data-later="56"></script>
+<script src="saves/src/game.js"></script>
+<script src="src/66_hud.js"></script>
 <script src="pets/src/data.js" data-later="30"></script>
 <script src="pets/src/art1.js" data-later="30"></script>
 <script src="pets/src/art2.js" data-later="30"></script>
@@ -231,8 +245,12 @@
 <script src="mounts/src/brain.js" data-later="58"></script>
 <script src="mounts/src/ui.js" data-later="58"></script>
 <script src="mounts/src/plug.js" data-later="58"></script>
+<script src="../design/story/src/data.js" data-later="16"></script>
+<script src="../design/story/src/story.js" data-later="16"></script>
+<script src="../design/story/src/plug.js" data-later="16"></script>
 <script src="src/70_main.js"></script>
 <script src="src/80_bot.js"></script>
+<script src="endgame/src/ui.js" data-later="8"></script>
 <!--/SCRIPTS-->
 <script>G.boot();</script>
 </body>
