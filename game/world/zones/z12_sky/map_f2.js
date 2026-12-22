@@ -12,7 +12,7 @@
     .road([[125, 88], [134, 90], [141, 93]], 3.4).road([[46, 101], [38, 108], [31, 112]], 3.4).road([[134, 47], [140, 42], [143, 40]], 3.2)
     .plaza({ c: [132, 56], r: [10, 7] }, { kind: 'slab' }).plaza({ c: [84, 14], r: [6, 3] }, { kind: 'slab' }).plaza({ c: [84, 101], r: [8, 4] }, { kind: 'plaza' })
     .deck({ box: [80.4, 79, 87.6, 96] }, { posts: false, thick: 20 })
-    .bridge([15.4, 84], [24.6, 85], 5, { kind: 'rainbow', arch: 12 }).bridge([138.4, 91.8], [151, 96], 4.6, { arch: 14 }).bridge([35, 110], [22.6, 116.8], 4.6, { arch: 12 }).bridge([142, 40.6], [150.6, 34], 4.4, { kind: 'rainbow', arch: 14 }).bridge([84, 128], [84, 158], 5.2, { kind: 'rainbow', arch: 0 }).bridge([5.4, 84], [-18, 84], 5, { kind: 'rainbow', arch: 0 }).bridge([84, 8.6], [84, -16], 5.4, { kind: 'star', arch: 0 });
+    .bridge([15.4, 84], [24.6, 85], 5, { kind: 'rainbow', arch: 12 }).bridge([138.4, 91.8], [151, 96], 4.6, { arch: 14 }).bridge([35, 110], [22.6, 116.8], 4.6, { arch: 12 }).bridge([136.6, 43.4], [151.4, 33.6], 4.4, { kind: 'rainbow', arch: 14 }).bridge([84, 128], [84, 158], 5.2, { kind: 'rainbow', arch: 0 }).bridge([5.4, 84], [-18, 84], 5, { kind: 'rainbow', arch: 0 }).bridge([84, 8.6], [84, -16], 5.4, { kind: 'star', arch: 0 });
   H.steps(M, [46, 34], [65, 18], 4.8); H.steps(M, [125, 38], [103, 18], 4.8);
   // น้ำตกกลับหัวกลางวงเสี้ยว วาฬวนรอบ   แอ่งบนเกาะมีน้ำตกน้อย น้ำล้นขอบ
   H.pond(M, 66, 119.4, 5.4, 2.8, 127.2, 3); M.prop('upfall', 84, 70, { flip: false }); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; M.prop('skywhale', 84 + Math.cos(a) * 22, 62 + Math.sin(a) * 12, { i, of: 10, r: [22, 12], flip: false }); }
