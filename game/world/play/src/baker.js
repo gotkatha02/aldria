@@ -18,6 +18,7 @@
     function pieces(a, tr) { const L = []; for (const [k, q] of a.sp.c) { if (a.sent.has(k)) continue; a.sent.add(k); const img = copy(q.img); tr.push(img); L.push({ k, img, X: q.X, Y: q.Y, cols: q.cols, l: q.l, r: q.r, up: q.up, dn: q.dn, ax: q.ax, ay: q.ay, w: q.w, h: q.h }); } return L; }
     // ตัดฟังก์ชันที่ติดมาในของบนแมพ
     const plain = (o, d) => { if (typeof o === 'function') return undefined; if (!o || typeof o !== 'object' || ArrayBuffer.isView(o) || d > 5) return o; if (Array.isArray(o)) return typeof o[0] === 'object' || typeof o[0] === 'function' ? o.map(v => plain(v, d + 1)) : o; const r = {}; for (const k in o) if (typeof o[k] !== 'function') r[k] = plain(o[k], d + 1); return r; };
+    // งานยาวเป็น generator ทำทีละนิด แผ่นพื้นที่จอรออยู่จะได้แซงได้
     const DO = {
       rest(j) { rest = j.k; return null; },
       code(j) { for (const [f, t] of j.files) try { self.importScripts(URL.createObjectURL(new Blob([t], { type: 'text/javascript' }))); } catch (e) { self.postMessage({ op: 'note', err: f + ': ' + e.message }); } return null; },
@@ -31,22 +32,22 @@
       },
       mini(j) { const mp = build(j.id), sp = art(mp.dungeon, j.s).sp, m = W.miniature(mp, 6, (k, n, z) => { const q = sp.get(k, n, z); return q ? W.hueOf(q.img, q.X, q.Y) : null; }), cv = give(m.cv); return [{ img: { cv, P: m.P, x: m.x, y: m.y } }, [cv]]; },
       // คน ประตู ของที่ขยับ ของแมพนี้
-      folk(j) {
-        const r = view(j.id, j.s), m = r.map, a = art(m.dungeon, j.s), tr = [], get = (k, n, q) => { try { a.sp.get(k, n, q); } catch (e) { /* ชิ้นที่วาดไม่ได้ ปล่อยให้หน้าเกมรายงานเอง */ } };
-        for (const q of m.warps || []) { get(q.sprite || 'warp', q.n || 0, 0); get('warp_shut', 0, 0); } for (const q of m.npcs || []) get(q.art || 'npc_' + q.role, q.n || 0, 0); get('way_guide', 0, 0); get('chest_open', 0, 0); for (const q of m.objects) get(q.type, q.n || 0, q.size);      // ตัววาดถามหาภาพตึกทุกหลังทุกเฟรม แม้อยู่นอกจอ
-        if (m.world) for (const q of m.props) { const s = a.sp.set.sprites[q.k]; if (s && s.live) get(q.k, q.n || 0, 0); }
-        for (const q of m.spots) if (q.type === 'dungeon') get('gate', q.dungeon, 0); if (m.dummies && m.dummies.length) { get('dummy', 0, 0); get('dummy', 0, 1); } return [{ art: m.dungeon, pieces: pieces(a, tr) }, tr];
+      *folk(j) {
+        const r = view(j.id, j.s), m = r.map, a = art(m.dungeon, j.s), tr = [], L = [['way_guide', 0, 0], ['chest_open', 0, 0], ['warp_shut', 0, 0]]; for (const q of m.warps || []) L.push([q.sprite || 'warp', q.n || 0, 0]); for (const q of m.npcs || []) L.push([q.art || 'npc_' + q.role, q.n || 0, 0]);
+        for (const q of m.objects) L.push([q.type, q.n || 0, q.size]);      // ตัววาดถามหาภาพตึกทุกหลังทุกเฟรม แม้อยู่นอกจอ
+        if (m.world) for (const q of m.props) { const s = a.sp.set.sprites[q.k]; if (s && s.live) L.push([q.k, q.n || 0, 0]); } for (const q of m.spots) if (q.type === 'dungeon') L.push(['gate', q.dungeon, 0]); if (m.dummies && m.dummies.length) L.push(['dummy', 0, 0], ['dummy', 0, 1]);
+        for (const q of L) { try { a.sp.get(...q); } catch (e) { /* ชิ้นที่วาดไม่ได้ ปล่อยให้หน้าเกมรายงานเอง */ } yield; } return [{ art: m.dungeon, pieces: pieces(a, tr) }, tr];
       },
       // แผ่นภาพของมอนหนึ่งตัว ครบทุกท่า สองมุม
-      mob(j) {
+      *mob(j) {
         const D = M.DEFS[j.name], d = M.DATA.find(q => q.name === j.name); if (!D || !d) return [{ sheets: [] }, []]; if (!D.name) D.name = j.name; const set = new M.MobSet(1, j.s), sh = set.sheets(D), L = [], tr = [], v = d.kind === 'elite' ? 'elite' : '';
-        for (const [a, s] of sh.atoms(d)) for (const w of [1, -1]) { sh.get(a, s, w, v); if (a === 'hurt' || a === 'walk' || a === 'idle') sh.get(a, s, w, v + '+white'); } if (v) sh.fx('ring'); for (const [k, q] of sh.c) { const cv = q.cv.transferToImageBitmap ? q.cv.transferToImageBitmap() : q.cv; tr.push(cv); L.push([k, Object.assign({}, q, { cv })]); } return [{ sheets: L }, tr];
+        for (const [a, s] of sh.atoms(d)) for (const w of [1, -1]) { sh.get(a, s, w, v); yield; if (a === 'hurt' || a === 'walk' || a === 'idle') sh.get(a, s, w, v + '+white'); yield; } if (v) sh.fx('ring'); for (const [k, q] of sh.c) { const cv = q.cv.transferToImageBitmap ? q.cv.transferToImageBitmap() : q.cv; tr.push(cv); L.push([k, Object.assign({}, q, { cv })]); } return [{ sheets: L }, tr];
       },
       // แผ่นเดียวกันแบบจิ๋ว ต่อเป็นภาพของแผนที่เต็มจอ
       thumb(j) { const r = view(j.id, j.s), k = j.cx + ',' + j.cy, cv = give(r.make('chunks', k, j.cx, j.cy).cv); r.chunks.delete(k); return [{ cv }, [cv]]; },
       forget(j) { for (const k of [...views.keys()]) if (!j.keep.includes(k.split('|')[0])) views.delete(k); for (const k of [...maps.keys()]) if (!j.keep.includes(k)) maps.delete(k); for (const k of [...arts.keys()]) if (!j.arts.includes(k)) arts.delete(k); return null; },
     };
-    const pump = () => { if (!Q.length) { busy = false; return; } busy = true; let b = 0; for (let i = 1; i < Q.length; i++) if (Q[i].pr < Q[b].pr) b = i; const j = Q.splice(b, 1)[0], t0 = performance.now(); try { const r = DO[j.op](j); if (r) self.postMessage(Object.assign({ n: j.n, op: j.op, id: j.id, s: j.s }, r[0]), r[1]); } catch (e) { self.postMessage({ n: j.n, op: j.op, id: j.id, err: String((e && e.stack) || e).slice(0, 400) }); } setTimeout(pump, rest && j.pr >= 2 ? (performance.now() - t0) * rest : 0); };
+    const pump = () => { if (!Q.length) { busy = false; return; } busy = true; let b = 0; for (let i = 1; i < Q.length; i++) if (Q[i].pr < Q[b].pr) b = i; const j = Q.splice(b, 1)[0], t0 = performance.now(); try { let r = j.run || DO[j.op](j); if (r && r.next) { const g = r; let q; do q = g.next(); while (!q.done && performance.now() - t0 < 22); r = q.value; if (!q.done) { j.run = g; Q.push(j); r = null; } } if (r) self.postMessage(Object.assign({ n: j.n, op: j.op, id: j.id, s: j.s }, r[0]), r[1]); } catch (e) { self.postMessage({ n: j.n, op: j.op, id: j.id, err: String((e && e.stack) || e).slice(0, 400) }); } setTimeout(pump, rest && j.pr >= 2 ? (performance.now() - t0) * rest : 0); };
     self.onmessage = e => { Q.push(e.data); if (!busy) { busy = true; setTimeout(pump, 0); } }; self.postMessage({ op: 'hello', ok: !!(A && W && A.MapRenderer) });
   }
 
@@ -154,8 +155,9 @@
     };
     // ขนาดภาพเปลี่ยน (หมุนจอ ลดความละเอียด): คลังชิ้นภาพของขนาดใหม่ใช้ร่วมกันทั้งโซน
     r.reset = keep => { reset(keep); if (!mine()) return; const k = r.map.dungeon + '|' + r.s; if (arts.has(k)) r.sprites = arts.get(k); else arts.set(k, r.sprites); const b = shelf.get(r.map.id); if (b) { b.s = r.s; b.asked.clear(); } for (const q of shelf.values()) if (q !== b && q.guts && q.s !== r.s) shelf.delete(q.id); folkAt = -9; };
-    // แผ่นที่ยังไม่มา รอช่างได้ครู่หนึ่ง นานกว่านั้นวาดเอง
-    r.plate = (cx, cy, full) => { if (!mine() || !B.on) return plate(cx, cy, full); const k = cx + ',' + cy, hit = r.have(full ? 'chunks' : 'floors', k); if (hit) return hit; const b = boxOf(r.map.id), e = b.asked.get(k); if (!r.fresh33) { if (!e) { askPlate(b, cx, cy, 0); return null; } if (now() - e.at < 700) return null; B.stats.late++; } return plate(cx, cy, full); };
+    // แผ่นที่ยังไม่มา รอช่างได้ครู่หนึ่ง นานกว่านั้นวาดเองทีละแผ่น
+    let lateAt = 0;
+    r.plate = (cx, cy, full) => { if (!mine() || !B.on) return plate(cx, cy, full); const k = cx + ',' + cy, hit = r.have(full ? 'chunks' : 'floors', k); if (hit) return hit; const b = boxOf(r.map.id), e = b.asked.get(k); if (!r.fresh33) { if (!e) { askPlate(b, cx, cy, 0); return null; } if (now() - e.at < 1400 || now() - lateAt < 500) return null; lateAt = now(); B.stats.late++; } return plate(cx, cy, full); };
     r.ahead = V => { if (!mine() || !B.on) return ahead(V); if (r.mobs && now() > (r.rest || 0) && r.mobs.sharpen()) r.rest = now() + 200; };
     const draw = r.draw.bind(r); r.draw = o => { if (M && o.mob) fitMobs(r.map); if (mine()) { if (G.W && G.W.map === r.map && X.thingsOf) { const W = G.W, under = o.ground; if (o.actors) o.actors.push(...X.thingsOf(W)); o.ground = (g, ox, oy, s) => { if (under) under(g, ox, oy, s); for (const f of X.floor) try { f(g, W, (x, y, up) => [x * s + ox, (y * 0.5 - (up || 0)) * s + oy], s); } catch (e) { console.warn(e); } }; } r.fresh33 = r.fill || !r.was || Math.abs(o.x - r.cam.x) + Math.abs(o.y * 0.5 - 30 - r.cam.y) > 900; if (r.chunks && r.chunks.size > 34) trim({ guts: r }, 28); } draw(o); };
   };
