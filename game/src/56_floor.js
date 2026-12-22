@@ -100,15 +100,18 @@
     const W = G.newWorld({ dungeon: 0, floor: 0, kind: 'dummy', length: 1600, seed: 5 });
     W.run = run; W.pl = run.pl; W.dif = { hp: 1, dmg: 1 }; W.monLevel = run.pl.level;
     G.makePlayer(W, run.pl, run.stats, run.anim);
-    W.player.x = 380;
+    W.player.x = 640;                                  // in reach of the big dummy at once
     const dummy = (x, z, big) => {
       const e = G.spawnMon(W, 'หุ่นไล่กาคาวบอย', run.pl.level, { x, z, kind: 'normal', label: big ? 'หุ่นฝึก (เป้าเดียว)' : 'หุ่นฝึก', size: big ? 1.3 : 0.9 });
       e.hp = e.maxHp = 1e15; e.speed = 0; e.skills = []; e.atkT = 1e12; e.mon = null; e.xp = 0; e.gold = false; e.minion = true; e.heavy = true; e.dummy = true;
       return e;
     };
-    dummy(760, G.VIEW.band * 0.5, true);
-    for (let i = 0; i < 5; i++) dummy(1080 + (i % 3) * 70, 50 + i * 45, false);
-    W.meter = [];
+    G.setDummies = (W, n) => {                       // one target, or a pack close enough for chains and blasts
+      run.dummies = W.dummies = n; for (const e of W.ents) { e.dead = true; e.deadT = 9; } W.ents = []; W.warns = []; W.zones = []; W.meter = [];
+      const e = dummy(760, G.VIEW.band * 0.5, true); e.trainer = true;
+      for (let i = 0; i < n - 1; i++) dummy(905 + (i % 2) * 95, 30 + i * 58, false);
+    };
+    G.setDummies(W, run.dummies || 6);
     return W;
   };
   G.updateFloor = (W, dt) => {
@@ -207,24 +210,13 @@
     const p = W.player;
     if (p) {
       const keep = p.hp / p.maxHp;
-      p.st = st; p.maxHp = st.maxHp; p.hp = Math.max(p.hp, p.maxHp * Math.max(keep, 0.6));
-      G.refreshPlayerSkills(W, p);
+      G.setupFight(W, p, st); p.hp = Math.max(p.hp, p.maxHp * Math.max(keep, 0.6));
       if (G.UI && G.UI.cur === 'play' && G.W === W) G.UI.hud();
       G.floatText(W, p.x, p.z, p.h + 50, 'เลเวล ' + pl.level + '!', '#ffe94a', 30);
       G.ring(W, p.x, p.z, 140, '#ffe94a', 0.6, 10); G.sfx('level'); G.burst(W, p.x, p.z, 60, '#ffe94a', 26, 260, 0.8);
     }
     W.levelUps = (W.levelUps || 0) + 1;
   };
-  G.refreshPlayerSkills = (W, p) => {
-    const st = p.st;
-    p.skills = st.cfg.gems.map(n => G.GEM.get(n)).filter(Boolean);
-    p.mainGem = G.GEM.get(st.main) || p.skills[0];
-    p.cdSkills = p.skills.filter(g => g !== p.mainGem && G.gemUse(g) === 'skill');
-    p.summons = p.skills.filter(g => G.gemUse(g) === 'summon');
-    for (const g of p.cdSkills) if (p.cds[g.name] == null) p.cds[g.name] = 1;
-    W.helpers = p.summons.map((g, i) => ({ gem: g, a: i * 2.1, t: 0.5 + i * 0.3 }));
-  };
-
   G.dropGold = (W, e) => {
     let g = G.goldPerKill(e.L) * ({ normal: 1, elite: 8, miniboss: 15, boss: 40 }[e.kind] || 1);
     if (W.pl.sin === 'โลภ') g *= 1.05;

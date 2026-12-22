@@ -565,6 +565,9 @@ class FullSim:
         pk = pack_of(g) if self.pack else 1
         if 'bonus_status' in spec(g).get('sp', []) and self.applies_status(g):
             amount *= 1.5
+        for sp, extra in B.CLONE_BONUS.items():        # stronger with live shadow clones (แยกเงาร่าง in the build)
+            if sp in spec(g).get('sp', []) and any(spec(o).get('clones') for o in self.g):
+                amount *= 1 + extra
         amount *= SB.special_avg(g, self.pack)
         v, inc, c, cd_, tk = self.mult(g, f)
         amt = amount * v * pk * M.gm[g['name']][x] * M.selfm[x]
@@ -1165,7 +1168,7 @@ def pick_tree(F, build, points, runes=None, asc=None, notables=(), offence_share
     prev, dist = bfs([start])
     plans = [walk([start], look=look) for look in LOOK]
     plans += [walk([start] + path_to(n['id'], {start}, prev)[::-1], look=LOOK[1]) for n in NODES
-              if n['kind'] == 'keystone' and dist[n['id']] <= min(FAR, off_points)]
+              if n['kind'] == 'keystone' and dist.get(n['id'], FAR + 1) <= min(FAR, off_points)]
 
     def worth(plan):
         nodes = walk_defence(plan, points)
