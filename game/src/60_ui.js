@@ -100,9 +100,9 @@
   }
   UI.gate = no => {
     const pl = G.pl, d = G.dunInfo(no), m = G.MON.monsters.filter(q => q.dungeon === no), boss = m.find(q => q.kind === 'boss'), set = G.D.sets.find(s => s.sin === d.sin), redo = () => UI.gate(no);
-    UI.modal(d.name, [el('p', {}, 'บาป' + d.sin + ' · Lv ' + d.lv[0] + '–' + d.lv[1] + ''), pl.level < d.lv[0] - 2 ? el('p', { class: 'warn' }, 'เลเวลคุณ ' + pl.level + ' ต่ำกว่าดันนี้ มอนจะแรงมาก') : null, el('p', { class: 'dim' }, d.mood),
-      el('p', {}, el('b', {}, 'บอส '), boss.name + ' (Lv ' + G.monLevelFor(no, pl.level, true) + ')', el('br'), el('span', { class: 'dim' }, (G.MON.bosses[boss.name] || {}).sin_mech || '')), set ? el('p', { class: 'dim small' }, 'ของเซ็ตจากบอส: ' + set.name) : null, el('div', {}, difRow(pl, redo)),
-      el('button', { class: 'primary big', onclick: () => { UI.closeModal(); G.startRun(no, UI.difIndex || 0); } }, 'เข้าดัน')]);
+    const th = G.THEMES[no], low = pl.level < d.lv[0] - 2, go = el('button', { class: 'primary big', onclick: () => { UI.closeModal(); G.startRun(no, UI.difIndex || 0); } }, 'เข้าดัน');
+    UI.modal(d.name, [el('div', { class: 'gate', style: `background:linear-gradient(120deg, ${th[0]}, ${th[1]} 80%)` }, el('div', {}, el('p', {}, 'บาป' + d.sin + ' · Lv ' + d.lv[0] + '–' + d.lv[1]), el('p', {}, el('b', {}, 'บอส ' + boss.name), ' Lv ' + G.monLevelFor(no, pl.level, true)), el('p', { class: 'small' }, (G.MON.bosses[boss.name] || {}).sin_mech || ''), set ? el('p', { class: 'small' }, 'เซ็ตบอส: ' + set.name + ' · ตรา' + d.sin + ' ' + (pl.inv.tokens[d.sin] || 0)) : null), go),
+      low ? el('p', { class: 'warn' }, 'เลเวลคุณ ' + pl.level + ' ต่ำกว่าดันนี้ มอนจะแรงมาก') : null, difRow(pl, redo)]);
   };
   UI.pitGate = () => UI.modal('หลุมดาวตก', [pitCard(G.pl)]);
 
@@ -213,7 +213,7 @@
     if (run) { const timed = run.total > 0 && run.left > 0; R.eI.style.width = ((timed ? run.left / run.total : run.need ? run.n / run.need : 0) * 100).toFixed(0) + '%'; txt(R.eT, [run.need ? run.n + '/' + run.need : '', timed ? Math.ceil(run.left) + ' วิ' : ''].filter(Boolean).join(' · ')); }
     else if (ev) { const left = Math.max(0, W.pit.time - (W.run.pitTime || 0)); R.eI.style.width = (W.pit.progress * 100).toFixed(1) + '%'; txt(R.eT, Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0')); }
     const d = W.map && G.dunInfo(W.map.dungeon), n = W.asleep ? W.asleep.length : 0; txt(R.place, W.kind === 'town' ? 'เมืองรอยดาว' : W.kind === 'dummy' ? 'ลานซ้อม' : b ? '' : d.name + (W.kind === 'boss' || W.pitBoss ? ' · ห้องบอส' : ' · ชั้น ' + W.floor)); if (n && R.prog) R.prog.style.width = ((W.cleared || 0) / n * 100).toFixed(1) + '%'; if (R.prog.parentNode) R.prog.parentNode.hidden = !n || !!b;
-    const s = G.spotHere(W), way = W.exitT > 0 || (W.bossDead && W.exit && W.kind !== 'town' && G.dd(p.x, p.z, W.exit.x, W.exit.y) < 200) ? null : s, key = way ? way.id + way.type : ''; if (key !== R.useK) { R.useK = key; R.use.hidden = !way; if (way) { R.use.textContent = W.safe ? way.name : VERB[way.type] + ' ' + way.name; R.use.classList.toggle('locked', !!way.locked); } }
+    const s = G.spotHere(W), way = W.exitT > 0 || (W.bossDead && W.exit && W.kind !== 'town' && G.dd(p.x, p.z, W.exit.x, W.exit.y) < 200) ? null : s, key = way ? way.id + way.type : ''; if (key !== R.useK) { R.useK = key; R.use.hidden = !way; if (way) { R.use.textContent = W.safe ? (way.type === 'dungeon' && !way.locked ? 'เข้า ' : '') + way.name : VERB[way.type] + ' ' + way.name; R.use.classList.toggle('locked', !!way.locked); } }
     if (W.bossDead && !R.home) { R.home = el('button', { class: 'use home', onclick: () => { if (!W.over) W.over = W.pitBoss ? { win: true, pit: true } : { win: true, boss: true }; } }, 'กลับเมืองพร้อมของ'); $('#hud').append(R.home); UI.say('ปราบแล้ว! เก็บของแล้วเดินออกทางประตู'); }
   }
   const LOGC = { rx: '#ffe14a', clone: '#c9a6ff', cut: '#ffb070', sub: '#9ae8ff', curse: '#ff9ad8', shield: '#bfe6ff' };
