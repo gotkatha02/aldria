@@ -8,14 +8,14 @@
   const dark = (c, k) => mixHex(c, '#2a1238', k === undefined ? 0.28 : k), lite = (c, k) => mixHex(c, '#fff6dc', k === undefined ? 0.35 : k);
 
   class Pen {
-    constructor(g) { this.g = g; this.lw = 4; this.tint = null; this.halo = null; this.marks = {}; g.lineJoin = g.lineCap = 'round'; }
+    constructor(g) { this.g = g; this.k = 1; this.lw = 4; this.tint = null; this.halo = null; this.marks = {}; g.lineJoin = g.lineCap = 'round'; }
     begin() { this.marks = {}; this.base = this.g.getTransform().inverse(); }
     col(c) { return this.halo ? this.halo : this.tint && c[0] === '#' ? mixHex(c, this.tint[0], this.tint[1]) : c; }
     // จุดอ้างอิงให้เอฟเฟกต์เกาะ: tip = ปลายอาวุธหรือมือ, mouth = ปาก, top = เหนือหัว
     mark(n, x, y) { const m = this.base.multiply(this.g.getTransform()); this.marks[n] = [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]; return this; }
     ink(p, fill, lw, line) {
       const g = this.g; if (fill) { g.fillStyle = this.col(fill); p ? g.fill(p) : g.fill(); }
-      let w = lw === undefined ? this.lw : lw; if (this.halo) w = (w || 0) + 9;
+      let w = lw === undefined ? this.lw : lw; if (w && line === undefined) w = w > 4.6 && !fill ? w - 4.5 * (1 - this.k) : w * this.k; if (this.halo) w = (w || 0) + 9;      // k = ให้เส้นหนาเท่ากันบนจอทุกขนาดตัว เส้นรองใต้ด้าม (w > 4.6) หักเฉพาะขอบ
       if (w) { g.lineWidth = w; g.strokeStyle = this.col(line || LINE); p ? g.stroke(p) : g.stroke(); } return this;
     }
     path(d, fill, lw, line) { return this.ink(P2(d), fill, lw, line); }
@@ -33,14 +33,15 @@
     // แขนขาโค้ง: เส้นหนามีขอบ
     limb(x0, y0, cx, cy, x1, y1, w, c, c2) {
       const g = this.g, go = () => { g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx, cy, x1, y1); };
-      go(); this.ink(null, null, w + (this.halo ? 6 : 7)); if (this.halo) return this; go(); this.ink(null, null, w, c);
+      go(); this.ink(null, null, w + (this.halo ? 6 : 7 * this.k), LINE); if (this.halo) return this; go(); this.ink(null, null, w, c);
       if (c2) { g.save(); g.setLineDash([w * 0.55, w * 1.1]); g.lineCap = 'butt'; go(); this.ink(null, null, w, c2); g.restore(); } return this;
     }
     at(x, y, s, fn, rot) { const g = this.g; g.save(); g.translate(x, y); if (rot) g.rotate(rot); if (s) Array.isArray(s) ? g.scale(s[0], s[1]) : g.scale(s, s); fn(this); g.restore(); return this; }
   }
 
   // ------------------------------------------------------------ หน้า
-  // ตา 2 ข้าง: P.eye 0 หลับ 1 ลืม, P.angry คิ้วโกรธ, P.dead ตากากบาท   o = { c: สีตาขาว, pupil, glow }
+  // ตา 2 ข้าง: P.eye 0 หลับ 1 ลืม, P.angry คิ้วโกรธ, P.dead ตากากบาท   o = { c: สีตาขาว, pupil, glow, lid, cool }
+  // lid = สีหนัง: ตอนพักหรี่ตาจ้องเขม็ง ตอนง้างหนังตาหายไป ตาเบิกโพลง  cool = หนังตาเกือบตรง ดูนิ่งแบบมือปืน
   function eyes(p, x, y, d, s, P, o) {
     o = o || {}; if (p.halo) return;
     for (const e of [-1, 1]) {
@@ -49,7 +50,12 @@
       else if (o.glow) p.ell(ex, y, 4.2 * s, (P.eye < 0.5 ? 1.8 : 5.2 + P.angry) * s, o.glow, 0);
       else if (P.eye < 0.5) p.path(`M${ex - 5 * s} ${y}q${5 * s} ${4 * s} ${10 * s} 0`, null, 3 * s);
       else p.ell(ex, y, 5.4 * s, 6.4 * s, o.c || '#fff', 2.5 * s).dot(ex + 1.6 * s, y + 0.8 * s, 2.5 * s, o.pupil || LINE, 0);
-      if (P.angry > 0.4 && !P.dead) p.path(`M${ex - 7 * s} ${y - (e < 0 ? 10 : 6) * s}L${ex + 7 * s} ${y - (e < 0 ? 6 : 10) * s}`, null, 3.6 * s, o.glow);
+      if (o.lid && P.eye >= 0.5 && P.angry <= 0.4 && !P.dead && !P.hurt) {
+        const hi = o.cool ? 2.2 : 5, lo = o.cool ? 0.8 : -0.4, yl = y - (e < 0 ? hi : lo) * s, yr = y - (e < 0 ? lo : hi) * s, g = p.g;
+        g.save(); g.beginPath(); g.ellipse(ex, y, 5.4 * s + 1.3, 6.4 * s + 1.3, 0, 0, 7); g.clip(); p.path(`M${ex - 9 * s} ${y - 10 * s}L${ex + 9 * s} ${y - 10 * s}L${ex + 9 * s} ${yr}L${ex - 9 * s} ${yl}Z`, o.lid, 0); g.restore();
+        p.path(`M${ex - 7.4 * s} ${yl}L${ex + 7.4 * s} ${yr}`, null, 5 * s);
+      }
+      if (P.angry > 0.4 && !P.dead) p.path(`M${ex - 7 * s} ${y - (e < 0 ? 10 : 6) * s}L${ex + 7 * s} ${y - (e < 0 ? 6 : 10) * s}`, null, (o.lid ? 5 : 3.6) * s, o.glow);
     }
   }
   // ปาก: m 0 ปิด 1 อ้ากว้าง
@@ -98,6 +104,11 @@
   const blade = (L, c, o) => (p, P) => { o = o || {}; const w = o.w || 5; p.path(`M0 2L0 ${12}`, null, 8).path('M0 2L0 12', null, 3.5, o.grip || '#8a5630').cel(`M${-w} -2L${-w} ${-L}L${w * 0.4} ${-L - w * 2.2}L${w} ${-L}L${w} -2Z`, c || '#dfe3ee', { x: -w * 0.7, y: 0, lw: 3.5 }).path(`M${-w * 2.1} -1L${w * 2.1} -1`, null, 7).path(`M${-w * 2} -1L${w * 2} -1`, null, 3, o.guard || '#c9a042').mark('tip', 0, -L); };
   const pole = (L, c, topFn) => (p, P) => { p.path(`M0 26L0 ${-L}`, null, 8.5).path(`M0 26L0 ${-L}`, null, 4, c || '#8a5630'); if (topFn) p.at(0, -L, 1, topFn); p.mark('tip', 0, -L - 8); };
 
+  // เสี้ยวดาวที่ฝังในตัวบอสทุกตัว: โตและสว่างขึ้นเมื่อ HP ลด  (x, y) = จุดที่เสียบ s = ขนาด rot = มุม 0 ชี้ขึ้น
+  const shard = (p, x, y, s, P, rot) => { if (p.halo) return; const lost = 1 - (P.hp === undefined ? 1 : P.hp); p.at(x, y, s * (1 + 0.8 * lost), q => q.path('M-2 5L-13 -7L-8 -9L-9 -24L-2 -13L4 -36L8 -12L16 -19L13 -3L6 5Z', mixHex('#a98bea', '#d9c8ff', lost), 3).path('M0 1L-4 -8L-5 -15L0 -8L4 -25L4 -8Z', '#f4eeff', 0), rot || 0); };
+  // รอยแตกสีดาวบางๆ ของอีลิทและมินิบอส  d = เส้นทาง SVG สั้นๆ ใกล้จุดที่ใช้โจมตี
+  const crack = (p, d, w) => { if (!p.halo) p.path(d, null, w || 2.6, '#c9b2ff'); };
+
   const DEFS = {}, def = (name, o) => { DEFS[name] = o; };
-  Object.assign(A, { Pen, LINE, mixHex, dark, lite, eyes, mouth, human, tunic, robe, skull, blade, pole, DEFS, def });
+  Object.assign(A, { Pen, LINE, mixHex, dark, lite, eyes, mouth, human, tunic, robe, skull, blade, pole, shard, crack, DEFS, def });
 })(typeof self !== 'undefined' ? self : globalThis);

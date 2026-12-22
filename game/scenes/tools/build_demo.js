@@ -1,0 +1,9 @@
+// รวมหน้าทดลองเป็นไฟล์เดียว: node game/scenes/tools/build_demo.js -> demo/aldria_scenes.html
+'use strict';
+const fs = require('fs'), path = require('path'), G = path.join(__dirname, '../..'), rd = f => fs.readFileSync(path.join(G, f), 'utf8'), b64 = f => fs.readFileSync(path.join(G, f)).toString('base64');
+const ls = (d, re) => fs.readdirSync(path.join(G, d)).filter(f => re.test(f)).sort().map(f => d + '/' + f), has = f => fs.existsSync(path.join(G, f));
+const files = [...['config', 'grid', 'layouts', 'data', 'gen', 'nav', 'pit', 'town', 'spots'].map(f => `maps/src/${f}.js`), 'maps/art/kit.js', 'maps/art/common.js', ...ls('maps/art', /^d\d/), ...['mobs', 'looks', 'spots', 'town'].map(f => `maps/art/${f}.js`), 'maps/view/render.js',
+  ...['data', 'model', 'weapons', 'moves', 'cloth', 'render', 'hero'].map(f => `heroes/src/${f}.js`), ...['data', 'moves', 'pen', 'fx', 'boxes'].map(f => `mobs/src/${f}.js`), ...ls('mobs/src', /^art\d/), 'mobs/src/mobs.js', ...['text', 'kit', 'stage', 'bosses', 'scenes', 'gates', 'story'].map(f => `scenes/src/${f}.js`)].filter(has);
+const R = { thai: 'U+0E01-0E5B,U+200C-200D,U+25CC', latin: 'U+0000-00FF,U+2000-206F' }, fonts = [500, 600].flatMap(w => Object.keys(R).map(k => `@font-face{font-family:Mitr;font-weight:${w};src:url(data:font/woff2;base64,${b64(`scenes/demo/fonts/mitr-${k}-${w}-normal.woff2`)}) format("woff2");unicode-range:${R[k]}}`)).join('\n');
+const tag = f => `<script>\n${rd(f).replace(/<\/script/g, '<\\/script')}</script>`, html = rd('scenes/demo/index.html').replace('/*FONTS*/', () => fonts).replace('<!--SCRIPTS-->', () => files.map(tag).join('\n')).replace('<script src="app.js"></script>', () => tag('scenes/demo/app.js'));
+fs.writeFileSync(path.join(G, 'scenes/demo/aldria_scenes.html'), html); console.log('demo/aldria_scenes.html', Math.round(html.length / 1024), 'KB', files.length, 'ไฟล์');
