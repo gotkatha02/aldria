@@ -66,6 +66,20 @@ def tree_tables():
     for sin in SECTORS:
         g, x = (next(n for n in nodes if n['sector'] == sin and n['slot'] == slot) for slot in ('G', 'X'))
         L.append(f"| {sin} กับ{g['sector2']} | {g['name']} | {g['text']} | **{x['name']}** | {x['text']} |")
+    L += ['', '### นินจา: วงจักระกลางต้นไม้ และดอกนินจาที่ขอบ 7 ดอก\n',
+          'ไม่ได้เป็นของบาปไหน ทุกบาปลงแต้มได้ (id 707–770) แต่ละดอกมีโหนดเล็ก 5 อันกับโหนดเด่น 2 อันรอบคีย์สโตน '
+          'จุดเริ่มของบาปอื่นลงแต้มและเดินผ่านไม่ได้ วงกลางจึงไม่เป็นทางลัด\n',
+          '| ที่ | โหนดเล็ก | โหนดเด่น | คีย์สโตน |', '|---|---|---|---|']
+    flowers = {}
+    for n in nodes:
+        if n.get('ninja'):
+            flowers.setdefault(n['ninja'], []).append(n)
+    for name, f in flowers.items():
+        k = next((n for n in f if n['kind'] == 'keystone'), None)
+        L.append(f"| **{name}** {'กลางต้นไม้' if k is None else k['sector'] + '–' + k['sector2']} | "
+                 + ' สลับกับ '.join(dict.fromkeys(n['text'] for n in f if n['kind'] == 'small')) + ' | '
+                 + '<br>'.join(f"**{n['name']}** {n['text']}" for n in f if n['kind'] == 'notable') + ' | '
+                 + (f"**{k['name']}** {k['text']}" if k else 'ไม่มี') + ' |')
     return '\n'.join(L)
 
 
