@@ -42,7 +42,7 @@
     marimba: { step: 4, rel: .2, make(f, sr, r) { const x = buf(.8, sr); modes(x, sr, f, [[1, 1, .42], [2.01, .1, .2], [3.93, .3, .11], [9.2, .12, .04]]); return add(x, hiss(700, sr, r, 'bp', f * 2.4, .7, .006), 0, .7, sr); } },
     bell: { step: 5, rel: 1.5, make(f, sr, r) { const L = []; for (const [k, a, t] of [[.5, .5, 5], [1, .85, 3.8], [1.19, .62, 3], [1.5, .35, 2.2], [2, 1, 2.8], [2.52, .32, 1.5], [3.01, .36, 1.3], [4.13, .3, .8], [5.41, .2, .45], [6.8, .12, .3]]) L.push([k * 1.0012, a * .6, t], [k * .9988, a * .5, t * .9]); const x = modes(buf(4.2, sr), sr, f, L, .4); return add(x, hiss(900, sr, r, 'bp', 2400, .8, .006), 0, .35, sr); } },
     rin: { step: 5, rel: 1.2, make(f, sr, r) { return modes(buf(3.4, sr), sr, f, [[1, 1, 3.6], [1.004, .6, 3.2], [2.79, .42, 2], [2.81, .2, 1.7], [5.2, .2, .9], [8.3, .08, .3]], .5); } },
-    timp: { step: 4, rel: .6, half: 1, make(f, sr, r) { const n = 1.9 * sr | 0, x = modes(buf(1.9, sr), sr, f, [[1, 1, 1.5], [1.504, .62, 1.1], [1.98, .4, .8], [2.44, .28, .55], [2.9, .16, .4]], .7); add(x, hiss(3000, sr, r, 'lp', 420, .7, .02), 0, 1.8, sr); return drive(bend(x, sr, t => 45 * exp(-t / .05)), 1.3); } },
+    timp: { step: 4, rel: .6, half: 1, make(f, sr, r) { const n = 1.9 * sr | 0, x = modes(buf(1.9, sr), sr, f, [[1, 1, 1.5], [1.504, .66, 1.1], [1.98, .5, .8], [2.44, .4, .55], [2.9, .34, .4], [3.41, .3, .32], [3.94, .26, .26], [4.9, .2, .18], [6.1, .16, .12]], .7); add(x, hiss(3000, sr, r, 'bp', 620, .6, .016), 0, 2.4, sr); return drive(bend(x, sr, t => 45 * exp(-t / .05)), 1.3); } },
     // เครื่องสายสีสั้นๆ สำหรับเดินจังหวะตอนสู้
     stac: { step: 4, rel: .07, make(f, sr, r) { const n = .5 * sr | 0, x = ens(n, sr, f, 5, 13, r); sweep(x, 'lp', line(n, sr, [0, 900, .018, min(7000, 2200 + f * 5), .3, 900 + f], 2), .8, sr); add(x, hiss(1500, sr, r, 'bp', 2600, .7, .012), 0, .28, sr); bq(x, 'peak', 420, 1, sr, 3); return mul(x, line(n, sr, [0, 0, .008, 1, .09, .75, .34, .12, .5, 0], 1.5)); } },
     brass: { step: 4, rel: .16, half: 1, make(f, sr, r) { const n = 2.6 * sr | 0, o = buf(2.6, sr), H = min(26, floor(7000 / f)), A = [], B = []; for (let h = 1; h <= H; h++) { A.push(pow(h, -2)); B.push(pow(h, -.62) * (1 / (1 + pow(f * h / 2600, 3)))); } const m = line(n, sr, [0, 0, .06, 1, .3, .55, 2.6, .42], 1.2); for (let k = 0; k < 3; k++) add(o, harm(n, sr, glide(n, sr, f * pow(2, (r() - .5) * 13 / 1200), { from: -45, time: .05, depth: 7, rate: 4.9 + k * .2, wait: .35, r }), A, B, m), k * .004, .34, sr); return mul(o, line(n, sr, [0, 0, .045, 1, .22, .82, 2.6, .74], 1)); } },
@@ -67,22 +67,23 @@
   };
 
   // ---------- เครื่องเคาะ make(sr, r) ----------
-  const drum = (sr, r, { f, sec, up = .9, drop = .018, t = .2, over = [], slap = .6, sf = 900, st = .012, body = .5, g = 1.6 }) => { const n = sec * sr | 0, c = new Float32Array(n); for (let i = 0; i < n; i++) { const u = i / sr; c[i] = f * (1 + up * exp(-u / drop) + .1 * exp(-u / .12)); } const x = mul(osc(n, sr, 'sin', c, .02), dec(n, sr, t)); modes(x, sr, f, over); add(x, hiss(n, sr, r, 'bp', sf, .7, st), 0, slap * 2.2, sr); add(x, hiss(n, sr, r, 'lp', 330, .7, .045), 0, body * 2.4, sr); return drive(x, g); };
+  // mid = เสียง "ต๊ก" ช่วงกลางของหนังกลอง ลำโพงมือถือไม่มีเสียงต่ำกว่า ~350 Hz ถ้าไม่มีส่วนนี้กลองจะหายทั้งใบ
+  const drum = (sr, r, { f, sec, up = .9, drop = .018, t = .2, over = [], slap = .6, sf = 900, st = .012, body = .5, g = 1.6, mid = .5 }) => { const n = sec * sr | 0, c = new Float32Array(n); for (let i = 0; i < n; i++) { const u = i / sr; c[i] = f * (1 + up * exp(-u / drop) + .1 * exp(-u / .12)); } const x = mul(osc(n, sr, 'sin', c, .02), dec(n, sr, t)); modes(x, sr, f, over); const k = clamp(f * 5, 390, 560) * (.95 + r() * .1); modes(x, sr, k, [[1, mid * .5, .13], [1.39, mid * .42, .1], [1.87, mid * .34, .075], [2.6, mid * .22, .05]]); add(x, hiss(n, sr, r, 'bp', sf, .7, st), 0, slap * 2.2, sr); add(x, hiss(n, sr, r, 'lp', 330, .7, .045), 0, body * 2.4, sr); return drive(x, g); };
   const metal = (sr, r, sec, lo, hi, k, t, g = 1) => { const x = buf(sec, sr), L = []; for (let i = 0; i < k; i++) { const u = r(); L.push([lo * pow(hi / lo, u), (.4 + r() * .6) / sqrt(k) * 1.6, t * (1.2 - .8 * u) * (.6 + r() * .8)]); } return modes(x, sr, 1, L, g); };
   const creak = (sr, r, sec, a, b) => { const n = sec * sr | 0, x = new Float32Array(n); let t = 0; while (t < n) { const u = t / n; x[t | 0] = (.5 + r() * .5) * sin(PI * u); t += sr / (a + (b - a) * u) * (.85 + r() * .3); } bq(x, 'peak', 520, 7, sr, 26); bq(x, 'peak', 910, 9, sr, 24); bq(x, 'peak', 1640, 8, sr, 18); return bq(x, 'hp', 220, .7, sr); };
   const DRUM = {
-    taiko: (sr, r) => drum(sr, r, { f: 82, sec: .95, t: .2, over: [[1.59, .3, .3], [2.3, .2, .22], [2.92, .1, .16]], slap: .55, sf: 760, st: .013 }),
-    odaiko: (sr, r) => drum(sr, r, { f: 54, sec: 1.7, t: .38, drop: .026, over: [[1.59, .35, .6], [2.14, .25, .45], [2.92, .14, .3], [4.1, .08, .16]], slap: .5, sf: 480, st: .02, body: .9, g: 1.9 }),
+    taiko: (sr, r) => drum(sr, r, { f: 82, sec: .95, t: .2, mid: 1.5, over: [[1.59, .3, .3], [2.3, .2, .22], [2.92, .1, .16]], slap: .55, sf: 760, st: .013 }),
+    odaiko: (sr, r) => drum(sr, r, { f: 54, sec: 1.7, t: .38, drop: .026, mid: 1.7, over: [[1.59, .35, .6], [2.14, .25, .45], [2.92, .14, .3], [4.1, .08, .16]], slap: .5, sf: 480, st: .02, body: .9, g: 1.9 }),
     shime: (sr, r) => { const x = buf(.22, sr); modes(x, sr, 345, [[1, 1, .1], [1.6, .6, .07], [2.2, .4, .05], [3.1, .3, .03]], .7); return add(x, hiss(.2 * sr | 0, sr, r, 'hp', 1900, .7, .012), 0, .9, sr); },
     ka: (sr, r) => { const x = buf(.13, sr); modes(x, sr, 920, [[1, 1, .05], [1.87, .7, .035], [3.1, .5, .025], [4.7, .3, .015]], .7); return add(x, hiss(500, sr, r, 'bp', 3200, .8, .002), 0, .8, sr); },
-    kick: (sr, r) => drum(sr, r, { f: 55, sec: .5, up: 2.2, drop: .016, t: .13, slap: .5, sf: 2200, st: .004, body: .5, g: 1.8 }),
+    kick: (sr, r) => drum(sr, r, { f: 55, sec: .5, mid: 1.2, up: 2.2, drop: .016, t: .13, slap: .5, sf: 2200, st: .004, body: .5, g: 1.8 }),
     snare: (sr, r) => { const n = .32 * sr | 0, x = buf(.32, sr); modes(x, sr, 188, [[1, .8, .12], [1.75, .5, .08]], .8); return drive(add(x, hiss(n, sr, r, 'hp', 1500, .6, .055), 0, .85, sr), 1.3); },
     brush: (sr, r) => { const n = .24 * sr | 0; return mul(bq(noise(n, r), 'bp', 3400, .6, sr), line(n, sr, [0, 0, .02, 1, .08, .4, .24, 0], 1.5)); },
     hat: (sr, r) => hiss(.09 * sr | 0, sr, r, 'hp', 7200, .8, .014),
     shaker: (sr, r) => { const n = .12 * sr | 0; return mul(bq(noise(n, r), 'bp', 6200, .9, sr), line(n, sr, [0, 0, .022, 1, .12, 0], 2)); },
     tamb: (sr, r) => { const x = metal(sr, r, .32, 4200, 11000, 14, .16, .8); return add(x, hiss(.1 * sr | 0, sr, r, 'hp', 5000, .7, .02), 0, .5, sr); },
     clap: (sr, r) => { const x = buf(.26, sr); for (const [t, g] of [[0, .6], [.011, .7], [.023, 1]]) add(x, hiss(.2 * sr | 0, sr, r, 'bp', 1350, .9, t > .02 ? .05 : .006), t, g, sr); return x; },
-    stomp: (sr, r) => { const x = drum(sr, r, { f: 64, sec: .4, t: .09, slap: .8, sf: 520, st: .02, body: 1 }); return modes(x, sr, 410, [[1, .2, .05], [1.7, .12, .04]]); },
+    stomp: (sr, r) => { const x = drum(sr, r, { f: 64, sec: .4, t: .09, mid: 1.2, slap: .8, sf: 520, st: .02, body: 1 }); return modes(x, sr, 410, [[1, .2, .05], [1.7, .12, .04]]); },
     wood: (sr, r) => { const x = buf(.2, sr); modes(x, sr, 1180, [[1, 1, .075], [2.57, .5, .035], [4.2, .2, .02]], .8); return add(x, hiss(300, sr, r, 'bp', 2500, .8, .0015), 0, .5, sr); },
     bamboo: (sr, r) => { const x = buf(.4, sr); modes(x, sr, 470, [[1, 1, .13], [1.08, .5, .09], [2.13, .6, .07], [3.4, .35, .04]], .8); return add(x, hiss(1500, sr, r, 'bp', 900, 1.2, .012), 0, .9, sr); },
     kane: (sr, r) => modes(buf(.35, sr), sr, 1960, [[1, 1, .2], [1.006, .6, .18], [1.52, .7, .15], [2.4, .6, .1], [3.6, .4, .06]], .5),
@@ -98,7 +99,7 @@
     coin: (sr, r) => { const x = buf(.6, sr); for (const [t, f, g] of [[0, 3150, .8], [.055, 3980, 1], [.13, 3540, .5]]) modes(x, sr, f, [[1, 1, .3], [1.48, .6, .2], [2.21, .5, .12]], g * .5, t); return x; },
     chain: (sr, r) => { const x = buf(.6, sr); for (let i = 0; i < 9; i++) modes(x, sr, 1400 + r() * 2600, [[1, 1, .09], [1.6, .6, .06], [2.7, .4, .04]], .2 + r() * .3, pow(r(), .8) * .4); return x; },
     hey: (sr, r) => { const n = .36 * sr | 0, o = buf(.4, sr); for (let k = 0; k < 4; k++) { const f = line(n, sr, [0, 175 + r() * 40, .05, 205 + r() * 40, .36, 120 + r() * 25], 1), x = osc(n, sr, 'saw', f, r()); add(x, noise(n, r), 0, .3, sr); const y = x.slice(); bq(x, 'bp', 640, 3.2, sr); bq(y, 'bp', 1650, 4, sr); add(x, y, 0, .6, sr); add(o, mul(x, line(n, sr, [0, 0, .02, 1, .14, .7, .36, 0], 1)), r() * .022, .7, sr); } return drive(o, 1.8); },
-    heart: (sr, r) => { const x = drum(sr, r, { f: 58, sec: .5, up: .5, drop: .03, t: .07, slap: .1, sf: 300, body: .8 }); return add(x, x.slice(0, .28 * sr | 0), .17, .6, sr); },
+    heart: (sr, r) => { const x = drum(sr, r, { f: 58, sec: .5, up: .5, drop: .03, t: .07, slap: .5, sf: 420, st: .02, body: 1, mid: .9, g: 2.4 }); return add(x, x.slice(0, .28 * sr | 0), .17, .6, sr); },
     boom: (sr, r) => { const n = 1.6 * sr | 0, x = drum(sr, r, { f: 42, sec: 1.6, up: 1.4, drop: .05, t: .42, slap: .3, sf: 300, st: .05, body: 1.2, g: 2 }); return x; },
   };
 

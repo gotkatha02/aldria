@@ -36,7 +36,7 @@
   function compile(S) {
     const T = { id: S.id, name: S.name, bar: S.bar, beat: S.beat, spb: 60 / S.bpm / S.beat, tracks: [], parts: [], song: S }, P = {}; let at = 0;
     for (const k in S.ch) { const c = chords(S.ch[k], S.bar); P[k] = { c, len: c.bars * S.bar }; }
-    for (const f of S.form) { if (!P[f]) throw new Error(S.id + ': ไม่มีท่อน ' + f); T.parts.push({ k: f, s: at, n: P[f].len }); at += P[f].len; } T.steps = at; T.sec = at * T.spb;
+    S.form.forEach((f, i) => { if (!P[f]) throw new Error(S.id + ': ไม่มีท่อน ' + f); T.parts.push({ k: f, s: at, n: P[f].len, i }); at += P[f].len; }); T.steps = at; T.sec = at * T.spb;
     S.tr.forEach(([ins, o], ti) => {
       const kind = ['arp', 'bass', 'pad', 'mel', 'drm', 'bed'].find(k => k in o), notes = [], r = rng(ti * 7919 + 13), src = o[kind], pick = k => typeof src === 'string' || typeof src === 'number' ? src : src[k] !== undefined ? src[k] : src['*'], where = S.id + '/' + ins;
       if (kind === 'bed') notes.push({ s: 0, n: 1e9, m: 60, v: 1 });
@@ -45,11 +45,12 @@
         if (kind === 'mel') { const M = melody(v, S.bar, where + '/' + p.k); if (M.len !== len) throw new Error(`${where}/${p.k}: ยาว ${M.len / S.bar} ห้อง ควรเป็น ${len / S.bar}`); for (const q of M) { if (q.s + (o.dl || 0) >= len) continue; const tr = m => (o.har ? under(m, at(q.s), S.key) : m) + (o.tp || 0); notes.push({ s: p.s + q.s + (o.dl || 0), n: q.n, m: tr(q.m), v: q.v, sl: q.sl == null ? null : tr(q.sl) }); } }
         else if (kind === 'pad') { for (const q of c) { prev = voicing(q.c, v, o.lo, o.hi, prev); for (const m of prev) notes.push({ s: p.s + q.s, n: q.n, m, v: .8 }); } }
         else { const L = pattern(v); if (L.length % S.bar || len % L.length) throw new Error(`${where}/${p.k}: ลายยาว ${L.length} ช่อง ไม่ลงห้อง (${S.bar} ช่อง ${len / S.bar} ห้อง)`);
-          for (let s = 0; s < len; s++) { const ch = L[s % L.length]; if (ch === '.' || ch === '') continue; const strong = s % S.bar === 0 ? 1 : s % S.beat === 0 ? .88 : .74;
+          const cut = s => { let e = len; for (const x of c) if (x.s > s) { e = x.s; break; } return e - s; };                 // เหลือกี่ช่องก่อนเปลี่ยนคอร์ด เสียงค้างต้องหยุดก่อน ไม่งั้นกัดกัน
+          for (let s = 0; s < len; s++) { let ch = L[s % L.length]; if (kind === 'bass' && (ch === '.' || ch === '') && s % S.bar && c.some(x => x.s === s)) ch = '0'; if (ch === '.' || ch === '') continue; const strong = s % S.bar === 0 ? 1 : s % S.beat === 0 ? .88 : .74;
             if (kind === 'drm') { notes.push({ s: p.s + s, n: 1, m: 60, v: ch === 'X' ? 1 : ch === 'o' ? .42 : .7 }); continue; }
-            let n = 1; while (s + n < len && L[(s + n) % L.length] === '.' && n < (o.hold || S.bar)) n++; [...ch].forEach((d, i) => notes.push({ s: p.s + s, n: kind === 'bass' ? n : Math.max(n, o.ring || 0), m: tone(at(s), d, o.lo) + (o.tp || 0), v: strong * (i ? .85 : 1), dt: i * (o.strum || 0) })); } }
+            let n = 1; while (s + n < len && L[(s + n) % L.length] === '.' && n < (o.hold || S.bar)) n++; n = Math.min(kind === 'bass' ? n : Math.max(n, o.ring || 0), cut(s)); [...ch].forEach((d, i) => notes.push({ s: p.s + s, n, m: tone(at(s), d, o.lo) + (o.tp || 0), v: strong * (i ? .85 : 1), dt: i * (o.strum || 0) })); } }
       }
-      const hum = kind === 'drm' ? .004 : kind === 'pad' ? 0 : .007; for (const q of notes) { q.dt = (q.dt || 0) + (kind === 'bed' ? 0 : r() * hum); q.v *= 1 - r() * .12; q.k = kind === 'drm' ? 1 + (r() - .5) * .035 : 1; }
+      const hum = kind === 'drm' ? .004 : kind === 'pad' ? 0 : .007; for (const q of notes) { q.p = (T.parts.find(p => q.s < p.s + p.n) || T.parts[0]).i; q.dt = (q.dt || 0) + (kind === 'bed' ? 0 : r() * hum); q.v *= 1 - r() * .12; q.k = kind === 'drm' ? 1 + (r() - .5) * .035 : 1; }
       notes.sort((a, b) => a.s - b.s); T.tracks.push(Object.assign({ on: 0, off: null, v: 0, pan: 0, rev: .2, ech: 0, turn: null }, o, { ins, kind, notes }));
     }); return T;
   }
@@ -59,6 +60,9 @@
   const ramp = (x, a) => { const u = clamp((x - a) / .15, 0, 1); return u * u * (3 - 2 * u); };
   const layer = (tr, I) => (tr.on > 0 ? ramp(I, tr.on) : 1) * (tr.off == null ? 1 : 1 - ramp(I, tr.off));
 
-  const X = { chord, chords, melody, pattern, tone, voicing, step, under, compile, events, layer };
+  // ตอนเดินสำรวจ ทำนองหลักเล่นท่อนเว้นท่อน (รอบถัดไปสลับกัน) หูได้พัก เพราะดันหนึ่งรอบเปิดเพลงเดิม 10-18 นาที พอสู้แล้วเล่นทุกท่อน
+  const resting = (tr, ev, I) => I < .3 && tr.kind === 'mel' && !tr.on && (ev.L + ev.q.p) % 2 === 1;
+
+  const X = { chord, chords, melody, pattern, tone, voicing, step, under, compile, events, layer, resting };
   (root.AldriaAudioKit = root.AldriaAudioKit || {}).seq = X; if (typeof module !== 'undefined' && module.exports) module.exports = X;
 })(typeof window !== 'undefined' ? window : globalThis);

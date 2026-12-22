@@ -64,7 +64,7 @@
       const lv = Q.layer(k.tr, inten) * db(k.tr.v); if (Math.abs(lv - k.lv) > .002 * Math.max(.05, k.lv) || k.lv < 0) { if (lv < k.lv) k.off = now + 6; ease(k.g.gain, lv, k.lv < 0 ? .01 : lv > k.lv ? .3 : 1.5); k.lv = lv; }
       if (silent || lv < .0005 && now > k.off) { k.next = null; if (k.bed) { k.bed.stop(); k.bed = null; } continue; }
       if (k.tr.kind === 'bed') { if (!k.bed) note(s, k, { t: Math.max(0, a0), q: k.tr.notes[0], L: 1 }, now); continue; }
-      const a = k.next == null ? Math.max(0, a0) : Math.max(k.next, a0); if (b > a) for (const ev of Q.events(s.T, k.tr, a, b)) note(s, k, ev, now); k.next = Math.max(a, b);
+      const a = k.next == null ? Math.max(0, a0) : Math.max(k.next, a0); if (b > a) for (const ev of Q.events(s.T, k.tr, a, b)) if (!Q.resting(k.tr, ev, inten)) note(s, k, ev, now); k.next = Math.max(a, b);
     }
   }
   const intensity = () => manual != null ? manual : R.intensityOf(cur ? cur.name : want, heat.at(t()));
