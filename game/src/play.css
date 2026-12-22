@@ -1,7 +1,7 @@
 /* play.css — the fight on screen: hero top left, place, boss or event in the middle, map top right, skills bottom right;
    the loading moment, choosing a knight. Dark outlines like the maps' line art. Order 13 replaces this. */
 :root { --ink: #33232d; }
-#bigmap { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+#bigmap { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; background: rgba(22,13,26,.62); }
 #bigmap[hidden] { display: none; }
 #hud { position: absolute; inset: 0; pointer-events: none; z-index: 3; font-variant-numeric: tabular-nums; }
 #hud button, #hud .mini { pointer-events: auto; }
@@ -18,6 +18,7 @@
 #hud .ch.flash { border-color: #fff; box-shadow: 0 0 12px #6ec4ff; } #hud .ch.blood i { background: linear-gradient(180deg, #a83a4a, #5a1424); }
 #hud .xp { height: 5px; margin-top: 2px; background: rgba(26,14,24,.8); border-radius: 4px; overflow: hidden; } #hud .xp i { display: block; height: 100%; background: #b892ff; }
 #hud .under2 { display: flex; gap: 10px; font-size: 12px; font-weight: 600; text-shadow: 0 1px 2px #000, 0 0 3px #000; margin-top: 2px; } #hud .under2 .gold { color: #ffd86a; } #hud .bagn { color: #e6dcf4; }
+#hud .mains { grid-column: 1 / 3; display: flex; gap: 5px; align-items: center; } #hud .mains small { color: #e6dcf4; font-size: 12px; font-weight: 600; text-shadow: 0 1px 2px #000, 0 0 3px #000; width: 42px; text-align: center; } #hud .mg { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(30,16,34,.84); border: 2px solid var(--ink); opacity: .7; } #hud .mg.on { opacity: 1; box-shadow: 0 0 0 2px #ffd86a; }
 #hud .buffs { grid-column: 1 / 3; display: flex; flex-wrap: wrap; gap: 4px; } #hud .bf { display: inline-flex; align-items: center; gap: 4px; background: rgba(30,16,34,.84); border-radius: 99px; padding: 1px 9px 1px 4px; font-size: 12.5px; color: #f4e8ff; } #hud .bf canvas { flex: none; } #hud .bf b { color: #ffe08a; min-width: 1em; text-align: right; }
 #hud .status { grid-column: 1 / 3; color: #ffb0ff; font-weight: 700; font-size: 13px; text-shadow: 0 1px 3px #000; }
 
@@ -28,7 +29,7 @@
 #hud .bb { position: relative; height: 16px; background: rgba(26,14,24,.88); border: 3px solid var(--ink); border-radius: 9px; overflow: hidden; } #hud .bb i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, #ff8a5a, #c4242e 70%); transition: width .12s linear; } #hud .bb u { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(255,240,210,.7); }
 #hud .marks { height: 24px; margin-top: 2px; } #hud .marks canvas { width: 24px; height: 24px; }
 #hud .event { background: rgba(30,16,34,.86); border: 2.5px solid var(--ink); border-radius: 12px; padding: 4px 14px 5px; text-align: center; font-size: 13px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 8px; } #hud .event b { color: #ffd34e; } #hud .event .goal { color: #f4e8ff; } #hud .eb { flex: 1 0 120px; height: 7px; border-radius: 4px; background: rgba(0,0,0,.5); overflow: hidden; } #hud .eb i { display: block; height: 100%; background: #ff9de0; }
-#hud .say { position: absolute; left: 0; right: 0; top: 24%; text-align: center; font-size: clamp(17px, 2.4vw, 24px); font-weight: 700; color: #ffe9b0; text-shadow: 0 0 6px #000, 0 2px 4px #000; opacity: 0; } #hud .say.go { animation: say 2.4s ease forwards; } @keyframes say { 0% { opacity: 0; transform: translateY(8px); } 12%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+#hud .say { position: absolute; left: -20%; right: -20%; top: calc(100% + 6px); text-align: center; font-size: clamp(17px, 2.4vw, 24px); font-weight: 700; color: #ffe9b0; text-shadow: 0 0 6px #000, 0 2px 4px #000; opacity: 0; } #hud .say.go { animation: say 2.4s ease forwards; } @keyframes say { 0% { opacity: 0; transform: translateY(8px); } 12%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 
 #hud .topr { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 10px; display: flex; gap: 8px; align-items: flex-start; }
 #hud .sw { display: flex; flex-direction: column; gap: 5px; align-items: flex-end; } #hud .hb { padding: 5px 11px; font-size: 13px; font-weight: 700; background: rgba(38,22,42,.9); border: 2.5px solid var(--ink); border-radius: 11px; color: #f0e4ff; min-height: 32px; } #hud .hb.menu { font-size: 18px; padding: 3px 13px; } #hud .hb.on { background: #7ed06a; color: #14240c; }
@@ -53,7 +54,7 @@
 /* thumbs: two rows, the dodge in the corner, no names */
 @media (pointer: coarse) {
   #hud .sk .kn, #hud .sk .nm { display: none; }
-  #hud .skills { display: grid; grid-template-columns: repeat(3, auto); direction: rtl; gap: 12px 12px; bottom: 16px; } #hud .sk { width: clamp(54px, 15vh, 70px); direction: ltr; } #hud .sk.dodge { order: -1; }
+  #hud .skills { --b: clamp(54px, 15vh, 70px); flex-flow: row-reverse wrap-reverse; width: calc(var(--b) * 3 + 26px); gap: 12px 13px; bottom: 16px; } #hud .sk { width: var(--b); } #hud .sk.dodge { order: -1; }
 }
 @media (max-height: 460px) { #hud .mini { width: 124px; height: 78px; } #hud .hb { font-size: 12px; padding: 3px 9px; min-height: 28px; } #hud .me { width: min(230px, 32vw); } #hud .mid { width: min(40vw, 400px); } }
 
@@ -81,3 +82,9 @@
   #create .body { padding: 6px 0; } #create .sin { padding: 5px 2px; gap: 2px; font-size: 14px; flex-direction: row; justify-content: center; } #create .sin i { width: 14px; height: 14px; border-width: 2px; } #create .pick { grid-template-columns: minmax(170px, 30vw) 1fr; margin: 8px 0 0; gap: 14px; } #create .knight { height: calc(100vh - 78px); }
   #create .sininfo { font-size: 14.5px; line-height: 1.35; padding-bottom: 54px; } #create .sininfo h2 { font-size: 21px; } #create .style { padding: 6px 12px; } #create .gemrow { gap: 4px 10px; } #create .gemchip { font-size: 13px; } #create .body > .row.end { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: 8px; margin: 0; } #create .row.end .big { padding: 10px 26px; font-size: 18px; }
 }
+
+/* the title stands over the living town */
+#title { background: linear-gradient(180deg, rgba(24,12,34,.86) 0, rgba(24,12,34,.45) 34%, rgba(24,12,34,0) 52%, rgba(24,12,34,.25) 74%, rgba(24,12,34,.8)); justify-content: space-between; padding: 3vh 16px 2.4vh; gap: 0; }
+#title .logo h1 { font-family: "Chonburi", "Sarabun", serif; font-weight: 400; font-size: clamp(44px, 13vh, 118px); line-height: 1; letter-spacing: .06em; background: none; -webkit-text-fill-color: #ffe9b0; color: #ffe9b0; -webkit-text-stroke: 0; filter: none; text-shadow: 0 3px 0 #33232d, 0 0 26px rgba(255,150,70,.55), 0 0 4px #33232d; }
+#title .logo p { color: #f3e6ff; text-shadow: 0 1px 3px #000, 0 0 6px #33232d; margin-top: .3em; font-size: clamp(15px, 4vh, 24px); }
+#title .menu { flex-direction: row; justify-content: center; min-width: 0; } #title .menu .big { min-width: 180px; border: 3px solid var(--ink); } #title .foot { display: none; }

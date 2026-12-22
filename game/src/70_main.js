@@ -219,6 +219,14 @@
     area.addEventListener('pointerdown', down); area.addEventListener('pointermove', move); area.addEventListener('pointerup', up); area.addEventListener('pointercancel', up); area.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !held) input.aim = null; });
   }
 
+  // ------------------------------------------------------------------ the title: the seven knights in front of the fallen star
+  G.titleScene = () => {
+    const H = window.AldriaHeroes; if (!H || !G.stageR) return null; const map = A.generate({ dungeon: 'town', cleared: 7 }), fog = new A.Fog(map); fog.all(); const last = G.store.get(SAVE, null), sins = G.D.sins.map(s => s.name), first = last && sins.includes(last.sin) ? last.sin : 'โทสะ', order = [first, ...sins.filter(s => s !== first)];
+    const at = [[0, 0], [-128, -16], [128, -16], [-252, -46], [252, -46], [-368, -92], [368, -92]], x0 = map.spawn.x, z0 = map.spawn.y + 6;
+    const figures = order.map((s, i) => { const st = G.stylesOf(s)[i % 2], k = new G.Knight({ sin: s, weapon: st.weapon, gear: { helmet: null, top: null, bottom: null, shield: st.items && st.items.shield ? 'อัศวิน' : null } }); k.play('idle_gd'); k.h.face(Math.PI / 2 - at[i][0] * 0.0009, true); return { k, x: x0 + at[i][0], z: z0 + at[i][1], t: 1.2 + i * 1.7 }; });
+    return { map, fog, x: x0, y: z0, figures, tick(dt) { for (const f of this.figures) { f.t -= dt; if (f.t <= 0 && !f.k.h.busy) { f.t = 5 + Math.random() * 6; f.k.play(['attack1', 'attack3', 'cast', 'attack2'][Math.floor(Math.random() * 4)]); } f.k.update(dt); } } };
+  };
+
   // ------------------------------------------------------------------ frame loop
   let last = 0, acc = 0;
   const STEP = 1 / 60;
@@ -237,7 +245,8 @@
   function frame(now) {
     requestAnimationFrame(frame);
     const real = Math.min(0.25, (now - last) / 1000 || 0); last = now;
-    if (UI.cur !== 'play' || !G.W) return;
+    if (UI.cur === 'title') { if (!G.scene) G.scene = G.titleScene(); if (G.scene) { const d = Math.min(real, 0.05); G.scene.tick(d); G.drawScene(G.scene, d, real); } return; }
+    if (UI.cur !== 'play' || !G.W) return; G.scene = null;
     const W = G.W; let drawn = 0;
     if (!G.paused) {
       readInput(); acc += Math.min(real, 0.1); let n = 0;

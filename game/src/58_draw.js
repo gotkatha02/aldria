@@ -6,7 +6,9 @@
   const V = G.VIEW, TS = (W, x, z, y) => G.toScreen(W, x, z, y), TILT = 0.5;
   let A = null, R = null, shown = null, U = 1;                       // U: how many world px one CSS px is (small screens: more)
 
-  G.stage = canvas => { A = window.AldriaMaps; R = G.stageR = new A.MapRenderer(canvas); const q = G.store.get('aldria_q', null); if (q != null) R.quality = lastQ = q; if (G.Vfx) G.Vfx.midLayer = true; return R; };
+  G.stage = canvas => { A = window.AldriaMaps; R = G.stageR = new A.MapRenderer(canvas); const q = G.store.get('aldria_q', null); if (q != null) R.quality = lastQ = q;
+    const label = R.label.bind(R); R.label = (t, c, z) => label(shown && (shown.figures || (shown.boss && t === shown.boss.look)) ? '' : t, c, z);      // the boss's name stands on the bar at the top
+    if (G.Vfx) G.Vfx.midLayer = true; return R; };
   G.sizeStage = (w, h, dpr) => { if (R) { R.resize(w, h, dpr); U = 1 / R.zoom; } };
   G.toFloor = (px, py) => { const q = R.toWorld(px, py); return { x: q.x, z: q.y }; };
   // the canvas in world px with the renderer's camera; at = where a figure was asked to be drawn (behind walls the
@@ -38,10 +40,20 @@
     if (shown !== W) { shown = W; R.setMap(W.map, W.fog); W.mini = new A.Minimap(W.map, W.fog); }
     const sh = W.cam.shake, dx = sh > 0 && !G.calm ? (Math.random() - 0.5) * sh : 0, dy = sh > 0 && !G.calm ? (Math.random() - 0.5) * sh * 0.7 : 0;
     W.frameDt = dt; W.lateMid = false; U = 1 / R.zoom; R.cam.x += dx; R.cam.y += dy; V.w = R.cv.width / R.s; V.h = R.cv.height / R.s;
+    // in a boss fight the camera leans towards the boss, so a tall one is not cut off
+    const b = W.boss && !W.boss.dead && !W.boss.decoy && !W.safe ? W.boss : null, k = b && G.dd(b.x, b.z, p.x, p.z) < 1100 ? 1 : 0, L = W.lean || (W.lean = [0, 0]), ease = Math.min(1, dt * 2.5), f = Math.exp(-Math.max(dt, 0.0001) * 9);
+    L[0] += (k * G.clamp(b ? (b.x - p.x) * 0.3 : 0, -190, 190) - L[0]) * ease; L[1] += (k * G.clamp(b ? (b.z - p.z) * TILT * 0.4 - b.h * 0.3 : 0, -V.h * 0.2, V.h * 0.12) - L[1]) * ease;
+    if (R.cam.set && f > 0.01) { R.cam.x += L[0] * (1 - f) / f; R.cam.y += L[1] * (1 - f) / f; }
     const F = W.feel, go = W.goTo;
     R.draw({ x: p.x, y: p.z, dt: Math.max(dt, 0.0001), real, size: (F && F.size) || 1, target: go ? { x: go.x, y: go.z } : null, player: (g, x, y, s) => hero(W, g, x, y, s), ground: g => ground(W, g), mob: (g, m, x, y, s, born) => mob(W, g, m, x, y, s, born), actors: actors(W) });
     R.cam.x -= dx * 0.86; R.cam.y -= dy * 0.86;
     top(W, R.g);
+  };
+
+  // a picture without a fight: figures standing on a map (the title page)
+  G.drawScene = (S, dt, real) => {
+    if (!R) return; if (shown !== S) { shown = S; R.setMap(S.map, S.fog); } watch(real); V.w = R.cv.width / R.s; V.h = R.cv.height / R.s; const [me, ...rest] = S.figures;
+    R.draw({ x: S.x, y: S.y, dt: Math.max(dt, 0.0001), real, size: 1, player: (g, x, y, s) => { g.setTransform(1, 0, 0, 1, 0, 0); me.k.draw(g, x, y, s); }, actors: rest.map(f => ({ x: f.x, y: f.z, w: 260, h: 230, draw: (g, x, y, s) => f.k.draw(g, x, y, s) })) });
   };
 
   // ------------------------------------------------------------------ on the floor, under everyone
@@ -196,7 +208,10 @@
       badges(g, W, e, x, y1 - (named ? 52 : 14), named ? 24 : 19);
     }
     for (const a of W.allies) if (!a.dead && !a.rush) { const [x, y] = TS(W, a.x, a.z); bar(g, x - 20, y - a.h - 10, 40, 5, a.hp / a.maxHp, a.spirit ? '#7fe8a0' : '#b98aff'); g.fillStyle = '#efe6ff'; g.fillRect(x - 20, y - a.h - 4, 40 * G.clamp(a.life / a.full, 0, 1), 2); }
-    for (const l of W.loot) if (l.item && l.t > 0.3 && !l.taken) { const [x, y] = TS(W, l.x, l.z); word(g, l.item.name, x, y - 46, G.RARITY[l.item.rar].col, 14 * T, 4); }
+    const put = []; for (const l of W.loot) if (l.item && l.t > 0.3 && !l.taken) {      // names step up when they would cover each other
+      const [x, y] = TS(W, l.x, l.z), q = 14 * T, w = l.item.name.length * q * 0.27; let yy = y - 46; if (x < -90 || x > V.w + 90) continue;
+      for (let i = 0; i < 6 && put.some(o => Math.abs(o[0] - x) < o[2] + w && Math.abs(o[1] - yy) < q * 1.25); i++) yy -= q * 1.3; put.push([x, yy, w]); stamp(g, l.item.name, x, yy, G.RARITY[l.item.rar].col, q);
+    }
     for (const n of W.nums) {
       const [x, y] = TS(W, n.x, n.z, n.y); if (x < -60 || x > V.w + 60) continue; const a = 1 - Math.max(0, (n.t - n.life * 0.6) / (n.life * 0.4)), sc = n.t < 0.08 ? 1 + (0.08 - n.t) * 6 : 1; g.globalAlpha = a;
       if (n.big) { drawReactionName(g, n, x, y); continue; } if (sc > 1) { g.save(); g.translate(x, y); g.scale(sc, sc); stamp(g, n.text, 0, 0, n.col, n.size * T); g.restore(); } else stamp(g, n.text, x, y, n.col, n.size * T);

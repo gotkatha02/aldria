@@ -32,7 +32,7 @@
     const has = !!G.store.get('aldria_save', null), box = $('#title .menu'); box.innerHTML = '';
     if (has) box.append(el('button', { class: 'big primary', onclick: () => G.continueGame() }, 'เล่นต่อ'));
     box.append(el('button', { class: has ? 'big' : 'big primary', onclick: () => has ? UI.modal('เริ่มตัวใหม่?', [el('p', {}, 'ตัวเดิมจะถูกเขียนทับเมื่อกดเริ่มผจญภัย'), el('button', { class: 'primary', onclick: () => { UI.closeModal(); UI.create(); } }, 'เริ่มตัวใหม่')]) : UI.create() }, has ? 'เริ่มตัวใหม่' : 'เริ่มเกม'));
-    UI.show('title'); UI.titleKnights && UI.titleKnights();
+    UI.show('title');
   };
   // a knight on a small stage that swings now and then
   UI.stageKnight = (cv, look, o) => {
@@ -128,7 +128,7 @@
     const blood = p.actives.length > 0 && p.actives.every(g => N.kit[g.name].cost <= 0 && N.kit[g.name].hpCost > 0), held = el('u'); held.style.width = ((1 - N.usable / N.max) * 100).toFixed(1) + '%'; R.blood = blood;
     R.ch = el('div', { class: 'ch' + (blood ? ' blood' : '') }, R.chI, held, R.chT); R.hp = el('div', { class: 'hp' }, R.hpI, R.sh, R.hpT); R.buffs = el('div', { class: 'buffs' }); R.status = el('div', { class: 'status' });
     R.gold = el('span', { class: 'gold' }); R.bag = el('span', { class: 'bagn' });
-    h.append(el('div', { class: 'me' }, R.lv, el('div', { class: 'bars' }, R.hp, town ? null : R.ch, el('div', { class: 'xp' }, R.xp), el('div', { class: 'under2' }, R.gold, R.bag)), R.buffs, R.status));
+    h.append(el('div', { class: 'me' }, R.lv, el('div', { class: 'bars' }, R.hp, town ? null : R.ch, el('div', { class: 'xp' }, R.xp), el('div', { class: 'under2' }, R.gold, R.bag)), town ? null : mainsOf(p, R), R.buffs, R.status));
     // middle: place and progress, boss, event
     R.place = el('div', { class: 'place' }); R.prog = el('i'); R.boss = el('div', { class: 'bossbar', hidden: 'hidden' }); R.event = el('div', { class: 'event', hidden: 'hidden' }); R.say = el('div', { class: 'say' });
     h.append(el('div', { class: 'mid' }, R.boss, R.event, el('div', { class: 'where' }, R.place, town || train ? null : el('div', { class: 'prog' }, R.prog)), R.say));
@@ -149,6 +149,8 @@
     if (train) { R.log.hidden = UI.logOff; R.meter = el('div', { class: 'meter' }); h.append(el('div', { class: 'train' }, R.meter, el('div', { class: 'row' }, ...[[1, 'หุ่น 1 ตัว'], [6, 'หุ่น 6 ตัว']].map(([n, t]) => sBtn(t, W.dummies === n, t, () => { G.setDummies(W, n); UI.hud(); })), sBtn('บันทึกการสู้', !UI.logOff, 'บันทึกการสู้', e => { UI.logOff = !UI.logOff; R.log.hidden = !!UI.logOff; e.currentTarget.classList.toggle('on', !UI.logOff); }), sBtn('แก้สกิล', false, 'แก้สกิล', () => UI.town('skills')), sBtn('กลับเมือง', false, 'กลับเมือง', () => G.leaveRun())), R.log)); }
     UI.hudTick();
   };
+  // the attacks that come by themselves: one target and packs; the one in use is lit
+  function mainsOf(p, R) { const L = [p.mainGem, p.packGem].filter(Boolean); R.mains = L.map(g => el('span', { class: 'mg', title: g.name }, G.gemEl(g, 26))); R.mainG = L; return el('div', { class: 'mains' }, el('small', {}, 'ตีเอง'), ...R.mains, ...p.auras.map(g => el('span', { class: 'mg on', title: 'ออร่า ' + g.name }, G.gemEl(g, 26)))); }
   let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (UI.cur === 'play' && G.W) UI.hud(); }, 160); });
   // the button for the place the hero stands on
   const VERB = { chest: 'เปิด', shrine: 'รับพร', event: 'เริ่ม' }, PAGE = { smithy: 'smith', stash: 'items', gems: 'skills', tree: 'tree', shop: 'shop' };
@@ -172,6 +174,7 @@
     const S = G.pl.inv; txt(R.gold, 'ทอง ' + G.fmt(S.gold)); txt(R.bag, 'กระเป๋า ' + S.bag.length);
     middle(W, p, R); if (now - (R.mapAt || 0) > 90) { R.mapAt = now; G.drawMini(W, R.map); const big = $('#bigmap'); if (!big.hidden) { const w = Math.round(innerWidth * Math.min(2, devicePixelRatio || 1)), h = Math.round(innerHeight * Math.min(2, devicePixelRatio || 1)); if (big.width !== w || big.height !== h) { big.width = w; big.height = h; } G.drawMini(W, big, true); } }
     if (R.town) { R.xp.style.width = (G.pl.xp / G.xpNeed(G.pl.level) * 100).toFixed(1) + '%'; return; }
+    if (R.mains && R.using !== p.using) { R.using = p.using; R.mains.forEach((m, i) => cls(m, 'on', R.mainG[i] === p.using)); }
     if (R.blood) { R.chI.style.width = '100%'; txt(R.chT, 'สกิลจ่ายด้วย HP'); }
     else { R.chI.style.width = (p.ch / p.num.max * 100).toFixed(1) + '%'; txt(R.chT, 'จักระ ' + Math.floor(p.ch) + ' / ' + Math.round(p.num.usable)); }
     cls(R.ch, 'flash', W.t - (p.chFlash == null ? -9 : p.chFlash) < 0.45);
@@ -207,7 +210,7 @@
     if (!!b === R.boss.hidden) { R.boss.hidden = !b; R.boss.innerHTML = ''; if (b) { R.bN = el('b'); R.bI = el('i'); R.bM = el('div', { class: 'marks' }); R.boss.append(R.bN, el('div', { class: 'bb' }, R.bI, el('u', { style: 'left:33.3%' }), el('u', { style: 'left:66.6%' })), R.bM); R.bK = null; } }
     if (b) { txt(R.bN, b.name + ' · Lv ' + b.L + (b.enraged ? ' · คลั่ง' : '')); R.bI.style.width = (G.clamp(b.hp / b.maxHp, 0, 1) * 100).toFixed(1) + '%'; const m = G.marksOf(W, b), k = m.map(x => x[0]).join(); if (k !== R.bK) { R.bK = k; R.bM.innerHTML = ''; for (const [ic, col] of m) { const c = el('canvas', { width: 48, height: 48 }); c.getContext('2d').drawImage(G.badge(ic, col), 0, 0); R.bM.append(c); } } }
     const ev = run ? run.name + '|' + run.goal : W.pit && !W.pitBoss ? 'pit' : ''; if (ev !== R.evK) { R.evK = ev; R.event.hidden = !ev; R.event.innerHTML = ''; if (ev) { R.eT = el('span'); R.eI = el('i'); R.event.append(el('b', {}, run ? run.name : 'หลุมดาวตก ระดับ ' + W.run.pit), el('span', { class: 'goal' }, run ? run.goal : 'ฆ่าให้เต็มแถบ แล้วผู้เฝ้าหลุมจะมา'), el('div', { class: 'eb' }, R.eI), R.eT); } }
-    if (run) { R.eI.style.width = (run.total ? G.clamp(run.left / run.total, 0, 1) * 100 : 0).toFixed(0) + '%'; txt(R.eT, (run.need ? run.n + '/' + run.need + ' · ' : '') + Math.max(0, Math.ceil(run.left)) + ' วิ'); }
+    if (run) { const timed = run.total > 0 && run.left > 0; R.eI.style.width = ((timed ? run.left / run.total : run.need ? run.n / run.need : 0) * 100).toFixed(0) + '%'; txt(R.eT, [run.need ? run.n + '/' + run.need : '', timed ? Math.ceil(run.left) + ' วิ' : ''].filter(Boolean).join(' · ')); }
     else if (ev) { const left = Math.max(0, W.pit.time - (W.run.pitTime || 0)); R.eI.style.width = (W.pit.progress * 100).toFixed(1) + '%'; txt(R.eT, Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0')); }
     const d = W.map && G.dunInfo(W.map.dungeon), n = W.asleep ? W.asleep.length : 0; txt(R.place, W.kind === 'town' ? 'เมืองรอยดาว' : W.kind === 'dummy' ? 'ลานซ้อม' : b ? '' : d.name + (W.kind === 'boss' || W.pitBoss ? ' · ห้องบอส' : ' · ชั้น ' + W.floor)); if (n && R.prog) R.prog.style.width = ((W.cleared || 0) / n * 100).toFixed(1) + '%'; if (R.prog.parentNode) R.prog.parentNode.hidden = !n || !!b;
     const s = G.spotHere(W), way = W.exitT > 0 || (W.bossDead && W.exit && W.kind !== 'town' && G.dd(p.x, p.z, W.exit.x, W.exit.y) < 200) ? null : s, key = way ? way.id + way.type : ''; if (key !== R.useK) { R.useK = key; R.use.hidden = !way; if (way) { R.use.textContent = W.safe ? way.name : VERB[way.type] + ' ' + way.name; R.use.classList.toggle('locked', !!way.locked); } }

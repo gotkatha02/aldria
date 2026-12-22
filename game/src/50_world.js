@@ -104,7 +104,7 @@
     if (o.gem) { W.dmgBy = W.dmgBy || {}; W.dmgBy[o.gem] = (W.dmgBy[o.gem] || 0) + d; }
     if (o.clone && W.stat) W.stat.clone.dmg += d;
     W.dealt = (W.dealt || 0) + d;
-    e.hp -= d; if (W.t - (e.flashT == null ? -9 : e.flashT) > 0.3) { e.flash = e.boss ? 0.07 : 0.1; e.flashT = W.t; if (e.view) e.view.play('hurt'); }      // many small hits must not strobe
+    e.hp -= d; if (W.t - (e.flashT == null ? -9 : e.flashT) > (e.boss ? 1.1 : e.kind === 'normal' ? 0.3 : 0.6)) { e.flash = e.boss ? 0.07 : 0.1; e.flashT = W.t; if (e.view) e.view.play('hurt'); }      // many small hits must not strobe
     e.lastHit = W.t; e.hurtOnce = true;
     if (e.onHurt) e.onHurt(W, e, d);
     if (!o.dotTick) { G.elemBurst(W, e.x, e.z, e.h * 0.55, o.el, crit ? 7 : 3); G.sfxHit(W, e, o.el, crit); if (crit) W.hitstop = Math.max(W.hitstop, 0.025); }
@@ -240,7 +240,8 @@
           const rx = zn.rxs && zn.rxs.length ? zn.rxs[(zn.n = (zn.n || 0) + 1) % zn.rxs.length] : null;
           // a field clings to whoever stood in it for a moment, so foes that run through still take its worth
           const mem = zn.clings && (zn.mem = zn.mem || new Map());
-          for (const e of G.enemiesIn(W, e => { const on = G.inCircle(e, zn.x, zn.z, zn.r); if (on && mem) mem.set(e.id, zn.t); return on || (mem && zn.t - mem.get(e.id) < zn.clings); })) G.hitEnemy(W, e, zn.dmg * (zn.mult ? zn.mult(e) : 1), { el: zn.el, rx, noCrit: true, cc: zn.cc, dotTick: true, gem: zn.gem, reaction: zn.reaction });
+          const caught = G.enemiesIn(W, e => { const on = G.inCircle(e, zn.x, zn.z, zn.r); if (on && mem) mem.set(e.id, zn.t); return on || (mem && zn.t - mem.get(e.id) < zn.clings); }), ck = zn.crowd ? zn.crowd(caught.length) : 1;
+          for (const e of caught) G.hitEnemy(W, e, zn.dmg * ck * (zn.mult ? zn.mult(e) : 1), { el: zn.el, rx, noCrit: true, cc: zn.cc, dotTick: true, gem: zn.gem, reaction: zn.reaction });
         }
         if (zn.team === 's') for (const e of G.enemiesIn(W, e => G.inCircle(e, zn.x, zn.z, zn.r))) { G.slow(e, zn.slowV, 0.6); G.blind(e, zn.blindV, 0.6); }
       }

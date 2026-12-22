@@ -49,10 +49,12 @@
     p.skills = st.cfg.gems.map(n => G.GEM.get(n)).filter(Boolean);
     p.mainGem = G.GEM.get(st.main) || p.skills[0];
     // a second main attack takes over when it is worth more on the enemies at hand (most sample builds carry one for packs)
-    const pk = st.rep.r.share_pk || {}; let all = 0; for (const k in pk) all += pk[k];
+    const pk = st.rep.r.share_pk || {}; let all = 0; for (const k in pk) all += pk[k]; p.packShare = {}; for (const k in pk) p.packShare[k] = pk[k] / all;
     p.packGem = p.skills.filter(g => (g.role === 'spam' || g.role === 'channel') && g !== p.mainGem && pk[g.name] > 0).sort((a, b) => pk[b.name] - pk[a.name])[0] || null;
     p.packDps = p.packGem ? st.dpsPack * pk[p.packGem.name] / all / Math.max(1, p.packGem.pack) : 0;           // on each enemy it hits
     p.auras = p.skills.filter(g => g.role === 'aura');
+    // runes that split, chain or spread a skill are worth more on a crowd: the sheet's pack multiplier over its single one
+    p.wide = {}; for (const g of p.skills) { const m = st.rep.r.M && st.rep.r.M.gmOf(g.name); if (m && m[0] > 0) p.wide[g.name] = G.clamp(m[1] / m[0] * (g.savg && g.savg[0] ? g.savg[1] / g.savg[0] : 1), 0.5, 3.5); }
     p.actives = p.skills.filter(g => g !== p.mainGem && G.castable(g)).slice(0, 5);
     p.cdSkills = p.actives.filter(g => g.damage || g.dot);
     p.imbue = p.skills.some(g => g.name === 'ใส่ธาตุดาบ') ? 'ไฟ' : null;
@@ -82,6 +84,7 @@
     if (sh === 'spread') return Math.min(5, n(e => G.inCone(e, p.x, p.z, a, 600, 0.36))); if (sh === 'barrage') return Math.min(5, n(e => G.inCircle(e, tgt.x, tgt.z, VOLLEY)));
     if (sh === 'chain') return Math.min(4, 1 + 0.8 * (n(e => G.inCircle(e, tgt.x, tgt.z, 260)) - 1)); if (sh === 'st2') return 1 + 0.5 * Math.min(2, n(e => e !== tgt && G.inCircle(e, tgt.x, tgt.z, 110))); return 1;
   };
+  const wide = (W, p, g, n) => { const b = p.wide[g.name] || 1, full = Math.max(2, g.pack || 2); return 1 + (b - 1) * G.clamp((n - 1) / (full - 1), 0, 1); };
   // which main attack to use now, and at whom
   const LUNGE = 95;
   const choose = (W, p) => {
@@ -97,7 +100,7 @@
   G.periodOf = (p, g) => p.num.kit[g.name].cd;
   // skills the sheet leaves out of its rotation (dashes, hard control) have no share: their own % beside the main skill's
   const pctOf = (g, L) => { if (!g || !g.damage) return 0; const lv = Math.max(1, G.E.gemLevelAt(g, L)); return (g.damage.L1 + (g.damage.L20 - g.damage.L1) * (lv - 1) / 19) * (g.hits || 1) * (g.power === 'MATK' ? 0.5 : 1); };
-  const ownDmg = (p, g) => { const m = p.mainGem, v = pctOf(m, p.pl.level); return g.damage ? (v > 0 ? p.dps * fracOf(p.st, m.name) * (m.time_s || 1) * pctOf(g, p.pl.level) / v : p.dps * 0.35) : 0; };
+  const ownDmg = (p, g) => { const m = p.mainGem, v = pctOf(m, p.pl.level); return g.damage ? (v > 0 ? p.dps * fracOf(p.st, m.name) * (m.time_s || 1) * pctOf(g, p.pl.level) / v * 0.6 : p.dps * 0.2) : 0; };
   const skillDmg = (p, g) => { const f = fracOf(p.st, g.name); return f > 0 ? p.dps * f * G.periodOf(p, g) : ownDmg(p, g); };
   G.skillDmg = skillDmg;
   // the first blow out of hiding
@@ -181,7 +184,7 @@
     const g = c.g, tgt = c.tgt, reach = c.reach - 20, ang = G.angTo(p, tgt);
     // walking away from a foe is a retreat: melee swings wait until the hero stops or turns
     if (moving && reach <= 120 && Math.cos(ang - Math.atan2(inp.mz, inp.mx)) < -0.35 && G.dd(p.x, p.z, tgt.x, tgt.z) - tgt.r > 34) return;
-    const iv = G.mainInterval(p, g) / ((W.feel && W.feel.attackSpeed) || 1);
+    const iv = G.mainInterval(p, g) / ((W.feel && W.feel.attackSpeed) || 1); p.using = g;
     if (c.lunge) {
       const far = G.dd(p.x, p.z, tgt.x, tgt.z) - tgt.r - 60, q = { x: p.x + Math.cos(ang) * far, z: p.z + Math.sin(ang) * far, r: p.r }; if (inp.mx || inp.mz ? Math.cos(ang - Math.atan2(inp.mz, inp.mx)) < 0.2 : false) return;
       if (W.warns.some(w => !w.fired && w.shape !== 'room' && G.unitInWarn(w, q))) return; p.lunge = { vx: Math.cos(ang) * far / 0.14, vz: Math.sin(ang) * far / 0.14, t: 0.14 };
@@ -231,7 +234,7 @@
     if (!G.payFor(W, p, g)) { if (manual) { G.floatText(W, p.x, p.z, p.h + 18, 'จักระไม่พอ', '#7ac8ff', 16); p.chFlash = W.t; } return false; }
     tgt = fieldSpot(W, p, g, tgt); p.cds[g.name] = G.periodOf(p, g); p.gcd = 0.35; if (p.hold) delete p.hold[g.name];
     if (tgt) G.turn(p, G.angTo(p, tgt));
-    if (W.stat) W.stat.casts[g.name] = (W.stat.casts[g.name] || 0) + 1;
+    if (W.stat) W.stat.casts[g.name] = (W.stat.casts[g.name] || 0) + 1; if (g.damage && !(fracOf(p.st, g.name) > 0) && !G.isSupport(g)) p.atkT += 0.4;      // skills the sheet leaves out take their time from the main attack
     G.log(W, 'cast', 'ใช้ ' + g.name + (G.costOf(p, g) > 0.5 ? ' จักระ −' + Math.round(G.costOf(p, g)) : ''));
     const support = G.isSupport(g), summon = g.role === 'summon', at = support || summon ? 0.12 : castAnim(W, p, g);
     const dmg = support || summon ? 0 : skillDmg(p, g) * firstBlow(W, p);
@@ -365,7 +368,9 @@
         h.t = 1.0;
         if (e) {
           G.bolt(W, [[h.x, h.z, h.y], [e.x, e.z, e.h * 0.5]], G.elCol(h.gem.element), 0.18);
-          G.hitEnemy(W, e, p.dps * fracOf(p.st, h.gem.name), { el: h.gem.element, rx: G.rxOf(p, h.gem)[0], gem: h.gem.name });
+          const one = p.dps * fracOf(p.st, h.gem.name), o = { el: h.gem.element, rx: G.rxOf(p, h.gem)[0], gem: h.gem.name }; G.hitEnemy(W, e, one, o);
+          // the sheet counts them for more against a pack: what is over one target's share lands on the foes beside it
+          const more = Math.min(one, ((p.packShare[h.gem.name] || 0) * p.st.dpsPack - one) / 3); if (more > 0) for (const q of G.enemiesIn(W, q => q !== e && G.inCircle(q, e.x, e.z, 150)).slice(0, 3)) G.hitEnemy(W, q, more, Object.assign({}, o, { rx: null, noCrit: true }));
         }
       }
     }
@@ -395,6 +400,7 @@
       if (g.dot && !e.dead) (e.dots = e.dots || {})[g.dot.status] = g.dot.duration_s;
       return r;
     };
+    if (tgt && !(isMain && g === p.packGem) && !MOVES[g.name] && !NINJA_DO[g.name] && !(g.role === 'dot' || (g.dot && !g.damage))) dmg *= wide(W, p, g, hitsOf(W, p, g, tgt));
     const hitAll = list => { let n = 0; for (const e of list) { hit(e, dmg); n++; } return n; };
     if (MOVES[g.name]) { moveHit({ W, p, g, tgt, dmg, o, hit, el, col, r: (SHAPE_R[shape] || 130) * AREA }, MOVES[g.name]); return; }
     const own = NINJA_DO[g.name];
@@ -403,7 +409,7 @@
     if (dot) {                                          // a lasting field at the target: same total spread over its time
       const dur = Math.max(2, g.duration_s || 4), r = (SHAPE_R[shape] || 170) * AREA;
       const ticks = dur / 0.5;
-      G.addZone(W, { team: 'p', x: tx, z: tz, r, life: dur, tick: 0.5, clings: 1.6, dmg: dmg / ticks, el, col, rxs, cc: (g.ccv || []).filter(c => c[0] === 'ช้าลง' || c[0] === 'ตาบอด'), gem: g.name, vfx: G.fxMute, mult: e => G.ruleMult(W, p, g, e) });
+      G.addZone(W, { team: 'p', x: tx, z: tz, r, life: dur, tick: 0.5, clings: 1.6, dmg: dmg / ticks, el, col, rxs, cc: (g.ccv || []).filter(c => c[0] === 'ช้าลง' || c[0] === 'ตาบอด'), gem: g.name, vfx: G.fxMute, crowd: n => wide(W, p, g, n), mult: e => G.ruleMult(W, p, g, e) });
       G.ring(W, tx, tz, r, col, 0.4, 8);
       return;
     }
@@ -569,8 +575,8 @@
     if (d <= 0.01) { W.nums.push({ x: p.x, z: p.z, y: p.h * 0.85, t: 0, life: 0.7, text: 'กัน ' + G.fmt(before), col: '#bfe6ff', size: 16, vy: 60 }); G.sfx('block'); return; }
     p.hp -= d; p.flash = 0.1; G.sfx(d > p.maxHp * 0.12 ? 'hurt_big' : 'hurt');
     W.dmgTaken = (W.dmgTaken || 0) + d; W.lowHp = Math.min(W.lowHp == null ? 1 : W.lowHp, Math.max(0, p.hp) / p.maxHp);
-    const who = (o.from && o.from.name) || (o.flat ? 'แรงระเบิด' : 'พื้นอันตราย'), how = o.telegraphed ? 'ท่าวงแดง' : o.dot ? 'พื้นอันตราย' : 'ตีธรรมดา', by = W.hurtBy = W.hurtBy || {}; by[who + ' · ' + how] = (by[who + ' · ' + how] || 0) + d; W.lastBlow = o.from && o.from.name ? who + ' (' + how + ')' : who;
-    W.nums.push({ x: p.x, z: p.z, y: p.h * 0.85, t: 0, life: 0.7, text: '-' + G.fmt(d), col: '#ff5a5a', size: o.lethal ? 26 : 17, vy: 60 });
+    const who = (o.from && o.from.name) || (o.flat ? 'แรงระเบิด' : 'พื้นอันตราย'), how = o.how || (o.telegraphed ? 'ท่าวงแดง' : o.dot ? 'พื้นอันตราย' : 'ตีธรรมดา'), by = W.hurtBy = W.hurtBy || {}; by[who + ' · ' + how] = (by[who + ' · ' + how] || 0) + d; W.lastBlow = o.from && o.from.name ? who + ' (' + how + ')' : who;
+    W.nums.push({ x: p.x, z: p.z, y: p.h * 0.85, t: 0, life: 0.7, text: '-' + G.fmt(Math.max(1, Math.round(d))), col: '#ff5a5a', size: o.lethal ? 26 : 17, vy: 60 });
     if (o.status) G.playerStatus(W, o.status);
     // the gold toad's shots knock gold out of your pockets: 2% of what you carry lies on the ground, pick it back up
     if (o.from && o.from.spill && p.pl.inv && p.pl.inv.gold > 20) {

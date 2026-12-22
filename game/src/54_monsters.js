@@ -183,10 +183,12 @@
     }
     const ranged = e.role === 'ยิงไกล' || !e.melee || e.role === 'สนับสนุน';
     if (ranged && d < 560 && e.los !== false) {
-      if (!myTurn(W, e)) return; e.atkT = e.interval; e.windup = 0.4; look(e, p); act(e, undefined, 0.4);
+      if (!myTurn(W, e)) return; const big = e.boss || e.kind === 'miniboss', T = big ? 0.55 : 0.4; e.atkT = e.interval; e.windup = T; look(e, p); act(e, undefined, T); const aim = e.dir;
+      // big ones show the line of the shot first, so there is time to step off it even up close
+      if (big) G.addWarn(W, { shape: 'line', x: e.x, z: e.z, ang: aim, len: 520, wid: 46, tele: T, col: '#ff9a5a', src: e, onFire: () => {} });
       e.onWind = () => {
         if (e.dead) return;
-        const a = G.angTo(e, p), sp = 360; G.turn(e, a); G.sfxAt(W, 'atk_shot', e);
+        const a = big ? aim : G.angTo(e, p), sp = big ? 460 : 360; G.turn(e, a); G.sfxAt(W, 'atk_shot', e);
         G.addProj(W, { team: 'm', x: e.x + Math.cos(a) * e.r, z: e.z + Math.sin(a) * e.r, y: Math.min(90, e.h * 0.5), vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, r: 16, life: 2.2, dmg: e.hit,
           magic: e.magic, el: e.element, col: G.elCol(e.element), kind: 'mon', src: e });
       };
@@ -402,7 +404,8 @@
     // the charm song pulls the hero in; walking against it helps, a dash breaks it
     if (e.singing > 0) {
       e.singing -= dt; if (p) { if (p.dodgeT > 0 && p.pull) { p.pull = null; e.singing = Math.min(e.singing, 0.01); } else p.pull = { x: e.x, z: e.z, v: 145 }; }
-      if (p && d < e.r + 46) { G.hurtPlayer(W, e.hit * 5, { magic: true, el: 'น้ำ', from: e }); e.singing = 0; } if (e.singing <= 0 && p) p.pull = null;
+      // the kiss at the end of the pull: never more than half the HP, and not in the first second, so a hero who stood close can still step away
+      if (p && e.singing < 2 && d < e.r + 46) { G.hurtPlayer(W, Math.min(e.hit * 5, p.maxHp * 0.5 / Math.max(0.2, G.takenMult(p.st, W.monLevel, true))), { magic: true, el: 'น้ำ', from: e, how: 'เพลงเสน่ห์' }); e.singing = 0; } if (e.singing <= 0 && p) p.pull = null;
     }
     void held;
   };
@@ -429,8 +432,8 @@
     act(e, sk.key, T); e.windup = T + 2; W.safeSpots = spots.map(q => ({ x: q.x, z: q.y, r: 70 })); G.sfx('lava_warn');
     const x = e.x, z = e.z, hidden = (a, b) => !!W.map && A.behindCover(W.map, x, z, a, b), inFire = q => !hidden(q.x, q.z) && G.inCone({ x: q.x, z: q.z, r: 10 }, x, z, ang, 1500, half);
     G.addWarn(W, Object.assign({}, base, { shape: 'cone', x, z, ang, half, len: 1500, tele: T, dmg: 0, lethal: false, breath: true, hidden, shake: 10, onFire: () => {
-      G.sfx('lava'); W.breath = { x, z, ang, half, until: W.t + 2, t0: W.t, hidden };
-      for (let i = 0; i < 8; i++) G.later(W, i * 0.25, () => { if (e.dead) return; if (!p.dead && inFire(p)) { const d = p.maxHp * 1.3 / 8; if (!(p.iframe > 0)) { p.hp -= G.absorb(W, d); p.lastHurt = W.t; p.flash = 0.1; W.dmgTaken = (W.dmgTaken || 0) + d; W.nums.push({ x: p.x, z: p.z, y: p.h, t: 0, life: 0.6, text: '-' + G.fmt(d), col: '#ff5a2a', size: 20, vy: 60 }); if (p.hp <= 0) { p.hp = 1; G.hurtPlayer(W, p.maxHp * 9, { dot: true, flat: true }); } } } for (const a of W.allies) if (!a.dead && inFire(a)) G.hurtAlly(W, a, 1e9, { lethal: true }); });
+      G.sfx('lava'); W.breath = { x, z, ang, half, until: W.t + 2, t0: W.t, hidden, hits: inFire };
+      for (let i = 0; i < 8; i++) G.later(W, i * 0.25, () => { if (!e.dead && !p.dead && inFire(p) && !(p.iframe > 0)) G.hurtPlayer(W, p.maxHp * 1.3 / 8, { dot: true, flat: true, from: e, how: 'ลมหายใจลาวา' }); });
       G.later(W, 2, () => { W.breath = null; W.safeSpots = null; const P = (W.map && W.map.mechanics.pillars) || []; P.forEach((q, i) => { if (q.hits > 0 && G.inCone({ x: q.x, z: q.y, r: 60 }, x, z, ang, 1500, half)) { if (!A.hitPillar(W.map, i)) { G.shake(W, 10); G.burst(W, q.x, q.y, 60, '#8a7a74', 26, 320, 0.8); G.floatText(W, q.x, q.y, 120, 'เสาพัง!', '#ffb08a', 22); } else G.floatText(W, q.x, q.y, 120, 'เสาร้าว', '#ffd9a0', 17); } }); });
     } }));
     return true;

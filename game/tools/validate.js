@@ -1,28 +1,24 @@
 #!/usr/bin/env node
 // validate.js — checks that the game's data hangs together (run after changing design data or game tables):
-// every monster has a picture, every boss set points at a real boss, every recommended gem and rune exists and fits
-// a sword, every monster skill key and boss area is one the game knows, and the dungeons are complete.
+// every monster has a picture, every boss set points at a real boss, every recommended gem and rune exists and fits its
+// weapon, every monster skill key and boss area is one the game knows, and the dungeons are complete.
 // usage: node game/tools/validate.js   (exit code 1 on problems)
 'use strict';
 const path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..');
-global.window = global;
-global.document = { createElement: () => ({ getContext: () => null }) };
-require(path.join(ROOT, 'design/planner/data.js'));
-global.AldriaEngine = require(path.join(ROOT, 'design/planner/engine.js'));
-global.WebGL2RenderingContext = undefined;
-for (const f of ['00_util', '05_loadouts', '06_mondata', '07_ninja', '10_rules', '20_items', '40_art', '45_bg', '50_world', '51_status', '61_gemart']) require(path.join(ROOT, 'game/src', f + '.js'));
+require('./headless.js'); require(path.join(ROOT, 'game/src/61_gemart.js'));
+const MOBS = require(path.join(ROOT, 'game/mobs/src'));
 const G = global.G, E = G.E, D = G.D;
 const bad = [], note = (t) => bad.push(t);
 
 // monsters and pictures
-for (const m of G.MON.monsters) if (!G.LOOK[m.name]) note('no picture for monster ' + m.name);
-for (const extra of ['ลูกหมูป่า', 'หมีรองนายอำเภอ', 'ทหารวิหาร']) if (!G.LOOK[extra]) note('no picture for helper ' + extra);
+const DRAWN = new Set(MOBS.DATA.map(m => m.name)); for (const m of G.MON.monsters) if (!DRAWN.has(m.name)) note('no picture for monster ' + m.name);
+for (const extra of ['ลูกหมูป่า', 'หมีรองนายอำเภอ', 'ทหารวิหาร']) if (!DRAWN.has(G.lookOf(extra).name)) note('no picture for helper ' + extra);
 for (const no of [1, 2, 3, 4, 5, 6, 7]) {
   const ms = G.MON.monsters.filter(m => m.dungeon === no);
   for (const k of ['normal', 'elite', 'miniboss', 'boss']) if (!ms.some(m => m.kind === k)) note('dungeon ' + no + ' has no ' + k);
   if (!ms.some(m => m.role === 'ฝูง') && !ms.some(m => m.kind === 'normal')) note('dungeon ' + no + ' has nothing to summon');
-  if (!G.THEMES[no]) note('dungeon ' + no + ' has no backdrop');
+  if (!G.THEMES[no]) note('dungeon ' + no + ' has no colours');
   if (!D.monsters.some(m => m.dungeon === no && m.kind === 'boss')) note('planner data has no boss for dungeon ' + no);
 }
 // monster skills the game implements (54_monsters.js monSkill / bossSkill)
@@ -48,18 +44,27 @@ for (const [sin, list] of Object.entries(G.LOADOUTS)) {
     if (lo.gems.length > E.slotsAt(lo.L)) note(sin + ' L' + lo.L + ': too many gems');
   }
 }
+// the two styles of every sin (the planner's sample builds): weapon, gems, runes
+for (const p of D.presets) {
+  const list = G.STYLES[p.title], own = G.GIFT[p.title] || []; if (!list || !list.length) { note('no level list for the style ' + p.title); continue; }
+  for (const lo of list) {
+    if (!lo.gems.length || lo.gems.length > E.slotsAt(lo.L)) note(p.title + ' L' + lo.L + ': wrong number of gems');
+    for (const g of lo.gems) {
+      const gem = E.GEM.get(g); if (!gem) { note(p.title + ': unknown gem ' + g); continue; } if (gem.lvl > lo.L && !own.includes(g)) note(p.title + ' L' + lo.L + ': ' + g + ' needs level ' + gem.lvl);
+      if (!E.gemFitsWeapon(gem, p.weapon, G.sys.usesShield(p.weapon))) note(p.title + ': ' + g + ' does not fit ' + p.weapon); for (const r of lo.runes[g] || []) if (!E.runesFor(g).some(x => x.name === r)) note(p.title + ' L' + lo.L + ': rune ' + r + ' does not fit ' + g);
+    }
+  }
+}
 // gems the game can draw
 for (const g of D.gems) {
   const sh = g.ctx && g.ctx.shape;
   if (sh && !['st', 'st2', 'cleave', 'circle_s', 'circle_m', 'circle_l', 'line', 'cone', 'pierce', 'spread', 'barrage', 'return', 'chain'].includes(sh)) note('gem shape not drawn: ' + g.name + ' ' + sh);
 }
 // affix pools are not empty for any slot
-for (const k of G.SLOTS) if (!E.affixPool(G.SLOT[k], 'ดาบ').length) note('no affixes for slot ' + k);
+for (const k of G.sys.SLOTS) if (!E.affixPool(k, 'ดาบ').length) note('no affixes for slot ' + k);
 // a full stats pass at a few levels for every sin
 for (const s of D.sins) for (const L of [1, 30, 70, 99]) {
-  const lo = G.loadoutFor(s.name, L);
-  const pl = { sin: s.name, level: L, gems: lo.gems, runes: lo.runes, nodes: [], equip: {}, cleared: 7, wtype: 'ดาบ' };
-  Object.assign(pl, G.autoTree(pl));
+  const pl = G.testHero(s.name, L, '');
   try {
     const st = G.statsOf(pl);
     if (!(st.dps > 0) || !(st.maxHp > 0)) note(s.name + ' L' + L + ': stats are not positive');
@@ -94,4 +99,4 @@ for (const k of N.kits) for (const s of D.sins) {
 for (let L = 1; L < 99; L++) if (!(G.xpNeed(L) > 0) || G.xpNeed(L + 1) < G.xpNeed(L)) { note('xp curve not rising at ' + L); break; }
 
 if (bad.length) { console.log(bad.length + ' problem(s):\n- ' + bad.join('\n- ')); process.exit(1); }
-console.log('game data OK: ' + G.MON.monsters.length + ' monsters, ' + D.gems.length + ' gems, ' + Object.keys(G.LOADOUTS).length + ' sins x ' + G.LOADOUTS[D.sins[0].name].length + ' loadouts');
+console.log('game data OK: ' + G.MON.monsters.length + ' monsters, ' + D.gems.length + ' gems, ' + Object.keys(G.LOADOUTS).length + ' sins x ' + G.LOADOUTS[D.sins[0].name].length + ' loadouts, ' + D.presets.length + ' styles');
