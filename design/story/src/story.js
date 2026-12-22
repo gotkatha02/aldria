@@ -68,7 +68,7 @@
     faces(A); return A;
   }
   // หน้าของคนเมืองหลวงเมื่อไปอยู่เมืองอื่น ใช้ภาพชุดเดียวกับเมืองหลัก (game/maps/art/town.js)
-  function faces(A, M) { A = A || root.AldriaQuests; M = M || root.AldriaMaps; const SP = M && M.sprites; if (!A || !A.FACES || !SP) return 0; let n = 0; for (const z in QD.zones) for (const k in QD.zones[z].people) { const p = QD.zones[z].people[k], id = id2(z) + '.' + k; if (p.look && SP[p.look] && !A.FACES[id]) { A.FACES[id] = Object.assign({ crop: [-52, -152, 104] }, SP[p.look]); n++; } } return n; }
+  function faces(A, M) { A = A || root.AldriaQuests; M = M || root.AldriaMaps; const SP = M && M.ART && M.ART.town && M.ART.town.sprites; if (!A || !A.FACES || !SP) return 0; let n = 0; for (const z in QD.zones) for (const k in QD.zones[z].people) { const p = QD.zones[z].people[k], id = id2(z) + '.' + k; if (p.look && SP[p.look] && !A.FACES[id]) { A.FACES[id] = Object.assign({ crop: [-54, -120, 108] }, SP[p.look]); n++; } } return n; }
 
   const API = root.AldriaStory = { data: T, quests: QD, BOSS, CITY, scenes: T.scenes, boss, hello, chapter, flavor, tip, join, extend, install, faces }; if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof self !== 'undefined' ? self : globalThis);
