@@ -17,7 +17,7 @@ function zoneFile(f) {
     if ((m = /^== (z\d\d-\d) \| (.*)$/.exec(s))) { const [title, w, kind, lv] = cut(m[2]); q = { id: m[1], zone, title, who: who(w), kind, lv: +lv, offer: [], steps: [], remind: '', end: [] }; Z.quests.push(q); st = null; mode = 'offer'; continue; }
     if (!q) { bad('อ่านไม่ออก: ' + s); continue; }
     if (s === '!') { mode = 'end'; continue; } if (s[0] === '?') { q.remind = s.slice(1).trim(); continue; }
-    if ((m = /^(ok|title): ?(.*)$/.exec(s))) { q[m[1]] = m[2]; continue; }
+    if ((m = /^(ok|title): ?(.*)$/.exec(s))) { q[m[1] === 'title' ? 'gives' : 'ok'] = m[2]; continue; }
     if (s[0] === '*') {
       const [a, text] = cut(s.slice(1)), w = a.split(/\s+/), k = w.shift(); st = { k, text }; mode = 'step'; q.steps.push(st); if (!KINDS[k]) bad('ไม่รู้จักขั้น ' + k); if (!text) bad('ไม่มีข้อความเป้าหมาย');
       const rest = []; for (const t of w) { if ((m = /^(limit|r)=(\d+)$/.exec(t))) st[m[1]] = +m[2]; else if ((m = /^no=(kill|skill)$/.exec(t))) st.no = m[1]; else rest.push(t); }
