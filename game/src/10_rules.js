@@ -1,25 +1,21 @@
 // 10_rules.js — the player's build turned into numbers with the planner engine (same formulas as the design tools).
-// Damage, HP, defence and the share of each skill all come from AldriaEngine.report(); the game only adds what the
-// engine does not model per item: the item level of the weapon (base ATK) and of the armour pieces, and +N upgrades.
+// Damage, HP, defence and the share of each skill all come from AldriaEngine.report(); what is really worn comes from
+// game/items (base ATK and armour by item level, +N, affixes, powers, sets).
 'use strict';
 (function () {
   const E = G.E = AldriaEngine.create(ALDRIA_DATA);
   const D = G.D = E.D;
   const SV = D.survival, P = SV.PLAYER;
-  G.SLOT = E.SLOT;                          // engine slot names (Thai)
-  G.SLOTS = ['w', 'a', 'h', 't', 'b', 's'];   // our keys, in screen order
-  G.SLOT_NAME = { w: 'อาวุธ', a: 'เครื่องประดับ', h: 'หมวก', t: 'เสื้อ', b: 'กางเกง', s: 'โล่' };
-  G.WEAPON_TYPES = ['ดาบ', 'ขวาน'];         // the rig has one-handed moves only (sword set): these two have pictures
   G.GEM = E.GEM; G.RUNE = E.RUNE; G.PWR = E.PWR; G.SET = E.SET; G.AFF = E.AFF;
 
   // ---------------- progression rules (design: build/README, GDD 4) ----------------
   G.MAX_LEVEL = 99;
-  // XP: a dungeon's levels take about three to four runs of its floors (prototype pacing, see game/README.md)
-  G.xpNeed = L => Math.round(34 * Math.pow(L, 1.42) + 30);
-  G.xpFor = (kind, mL) => {
-    const base = (3 + 0.9 * mL) * 1.4;
-    return Math.round(base * ({ normal: 1, elite: 12, miniboss: 25, boss: 80 }[kind] || 1));
-  };
+  // XP: one run of a dungeon (three floors of about 500 monsters and the boss) is worth about 1,500 kills of its level,
+  // and the 14 levels of a dungeon take about four runs. The first levels go faster, so a new hero grows at once.
+  const RUN = 1500, RUNS = 4;
+  const killXp = mL => (3 + 0.9 * mL) * 1.4;
+  G.xpFor = (kind, mL) => Math.round(killXp(mL) * ({ normal: 1, elite: 12, miniboss: 25, boss: 80 }[kind] || 1));
+  G.xpNeed = L => Math.round(killXp(L) * RUN * RUNS / 14 * Math.min(1.25, 0.3 + 0.1 * L));
   G.slotsAt = E.slotsAt; G.socketsAt = E.socketsAt; G.tierAt = E.tierAt; G.treePointsAt = E.treePointsAt;
   G.ascPointsAt = E.ascPointsAt; G.affixCountAt = E.affixCountAt;
   // boss kills open what the design says (GDD 4: slots at dungeon 3 and 5, sockets at 1 and 4, ascendancy 2/4/6/7);
@@ -33,76 +29,57 @@
   };
 
   // ---------------- engine config from the save ----------------
-  function setOf(pl) {
-    const cnt = {};
-    for (const k of G.SLOTS) { const it = pl.equip[k]; if (it && it.set) cnt[it.set] = (cnt[it.set] || 0) + 1; }
-    let best = null;
-    for (const s in cnt) if (cnt[s] >= 2 && (!best || cnt[s] > cnt[best])) best = s;
-    return best ? [best, cnt[best]] : null;
-  }
-  G.setOf = setOf;
-
+  // what is worn, with `over` put on instead: a map slot name -> item (or null)
+  const wornBy = (pl, over) => Object.assign({}, pl.inv ? pl.inv.equip : {}, over || {});
+  const typeOf = (pl, eq) => { const w = eq[G.sys.SLOT.w]; return w ? w.type : pl.inv ? pl.inv.player.weapon : pl.wtype || 'ดาบ'; };
+  // which gems the weapon can use (the others stay in their slot but rest)
+  G.fits = (pl, name, eq) => { const g = G.GEM.get(name), q = eq || wornBy(pl); return !!g && E.gemFitsWeapon(g, typeOf(pl, q), !!q[G.sys.SLOT.s]); };
+  // a gem opens at its level; the gems a style was given work from the start
+  G.gemOpen = (pl, g) => g.lvl <= pl.level || !!(pl.style && (G.GIFT[pl.style] || []).includes(g.name));
   G.cfgOf = (pl, over) => {
-    const L = pl.level, ti = E.tierAt(L), un = G.unlocks(pl);
-    const gems = pl.gems.filter(Boolean).slice(0, un.slots);
-    const runes = {};
+    const L = pl.level, ti = E.tierAt(L), un = G.unlocks(pl), eq = wornBy(pl, over), weapon = typeOf(pl, eq), items = G.sys.toEngine(eq);
+    const gems = pl.gems.filter(Boolean).slice(0, un.slots).filter(n => G.fits(pl, n, eq)), runes = {};
     for (const g of gems) runes[g] = ((pl.runes || {})[g] || []).slice(0, un.sockets).map(r => [r, ti]);
-    const slots = {};
-    for (const k of G.SLOTS) {
-      const it = (over && k in over) ? over[k] : pl.equip[k];
-      slots[G.SLOT[k]] = it ? { aff: it.aff.map(a => (a[2] ? [a[0], a[1], a[2]] : [a[0], a[1]])), pow: it.pow ? [it.pow[0], it.pow[1]] : null }
-                            : { aff: [], pow: null };
-    }
-    const eq = Object.assign({}, pl.equip, over || {});
-    const st = setOf({ equip: eq });
-    const shield = !!eq.s;
-    const nodes = (pl.nodes || []).slice(0, un.tree);
     const notables = (pl.notables || []).slice(0, un.asc / 2);
-    return { title: 'player', sin: pl.sin, weapon: pl.wtype || 'ดาบ', level: L, gems, runes, nodes, asc: notables.length ? pl.asc : null,
-             notables, items: { slots, set: st ? [st[0], ti] : null, shield } };
+    return { title: 'player', sin: pl.sin, weapon, level: L, gems, runes, nodes: (pl.nodes || []).slice(0, un.tree), asc: notables.length ? pl.asc : null, notables, items };
   };
 
-  // item level and upgrades: the engine assumes a typical weapon and armour of the player's level
-  const armourAt = (line, L) => D.armour[line][Math.max(1, Math.min(99, L)) - 1];
-  function gearMult(pl, over) {
-    const L = pl.level, eq = Object.assign({}, pl.equip, over || {});
-    const w = eq.w;
-    const pw = l => E.powerAt(Math.max(1, Math.min(99, l)));
-    const wMult = w ? (pw(w.lv) / pw(L)) * (1 + 0.05 * (w.plus || 0)) : 0.55;     // bare hands: 55%
-    const aMult = eq.a ? 1 + 0.02 * (eq.a.plus || 0) : 1;
-    let defR = 0, hpR = 0, n = 0;
-    for (const k of ['h', 't', 'b', 's']) {
-      const it = eq[k]; n++;
-      if (!it) { defR += 0.6; hpR += 0.85; continue; }
-      const a0 = armourAt('เกราะหนัก', L), a1 = armourAt('เกราะหนัก', it.lv);
-      const r = (a1.def || 1) / (a0.def || 1) * (1 + 0.05 * (it.plus || 0));
-      defR += r; hpR += 0.7 + 0.3 * r;
-    }
-    return { dmg: wMult * aMult, def: defR / n, hp: hpR / n };
+  // the planner assumes a typical weapon and armour of the player's level; these are the real ones against that
+  // (the same sums as game/items/items.js stats())
+  function gearOf(cfg, eq) {
+    const L = cfg.level, sys = G.sys, b = {}; for (const s of sys.SLOTS) if (eq[s]) { const v = sys.baseStats(eq[s]); for (const k in v) b[k] = (b[k] || 0) + v[k]; }
+    const v = k => b[k] || 0, PL = P, std = E.D.armour[E.armourLine(cfg.weapon)][L - 1], s0 = k => std[k] || 0;
+    const ratio = (v('atk') + v('matk')) / sys.D.tempo[cfg.weapon] / E.powerAt(L);
+    const set = sys.setOf(eq), d = E.defence(Object.assign({}, cfg, { items: Object.assign({}, cfg.items, { shield: false, set: set && [set[0], set[2]] }) }), L);
+    d.def_ += v('def') - s0('def') - (2 + L / 6); d.mdef += v('mdef') - s0('mdef') - (1 + L / 8);
+    d.flee += v('flee') - s0('flee') + 2 * (v('agi') - s0('agi')); d.hit += v('hit') - s0('hit') + 2 * (v('dex') - s0('dex'));
+    d.hp_pct += (v('vit') - s0('vit')) / 100; d.hp_flat = v('hp'); d.block = Math.min(PL.block_cap, d.block + v('block') / 100);
+    d.max_hp = (PL.hp_base[0] + PL.hp_base[1] * L + d.hp_flat) * (1 + d.hp_pct);
+    // crit and SP that sit on the armour count as affixes on the weapon
+    const extra = [['crit', v('crit')], ['max_sp', v('int') + 100 * v('sp') / (150 + 2.5 * L)]].filter(q => q[1] > 0), W0 = sys.SLOT.w, sl = cfg.items.slots;
+    return { ratio: ratio || 0.55 * (1 - 0.15), d, move: v('move') / 100, items: Object.assign({}, cfg.items, { slots: Object.assign({}, sl, { [W0]: { aff: sl[W0].aff.concat(extra), pow: sl[W0].pow } }) }) };
   }
 
   // ---------------- the stats the game uses ----------------
   G.statsOf = (pl, over) => {
-    const cfg = G.cfgOf(pl, over);
-    const L = pl.level;
-    if (!cfg.gems.length) cfg.gems = [G.starterMain(pl)];
+    const cfg = G.cfgOf(pl, over), L = pl.level, eq = wornBy(pl, over);
+    if (!cfg.gems.length) cfg.gems = [G.anyMain(pl, cfg.weapon, eq)];
+    const gear = gearOf(cfg, eq), typical = E.defence(cfg, L), soft = E.fullDefence(cfg, L, typical), real = E.fullDefence(cfg, L, gear.d); cfg.items = gear.items;
     const rep = E.report(cfg, { dungeon: pl.lastDungeon || E.dungeonForLevel(L) });
-    const gm = gearMult(pl, over);
-    // the game pays with chakra (53_support.js), not SP: the numbers of a fight that never runs out of SP
-    const dps = rep.main_dps * rep.r.st_u / E.C.DMAIN * gm.dmg, dpsPack = rep.main_dps * rep.r.pk_u / E.C.DMAIN * gm.dmg;
+    // the numbers of a fight that never runs out of energy: the energy bars themselves are in 53_support.js
+    const dps = rep.main_dps * rep.r.st_u / E.C.DMAIN * gear.ratio, dpsPack = rep.main_dps * rep.r.pk_u / E.C.DMAIN * gear.ratio;
     // each gem's share of single-target damage (from the engine's 60 s fight log)
     const sh = rep.r.share_u || {}; let tot = 0; for (const k in sh) tot += sh[k];
-    const frac = {};
-    for (const k in sh) frac[k] = tot > 0 ? sh[k] / tot : 0;
-    const fd = Object.assign({}, rep.fdef);
-    fd.def_ *= gm.def; fd.max_hp *= gm.hp;
-    const affSum = key => { let s = 0; for (const k of G.SLOTS) { const it = (over && k in over) ? over[k] : pl.equip[k]; if (it) for (const a of it.aff) if (a[0] === key) s += a[1]; } return s; };
+    const frac = {}; for (const k in sh) frac[k] = tot > 0 ? sh[k] / tot : 0;
+    const affSum = key => { let s = 0; for (const k of G.sys.SLOTS) if (eq[k]) for (const a of eq[k].aff) if (a.k === key) s += G.sys.affixValue(eq[k], a); return s; };
     const treeMove = cfg.nodes.reduce((v, id) => v + E.NODE.get(id).mods.reduce((q, m) => q + (m[0] === 'move' ? m[1] : 0), 0), 0);   // some keystones trade speed for power
-    const move = Math.max(0.7, 1 + affSum('move') / 100 + treeMove);
-    const cdr = Math.min(0.4, affSum('cdr') / 100);
-    return { cfg, rep, dps, dpsPack, frac, main: rep.r.main || cfg.gems[0], def: fd, maxHp: fd.max_hp, gear: gm, move, cdr,
-             score: rep.cmp ? rep.cmp.score : 1, L };
+    const move = Math.max(0.7, 1 + affSum('move') / 100 + gear.move + treeMove), cdr = Math.min(0.4, affSum('cdr') / 100);
+    return { cfg, rep, dps, dpsPack, frac, main: rep.r.main || cfg.gems[0], def: real, maxHp: real.max_hp, move, cdr, score: rep.cmp ? rep.cmp.score : 1, L,
+             gear: { dmg: gear.ratio, def: soft.def_ > 0 ? real.def_ / soft.def_ : 1, hp: real.max_hp / soft.max_hp },
+             rest: pl.gems.filter(n => n && !cfg.gems.includes(n)).filter(n => !G.fits(pl, n, eq)) };
   };
+  // any main skill the weapon can use (when nothing in the slots fits it)
+  G.anyMain = (pl, weapon, eq) => { const shield = !!eq[G.sys.SLOT.s], L = pl.level; const list = D.gems.filter(g => g.role === 'spam' && !g.school && g.lvl <= L && E.gemFitsWeapon(g, weapon, shield)); return (list.find(g => g.req !== 'any' && g.req !== 'spell') || list[0] || { name: 'ฟาดเต็มแรง' }).name; };
 
   // damage a monster hit does to the player (DEF / MDEF / resist / damage reduction / block); dodge is rolled apart
   G.takenMult = (st, mL, magic, el) => (magic ? E.takenMagic(st.def, mL, el) : E.takenPhys(st.def, mL)) * (st.def.less == null ? 1 : st.def.less);
@@ -116,28 +93,27 @@
     return { hp: n.hp * d.hp, hit: n.hit * d.dmg };
   };
 
-  // ---------------- starting gems ----------------
-  G.loadoutFor = (sin, L) => {
-    const list = (G.LOADOUTS || {})[sin] || [];
-    let best = list[0];
-    for (const x of list) if (x.L <= L) best = x;
-    return best;
-  };
-  // a ninja kit (design/ninja/ninja.json) replaces the sin's recommended skills, runes and tree when the player picks one
+  // ---------------- recommended builds ----------------
+  // every sin has two styles: the planner's sample builds, each with a weapon of its own (05_loadouts.js STYLES)
+  G.stylesOf = sin => D.presets.filter(p => p.sin === sin);
+  G.styleOf = pl => (pl.style && D.presets.find(p => p.title === pl.style && p.sin === pl.sin)) || null;
+  const stepAt = (list, L) => { let best = list[0]; for (const x of list) if (x.L <= L) best = x; return best; };
+  G.loadoutFor = (sin, L) => stepAt((G.LOADOUTS || {})[sin] || [], L);                   // sword and shield, any sin
+  // a ninja kit (design/ninja/ninja.json) replaces the recommended skills, runes and tree when the player picks one
   G.kitOf = pl => (pl && pl.kit && G.NINJA && G.NINJA.kits.find(k => k.key === pl.kit)) || null;
-  G.kitLoadout = (k, pl) => {
-    const list = k.presets[pl.sin].levels; let best = list[0];
-    for (const x of list) if (x.L <= pl.level) best = x;
-    return best;
+  G.kitLoadout = (k, pl) => stepAt(k.presets[pl.sin].levels, pl.level);
+  // for the weapon in hand: the style that uses it, else one whose skills all fit it, else what the sword list offers
+  G.presetFor = (sin, weapon) => {
+    const own = G.stylesOf(sin); if (!weapon) return own.find(p => E.groupOf(p.weapon) === 'ประชิดมือเดียว') || own[0];
+    const ok = p => p.gems.every(n => E.gemFitsWeapon(G.GEM.get(n), weapon, false)), at = p => p.weapon === weapon;
+    return own.find(at) || own.find(p => E.groupOf(p.weapon) === E.groupOf(weapon) && ok(p)) || own.find(ok) || D.presets.find(at) || D.presets.find(p => E.groupOf(p.weapon) === E.groupOf(weapon) && ok(p)) || D.presets.find(ok) || own[0];
   };
-  G.loadoutOf = pl => { const k = G.kitOf(pl); return k ? G.kitLoadout(k, pl) : G.loadoutFor(pl.sin, pl.level); };
-  G.starterMain = pl => (G.loadoutOf(pl) || { gems: ['ฟาดเต็มแรง'] }).gems[0];
-  G.presetFor = sin => {
-    const own = D.presets.filter(p => p.sin === sin);
-    return own.find(p => E.groupOf(p.weapon) === 'ประชิดมือเดียว') || own[0];
+  G.presetOf = pl => { const k = G.kitOf(pl); if (k && k.presets[pl.sin]) return k.presets[pl.sin]; const st = G.styleOf(pl), w = G.weaponOf(pl); return !st ? G.presetFor(pl.sin, /^(ดาบ|ขวาน|กระบอง|หอก)$/.test(w) ? null : w) : st.weapon === w ? st : G.presetFor(pl.sin, w); };
+  G.loadoutOf = pl => {
+    const k = G.kitOf(pl); if (k) return G.kitLoadout(k, pl); const p = G.presetOf(pl), one = /^(ดาบ|ขวาน|กระบอง|หอก)$/.test(G.weaponOf(pl));
+    if (!G.styleOf(pl) && one) return G.loadoutFor(pl.sin, pl.level);
+    return stepAt(G.STYLES[p.title], pl.level);
   };
-  // the passive tree and ascendancy the sin's sample build takes at level L (the player can change them)
-  G.presetOf = pl => { const k = G.kitOf(pl); return (k && k.presets[pl.sin]) || G.presetFor(pl.sin); };
   G.autoTree = (pl) => {
     const p = G.presetOf(pl);
     const st = E.presetAt(p, pl.level);

@@ -1,0 +1,80 @@
+// 30_views.js — the living figures of a fight: the knight of game/heroes for the hero, the clones and the mirror image,
+// and the monsters of game/mobs. The rules only say "wind up for 0.8 s" or "walk"; everything drawn is asked for here.
+'use strict';
+(function () {
+  const H = () => window.AldriaHeroes, M = () => window.AldriaMobs;
+
+  // ------------------------------------------------------------------ a knight, with the few calls the fight makes
+  const CLIP = { attack1: 'combo1', attack2: 'combo2', attack3: 'combo3', cast: 'cast', hurt: 'hurt' };
+  class Knight {
+    constructor(o, tint) {
+      this.h = new (H().Hero)(o); this.h.trail = false; this.anim = 'idle'; this.tint = tint || null; if (tint) { this.h.lite = true; this.h.light = tint; } this.T = {};
+    }
+    set(o) { this.h.set(o); this.T = {}; return this; }
+    // natural length and the moments a swing lands, for timing the damage
+    info(name) { const c = CLIP[name]; return this.T[name] || (this.T[name] = c ? { dur: this.h.natural(c), hits: this.h.hitTimes(c, this.h.natural(c)).map(q => q.t) } : { dur: 1, hits: [] }); }
+    play(name, o) { this.anim = name; if (name === 'run') this.h.play('run', { speed: 240 * ((o && o.rate) || 1) }); else if (name === 'idle_gd') this.h.play('ready'); else this.h.play(CLIP[name] || 'idle'); }
+    playFit(name, dur) { this.anim = name; this.h.play(CLIP[name] || 'idle', { dur }); }
+    locomote(speed) { if (speed > 8) { this.anim = 'run'; this.h.play(speed < 130 ? 'walk' : 'run', { speed }); } else { this.anim = 'idle'; this.h.play('idle'); } }
+    dodge(dur) { this.anim = 'dodge'; this.h.play('dodge', { dur }); }
+    down() { this.anim = 'down'; this.h.play('down'); }
+    face(a) { this.h.face(a); }
+    tip() { return this.h.tip(); }
+    // the drawing keeps its own clock: the fight steps 60 times a second, a frame is drawn less often on a slow phone
+    update(dt, vx, vz) { this.pend = (this.pend || 0) + dt; this.v = vx == null ? null : [vx, vz]; }
+    flush() { const d = this.pend; if (!d) return; this.pend = 0; if (this.v) this.h.update(d, this.v[0], this.v[1]); else this.h.update(d); }
+    draw(g, sx, sy, s) { this.flush(); this.h.draw(g, sx, sy, s); }
+  }
+  G.Knight = Knight;
+
+  // what the hero looks like: the sin's knight, the weapon in hand, and clothes by what is worn: heavy plate is a
+  // knight's, light leather a samurai's, a hunter's coat a cowboy's; robes and plain clothes keep the sin's own outfit
+  const REALM = { 'เกราะหนัก': 'อัศวิน', 'หนังเบา': 'ซามูไร', 'พราน': 'คาวบอย' };
+  G.lookOfHero = pl => {
+    const S = pl.inv, eq = S ? S.equip : {}, SL = G.sys.SLOT, part = s => { const it = eq[s]; return it && it.rar > 0 ? REALM[it.type] || null : null; }, top = part(SL.t), hat = eq[SL.h];
+    return { sin: pl.sin, weapon: G.weaponOf(pl), gear: { helmet: hat && hat.rar > 0 ? top || ['อัศวิน', 'ซามูไร', 'คาวบอย'][hat.id % 3] : null, top, bottom: part(SL.b), shield: eq[SL.s] ? 'อัศวิน' : null } };
+  };
+  G.makeKnight = pl => new Knight(G.lookOfHero(pl));
+
+  // shadow clones: the hero's own knight in violet; kept and used again, since building one takes a moment
+  const CLONE = new Map(), VIOLET = { color: '#5a1fd0', amount: 0.52 };
+  G.cloneAnim = (W, i) => {
+    const pl = W.pl; if (!pl || !W.player || !W.player.anim.h) return null; let c = CLONE.get(i);
+    if (!c) CLONE.set(i, c = new Knight(G.lookOfHero(pl), VIOLET)); else c.set(G.lookOfHero(pl)); c.play('idle_gd'); return c;
+  };
+
+  // ------------------------------------------------------------------ monsters
+  let SET = null, SETNO = -1, scale = 1.2;
+  // bake the pictures of a dungeon's monsters for this screen (a moment's work); null once done
+  G.loadMobs = async (no, px, progress) => {
+    const k = Math.max(0.6, Math.min(2.4, 0.78 * px)); if (SET && SETNO === no && Math.abs(k / scale - 1) < 0.25) return SET;
+    scale = k; SETNO = no; SET = no >= 1 && no <= 7 ? await M().load(no, { scale: k, progress }) : new (M().MobSet)(1, k); return SET;
+  };
+  const make = (name, size, elite) => { const l = G.lookOf(name, size); if (!SET) SET = new (M().MobSet)(1, scale); return SET.make(l.name, { size: l.size, elite }); };
+  // the hero's mirror image and spirits answer to the same calls as a monster
+  class Mirror {
+    constructor(W) { this.k = new Knight(G.lookOfHero(W.pl), { color: '#bfe9ff', amount: 0.62 }); this.walk = false; this.dead = false; this.st = { done: false }; }
+    get busy() { return this.k.h.busy; }
+    play(n, o) { if (n === 'walk') this.walk = true; else if (n === 'idle') this.walk = false; else if (n === 'windup') { this.c = (this.c || 0) + 1; this.k.playFit('attack' + (1 + this.c % 3), Math.max(0.3, (o && o.dur) || 0.4) * 1.5); } else if (n === 'die') { this.dead = true; this.out = 0; } return this; }
+    stop() { this.k.play('idle_gd'); return this; } face(a) { this.k.face(a); return this; } status() { return this; }
+    update(dt) { if (!this.k.h.busy) { if (this.walk) this.k.locomote(200); else this.k.play('idle_gd'); } this.k.update(dt); if (this.dead && (this.out += dt) > 0.6) this.st.done = true; return this; }
+    draw(g, sx, sy, s) { const a = g.globalAlpha; g.globalAlpha = a * (this.dead ? Math.max(0, 1 - this.out / 0.6) : 0.88); this.k.draw(g, sx, sy, s); g.globalAlpha = a; }
+  }
+  const plain = (name, size, elite) => { try { return make(name, size, elite); } catch (e) { return null; } };
+  G.dressMon = (W, e) => { if (e.view || !M()) return; e.view = e.look === 'mirror' ? new Mirror(W) : plain(e.look, e.size, e.kind === 'elite' ? undefined : e.mods.length > 0 || undefined); };
+  G.sleeperView = m => m.view || (m.view = plain(m.name, 1));
+  // spirits raised by a shrine walk as the monster they were, see-through
+  G.spiritAnim = (W, name) => { const v = plain(name, 1); return v && { v, info: () => ({ dur: 0.4, hits: [0.14] }), play: n => v.play(n === 'run' ? 'walk' : 'idle'), playFit: (n, d) => v.play('attack', { dur: d }), locomote: s => v.play(s > 8 ? 'walk' : 'idle'), face: a => v.face(a), update: dt => v.update(dt), draw: (g, x, y, s) => v.draw(g, x, y, s) }; };
+
+  // one frame of a monster: what the rules say about it, told to its figure
+  const ST = [['freeze', 'แข็ง'], ['stun', 'มึน'], ['slow', 'ช้า'], ['root', 'ตรึง'], ['blind', 'ตาบอด']];
+  G.tellMon = (e, dt) => {
+    const v = e.view; if (!v) return;
+    if (!e.dead) {
+      if (e.moving && !(e.sleeping > 0)) v.play('walk', { dur: G.clamp(0.62 * 150 / Math.max(40, e.speed * G.slowOf(e) * (e.sprint || 1)), 0.34, 1.6) }); else v.play('idle');
+      if (!v.busy) v.face(e.dir);
+      const L = []; for (const [k, n] of ST) if (e.st[k] > 0) L.push(n); if (e.dots) for (const k in e.dots) L.push(/พิษ/.test(k) ? 'พิษ' : /ไหม้|เผา|ไฟ/.test(k) ? 'ไหม้' : 'เลือดไหล'); if (e.curses) for (const k in e.curses) { L.push('คำสาป'); break; } if (e.sleeping > 0) L.push('หลับ'); v.status(L);
+    }
+    v.update(dt);
+  };
+})();
