@@ -1,0 +1,249 @@
+// 50_world.js — the fight: world space, entities, hits, projectiles, red ground warnings, status effects, floating
+// numbers and small effects. Units: world px; x along the stage, z depth inside the ground band (0 = far edge).
+'use strict';
+(function () {
+  const VIEW = G.VIEW = { w: 1280, h: 720, ground: 0, band: 290 };
+  const DEPTH = 1.6;                       // depth distances count 1.6x (the band is seen at a slant)
+  G.dd = (ax, az, bx, bz) => Math.hypot(ax - bx, (az - bz) * DEPTH);
+  const ELCOL = G.ELCOL = { 'กายภาพ': '#f2ead8', 'ไฟ': '#ff8a3a', 'น้ำ': '#5ab8ff', 'ลม': '#7af0c0', 'ดิน': '#d8a860', 'มืด': '#a070ff',
+    'แสง': '#ffe680', 'พิษ': '#a6e85a', 'วิญญาณ': '#9ae8ff', 'ศักดิ์สิทธิ์': '#fff2a8', 'ไม่มีธาตุ': '#e0e0e0', '-': '#f2ead8' };
+  G.elCol = el => ELCOL[el] || ELCOL[(el || '').split('/')[0]] || '#f2ead8';
+
+  // ------------------------------------------------------------------ the run
+  G.newWorld = (opts) => {
+    const W = {
+      t: 0, dt: 0, ents: [], proj: [], warns: [], zones: [], fx: [], nums: [], loot: [], helpers: [],
+      cam: { x: 0, shake: 0 }, length: opts.length || 3200, dungeon: opts.dungeon || 1, floor: opts.floor || 1,
+      kind: opts.kind || 'floor', rng: G.makeRng(opts.seed || (Date.now() & 0xffff)), hitstop: 0,
+      kills: 0, xpGained: 0, goldGained: 0, itemsFound: [], log: [], over: null, boss: null, events: [],
+    };
+    return W;
+  };
+
+  // ------------------------------------------------------------------ entities
+  // every entity: { id, team: 'p'|'m', x, z, r (radius), hp, maxHp, dead, flash, st: {statuses}, face }
+  let EID = 1;
+  G.addEnt = (W, e) => { e.id = EID++; e.st = e.st || {}; e.flash = 0; e.face = e.face || 1; e.vx = e.vx || 0; e.vz = e.vz || 0; W.ents.push(e); return e; };
+  G.enemies = W => W.ents.filter(e => e.team === 'm' && !e.dead && !e.hidden);
+  G.nearestEnemy = (W, x, z, maxD, filter) => {
+    let best = null, bd = maxD || 1e9;
+    for (const e of W.ents) {
+      if (e.team !== 'm' || e.dead || e.hidden || e.untargetable) continue;
+      if (filter && !filter(e)) continue;
+      const d = G.dd(x, z, e.x, e.z) - e.r;
+      if (d < bd) { bd = d; best = e; }
+    }
+    return best;
+  };
+  G.enemiesIn = (W, test) => W.ents.filter(e => e.team === 'm' && !e.dead && !e.hidden && !e.untargetable && test(e));
+
+  // shapes (world): circle at (x,z) radius; arc (cleave) facing f; rectangle line from (x,z) towards angle; cone
+  G.inCircle = (e, x, z, r) => G.dd(e.x, e.z, x, z) <= r + e.r;
+  G.inLine = (e, x, z, ang, len, wid) => {
+    const dx = e.x - x, dz = (e.z - z) * DEPTH;
+    const c = Math.cos(ang), s = Math.sin(ang);
+    const along = dx * c + dz * s, side = -dx * s + dz * c;
+    return along >= -e.r && along <= len + e.r && Math.abs(side) <= wid / 2 + e.r;
+  };
+  G.inCone = (e, x, z, ang, len, half) => {
+    const dx = e.x - x, dz = (e.z - z) * DEPTH, d = Math.hypot(dx, dz);
+    if (d > len + e.r) return false;
+    if (d < e.r + 10) return true;
+    let a = Math.atan2(dz, dx) - ang; a = Math.atan2(Math.sin(a), Math.cos(a));
+    return Math.abs(a) <= half + Math.atan2(e.r, d);
+  };
+
+  // ------------------------------------------------------------------ damage
+  // a hit from the player: dmg already includes the build; crits are inside the engine's average, so here a hit
+  // shows as a crit 1 time in 6 with the same total (5/6 x1.0 + 1/6 x... keeps the mean: big = 1.6x, normal = 0.88x)
+  G.hitEnemy = (W, e, dmg, o) => {
+    o = o || {};
+    if (e.dead || dmg <= 0) return 0;
+    if (e.immune > 0) { G.floatText(W, e.x, e.z, e.h * 0.9, 'กันไว้', '#9ad8ff', 14); return 0; }
+    let d = dmg;
+    if (e.taken) d *= e.taken;                                        // statuses on the enemy (curse, shield ...)
+    const el = o.el || 'กายภาพ';
+    if (e.mon && e.mon.takes_from_element) {                          // element table of the monster (75-125%)
+      const k = el === 'แสง' ? 'ศักดิ์สิทธิ์' : el;
+      const m = e.mon.takes_from_element[k];
+      if (m) d *= m;
+    }
+    if (W.player && W.player.curse > 0) d *= 0.75;
+    if (e.dodge && W.rng() < e.dodge) { G.floatText(W, e.x, e.z, e.h * 0.9, 'หลบ', '#c8c8d8', 14); return 0; }
+    const crit = !o.noCrit && W.rng() < 1 / 6;
+    d *= crit ? 1.6 : 0.88;
+    if (o.gem) { W.dmgBy = W.dmgBy || {}; W.dmgBy[o.gem] = (W.dmgBy[o.gem] || 0) + d; }
+    W.dealt = (W.dealt || 0) + d;
+    e.hp -= d; e.flash = 0.12; e.lastHit = W.t; if (!e.heavy) e.flinch = 0.12;
+    if (e.onHurt) e.onHurt(W, e, d);
+    if (!o.dotTick) { G.elemBurst(W, e.x, e.z, e.h * 0.55, o.el, crit ? 7 : 3); G.sfx(crit ? 'crit' : 'hit', 0.05); if (crit) W.hitstop = Math.max(W.hitstop, 0.025); }
+    if (o.dotTick) { if (W.rng() < 0.35) W.nums.push({ x: e.x + (W.rng() - 0.5) * 30, z: e.z, y: e.h * 0.6, t: 0, life: 0.6, text: G.fmt(d), col: G.rgba(G.elCol(o.el), 0.85), size: 13, vy: 40 }); }
+    else G.dmgNumber(W, e, d, crit, o.el);
+    if (o.cc && !e.boss) G.applyCC(W, e, o.cc, o.fromX);
+    if (o.cc && e.boss && /มึน|แช่แข็ง/.test(o.cc)) G.applyCC(W, e, o.cc, o.fromX, 0.25);
+    if (W.player) G.onPlayerHit(W, e, d);
+    if (e.hp <= 0) G.killEnemy(W, e, o);
+    return d;
+  };
+
+  G.applyCC = (W, e, cc, fromX, scale) => {
+    scale = scale || 1;
+    for (const c of String(cc).split('+')) {
+      if (c === 'ผลัก' && !e.heavy) { const dir = Math.sign(e.x - (fromX == null ? e.x - 1 : fromX)) || 1; e.kx = (e.kx || 0) + dir * 260; }
+      else if (c === 'มึน') e.st.stun = Math.max(e.st.stun || 0, 0.5 * scale);
+      else if (c === 'แช่แข็ง') e.st.freeze = Math.max(e.st.freeze || 0, 1.0 * scale);
+      else if (c === 'ช้าลง') e.st.slow = Math.max(e.st.slow || 0, 2);
+      else if (c === 'ตรึง') e.st.root = Math.max(e.st.root || 0, 1.5 * scale);
+      else if (c === 'ตาบอด') e.st.blind = Math.max(e.st.blind || 0, 3);
+    }
+  };
+
+  G.dmgNumber = (W, e, d, crit, el) => {
+    const col = crit ? '#ffd23a' : (el && el !== 'กายภาพ' ? G.elCol(el) : '#ffffff');
+    W.nums.push({ x: e.x + (W.rng() - 0.5) * 30, z: e.z, y: e.h * (0.75 + W.rng() * 0.3), t: 0, life: 0.8, text: G.fmt(d), col, size: crit ? 26 : 18, vy: 70 });
+  };
+  G.floatText = (W, x, z, y, text, col, size) => { W.nums.push({ x, z, y, t: 0, life: 1.1, text, col, size: size || 18, vy: 45 }); };
+
+  // ------------------------------------------------------------------ projectiles
+  // { x, z, y (height), vx, vz, team, dmg, r, life, pierce, hitIds, col, kind, onHit }
+  G.addProj = (W, p) => { p.t = 0; p.hitIds = new Set(); p.y = p.y == null ? 70 : p.y; W.proj.push(p); return p; };
+
+  // ------------------------------------------------------------------ red ground warnings (monster attacks)
+  // { shape: 'circle'|'line'|'cone'|'room', x, z, r | ang,len,wid | half, t, tele, onFire, col, ... }
+  G.addWarn = (W, w) => { w.t = 0; W.warns.push(w); if (w.dmg || w.shape === 'room') G.sfx('warn', 0.2); return w; };
+  G.playerInWarn = (W, w) => {
+    const p = W.player; if (!p) return false;
+    const pe = { x: p.x, z: p.z, r: p.r * 0.6 };
+    if (w.shape === 'circle') return G.inCircle(pe, w.x, w.z, w.r);
+    if (w.shape === 'line') return G.inLine(pe, w.x, w.z, w.ang, w.len, w.wid);
+    if (w.shape === 'cone') return G.inCone(pe, w.x, w.z, w.ang, w.len, w.half);
+    if (w.shape === 'ring') { const d = G.dd(pe.x, pe.z, w.x, w.z); return d >= w.r0 && d <= w.r; }
+    if (w.shape === 'room') return !(w.safe || []).some(s => G.dd(pe.x, pe.z, s.x, s.z) <= s.r);
+    return false;
+  };
+
+  // ground zones: lasting areas (poison pools, fire trails, the player's own fields)
+  G.addZone = (W, z) => { z.t = 0; z.tick = z.tick || 0.5; z.acc = 0; W.zones.push(z); return z; };
+
+  // ------------------------------------------------------------------ small effects
+  G.fx = (W, f) => { f.t = 0; W.fx.push(f); return f; };
+  G.burst = (W, x, z, y, col, n, spd, life) => {
+    for (let i = 0; i < (n || 8); i++) {
+      const a = W.rng() * G.TAU, s = (spd || 180) * (0.4 + W.rng() * 0.8);
+      G.fx(W, { kind: 'spark', x, z, y, vx: Math.cos(a) * s, vy: Math.abs(Math.sin(a)) * s * 0.9 + 40, vz: (W.rng() - 0.5) * 60, life: (life || 0.45) * (0.6 + W.rng() * 0.6), col, size: 3 + W.rng() * 3 });
+    }
+  };
+  // a few particles that move the way the element does (fire rises, water falls, wind streaks, dark drifts)
+  const EL_FX = { 'ไฟ': [0, 160, -260, 0.94], 'น้ำ': [140, 60, 700, 1], 'ลม': [380, 20, 0, 0.9], 'มืด': [40, 60, -90, 0.97], 'แสง': [90, 90, 0, 0.9], 'พิษ': [50, 70, -140, 0.96], 'ดิน': [160, 150, 900, 1] };
+  G.elemBurst = (W, x, z, y, el, n) => {
+    const m = EL_FX[el]; const col = G.elCol(el);
+    if (!m) { G.burst(W, x, z, y, col, n || 4, 160, 0.3); return; }
+    for (let i = 0; i < (n || 4); i++) {
+      const s = W.rng() < 0.5 ? -1 : 1;
+      G.fx(W, { kind: 'spark', x: x + (W.rng() - 0.5) * 20, z, y: y + (W.rng() - 0.5) * 20, vx: s * m[0] * (0.4 + W.rng() * 0.6), vy: m[1] * (0.3 + W.rng()), vz: 0, g: m[2], drag: m[3],
+        life: 0.35 + W.rng() * 0.3, col: W.rng() < 0.3 ? '#ffffff' : col, size: 2.5 + W.rng() * 3, star: el === 'แสง' });
+    }
+  };
+  G.shake = (W, k) => { W.cam.shake = Math.max(W.cam.shake, k); };
+  G.ring = (W, x, z, r, col, life, width) => G.fx(W, { kind: 'ring', x, z, r, col, life: life || 0.35, width: width || 6 });
+  G.slashArc = (W, x, z, y, face, r, col, life, ang) => G.fx(W, { kind: 'arc', x, z, y, face, r, col, life: life || 0.18, ang: ang || 0 });
+  G.beam = (W, x, z, y, ang, len, wid, col, life) => G.fx(W, { kind: 'beam', x, z, y, ang, len, wid, col, life: life || 0.25 });
+  G.bolt = (W, pts, col, life) => G.fx(W, { kind: 'bolt', pts, col, life: life || 0.2 });
+
+  // ------------------------------------------------------------------ update of shared things
+  // a delayed action on the fight's own clock (pauses with the game, unlike setTimeout)
+  G.later = (W, delay, fn) => { W.events.push({ at: W.t + delay, fn }); };
+  G.updateShared = (W, dt) => {
+    const p = W.player;
+    if (W.events.length) {
+      const due = W.events.filter(ev => ev.at <= W.t);
+      if (due.length) { W.events = W.events.filter(ev => ev.at > W.t); for (const ev of due) ev.fn(); }
+    }
+    // projectiles
+    for (const pr of W.proj) {
+      pr.t += dt;
+      if (pr.homing && pr.target && !pr.target.dead) {
+        const a = Math.atan2((pr.target.z - pr.z) * DEPTH, pr.target.x - pr.x), sp = Math.hypot(pr.vx, pr.vz * DEPTH);
+        const cur = Math.atan2(pr.vz * DEPTH, pr.vx); let da = Math.atan2(Math.sin(a - cur), Math.cos(a - cur));
+        const na = cur + G.clamp(da, -pr.homing * dt, pr.homing * dt);
+        pr.vx = Math.cos(na) * sp; pr.vz = Math.sin(na) * sp / DEPTH;
+      }
+      if (pr.returnAt && pr.t > pr.returnAt && !pr.returned && p) { pr.returned = true; pr.hitIds.clear(); pr.vx = -pr.vx; pr.vz = -pr.vz; }
+      pr.x += pr.vx * dt; pr.z += pr.vz * dt;
+      if (pr.arc) { const k = G.clamp(pr.t / pr.life, 0, 1); pr.y = pr.y0 + Math.sin(k * Math.PI) * pr.arc; }
+      if (pr.z < -10 || pr.z > VIEW.band + 10) { if (!pr.arc) pr.life = 0; }
+      if (pr.team === 'p') {
+        for (const e of W.ents) {
+          if (e.team !== 'm' || e.dead || e.hidden || pr.hitIds.has(e.id)) continue;
+          if (G.dd(pr.x, pr.z, e.x, e.z) <= pr.r + e.r) {
+            pr.hitIds.add(e.id);
+            if (pr.onHit) pr.onHit(W, pr, e); else G.hitEnemy(W, e, pr.dmg, { el: pr.el, cc: pr.cc, fromX: pr.x, gem: pr.gem });
+            if (!pr.pierce) { pr.life = 0; break; }
+            pr.pierce--;
+          }
+        }
+      } else if (p && !p.dead && !pr.arc) {
+        if (G.dd(pr.x, pr.z, p.x, p.z) <= pr.r + p.r * 0.6 && pr.y < 140) {
+          pr.life = 0;
+          G.hurtPlayer(W, pr.dmg, { magic: pr.magic, el: pr.el, from: pr.src, dodgeable: true, status: pr.status });
+        }
+      }
+      if (pr.arc && pr.t >= pr.life && pr.onLand) pr.onLand(W, pr);
+    }
+    W.proj = W.proj.filter(pr => pr.t < pr.life && pr.x > -400 && pr.x < W.length + 400);
+
+    // warnings
+    for (const w of W.warns) {
+      w.t += dt;
+      if (!w.fired && w.t >= w.tele) {
+        w.fired = true;
+        if (G.playerInWarn(W, w) && w.dmg) G.hurtPlayer(W, w.dmg, { magic: w.magic, el: w.el, status: w.status, from: w.src, lethal: w.lethal, telegraphed: true, push: w.push, pushFrom: w, dodgeable: w.dodgeable });
+        if (w.onFire) w.onFire(W, w);
+        if (w.shape === 'circle') { G.ring(W, w.x, w.z, w.r, w.col || '#ff5a4a', 0.3, 10); G.burst(W, w.x, w.z, 10, w.col || '#ff8a5a', 10, 220); }
+        if (w.shake) { G.shake(W, w.shake); if (w.shake >= 6) G.sfx('boom', 0.15); }
+      }
+    }
+    W.warns = W.warns.filter(w => !w.fired || w.t < w.tele + 0.25);
+
+    // zones
+    for (const zn of W.zones) {
+      zn.t += dt; zn.acc += dt;
+      if (zn.follow) { zn.x = zn.follow.x; zn.z = zn.follow.z; }
+      if (zn.acc >= zn.tick) {
+        zn.acc -= zn.tick;
+        if (zn.team === 'm' && p && !p.dead && G.dd(p.x, p.z, zn.x, zn.z) <= zn.r) G.hurtPlayer(W, zn.dmg, { magic: true, el: zn.el, status: zn.status, dot: true });
+        if (zn.team === 'p') for (const e of G.enemiesIn(W, e => G.inCircle(e, zn.x, zn.z, zn.r))) G.hitEnemy(W, e, zn.dmg, { el: zn.el, noCrit: true, cc: zn.cc, dotTick: true, gem: zn.gem });
+      }
+    }
+    W.zones = W.zones.filter(zn => zn.t < zn.life);
+
+    // effects and numbers
+    for (const f of W.fx) {
+      f.t += dt;
+      if (f.kind === 'spark') { f.x += f.vx * dt; f.y += f.vy * dt; f.z += (f.vz || 0) * dt; f.vy -= (f.g == null ? 520 : f.g) * dt; f.vx *= f.drag || 1; if (f.y < 0) { f.y = 0; f.vy *= -0.3; f.vx *= 0.6; } }
+    }
+    W.fx = W.fx.filter(f => f.t < f.life);
+    for (const n of W.nums) { n.t += dt; n.y += n.vy * dt; n.vy *= 0.92; }
+    W.nums = W.nums.filter(n => n.t < n.life);
+    W.cam.shake = Math.max(0, W.cam.shake - dt * 40);
+  };
+
+  // ------------------------------------------------------------------ drawing helpers
+  G.toScreen = (W, x, z, y) => [x - W.cam.x, VIEW.ground + 18 + z - (y || 0)];
+  G.groundPath = (ctx, W, shape, o) => {
+    // draws a ground shape (ellipse-squashed by depth) as a path
+    ctx.beginPath();
+    if (shape === 'circle') { const [sx, sy] = G.toScreen(W, o.x, o.z); ctx.ellipse(sx, sy, o.r, o.r / DEPTH, 0, 0, G.TAU); }
+    else if (shape === 'ring') { const [sx, sy] = G.toScreen(W, o.x, o.z); ctx.ellipse(sx, sy, o.r, o.r / DEPTH, 0, 0, G.TAU); ctx.ellipse(sx, sy, o.r0, o.r0 / DEPTH, 0, 0, G.TAU, true); }
+    else if (shape === 'line') {
+      const c = Math.cos(o.ang), s = Math.sin(o.ang) / DEPTH, n = [-s * DEPTH, c / DEPTH];
+      const P = (a, b) => G.toScreen(W, o.x + c * a + (-Math.sin(o.ang)) * b, o.z + (Math.sin(o.ang) * a + Math.cos(o.ang) * b) / DEPTH);
+      const pts = [P(0, -o.wid / 2), P(o.len, -o.wid / 2), P(o.len, o.wid / 2), P(0, o.wid / 2)];
+      pts.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.closePath(); void n;
+    } else if (shape === 'cone') {
+      const [sx, sy] = G.toScreen(W, o.x, o.z); ctx.moveTo(sx, sy);
+      for (let i = 0; i <= 16; i++) { const a = o.ang - o.half + 2 * o.half * i / 16; ctx.lineTo(sx + Math.cos(a) * o.len, sy + Math.sin(a) * o.len / DEPTH); }
+      ctx.closePath();
+    }
+  };
+})();

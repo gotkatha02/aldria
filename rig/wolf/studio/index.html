@@ -505,9 +505,9 @@ select{font:16px "Noto Sans Thai",sans-serif;color:var(--ink);background:var(--p
   const IRIS = [['', 'สีเดิม'], ['#43a8ff', 'ฟ้า'], ['#3fbf6a', 'เขียว'], ['#b36bff', 'ม่วง'], ['#ffc23f', 'ทอง'], ['#ff5a5a', 'แดง'], ['#ff7fbf', 'ชมพู'], ['#8c8c99', 'เทา']];
   const NAMES = { sheathe: 'เก็บดาบ', idle: 'ยืน', walk: 'เดิน', run: 'วิ่ง', attack1: 'ฟัน 1', attack2: 'ฟัน 2', attack3: 'ฟัน 3', hurt: 'โดนตี' };
   const S = { fur: '#ffffff', iris: '', eyes: 'default', wf: 'sword', wb: '', w2: '', col: '', acc: {} };
-  const WLABEL = { sword: 'ดาบ', scimitar: 'ดาบโค้ง', axe: 'ขวาน', mace: 'กระบองหนาม', runeaxe: 'ขวานรูน', flameaxe: 'ขวานไฟ', greatsword: 'ดาบใหญ่', leafshield: 'โล่ใบไม้', leafbow: 'ธนูใบไม้', catdagger: 'มีดอุ้งเท้า', starstaff: 'ไม้เท้าดาว', woodplank: 'ดาบไม้กระดาน', woodbranch: 'ดาบกิ่งไม้', sawblade: 'ดาบฟันเลื่อย', bonedagger: 'มีดกระดูก', knightblue: 'ดาบอัศวินน้ำเงิน', shadowfang: 'ดาบโค้งดำ', darksword: 'ดาบดำ', wolfblade: 'ดาบหมาป่าน้ำเงิน', holysword: 'ดาบขาวทอง', wolfred: 'ดาบหมาป่าแดง', holypurple: 'ดาบม่วงแดง', steelsword: 'ดาบเหล็กฟ้า', crimsonsword: 'ดาบแดง' };
+  const WLABEL = { katana: 'คาตานะ', sword: 'ดาบ', scimitar: 'ดาบโค้ง', axe: 'ขวาน', mace: 'กระบองหนาม', runeaxe: 'ขวานรูน', flameaxe: 'ขวานไฟ', greatsword: 'ดาบใหญ่', leafshield: 'โล่ใบไม้', leafbow: 'ธนูใบไม้', catdagger: 'มีดอุ้งเท้า', starstaff: 'ไม้เท้าดาว', woodplank: 'ดาบไม้กระดาน', woodbranch: 'ดาบกิ่งไม้', sawblade: 'ดาบฟันเลื่อย', bonedagger: 'มีดกระดูก', knightblue: 'ดาบอัศวินน้ำเงิน', shadowfang: 'ดาบโค้งดำ', darksword: 'ดาบดำ', wolfblade: 'ดาบหมาป่าน้ำเงิน', holysword: 'ดาบขาวทอง', wolfred: 'ดาบหมาป่าแดง', holypurple: 'ดาบม่วงแดง', steelsword: 'ดาบเหล็กฟ้า', crimsonsword: 'ดาบแดง' };
   let rig = null, st = null, meta = null, dpr = 1, last = 0, dragging = false, pose = null, curChar = null;
-  const CHARS = [{ id: 'wolf8k', label: 'หมาป่า', wf: 'greatsword' }];
+  const CHARS = [{ id: 'wolf8k', label: 'หมาป่า', wf: 'greatsword' }, { id: 'samurai', label: 'ซามุไร', wf: 'katana' }];
   const cache = {};
   $('#outfit').innerHTML = CHARS.map((c, i) => '<button data-v="' + c.id + '" aria-pressed="' + (i === 0) + '">' + c.label + '</button>').join('');
   function loadChar(id) {
