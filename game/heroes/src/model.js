@@ -20,7 +20,10 @@
   const TAGS = { helmet: 1, top: 2, bottom: 3, shield: 4, weapon: 5, accessory: 6, plus: 7 };      // รูปทรงนี้เป็นของช่องไหน (ช่อง 23) ใช้แยกชิ้นไปทำไอคอน
   const HIPZ = { m: 41.2, f: 40.4 };
 
-  // ที่เก็บรูปทรงของหนึ่งเฟรม ช่องละ 32 ตัวเลข (รูปแบบเดียวกับ ink.c)
+  // ลายผ้า: รูปทรงไหนก็ใส่ pat: [ชนิด, วัสดุที่สอง, ขนาด, น้ำหนัก 0-1, เลื่อนข้าง, เลื่อนตามยาว] ได้ ไม่เพิ่มจำนวนรูปทรง   HEM* = ลายที่เกาะชายผ้า
+  const PAT = { BAND: 1, STRIPE: 2, CHECK: 3, DOT: 4, DIAMOND: 5, SCALE: 6, ZIGZAG: 7, STAR: 8, HEM_SAW: 9, HEM_WAVE: 10, FLOWER: 11, HEM_FLAME: 12, PLAID: 13, WEAVE: 14, CRACK: 15, FEATHER: 16, SPOT: 17, TIGER: 18, MOON: 19, QUILT: 20 };
+
+  // ที่เก็บรูปทรงของหนึ่งเฟรม ช่องละ 32 ตัวเลข (รูปแบบเดียวกับ ink.c)  ลายอยู่ช่อง 20-22 กับ 3
   class Model {
     constructor() { this.b = new Float32Array(32 * MAX); this.reset(0); }
     reset(face, fall, roll) {
@@ -33,16 +36,18 @@
     pt(p) { if (this.abs) return p; return mv(this.R, this.F ? add(mv(this.F, p), this.up) : p); }
     grp() { return ++this.g; }
     slot(t, m, g, k) { if (this.n >= MAX) this.n = MAX - 1; const o = this.n++ * 32, b = this.b; b.fill(0, o, o + 32); b[o] = t; b[o + 1] = this.map ? this.map[m] : m; b[o + 23] = TAGS[this.tag] || 0; b[o + 27] = kind(m); b[o + 2] = g || this.grp(); b[o + 3] = k || 0; b[o + 24] = -1; return o; }
+    pat(o, p) { const b = this.b, w = p[3] === undefined ? 0.5 : p[3]; b[o + 20] = (this.map ? this.map[p[1]] : p[1]) + 256 * p[0] + 8192 * Math.round(Math.max(0, Math.min(1, w)) * 127); b[o + 21] = p[2]; b[o + 22] = p[4] || 0; b[o + 3] = p[5] || 0; }
     bound(o, c, r) { const p = this.pt(c), b = this.b; b[o + 28] = p[0]; b[o + 29] = p[1]; b[o + 30] = p[2]; b[o + 31] = r; }
     cone(m, a, b, r1, r2, q) {
       q = q || {}; let k = q.k || 0; if (this.head) { r1 *= HEAD; r2 *= HEAD; k *= HEAD; } const o = this.slot(0, m, q.g, k), f = this.b, A = this.pt(a), B = this.pt(b); f[o + 4] = A[0]; f[o + 5] = A[1]; f[o + 6] = A[2]; f[o + 7] = B[0]; f[o + 8] = B[1]; f[o + 9] = B[2]; f[o + 10] = r1; f[o + 11] = r2;
       if (q.flat) { const n = this.w(unit(q.flat[0])); f[o + 12] = n[0]; f[o + 13] = n[1]; f[o + 14] = n[2]; f[o + 15] = q.flat[1]; } if (q.clip) { f[o + 24] = 0; f[o + 25] = q.clip[0]; f[o + 26] = q.clip[1]; }
+      if (q.pat) { this.pat(o, q.pat); if (!q.flat) { const x = unit(sub(b, a)), e = Math.abs(x[1]) < 0.9 ? [0, 1, 0] : [0, 0, 1], n = this.w(unit(sub(e, mul(x, dot(e, x))))); f[o + 12] = n[0]; f[o + 13] = n[1]; f[o + 14] = n[2]; f[o + 15] = 1; } }
       this.bound(o, mul(add(a, b), 0.5), len(sub(a, b)) / 2 + Math.max(r1, r2) + 1);
     }
     solid(t, m, c, h, q, rnd) {
       let k = q.k || 0, clip = q.clip; const ax = q.ax || I; if (this.head) { h = [h[0] * HEAD * SLIM, h[1] * HEAD, h[2] * HEAD]; rnd *= HEAD; k *= HEAD; clip = clip && [clip[0], clip[1] * HEAD, clip[2] * HEAD]; }
       const o = this.slot(t, m, q.g, k), f = this.b, p = this.pt(c); f[o + 4] = p[0]; f[o + 5] = p[1]; f[o + 6] = p[2]; for (let i = 0; i < 3; i++) { const a = this.w(col(ax, i)); f[o + 7 + i * 3] = a[0]; f[o + 8 + i * 3] = a[1]; f[o + 9 + i * 3] = a[2]; f[o + 16 + i] = h[i]; } f[o + 19] = rnd;
-      if (clip) { f[o + 24] = clip[0]; f[o + 25] = clip[1]; f[o + 26] = clip[2]; } this.bound(o, c, (t === 1 ? Math.max(h[0], h[1], h[2]) : len(h) + rnd) + 1);
+      if (clip) { f[o + 24] = clip[0]; f[o + 25] = clip[1]; f[o + 26] = clip[2]; } if (q.pat) this.pat(o, q.pat); this.bound(o, c, (t === 1 ? Math.max(h[0], h[1], h[2]) : len(h) + rnd) + 1);
     }
     ell(m, c, h, q) { this.solid(1, m, c, h, q || {}, 0); }
     box(m, c, h, q) { q = q || {}; this.solid(2, m, c, h, q, q.rnd === undefined ? 0.4 : q.rnd); }
@@ -76,8 +81,13 @@
     s.neck = s.at(0, 0.7, 25.4, U); s.H = mm(mm(rz(P.yaw + P.hy), rx(-P.hp)), ry(P.hr)); return s;
   }
 
+  // โครงของแต่ละช่อง: cowboy samurai knight อยู่ตรงนี้  robe ninja coat hunter อยู่ใน FRAMES ท้ายไฟล์  bare = ไม่วาดอะไร ให้ของที่ปั้นเพิ่มวาดเองทั้งชิ้น  ชื่ออื่น = ชุดเริ่มต้น
   function body(M, s) {
-    const { P, f, at, B, T, U, sx, sy } = s, G = s.gear || {}, top = G.top, low = G.bottom, K = s.cloth, wear = n => { M.map = s.maps ? s.maps[n] : null; M.tag = n; }; M.head = false; wear('bottom');
+    const G = s.gear || {}, half = (n, kind, old) => { M.map = s.maps ? s.maps[n] : null; M.tag = n; const F = H.FRAMES[kind]; if (F && F[n]) { F[n](new H.Tailor(M, s, n)); M.head = M.abs = false; } else if (kind !== 'bare') old(M, s); };
+    M.head = false; half('bottom', G.bottom, lower); half('top', G.top, upper); M.map = null; M.tag = '';
+  }
+  function lower(M, s) {
+    const { P, f, at, B, T, sx, sy } = s, G = s.gear || {}, low = G.bottom, K = s.cloth;
     for (const { hj, kn, an, F, tp, n, h } of s.legs) {
       const A = mm(F, rx(tp)), sd = unit(sub(an, kn)), on = (a, l) => add(a, mul(sd, l)), tq = tp < 0 ? tp * (0.22 + 0.5 * Math.min(1, Math.max(0, h - 1.5) / 7)) : tp, Q = mm(F, rx(tq)), ball = add(an, mv(A, [0, 3.4, -1.5])), foot = m => { const g = M.grp(), l = M.grp(); M.cone(m, add(an, mv(A, [0, -1.6, -1.2])), ball, 2.5, 2.25, { g }); M.cone(m, ball, add(ball, mv(Q, [0, 1.9, 0.1])), 2.25, 2.1, { g }); M.box(LEATHER, add(an, mv(A, [0, 0.4, -3.2])), [2.2, 3.3, 0.35], { ax: A, rnd: 0.3, g: l }); M.box(LEATHER, add(ball, mv(Q, [0, 1.6, -1.7])), [2.1, 1.9, 0.35], { ax: Q, rnd: 0.3, g: l }); };
       const kz = mul(unit(sub(sd, unit(sub(hj, kn)))), -1), ky = unit(sub(n, mul(kz, dot(n, kz)))), knee = cols(cross(ky, kz), ky, kz), g = M.grp();
@@ -101,9 +111,12 @@
       const z = f ? -11.6 : -13.4, k = low === 'knight', m = k ? STEEL : CLOTH; M.ell(m, at(0, 0, 1, B), [8.5 * sx * fl + 0.3, 6.9 + st + (f ? 1 : 0), 15], { clip: [2, z + tuck + (k ? 5 : 0), 3], ax: B }); M.ell(k ? GOLD : f ? WHITE : GOLD, at(0, 0, 1, B), [8.8 * sx * fl + 0.3, 7.2 + st + (f ? 1 : 0), 15.2], { ax: B, clip: [2, z + tuck - 0.5 + (k ? 5 : 0), z + tuck + 1.2 + (k ? 5 : 0)] });
       if (k) M.ell(CLOTH, at(0, 0, 1, B), [8.1 * sx * fl, 6.6 + st + (f ? 1 : 0), 14.6], { clip: [2, z + tuck, z + tuck + 6], ax: B }); if (!P.tuck) M.box(WHITE, at(0, 6 + st + (k ? 0.8 : 0), -4.2, B), [2.5, 0.7, 8.4], { ax: mm(B, rx(7 + st)), rnd: 0.3 });
     }
-    wear('top'); M.ell(top === 'samurai' ? CAPE : CLOTH, at(0, 0, 7.4), [6.1 * sx, 4.6 * sy, 8], { ax: T }); wear('bottom'); const by = 6.1 * sy + st * 0.4, belt = [7.6 * sx, by, 6];
+    const by = 6.1 * sy + st * 0.4, belt = [7.6 * sx, by, 6];
     if (low === 'samurai') { M.ell(WHITE, at(0, 0, 3.4), [belt[0], belt[1], 6], { ax: T, clip: [2, -1.9, 1.9] }); M.box(WHITE, at(0, -by, 3.4), [3.4, 1, 1.5], { ax: T, rnd: 0.6 }); } else { M.ell(LEATHER, at(0, 0, 3.2), belt, { ax: T, clip: [2, -1.3, 1.3] }); M.box(GOLD, at(0, by, 3.2), low === 'cowboy' ? [2.5, 0.6, 1.9] : [1.7, 0.5, 1.5], { ax: T, rnd: 0.3 }); }
-    wear('top'); const cw = f ? 6.9 : 8.1, cd = f ? 5.4 : 5.9, c = at(0, 0.3, 16.2, U), bust = m => { if (f) M.ell(m, at(0, 2.8, 16.4, U), [6, 4.2, 3.9], { ax: U }); };
+  }
+  function upper(M, s) {
+    const { P, f, at, B, T, U, sx, sy } = s, G = s.gear || {}, top = G.top, K = s.cloth, sitting = P.sit > 0.5; M.ell(top === 'samurai' ? CAPE : CLOTH, at(0, 0, 7.4), [6.1 * sx, 4.6 * sy, 8], { ax: T });
+    const cw = f ? 6.9 : 8.1, cd = f ? 5.4 : 5.9, c = at(0, 0.3, 16.2, U), bust = m => { if (f) M.ell(m, at(0, 2.8, 16.4, U), [6, 4.2, 3.9], { ax: U }); };
     if (top === 'cowboy') {                                          // เสื้อเชิ้ต เสื้อกั๊กหนัง ผ้าพันคอ ดาวนายอำเภอ
       M.ell(CLOTH, c, [cw - 0.4, cd - 0.3, 9.4], { ax: U, clip: [2, -9, 9] }); bust(CLOTH); for (const q of [1, -1]) { M.ell(LEATHER, at(q * 2.6 * sx, 0.2, 15.4, U), [cw - 2, cd + 0.7, 9.8], { ax: mm(U, rz(q * -6)), clip: [0, q > 0 ? 0.6 : -9, q > 0 ? 9 : -0.6] }); } M.ell(LEATHER, at(0, -1.4, 15.4, U), [cw + 0.2, cd - 0.6, 9.8], { ax: U, clip: [1, -9, 0.4] });
       M.ell(CAPE, at(0, 1, 23.2, U), [5.4 * sx, 5, 2.4], { ax: U }); M.cone(CAPE, at(0, 4.6, 23, U), at(0, 6.4 + (f ? 1.4 : 0), 17.6, U), 2.8, 0.5, { flat: [mv(U, [0, 1, 0]), 2] }); star(M, at(-4.2 * sx, 6.4 + (f ? 0.6 : 0), 17.6, U), U);
@@ -125,12 +138,12 @@
     else if (!sitting && top !== 'samurai') {                         // ผ้าคลุม (คาวบอยเป็นชายเสื้อโค้ตหนัง)
       const g = M.grp(), n = P.tuck ? [6, 6, 5] : top === 'cowboy' ? [12, 12, 8] : [12, 13, 12], CM = top === 'cowboy' ? LEATHER : CAPE; for (let i = -2; i <= 2; i++) { let q = at(i * 2.7 * sx, -4.6 * sy, 21.6 - Math.abs(i) * 0.5, U); const wv = 1.1 * Math.sin(i * 2.1 + P.csw * 0.35); for (const [L, da, sp, r] of [[n[0], 0.55, 0.75, 2.2], [n[1], 1, 0.95, 2.5], [n[2], 1.55, 0.8, 2.6]]) { const an = 4 + P.cape * da + wv * 2, e = add(q, mv(B, [i * sp + S(P.csw) * L * da * 0.6, -S(an) * L, -C(an) * L])); M.cone(CM, q, e, r - 0.25, r, { g, k: 0.7, flat: [mv(B, [0, 1, 0.1]), 1.35] }); q = e; } }
     }
-    M.map = null; M.tag = '';
   }
 
   // ---- ผ้าที่จำลองจริง (cloth.js) จุดอยู่ในแกนโลกแล้ว จึงวาดแบบ abs
-  function sheet(M, L, m, r0, r1, flat, ring, g) {
-    M.abs = true; g = g || M.grp(); const n = L.length; for (let i = 0; i < n; i++) { const a = L[i], p = L[ring ? (i + n - 1) % n : Math.max(0, i - 1)], q = L[ring ? (i + 1) % n : Math.min(n - 1, i + 1)], k = a.length - 1; for (let j = 0; j < k; j++) { const N = cross(sub(a[j + 1], a[j]), sub(q[j + 1], p[j + 1])); M.cone(m, a[j], a[j + 1], mix(r0, r1, j / k), mix(r0, r1, (j + 1) / k), { g, k: 0.7, flat: [len(N) > 1e-3 ? N : [0, 1, 0], flat] }); } } M.abs = false;
+  // pat = ลวดลาย [ชนิด, สี, ขนาด, น้ำหนัก, ระยะห่างของเส้นผ้า, 1 = วัดจากชาย]
+  function sheet(M, L, m, r0, r1, flat, ring, g, pat) {
+    M.abs = true; g = g || M.grp(); const n = L.length; for (let i = 0; i < n; i++) { let v = 0; if (pat && pat[5]) for (let j = 1; j < L[i].length; j++) v -= len(sub(L[i][j], L[i][j - 1])); const a = L[i], p = L[ring ? (i + n - 1) % n : Math.max(0, i - 1)], q = L[ring ? (i + 1) % n : Math.min(n - 1, i + 1)], k = a.length - 1; for (let j = 0; j < k; j++) { const N = cross(sub(a[j + 1], a[j]), sub(q[j + 1], p[j + 1])); M.cone(m, a[j], a[j + 1], mix(r0, r1, j / k), mix(r0, r1, (j + 1) / k), { g, k: 0.7, flat: [len(N) > 1e-3 ? N : [0, 1, 0], flat], pat: pat && [pat[0], pat[1], pat[2], pat[3], i * (pat[4] || 3), v] }); if (pat) v += len(sub(a[j + 1], a[j])); } } M.abs = false; return g;
   }
   function skirt(M, s, K, low, fl) {
     const { at, B, sx, f } = s, L = K.get('skirt');
@@ -150,6 +163,7 @@
   // ปอยผมที่ห้อยหรือยื่นไปข้างหลังไหวตาม s.sway (โคน, ปลาย)
   const swing = (s, x, y, z) => { const q = s.sway; if (!q) return [0, 0, 0]; const c = v => v < 0 ? 0 : v > 1 ? 1 : v, w = c(c((13 - z) / 26) * (y > 4 ? 0.3 : 1) + c((-13 - y) / 10) * 0.55), t = w * w; return [q[0][0] * w + q[1][0] * t, q[0][1] * w + q[1][1] * t, q[0][2] * w + q[1][2] * t]; };
   function helmet(M, s, kind) {
+    const fr = H.FRAMES[kind]; if (fr && fr.helmet) { fr.helmet(new H.Tailor(M, s, 'helmet')); M.head = false; return; }
     const { neck, H: Hd } = s, p = (x, y, z) => add(neck, mul(mv(Hd, [x * SLIM, y, z]), HEAD)); M.head = true;
     if (kind === 'cowboy') { const T = mm(Hd, rx(6)), g = { ax: T, g: M.grp(), k: 1 }; M.ell(LEATHER, p(0, -1.4, 21.4), [20, 18.5, 2], g); for (const q of [1, -1]) M.ell(LEATHER, p(q * 15.4, -1.4, 23.4), [5, 12, 2.2], { ax: mm(T, ry(-q * 34)), g: g.g, k: 1 }); const c = { ax: T, g: M.grp(), k: 2 }; M.ell(LEATHER, p(0, -2, 26), [11.6, 12, 7.4], c); for (const q of [1, -1]) M.ell(LEATHER, p(q * 4.4, -2, 31), [5.4, 9, 4.6], c); M.ell(CAPE, p(0, -2, 24), [12.3, 12.7, 9], { ax: T, clip: [2, -1.4, 1.6] }); M.box(GOLD, p(0, 10.4, 24.6), [1.8, 0.7, 1.5], { ax: T }); }
     if (kind === 'samurai') { M.ell(STEEL, p(0, -2.2, 18.6), [13.4, 13.6, 13], { ax: Hd, clip: [2, 1.4, 20] }); M.ell(GOLD, p(0, -2.2, 18.6), [14, 14.2, 13.4], { ax: Hd, clip: [2, 0.6, 2.4] }); for (const [z, r] of [[14.6, 14.6], [11, 15.8], [7.4, 16.8]]) M.ell(z === 11 ? GOLD : CLOTH, p(0, -7.4, z), [r, r * 0.84, 9], { ax: Hd, clip: [2, z === 11 ? -0.5 : -1.7, z === 11 ? 0.5 : 1.7] }); for (const q of [1, -1]) { const g = { g: M.grp(), k: 0.5, flat: [mv(Hd, [0, 1, 0]), 1.8] }, t = [[1, 11, 22], [7, 12.6, 27], [11.6, 11.8, 34], [11, 10, 41]].map(([x, y, z]) => p(x * q, y, z)); for (let i = 0; i < 3; i++) M.cone(GOLD, t[i], t[i + 1], [2.6, 2.2, 1.7][i], [2.2, 1.7, 0.4][i], g); } M.ell(GEM, p(0, 12, 22), [2.6, 1.6, 2.6], { ax: Hd }); M.cone(GOLD, p(0, -2.4, 30.6), p(0, -2.4, 33), 1.6, 1.1); }
@@ -175,10 +189,13 @@
     if (look === 'shout') M.ell(EYE, p(0, 10, 5.4), [1.5, 1, 1.5], { ax: Hd }); else M.box(EYE, p(0, 10, 5.7), [1.1, 0.7, 0.3], { ax: Hd, rnd: 0.25 }); M.head = false;
   }
 
-  function hair(M, s, style, hat) {                                  // hat: ซ่อนปอยที่จะทะลุหมวก
+  // หมวกแต่ละแบบบังผมแค่ไหน: ไม่มี = เห็นหมด  hood = ฮู้ด เหลือแค่หน้าม้า  full = ไม่เห็นผมเลย  นอกนั้น = ซ่อนปอยที่จะทะลุหมวก
+  const hides = k => !k ? 0 : H.FRAMES[k] && H.FRAMES[k].hair || (k === 'full' ? 3 : k === 'hood' ? 2 : 1);
+  function hair(M, s, style, kind) {
+    const hat = hides(kind); if (hat === 3) return;
     const { neck, H: Hd } = s, p = (x, y, z) => { const o = mv(Hd, [x * SLIM, y, z]), w = swing(s, x, y, z); return [neck[0] + o[0] * HEAD + w[0], neck[1] + o[1] * HEAD + w[1], neck[2] + o[2] * HEAD + w[2]]; }; M.head = true; M.grp();
-    const lock = (a, b, r1, r2) => { if (!hat || Math.max(a[2], b[2]) < 24.5) M.cone(HAIR, p(...a), p(...b), r1, r2 === undefined ? 0.35 : r2); }, cap = (z, lo) => M.ell(HAIR, p(0, -3, z), [12.2, 11.7, 11.6], { ax: Hd, clip: [2, lo, 20] }), top = (x, y, r) => 17 + 11.6 * Math.sqrt(Math.max(0.02, 1 - (x / 12.2) ** 2 - ((y + 3) / 11.7) ** 2)) - r * 0.82, fringe = (x, y, e, r1, r2) => lock([x, y, top(x, y, r1)], e, r1, r2);
-    const strands = (n, lo, r) => { r = r || 1.7; for (let i = 0; i < n; i++) { const t = -118 + 236 * i / (n - 1), g = M.grp(); let q = null; for (const ph of [14, 42, 70, lo]) { const e = p(12 * S(ph) * S(t), -3 - 11.4 * S(ph) * C(t), 17 + 11.3 * C(ph)); if (q) M.cone(HAIR, q, e, r * (ph === 42 ? 0.8 : 1), r, { g }); q = e; } } };
+    const lock = (a, b, r1, r2) => { if (!hat || (hat === 2 ? Math.min(a[1], b[1]) > 0.5 && Math.max(a[2], b[2]) < 27 : Math.max(a[2], b[2]) < 24.5)) M.cone(HAIR, p(...a), p(...b), r1, r2 === undefined ? 0.35 : r2); }, cap = (z, lo) => M.ell(HAIR, p(0, -3, z), [12.2, 11.7, 11.6], { ax: Hd, clip: [2, lo, 20] }), top = (x, y, r) => 17 + 11.6 * Math.sqrt(Math.max(0.02, 1 - (x / 12.2) ** 2 - ((y + 3) / 11.7) ** 2)) - r * 0.82, fringe = (x, y, e, r1, r2) => lock([x, y, top(x, y, r1)], e, r1, r2);
+    const strands = (n, lo, r) => { if (hat === 2) return; r = r || 1.7; for (let i = 0; i < n; i++) { const t = -118 + 236 * i / (n - 1), g = M.grp(); let q = null; for (const ph of [14, 42, 70, lo]) { const e = p(12 * S(ph) * S(t), -3 - 11.4 * S(ph) * C(t), 17 + 11.3 * C(ph)); if (q) M.cone(HAIR, q, e, r * (ph === 42 ? 0.8 : 1), r, { g }); q = e; } } };
     if (style === 'spiky') {
       cap(17.2, -7.5); for (const [x, dx, z] of [[-8.6, -3.4, 13.8], [-5, -2.6, 15.6], [-1, -2.8, 16.8], [3.2, -2.2, 16.4], [7, -0.6, 15.2]]) fringe(x + 1.6, 4.6, [x + dx, 12.1 - Math.abs(x + dx) * 0.34, z], 3.3); for (const q of [1, -1]) { lock([q * 9.9, 0.8, 19], [q * 11.6, 2, 9], 2.6); lock([q * 10.8, -4, 19], [q * 13.6, -6, 7.2], 3); }
       for (const [x, y, z, a, b, c, r] of [[-3.4, 4, 26.6, -8, 5, 32.4, 4.2], [3.4, 2, 27, 5.4, 1, 34, 4.6], [-7.6, -2, 24, -14.4, -3, 28, 4.4], [8, -3, 24, 14.8, -4.6, 27, 4.4], [0, -5, 26.6, -1.4, -11, 34, 5], [-5.6, -9, 21.6, -10, -17.6, 23.6, 4.8], [5.6, -9, 21.6, 10, -17.8, 22.6, 4.8], [0, -11.6, 17, 0, -20, 16.6, 5], [-6.4, -9.8, 13, -9.6, -15.4, 8, 4], [6.4, -9.8, 13, 9.6, -15.4, 7.6, 4], [0, -11.4, 10.6, 0.4, -15.4, 4, 4]]) lock([x, y, z], [a, b, c], r);
@@ -192,14 +209,15 @@
       cap(17, -11.6); [-9, -5.6, -2, 1.8, 5.4, 9].forEach((x, i) => fringe(x * 0.8, 4.4, [x * 1.06, 12.1 - Math.abs(x) * 0.42, 14.8 + (i % 2) * 0.9], 3, 0.9)); strands(9, 96); for (const q of [1, -1]) { lock([q * 9.8, 1.2, 19], [q * 11, 3.2, -3.6], 2.9, 0.7); lock([q * 10.8, -3, 19], [q * 12, -3, -9], 3.6, 1); }
       for (const x of [-8.4, -4.4, 0, 4.4, 8.4]) lock([x, -9.6 + Math.abs(x) * 0.3, 18], [x * 1.18, -11.6 + Math.abs(x) * 0.22, -13.6 + Math.abs(x) * 0.3], 4.5, 1.7);
     } else if (style === 'pony') {
-      cap(16.8, -9.4); for (const [x, dx, z] of [[-8, -2.6, 13.6], [-4, -2.4, 15.2], [0, -2, 16.2], [4, -1, 16], [7.6, 0.8, 14.4]]) fringe(x + 1.4, 4.4, [x + dx, 12 - Math.abs(x + dx) * 0.36, z], 3, 0.6); for (const q of [1, -1]) lock([q * 10.6, 1, 20], [q * 11, 3, 1.6], 2.3, 0.5); strands(8, 104, 1.4); M.cone(GEM, p(0, -12, 24.6), p(0, -13.8, 25.6), 3.5, 3.5);
-      const pts = [[0, -14.4, 25.8], [0, -21, 23], [0, -22.8, 13], [0.6, -21, 1.6], [0, -18.6, -8]], rr = [3.6, 4.7, 4.9, 3.9, 0.6], g = M.grp(); for (let i = 0; i < 4; i++) M.cone(HAIR, p(...pts[i]), p(...pts[i + 1]), rr[i], rr[i + 1], { g, k: 1 }); lock([2.4, -21, 22], [4.6, -22, -2], 3.2, 0.5); lock([-2.4, -21, 22], [-4.6, -22, 0.6], 3.2, 0.5);
+      cap(16.8, -9.4); for (const [x, dx, z] of [[-8, -2.6, 13.6], [-4, -2.4, 15.2], [0, -2, 16.2], [4, -1, 16], [7.6, 0.8, 14.4]]) fringe(x + 1.4, 4.4, [x + dx, 12 - Math.abs(x + dx) * 0.36, z], 3, 0.6); for (const q of [1, -1]) lock([q * 10.6, 1, 20], [q * 11, 3, 1.6], 2.3, 0.5); strands(8, 104, 1.4); if (hat !== 2) {
+      M.cone(GEM, p(0, -12, 24.6), p(0, -13.8, 25.6), 3.5, 3.5);
+      const pts = [[0, -14.4, 25.8], [0, -21, 23], [0, -22.8, 13], [0.6, -21, 1.6], [0, -18.6, -8]], rr = [3.6, 4.7, 4.9, 3.9, 0.6], g = M.grp(); for (let i = 0; i < 4; i++) M.cone(HAIR, p(...pts[i]), p(...pts[i + 1]), rr[i], rr[i + 1], { g, k: 1 }); lock([2.4, -21, 22], [4.6, -22, -2], 3.2, 0.5); lock([-2.4, -21, 22], [-4.6, -22, 0.6], 3.2, 0.5); }
     } else if (style === 'bob') {
-      cap(17, -11); [-8.4, -5, -1.4, 2.4, 6, 9.2].forEach((x, i) => fringe(x * 0.8 + 1, 4.6, [x * 1.02 - 1, 12.2 - Math.abs(x) * 0.42, 14.6 + (i % 2)], 3.1, 1)); strands(9, 92); for (const q of [1, -1]) { lock([q * 9.6, 1, 18.6], [q * 10.6, 4, 3.6], 3.6, 1.1); lock([q * 10.8, -2, 18], [q * 11, 1.4, 1.8], 4.4, 1.3); lock([q * 8.6, -7.6, 17], [q * 8.4, -7.2, 0.8], 4.8, 1.5); } for (const x of [-4, 0, 4]) lock([x, -10.6, 17], [x * 1.1, -10.6, 0.6], 4.8, 1.6); M.box(GEM, p(-10.2, 5.4, 19.4), [0.6, 2.6, 0.8], { ax: mm(Hd, rz(30)) });
+      cap(17, -11); [-8.4, -5, -1.4, 2.4, 6, 9.2].forEach((x, i) => fringe(x * 0.8 + 1, 4.6, [x * 1.02 - 1, 12.2 - Math.abs(x) * 0.42, 14.6 + (i % 2)], 3.1, 1)); strands(9, 92); for (const q of [1, -1]) { lock([q * 9.6, 1, 18.6], [q * 10.6, 4, 3.6], 3.6, 1.1); lock([q * 10.8, -2, 18], [q * 11, 1.4, 1.8], 4.4, 1.3); lock([q * 8.6, -7.6, 17], [q * 8.4, -7.2, 0.8], 4.8, 1.5); } for (const x of [-4, 0, 4]) lock([x, -10.6, 17], [x * 1.1, -10.6, 0.6], 4.8, 1.6); if (!hat) M.box(GEM, p(-10.2, 5.4, 19.4), [0.6, 2.6, 0.8], { ax: mm(Hd, rz(30)) });
     }
     M.head = false;
   }
-  Object.assign(H, { MAX, TAGS, V3: { add, sub, mul, dot, cross, len, unit, mix, mix3, rx, ry, rz, mv, mm, col, cols, S, C, I, qm, mq, qmul, qinv, qn, qlog, qexp, slerp }, CH, NV, MAT: { SKIN, HAIR, CLOTH, STEEL, GOLD, PANTS, LEATHER, CAPE, WHITE, BLADE, GEM, GLOVE, WOOD, EYE, SHINE, BLUSH, A: 14, B: 15, C: 16, D: 17, GLOW: 21, GLOW2: 22, GLOW3: 23 }, Model, solve, body, head, hair, helmet, shield, reach, aim, HIPZ, TALL });
+  Object.assign(H, { MAX, TAGS, PAT, FRAMES: {}, V3: { add, sub, mul, dot, cross, len, unit, mix, mix3, rx, ry, rz, mv, mm, col, cols, S, C, I, qm, mq, qmul, qinv, qn, qlog, qexp, slerp }, CH, NV, MAT: { SKIN, HAIR, CLOTH, STEEL, GOLD, PANTS, LEATHER, CAPE, WHITE, BLADE, GEM, GLOVE, WOOD, EYE, SHINE, BLUSH, A: 14, B: 15, C: 16, D: 17, GLOW: 21, GLOW2: 22, GLOW3: 23 }, Model, solve, body, lower, upper, head, hair, helmet, shield, sheet, swing, reach, aim, HIPZ, TALL, HEAD, SLIM });
 })();
 
 // ==== ผ้าคลุม กระโปรง ผ้าหน้าเอว และผม ที่ไหวตามแรงจริง: แรงโน้มถ่วง ลมจากการวิ่ง แรงเหวี่ยงตอนหมุน และการชนขากับลำตัว
@@ -212,41 +230,44 @@
     get(id) { return this.S.filter(s => s.id === id).map(s => { const o = []; for (let j = 0; j < s.n; j++) { const i = (s.i + j) * 3; o.push([this.p[i], this.p[i + 1], this.p[i + 2]]); } o.c = s.c; return o; }); }
     // จัดเส้นผ้าตามชุดที่ใส่
     layout(s) {
-      const g = s.gear || {}, key = [g.top, g.bottom, s.sex].join(); if (key === this.key) return false; this.key = key; this.S = []; this.L = []; let n = 0; const f = s.f, sx = s.sx, sy = s.sy, put = (id, seg, o) => { const q = Object.assign({ id, seg, i: n, n: seg.length + 1, stiff: 0, gap: 1.3, c: [1, 0, 0] }, o); this.S.push(q); n += q.n; return q; }, tie = (a, b, w0, w1, k) => { for (let j = 1; j < a.n; j++) this.L.push([a.i + j, b.i + j, w0 + (w1 - w0) * j / (a.n - 1), k]); };
-      if (g.top !== 'samurai') { const len = g.top === 'cowboy' ? 6.2 : 7.5, c = []; for (let i = -2; i <= 2; i++) c.push(put('cape', [len, len, len, len, len], { a: q => q.at(i * 2.7 * sx, -4.6 * sy, 21.6 - Math.abs(i) * 0.5, q.U), d: q => mv(q.U, [i * 0.05, -0.2, -1]), gap: 1.7, flut: i * 0.9, body: true })); for (let i = 0; i < 4; i++) tie(c[i], c[i + 1], 2.7 * sx, 4.1 * sx, 0.35); }
-      if (g.bottom !== 'cowboy') {
+      const g = s.gear || {}, W = H.FRAMES, own = k => W[k] || k === 'bare', key = [W[g.helmet] ? g.helmet : '', g.top, g.bottom, s.sex, ...(s.sews || []).map(q => q.id)].join(); if (key === this.key) return false; this.key = key; this.S = []; this.L = []; this.arms = this.hull = false; let n = 0; const f = s.f, sx = s.sx, sy = s.sy, put = (id, seg, o) => { const q = Object.assign({ id, seg, i: n, n: seg.length + 1, stiff: 0, gap: 1.3, c: [1, 0, 0] }, o); this.S.push(q); n += q.n; if (q.arms) this.arms = true; if (q.hull) this.hull = true; return q; }, tie = (a, b, w0, w1, k) => { let e = 0; for (let j = 1; j < Math.min(a.n, b.n); j++) { e += a.seg[j - 1] - b.seg[j - 1]; const w = w0 + (w1 - w0) * j / (a.n - 1); this.L.push([a.i + j, b.i + j, e ? Math.hypot(w, e) : w, k]); } };
+      for (const k of ['helmet', 'top', 'bottom']) { const w = W[g[k]]; if (w && w.sew && w.sew[k]) w.sew[k](new H.Sew(s, put, tie, k)); } for (const q of s.sews || []) q.fn(new H.Sew(s, put, tie, q.slot));      // ผ้าของโครงชุด และผ้าที่ชุดเอามาเอง
+      if (g.top !== 'samurai' && !own(g.top)) { const len = g.top === 'cowboy' ? 6.2 : 7.5, c = []; for (let i = -2; i <= 2; i++) c.push(put('cape', [len, len, len, len, len], { a: q => q.at(i * 2.7 * sx, -4.6 * sy, 21.6 - Math.abs(i) * 0.5, q.U), d: q => mv(q.U, [i * 0.05, -0.2, -1]), gap: 1.7, flut: i * 0.9, torso: true, back: true })); for (let i = 0; i < 4; i++) tie(c[i], c[i + 1], 2.7 * sx, 4.1 * sx, 0.35); }
+      if (g.bottom !== 'cowboy' && !own(g.bottom)) {
         const low = g.bottom, c = [], A = low === 'samurai' ? [-118, -62, -20, 20, 62, 118] : Array.from({ length: 10 }, (_, i) => i * 36 + 18), R = [(low === 'samurai' ? 7.6 : 6.9) * sx * (f ? 1.1 : 1), low === 'samurai' ? 6.6 : 5.4 + (f ? 0.5 : 0)], z = low === 'knight' ? -4.6 : low === 'samurai' ? -0.6 : 0.4, seg = low === 'samurai' ? [4.2, 4.4] : low === 'knight' ? [4.4, 4.6] : f ? [5.7, 6.1] : [6.5, 7];
         for (const a of A) c.push(put('skirt', seg, { a: q => q.at(S(a) * R[0], C(a) * R[1], z, q.B), d: q => mv(q.B, [S(a) * (f ? 0.34 : 0.22), C(a) * (f ? 0.34 : 0.22), -1]), t: q => mv(q.B, [C(a), -S(a), 0]), stiff: low === 'samurai' ? 0.1 : 0.045, gap: 1.5, flut: a * 0.05 })); if (low !== 'samurai') for (let i = 0; i < 10; i++) { const w = 2 * Math.PI * (R[0] + R[1]) / 20; tie(c[i], c[(i + 1) % 10], w, w * 1.45, 0.3); }
       }
       this.n = n; this.p = new Float64Array(n * 3); this.q = new Float64Array(n * 3); return true;
     }
-    rest(s, M) { for (const k of this.S) { let a = M.pt(k.a(s)); const d = unit(M.w(k.d(s))); for (let j = 0; j < k.n; j++) { if (j) a = add(a, mul(d, k.seg[j - 1])); const i = (k.i + j) * 3; for (let x = 0; x < 3; x++) this.p[i + x] = this.q[i + x] = a[x]; } } this.hair = null; }
-    // แคปซูลของขาและลำตัว [ax ay az bx by bz รัศมีa รัศมีb เฉพาะผ้าคลุม]
-    shapes(s, M) { const w = s.f ? 0.9 : 1, o = [], cap = (a, b, r0, r1, only) => { a = M.pt(a); b = M.pt(b); o.push([a[0], a[1], a[2], b[0], b[1], b[2], r0, r1, only]); }; cap(s.at(0, 0, 2), s.at(0, 0, 19, s.U), 6.9 * w, 6.6 * w, true); cap(s.hip, s.at(0, 0, -4, s.B), 8.2 * w, 8.4 * w, true); const hd = z => add(s.neck, mv(s.H, [0, -0.8, z])); cap(hd(2), hd(13), 8, 9.6, true); for (const l of s.legs) { cap(l.hj, l.kn, 4.6, 3.7); cap(l.kn, l.an, 3.9, 3.4); } return o; }
+    rest(s, M) { for (const k of this.S) { let a = M.pt(k.a(s)); const d = unit(M.w((k.d0 || k.d)(s))), fm = k.form && k.form(s).map(p => M.pt(p)); for (let j = 0; j < k.n; j++) { if (j) a = fm ? fm[j] : add(a, mul(d, k.seg[j - 1])); const i = (k.i + j) * 3; for (let x = 0; x < 3; x++) this.p[i + x] = this.q[i + x] = a[x]; } } this.hair = null; }
+    // แคปซูลของขาและลำตัว [ax ay az bx by bz รัศมีa รัศมีb ใช้กับผ้าไหน: ว่าง = ทุกผืน true = ผ้าท่อนบน 2 = ผ้าที่คลุมแขน 3 = กระโปรงยาว (ไม่ให้ผ้าตกลงไประหว่างขา)]
+    shapes(s, M) { const w = s.f ? 0.9 : 1, o = [], cap = (a, b, r0, r1, only) => { a = M.pt(a); b = M.pt(b); o.push([a[0], a[1], a[2], b[0], b[1], b[2], r0, r1, only]); }; cap(s.at(0, 0, 2), s.at(0, 0, 19, s.U), 6.9 * w, 6.6 * w, true); cap(s.hip, s.at(0, 0, -4, s.B), 8.2 * w, 8.4 * w, true); const hd = z => add(s.neck, mv(s.H, [0, -0.8, z])); cap(hd(2), hd(13), 8, 9.6, true); if (this.arms) for (const a of s.arms) { cap(a.sj, a.el, 3.6, 3.1, 2); cap(a.el, a.ha, 3.1, 2.8, 2); } for (const l of s.legs) { cap(l.hj, l.kn, 4.6, 3.7); cap(l.kn, l.an, 3.9, 3.4); } if (this.hull) { const [a, b] = s.legs; for (const [t, u] of [[0.55, 0], [1, 0], [1, 0.55], [1, 1]]) cap(H.V3.mix3(H.V3.mix3(a.hj, a.kn, t), a.an, u), H.V3.mix3(H.V3.mix3(b.hj, b.kn, t), b.an, u), 3.6, 3.6, 3); } return o; }
     // เตรียมผ้าให้ตรงชุด เปลี่ยนชุดแล้วปล่อยให้ผ้าทิ้งตัวก่อนหนึ่งจังหวะ
-    fit(s, M) { if (!this.layout(s)) return; this.rest(s, M); for (let i = 0; i < 45; i++) this.sub(s, M, 1 / 110, [0, 0], [0, 0, 0]); }
+    fit(s, M, vel) { if (!this.layout(s)) return; this.rest(s, M); for (let i = 0; i < 45; i++) this.sub(s, M, 1 / 110, vel || [0, 0], [0, 0, 0]); }
     // vel, acc = ความเร็วและความเร่งของตัวบนพื้นโลก
-    step(s, M, dt, vel, acc) { this.fit(s, M); const n = Math.min(4, Math.max(1, Math.ceil(dt * 105))), h = Math.min(dt / n, 1 / 80); for (let i = 0; i < n; i++) { this.t += h; this.sub(s, M, h, vel, acc); } }
+    step(s, M, dt, vel, acc, most) { this.fit(s, M); const n = Math.min(most || 4, Math.max(1, Math.ceil(dt * 105))), h = Math.min(dt / n, 1 / 80); for (let i = 0; i < n; i++) { this.t += h; this.sub(s, M, h, vel, acc); } }
     // หมุนผ้าทั้งผืนตามตัวเมื่อเกมสั่งหันทันที
     turn(deg) { const a = C(deg), b = S(deg), f = (p, i) => { const x = p[i], y = p[i + 1]; p[i] = a * x + b * y; p[i + 1] = a * y - b * x; }; if (this.p) for (let i = 0; i < this.p.length; i += 3) { f(this.p, i); f(this.q, i); } if (this.hair) for (const k in this.hair) f(this.hair[k], 0); }
     sub(s, M, h, vel, acc) {
       const p = this.p, q = this.q, hh = h * h, damp = Math.exp(-h * 1.6), cap = this.shapes(s, M), fw = M.w(mv(s.U, [0, 1, 0])), bo = M.pt(s.at(0, 0, 14, s.U)), sp = Math.hypot(vel[0], vel[1]), T = this.t, wx = -vel[0] + Math.sin(T * 0.9) * 7, wy = -vel[1] + Math.sin(T * 0.63 + 1) * 5, wz = this.gust * (0.8 + 0.2 * Math.sin(T * 11));   // gust = ลมเวทพัดขึ้นตอนร่าย
+      const lg = this.S.some(k => k.lane) && s.legs.map(l => [M.pt(l.hj), M.pt(l.kn), M.pt(l.an)]), dn = M.w(mv(s.B, [0, 0, -1]));
       for (const k of this.S) {
-        const a = M.pt(k.a(s)), d = unit(M.w(k.d(s))); if (k.t) k.c = M.w(k.t(s)); let i = k.i * 3, rx = a[0], ry = a[1], rz = a[2]; const ax = (a[0] - p[i]) * 0.38, ay = (a[1] - p[i + 1]) * 0.38, az = (a[2] - p[i + 2]) * 0.6; p[i] = q[i] = a[0]; p[i + 1] = q[i + 1] = a[1]; p[i + 2] = q[i + 2] = a[2];
+        let S0 = 0; const a = M.pt(k.a(s)), d = unit(M.w(k.d(s))), fm = k.form && k.form(s).map(p => M.pt(p)), gv = k.gv === undefined ? 1 : k.gv, dr = k.dr || 1; if (k.t) k.c = M.w(k.t(s)); let i = k.i * 3, rx = a[0], ry = a[1], rz = a[2]; const ax = (a[0] - p[i]) * 0.38, ay = (a[1] - p[i + 1]) * 0.38, az = (a[2] - p[i + 2]) * 0.6; p[i] = q[i] = a[0]; p[i + 1] = q[i + 1] = a[1]; p[i + 2] = q[i + 2] = a[2];
         for (let j = 1; j < k.n; j++) {
           i += 3; p[i] += ax; q[i] += ax; p[i + 1] += ay; q[i + 1] += ay; p[i + 2] += az; q[i + 2] += az; let vx = p[i] - q[i], vy = p[i + 1] - q[i + 1], vz = p[i + 2] - q[i + 2];   // ผ้าตามตัวไปบางส่วน จะได้ไม่ค้างบนหัวตอนทุบลง
  const m = Math.hypot(vx, vy, vz); if (m > 5) { const c = 5 / m; vx *= c; vy *= c; vz *= c; }
-          const ux = wx - vx / h, uy = wy - vy / h, uz = wz - vz / h, u = Math.min(420, Math.hypot(ux, uy, uz)) * DRAG, fl = Math.sin(T * (7 + sp * 0.045) - j * 1.25 + k.flut) * (18 + sp * 1.7) * j / k.n; q[i] = p[i]; q[i + 1] = p[i + 1]; q[i + 2] = p[i + 2];
-          p[i] += vx * damp + (ux * u - acc[0] + fl * (sp > 5 ? -vel[1] / sp : 0.5)) * hh; p[i + 1] += vy * damp + (uy * u - acc[1] + fl * (sp > 5 ? vel[0] / sp : 0.5)) * hh; p[i + 2] += vz * damp + (uz * u - G + fl * 0.5) * hh;
-          rx += d[0] * k.seg[j - 1]; ry += d[1] * k.seg[j - 1]; rz += d[2] * k.seg[j - 1]; if (k.stiff) { p[i] += (rx - p[i]) * k.stiff; p[i + 1] += (ry - p[i + 1]) * k.stiff; p[i + 2] += (rz - p[i + 2]) * k.stiff; }
+          const ux = wx - vx / h, uy = wy - vy / h, uz = wz - vz / h, u = Math.min(420, Math.hypot(ux, uy, uz)) * DRAG * dr, fl = Math.sin(T * (7 + sp * 0.045) - j * 1.25 + k.flut) * (18 + sp * 1.7) * j / k.n; q[i] = p[i]; q[i + 1] = p[i + 1]; q[i + 2] = p[i + 2];
+          p[i] += vx * damp + (ux * u - acc[0] + fl * (sp > 5 ? -vel[1] / sp : 0.5)) * hh; p[i + 1] += vy * damp + (uy * u - acc[1] + fl * (sp > 5 ? vel[0] / sp : 0.5)) * hh; p[i + 2] += vz * damp + (uz * u - G * gv + fl * 0.5) * hh;
+          rx += d[0] * k.seg[j - 1]; ry += d[1] * k.seg[j - 1]; rz += d[2] * k.seg[j - 1]; if (fm) { rx = fm[j][0]; ry = fm[j][1]; rz = fm[j][2]; } if (k.stiff) { p[i] += (rx - p[i]) * k.stiff; p[i + 1] += (ry - p[i + 1]) * k.stiff; p[i + 2] += (rz - p[i + 2]) * k.stiff; }
+          if (k.lane) { const c = k.c, l = lg[k.leg[0]]; S0 += k.seg[j - 1]; let g = 0; for (let x = 0; x < 3; x++) g += ((S0 < 18.8 ? l[0][x] + (l[1][x] - l[0][x]) * S0 / 18.8 : l[1][x] + (l[2][x] - l[1][x]) * Math.min(1, (S0 - 18.8) / 18)) - l[0][x] - dn[x] * S0) * c[x]; const e = ((rx - p[i]) * c[0] + (ry - p[i + 1]) * c[1] + (rz - p[i + 2]) * c[2] + g * k.leg[1]) * k.lane; p[i] += c[0] * e; p[i + 1] += c[1] * e; p[i + 2] += c[2] * e; }      // กระโปรงด้านหน้าหลังกางตามขา ไม่ไหลหลุดข้างขา จึงพาดเข่าได้
         }
       }
       for (let it = 0; it < 3; it++) {
         for (const [a, b, w, k] of this.L) { const i = a * 3, j = b * 3, x = p[j] - p[i], y = p[j + 1] - p[i + 1], z = p[j + 2] - p[i + 2], l = Math.hypot(x, y, z) || 1, c = (l - w) / l * 0.5 * (l > w ? k : k * 0.6); p[i] += x * c; p[i + 1] += y * c; p[i + 2] += z * c; p[j] -= x * c; p[j + 1] -= y * c; p[j + 2] -= z * c; }
         for (const k of this.S) { let i = k.i * 3; for (let j = 1; j < k.n; j++) { const a = i; i += 3; const x = p[i] - p[a], y = p[i + 1] - p[a + 1], z = p[i + 2] - p[a + 2], l = Math.hypot(x, y, z) || 1, c = (l - k.seg[j - 1]) / l, u = j === 1 || it === 2 ? 0 : 0.3; p[a] += x * c * u; p[a + 1] += y * c * u; p[a + 2] += z * c * u; p[i] -= x * c * (1 - u); p[i + 1] -= y * c * (1 - u); p[i + 2] -= z * c * (1 - u); } }
         for (const k of this.S) for (let j = 1; j < k.n; j++) {
-          const i = (k.i + j) * 3; if (k.body) { const f = (p[i] - bo[0]) * fw[0] + (p[i + 1] - bo[1]) * fw[1] + (p[i + 2] - bo[2]) * fw[2] + 5.4 - j * 0.5; if (f > 0) { p[i] -= fw[0] * f; p[i + 1] -= fw[1] * f; p[i + 2] -= fw[2] * f; q[i] -= fw[0] * f * 0.6; q[i + 1] -= fw[1] * f * 0.6; q[i + 2] -= fw[2] * f * 0.6; } }   // ผ้าคลุมอยู่ฝั่งหลังเสมอ ไม่พลิกมาบังหน้าอก
-          for (const c of cap) { if (c[8] && !k.body) continue; const bx = c[3] - c[0], by = c[4] - c[1], bz = c[5] - c[2], x = p[i] - c[0], y = p[i + 1] - c[1], z = p[i + 2] - c[2]; let t = (x * bx + y * by + z * bz) / (bx * bx + by * by + bz * bz + 1e-9); t = t < 0 ? 0 : t > 1 ? 1 : t; const ox = x - bx * t, oy = y - by * t, oz = z - bz * t, l = Math.hypot(ox, oy, oz) || 1e-3, r = c[6] + (c[7] - c[6]) * t + k.gap; if (l < r) { const e = (r - l) / l; p[i] += ox * e; p[i + 1] += oy * e; p[i + 2] += oz * e; q[i] += (p[i] - q[i]) * 0.12; q[i + 1] += (p[i + 1] - q[i + 1]) * 0.12; q[i + 2] += (p[i + 2] - q[i + 2]) * 0.12; } }
+          const i = (k.i + j) * 3; if (k.back) { const f = (p[i] - bo[0]) * fw[0] + (p[i + 1] - bo[1]) * fw[1] + (p[i + 2] - bo[2]) * fw[2] + 5.4 - j * 0.5; if (f > 0) { p[i] -= fw[0] * f; p[i + 1] -= fw[1] * f; p[i + 2] -= fw[2] * f; q[i] -= fw[0] * f * 0.6; q[i + 1] -= fw[1] * f * 0.6; q[i + 2] -= fw[2] * f * 0.6; } }   // ผ้าคลุมอยู่ฝั่งหลังเสมอ ไม่พลิกมาบังหน้าอก
+          for (const c of cap) { if (c[8] && !(c[8] === 2 ? k.arms : c[8] === 3 ? k.hull : k.torso)) continue; const bx = c[3] - c[0], by = c[4] - c[1], bz = c[5] - c[2], x = p[i] - c[0], y = p[i + 1] - c[1], z = p[i + 2] - c[2]; let t = (x * bx + y * by + z * bz) / (bx * bx + by * by + bz * bz + 1e-9); t = t < 0 ? 0 : t > 1 ? 1 : t; const ox = x - bx * t, oy = y - by * t, oz = z - bz * t, l = Math.hypot(ox, oy, oz) || 1e-3, r = c[6] + (c[7] - c[6]) * t + k.gap; if (l < r) { const e = (r - l) / l; p[i] += ox * e; p[i + 1] += oy * e; p[i + 2] += oz * e; q[i] += (p[i] - q[i]) * 0.12; q[i + 1] += (p[i + 1] - q[i + 1]) * 0.12; q[i + 2] += (p[i + 2] - q[i + 2]) * 0.12; } }
           if (p[i + 2] < 1.6) p[i + 2] = 1.6;
         }
       }
@@ -258,4 +279,178 @@
     sway(M) { if (!this.hair) return null; const lim = v => { const l = Math.hypot(...v), k = l > 0.01 ? 6.5 * Math.tanh(l / 6.5) / l : 1; return mul(v, k); }, inv = v => { const R = M.R, a = [R[0] * v[0] + R[3] * v[1] + R[6] * v[2], R[1] * v[0] + R[4] * v[1] + R[7] * v[2], R[2] * v[0] + R[5] * v[1] + R[8] * v[2]], F = M.F; return F ? [F[0] * a[0] + F[3] * a[1] + F[6] * a[2], F[1] * a[0] + F[4] * a[1] + F[7] * a[2], F[2] * a[0] + F[5] * a[1] + F[8] * a[2]] : a; }; return [inv(lim(this.hair.a)), inv(lim(this.hair.b))]; }
   }
   H.Cloth = Cloth;
+})();
+
+// ==== ช่างตัดเสื้อ: ตัดชุดทั้งตัวจากกระดูกจริง ใช้กับโครงใน FRAMES ข้างล่าง และชุดที่ลงทะเบียนใน AldriaGear.SETS (make กับ sew)  ไม่แตะ DOM
+// Tailor = วาดเสื้อ กางเกง หมวก  จุด u(x,y,z) เทียบอก t ลำตัว b สะโพก h หัว    Sew = เย็บผ้าที่พลิ้วจริง แล้ว Tailor.cloth / strand วาดตามเส้นผ้านั้น
+(function () {
+  const H = globalThis.AldriaHeroes, { add, sub, mul, dot, cross, len, unit, mix, mix3, rx, ry, rz, mv, mm, cols, S: sin, C: cos } = H.V3, { STEEL, LEATHER } = H.MAT;
+  const arc = (n, a, b, f) => Array.from({ length: n }, (_, i) => f(n > 1 ? mix(a, b, i / (n - 1)) : a, i)), lerpR = (R, i, n) => R.length === 2 ? mix(R[0], R[1], i / n) : R[i];
+
+  class Tailor {
+    constructor(M, s, slot) { this.M = M; this.s = s; this.slot = slot; this.f = s.f; this.K = s.cloth; this.sit = s.P.sit > 0.5; this.time = s.time || 0; this.sx = s.sx; this.sy = s.sy; this.fl = s.f ? 1.13 : 1; this.cw = s.f ? 6.9 : 8.1; this.cd = s.f ? 5.4 : 5.9; this.B = s.B; this.T = s.T; this.U = s.U; this.Hd = s.H; }
+    // วัสดุ c = H.MAT.*   q.pat = [H.PAT.*, วัสดุที่สอง, ขนาด, น้ำหนัก]
+    cone(c, a, b, r1, r2, q) { this.M.cone(c, a, b, r1, r2 === undefined ? r1 : r2, q); return this; }
+    ell(c, p, h, q) { this.M.ell(c, p, typeof h === 'number' ? [h, h, h] : h, q); return this; }
+    box(c, p, h, q) { this.M.box(c, p, h, q); return this; }
+    // เส้นผ้าของช่องนี้ (ชื่อเดียวกันคนละช่องไม่ปนกัน)
+    lines(id) { return this.K ? this.K.get(this.slot + ':' + id) : []; }
+    g() { return this.M.grp(); }
+    // จุดในแกนของอก (u) ลำตัว (t) สะโพก (b) หัว (h) และทิศในแกนเดียวกัน (uv tv bv hv)
+    u(x, y, z) { return this.s.at(x, y, z, this.U); } t(x, y, z) { return this.s.at(x, y, z); } b(x, y, z) { return this.s.at(x, y, z, this.B); }
+    h(x, y, z, w) { const s = this.s, p = add(s.neck, mul(mv(s.H, [x * H.SLIM, y, z]), H.HEAD)); return w && s.sway ? add(p, mul(s.sway[1], w)) : p; }
+    uv(v) { return mv(this.U, v); } tv(v) { return mv(this.T, v); } bv(v) { return mv(this.B, v); } hv(v) { return mv(this.Hd, v); }
+    // จุดบนผิวอก ด้านหน้าหรือหลัง  o = ลอยจากผิว
+    front(x, z, o) { const f = (y, a, b, zc, h) => y + b * Math.sqrt(Math.max(0, 1 - (x / a) ** 2 - ((z - zc) * H.TALL / h) ** 2)); let y = f(0.3, this.cw, this.cd, 16.2, 9.6); if (this.f) y = Math.max(y, Math.abs(x) < 6 ? f(2.8, 6, 4.2, 16.4, 3.9) : 0); return this.u(x, Math.max(y, 2.4) + (o || 0), z); }
+    back(x, z, o) { return this.u(x, 0.3 - this.cd * Math.sqrt(Math.max(0.05, 1 - (x / this.cw) ** 2 - ((z - 16.2) * H.TALL / 9.6) ** 2)) - (o || 0), z); }
+    // หมวกและของบนหัวใช้หน่วยเดียวกับหัว
+    hd(f) { const M = this.M; M.head = true; f(this); M.head = false; return this; }
+    tube(c, P, R, q) { q = Object.assign({ g: this.g() }, q); const n = P.length - 1; for (let i = 0; i < n; i++) this.cone(c, P[i], P[i + 1], lerpR(R, i, n), lerpR(R, i + 1, n), q); return this; }
+    ring(c, P, r, q) { return this.tube(c, [...P, P[0]], [r, r], q); }
+
+    // ---- ขา
+    legs(f) { this.s.legs.forEach((L, i) => { const sd = unit(sub(L.an, L.kn)), td = unit(sub(L.kn, L.hj)), kz = unit(sub(td, sd)), a = len(kz) > 0.1 ? kz : [0, 0, 1], z = mul(unit(add(sd, td)), -1), y = unit(sub(L.n, mul(z, dot(L.n, z)))), A = mm(L.F, rx(L.tp)); f(Object.assign({}, L, { sgn: i ? -1 : 1, sd, td, A, z, y, knee: cols(cross(y, z), y, z), on: l => add(L.kn, mul(sd, l)), th: l => add(L.hj, mul(td, l)), low: l => add(L.an, mul(sd, -l)), a: v => add(L.an, mv(A, v)) })); }); return this; }
+    pelvis(c, q) { this.ell(c, this.b(0, 0, 0), [7 * this.sx + 0.2, 5.2, 5], Object.assign({ ax: this.B }, q)); if (this.sit) this.ell(c, this.b(0, 2, 0), [8.8 * this.sx, 8.4, 6], Object.assign({ ax: this.B }, q)); return this; }
+    hips(c, q) { return this.ell(c, this.b(0, 0, 0.6), [8 * this.sx * this.fl + 0.2, 6.2 + (this.f ? 0.8 : 0), 6], Object.assign({ ax: this.B }, q)); }
+    pants(c, r, q) { const z = this.f ? 0.95 : 1; r = r || [4.3, 3.1, 2.6]; this.legs(l => { const o = Object.assign({ g: this.g() }, q); this.cone(c, l.hj, l.kn, r[0] * z, r[1], o); this.cone(c, l.kn, l.an, r[1], r[2], o); }); return this.pelvis(c, q); }
+    baggy(c, r, q) { r = r || [4.8, 5.2, 4.4, 10]; this.legs(l => { const o = Object.assign({ g: this.g() }, q); this.cone(c, l.hj, l.kn, r[0], r[1], o); this.cone(c, l.kn, l.on(r[3]), r[1], r[2], o); }); return this.pelvis(c, q).hips(c, q); }
+    hakama(c, q) { this.legs(l => { const g = this.g(); this.cone(c, l.hj, l.kn, 5, 5.6, Object.assign({ g }, q)); this.cone(c, l.kn, l.on(13.6), 5.6, 7, Object.assign({ g, clip: [-9, 14] }, q, q && q.hem && { pat: [...q.hem, 0, -13.8] })); }); return this.pelvis(c, q).hips(c, q); }
+    // เท้า  q: w กว้าง, len ยาวขึ้น, sole สีพื้น, toe: point หัวแหลมงอน  paw อุ้งเท้า
+    foot(l, c, q) {
+      q = q || {}; const w = q.w || 1, tq = l.tp < 0 ? l.tp * (0.22 + 0.5 * Math.min(1, Math.max(0, l.h - 1.5) / 7)) : l.tp, Q = mm(l.F, rx(tq)), ball = l.a([0, 3.4, -1.5]), at = v => add(ball, mv(Q, v)), g = this.g(), e = this.g(), pt = q.toe === 'point'; this.cone(c, l.a([0, -1.6, -1.2]), ball, 2.5 * w, 2.3 * w, { g }); this.cone(c, ball, at(pt ? [0, 5, 0.6] : [0, 1.9 + (q.len || 0), 0.1]), 2.3 * w, pt ? 0.9 : 2.1 * w, { g }); if (pt) this.cone(c, at([0, 5, 0.6]), at([0, 6.2, 2.8]), 0.95, 0.55, { g });
+      if (q.toe === 'paw') for (const x of [-1, 0, 1]) this.ell(c, at([x * 2 * w, 3.2 - Math.abs(x) * 0.7, -0.2]), [1.35 * w, 1.6 * w, 1.7], { ax: Q, g }); if (q.toe === 'hoof') for (const x of [-1, 1]) this.ell(c, at([x * 1.25 * w, 2.6, -0.2]), [1.35 * w, 2.5 * w, 1.9], { ax: Q, g: this.g() }); if (q.nail !== undefined) for (const x of [-1, 0, 1]) this.cone(q.nail, at([x * 1.9 * w, 4 - Math.abs(x) * 0.6, 0]), at([x * 2.1 * w, 6 - Math.abs(x) * 0.6, -0.9]), 0.75, 0.25);
+      const s = q.sole === undefined ? LEATHER : q.sole; if (s !== null) { this.box(s, l.a([0, 0.4, -3.2]), [2.2 * w, 3.3, 0.35], { ax: l.A, rnd: 0.3, g: e }); this.box(s, at([0, 1.6, -1.7]), [2.1 * w, 1.9 + (pt ? 1 : 0), 0.35], { ax: Q, rnd: 0.3, g: e }); if (q.heel) this.box(s, l.a([0, -2, -2.7]), [1.9 * w, 1.3, 0.8], { ax: l.A, rnd: 0.2, g: e }); } return this;
+    }
+    boots(c, q) { q = Object.assign({ top: 5, r: [3.6, 2.9] }, q); this.legs(l => { this.cone(c, l.on(q.top), l.low(0.3), q.r[0], q.r[1], q.pat && { pat: q.pat }); if (q.cuff !== undefined) this.cone(q.cuff, l.on(q.top - 0.5), l.on(q.top + (q.cw || 1)), q.r[0] + 0.55, q.r[0] + 0.45); this.foot(l, c, q); }); return this; }
+    greaves(c, trim, q) { q = Object.assign({ k: 1 }, q); const k = q.k * (this.f ? 0.92 : 1); this.legs(l => { this.cone(c, l.on(2.6), l.low(0.2), 3.5 * k, 2.9 * k, q.pat && { pat: q.pat }); this.cone(trim, l.on(2.2), l.on(3.3), 3.85 * k, 3.75 * k); this.ell(c, add(l.kn, mul(l.y, 1.1)), [3.3 * k, 2.8 * k, 3.4 * k], { ax: l.knee }); if (q.spike !== undefined) this.cone(q.spike, add(l.kn, mul(l.y, 3)), add(add(l.kn, mul(l.y, 7)), mul(l.z, 1.4)), 1.7, 0.35); if (q.thigh) { this.cone(c, l.th(5), add(l.kn, mul(l.td, -3)), 4.75 * k, 4 * k); this.cone(trim, add(l.kn, mul(l.td, -3.4)), add(l.kn, mul(l.td, -2.6)), 4.2 * k, 4.1 * k); } this.foot(l, c, q); }); return this; }
+    wrap(c, line, q) { q = Object.assign({ from: 6, to: 0.4, r: [3, 2.7] }, q); this.legs(l => this.cone(c, l.on(q.from), l.low(q.to), q.r[0], q.r[1], { pat: [1, line, q.s || 2.3, 0.22] })); return this; }
+    sandal(tabi, sole, strap) { this.legs(l => { this.foot(l, tabi, { sole }); for (const x of [1, -1]) this.cone(strap, l.a([x * 2, -0.6, 0.4]), l.a([x * 0.4, 4.2, 1]), 0.62, 0.6); }); return this; }
+
+    // ---- เอว
+    belt(c, buckle, q) { q = Object.assign({ z: 3.2, w: 1.3, r: 0, bw: 1.7 }, q); const y = 6.1 * this.sy + q.r; this.ell(c, this.t(0, 0, q.z), [7.6 * this.sx + q.r, y, 6], { ax: this.T, clip: [2, -q.w, q.w], pat: q.pat }); if (buckle !== undefined) this.box(buckle, this.t(0, y, q.z), [q.bw, 0.6, q.w + 0.3], { ax: this.T, rnd: 0.3 }); return this; }
+    obi(c, cord, q) { q = Object.assign({ z: 4.4, w: 3 }, q); this.belt(c, undefined, { z: q.z, w: q.w, r: 0.3, pat: q.pat }); if (cord !== undefined) { this.belt(cord, undefined, { z: q.z, w: 0.7, r: 0.8 }); this.ell(cord, this.t(0, 6.1 * this.sy + 0.9, q.z), [1.3, 0.9, 1.3], { ax: this.T }); } return this; }
+    knot(c, q) { q = Object.assign({ z: 5, k: 1, y: -7.4 }, q); const k = q.k, y = q.y, g = this.g(), n = this.tv([0, 1, 0]); for (const x of [1, -1]) { this.tube(c, [this.t(x * 0.8, y, q.z), this.t(x * 5 * k, y - 0.8, q.z + 2.6 * k), this.t(x * 7.4 * k, y - 0.4, q.z - 0.6 * k), this.t(x * 1, y - 0.2, q.z - 0.6)], [1.4 * k, 2.7 * k, 2.4 * k, 1.2 * k], { g, flat: [n, 1.7] }); } this.ell(c, this.t(0, y - 0.8, q.z), [1.8 * k, 1.6, 2 * k], { ax: this.T }); return this; }
+    pouch(c, flap, x, y, z, k) { k = k || 1; const a = mm(this.T, rz(-Math.atan2(x, y) * 180 / Math.PI)); this.box(c, this.t(x, y, z), [2 * k, 1.1 * k, 1.9 * k], { ax: a, rnd: 0.6 }); this.box(flap, add(this.t(x, y, z), mv(a, [0, 0.5 * k, 0.9 * k])), [2.1 * k, 0.9 * k, 0.8 * k], { ax: a, rnd: 0.4 }); return this; }
+    bottle(glass, x, y, z, k) { k = k || 1; const p = this.t(x, y, z); this.ell(glass, p, [1.7 * k, 1.7 * k, 1.8 * k]); this.cone(STEEL, add(p, [0, 0, 1.5 * k]), add(p, [0, 0, 2.6 * k]), 0.75 * k, 0.7 * k); this.cone(LEATHER, add(p, [0, 0, 2.7 * k]), add(p, [0, 0, 3.1 * k]), 0.75 * k); return this; }
+    // แผ่นผ้าจากผ้าจำลอง  id = ชื่อเส้นผ้าใน sew  trim = สีแถบชาย (ไม่ใส่ = ชายเรียบสีเดียวกัน, null = ชายหยักตามเส้น)  tr = ครึ่งความกว้างแถบ
+    cloth(id, c, q) {
+      q = Object.assign({ r: [2, 2.65], flat: 1.5, tr: 1.7 }, q); const L = this.lines(id); if (L.length < 1) return this; const g = q.g || this.g(), tail = q.pat && q.hem, trim = q.trim === undefined ? tail ? -1 : c : q.trim, cut = trim === null ? L : L.map(a => { const n = a.length - 1, d = unit(sub(a[n], a[n - 1])); return [...a.slice(0, -1), sub(a[n], mul(d, 1.3))]; }), M = this.M;
+      H.sheet(M, cut, c, q.r[0], q.r[1], q.flat, q.ring, g, q.pat && [q.pat[0], q.pat[1], q.pat[2], q.pat[3], q.gap || 3, tail ? 1 : 0]);
+      if (trim !== null && L.length > 1) this.hem(id, trim < 0 ? c : trim, { r: q.tr, thick: q.r[1] / q.flat + 0.24, ring: q.ring, g: trim < 0 || trim === c ? g : 0, pat: tail && trim < 0 ? [1, q.pat[1], 1000, 0.98, 0, 500] : undefined }); return this;
+    }
+    // แถบตามชายผ้า
+    hem(id, c, q) { q = Object.assign({ r: 1.7, down: 0.6, thick: 2 }, q); const L = this.lines(id); if (L.length < 2) return this; const M = this.M, n = L.length, e = L.map(a => { const k = a.length - 1; return add(a[k], mul(unit(sub(a[k], a[k - 1])), q.down)); }), g = q.g || this.g(); M.abs = true; for (let i = 0; i < (q.ring ? n : n - 1); i++) { const j = (i + 1) % n, a = L[i], k = a.length - 1, N = cross(sub(e[j], e[i]), sub(a[k], a[k - 1])); this.cone(c, e[i], e[j], q.r, q.r, { g, flat: [len(N) > 1e-3 ? N : [0, 1, 0], q.r / q.thick], pat: q.pat }); } M.abs = false; return this; }
+    // ผ้าหรือหางเส้นเดียว  R = รัศมีไล่จากโคนถึงปลาย
+    strand(id, c, R, q) { q = q || {}; const L = this.lines(id), M = this.M; M.abs = true; L.forEach((a, z) => { const n = a.length - 1, g = this.g(), hue = j => typeof c === 'function' ? c(j, n, z) : c, base = hue(0);      // soft = ไล่สีโดยไม่มีเส้นคั่น
+       let v = 0; for (let j = 0; j < n; j++) { const d = sub(a[j + 1], a[j]), x = a.c || [1, 0, 0], N = cross(d, x); this.cone(q.soft ? base : hue(j), a[j], a[j + 1], lerpR(R, j, n) + (j && hue(j) !== hue(j - 1) ? q.soft ? 0.05 : 0.3 : 0), lerpR(R, j + 1, n), Object.assign({ g }, q.flat && { flat: [len(N) > 1e-3 ? N : [0, 1, 0], q.flat] }, q.soft && hue(j) !== base && { pat: [1, hue(j), 1000, 0.98, 0, 500] }, q.pat && { pat: [q.pat[0], q.pat[1], q.pat[2], q.pat[3], q.pat[4] || 0, v] })); v += len(d); } if (q.end) q.end(a[n], unit(sub(a[n], a[n - 1])), z); }); M.abs = false; return this; }
+    // กระโปรงวงรอบ: หัวกระโปรงกับผ้าจำลองและแถบชาย
+    skirt(c, trim, q) { q = Object.assign({ id: 'skirt', r: [3.1, 4.1], flat: 2.7, ring: true }, q); if (!q.bare) this.ell(c, this.b(0, 0, 1), [7.9 * this.sx * this.fl, 6.5 + (this.f ? 0.6 : 0), 9], { clip: [2, -3.4, 3], ax: this.B }); return this.cloth(q.id, c, Object.assign({ trim }, q)); }
+
+    // ---- ลำตัว
+    shirt(c, q) { const U = this.U; this.ell(c, this.t(0, 0, 7.4), [6.1 * this.sx, 4.6 * this.sy, 8], Object.assign({ ax: this.T }, q)); this.ell(c, this.u(0, 0.3, 16.2), [this.cw, this.cd, 9.6], Object.assign({ ax: U, clip: [2, -9, 10] }, q)); if (this.f) this.ell(c, this.u(0, 2.8, 16.4), [6, 4.2, 3.9], Object.assign({ ax: U }, q)); return this; }
+    plate(c, trim, q) { q = Object.assign({ z0: -7.2, z1: 10 }, q); const U = this.U, p = this.u(0, 0.3, 16.2), o = q.pat && { pat: q.pat }; this.ell(c, p, [this.cw + 0.25, this.cd + 0.25, 9.7], Object.assign({ ax: U, clip: [2, q.z0, q.z1] }, o)); if (this.f) this.ell(c, this.u(0, 2.8, 16.4), [6.2, 4.4, 4], Object.assign({ ax: U }, o)); if (trim !== undefined) { this.ell(trim, p, [this.cw + 0.7, this.cd + 0.7, 10], { ax: U, clip: [2, q.z0 - 0.7, q.z0 + 1.2] }); this.cone(trim, this.u(0, 0.3, 22.4), this.u(0, 0.5, 24.4), 4.2 * this.sx, 3.7 * this.sx); } this.cone(c, this.u(0, 0.3, 21), this.u(0, 0.5, 22.8), 6 * this.sx, 4.6 * this.sx); return this; }
+    // สาบเสื้อไขว้ ข้างในหยุดที่กลางอก ข้างนอกพาดลงเอว
+    kimono(c, band, inner, q) { this.shirt(c, q); const n = this.uv([0, 1, 0.2]), y = this.f ? 1.5 : 0.7, sx = this.sx; for (const [x, z] of [[-1, 0.3], [1, 0.9]]) this.tube(band, [this.u(x * 4 * sx, -1.6, 24.4), this.u(x * 4.3 * sx, 3.4, 22.6), this.front(x * 1.5, 18.6, z), ...(x > 0 ? [this.front(-1.4 * sx, 14.4, z), this.front(-4.2 * sx, 9.8, z)] : [this.front(x * 0.2, 17, z)])], [1.5, 1.5], { flat: [n, 1.7] }); this.tube(band, [this.u(-4 * sx, -1.6, 24.4), this.u(0, -3.6, 24.8), this.u(4 * sx, -1.6, 24.4)], [1.5, 1.5]); if (inner !== undefined) this.ell(inner, this.u(0, 2.4 + y, 21.4), [2.6, 2.2, 2.4], { ax: this.U }); return this; }
+    // เสื้อเปิดหน้า สองซีก
+    vest(c, q) { q = Object.assign({ gap: 1.1, out: 0.7, z0: -9, z1: 9 }, q); for (const x of [1, -1]) this.ell(c, this.u(x * 2.2 * this.sx, 0.2, 15.6), [this.cw - 1.6 + q.out * 0.4, this.cd + q.out + (this.f ? 0.9 : 0), 9.9], { ax: mm(this.U, rz(x * -5)), clip: [0, x > 0 ? q.gap - 1.6 : -9.5, x > 0 ? 9.5 : 1.6 - q.gap], pat: q.pat }); this.ell(c, this.u(0, -0.8, 15.6), [this.cw + q.out * 0.6, this.cd + q.out * 0.4, 9.9], { ax: this.U, clip: [1, -9, 0.4], pat: q.pat }); return this; }
+    // เอวด้านหลังของเสื้อโค้ต ปิดช่องระหว่างตัวเสื้อกับชาย
+    waist(c, q) { return this.ell(c, this.t(0, -0.3, 5.4), [7.3 * this.sx, 6.1 * this.sy, 5.8], Object.assign({ ax: this.T, clip: [1, -9, 0.3] }, q)); }
+    lapel(c, q) { q = Object.assign({ x: 2.6, z: 13, w: 1.8 }, q); for (const x of [1, -1]) this.tube(c, [this.u(x * 3.6 * this.sx, -1.4, 24.6), this.u(x * 4.4 * this.sx, 3, 22.8), this.front(x * q.x, q.z, 1)], [1.7, q.w, 0.8], { flat: [this.uv([x * 0.3, 1, 0.1]), 1.8] }); return this; }
+    collar(c, q) { q = Object.assign({ r: 5.4, h: 4.4, z: 23, open: 50, w: 1.5 }, q); const g = this.g(), n = 9; arc(n, q.open, 360 - q.open, a => { const d = [sin(a), cos(a) * 0.86]; this.cone(c, this.u(d[0] * q.r * this.sx, d[1] * q.r - 0.4, q.z), this.u(d[0] * (q.r + 1.5) * this.sx, d[1] * (q.r + 1.5) - 0.8, q.z + q.h), q.w, q.w * 1.15, { g, flat: [this.uv([d[0], d[1], 0]), 2] }); }); return this; }
+    fur(c, q) { q = Object.assign({ n: 14, r: 2.7, R: [8.4, 6], z: 22.4, open: 22, dip: 3.4 }, q); const g = this.g(), f = this.f ? 1.1 : 0; arc(q.n, q.open, 360 - q.open, (a, i) => { const w = Math.max(0, cos(a)) ** 1.4; this.ell(c, this.u(sin(a) * q.R[0] * this.sx, cos(a) * (q.R[1] + (f + 1.5) * w), q.z - q.dip * w + (i % 2) * 0.5), q.r * (i % 2 ? 0.88 : 1.06) * (1 - 0.2 * w), { g }); }); return this; }
+    mantle(c, trim, q) { q = Object.assign({ h: [12.6, 8.8, 10.6], z: 15.4, z0: 0.4 }, q); if (q.pat && [9, 10, 12].includes(q.pat[0])) q.pat = [...q.pat, 0, q.z0]; const p = this.u(0, -0.3, q.z), h = [q.h[0] * this.sx, q.h[1] * (this.f ? 0.98 : 1), q.h[2]]; this.ell(c, p, h, { ax: this.U, clip: [2, q.z0, 11], pat: q.pat }); if (trim !== undefined && trim !== null) this.ell(trim, p, [h[0] + 0.5, h[1] + 0.5, h[2] + 0.3], { ax: this.U, clip: [2, q.z0 - 0.7, q.z0 + 1] }); return this; }
+    cape(c, q) { return this.cloth('cape', c, Object.assign({ r: [2.2, 3] }, q)); }
+
+    // ---- แขน
+    arms(f) { const t = this.f ? 0.88 : 1; for (const { sgn, sj, el, ha } of this.s.arms) { const d1 = unit(sub(el, sj)), d2 = unit(sub(ha, el)), a = unit(cross(d1, [0, 1, 0.01])), ax = cols(a, unit(cross(a, d1)), mul(d1, -1)), n = unit(cross(d2, this.uv([1, 0, 0]))); f({ sgn, sj, el, ha, d1, d2, t, ax, n, pc: add(add(sj, this.uv([sgn * 0.7, 0, 0.9])), mul(d1, 0.6)), up: l => add(sj, mul(d1, l)), al: l => add(el, mul(d2, l)), ax2: cols(cross(n, mul(d2, -1)), n, mul(d2, -1)) }); } return this; }
+    sleeve(c, q) { q = Object.assign({ r: [3.3, 2.9, 2.6], to: 8.8 }, q); return this.arms(a => { if (q.only && a.sgn !== q.only) return; const o = q.pat ? { pat: q.pat } : {}, g = this.g(); this.cone(c, a.sj, a.el, q.r[0] * a.t, q.r[1] * a.t, Object.assign({ g }, o)); if (q.to > 0) this.cone(c, a.el, a.al(q.to), q.r[1] * a.t, q.r[2] * a.t, Object.assign({ g }, o)); }); }
+    puff(c, q) { q = Object.assign({ r: 4.7, at: 3.6 }, q); return this.arms(a => this.ell(c, a.up(q.at), [q.r * a.t, q.r * a.t, q.r * 1.02 * a.t], { ax: a.ax, pat: q.pat })); }
+    cuff(c, q) { q = Object.assign({ at: 7, w: 2.2, r: 3.2, r2: 0 }, q); return this.arms(a => { if (!q.only || a.sgn === q.only) this.cone(c, a.al(q.at), a.al(q.at + q.w), q.r * a.t, (q.r2 || q.r) * a.t, q.pat && { pat: q.pat }); }); }
+    gaunt(c, trim, q) { q = Object.assign({ r: [3.2, 2.6] }, q); return this.arms(a => { if (q.only && a.sgn !== q.only) return; this.cone(c, a.al(-0.2), a.al(9.2), q.r[0] * a.t, q.r[1] * a.t, q.pat && { pat: q.pat }); if (trim !== undefined) this.cone(trim, a.al(0.1), a.al(1.2), (q.r[0] + 0.5) * a.t, (q.r[0] + 0.4) * a.t); if (q.fin !== undefined) this.cone(q.fin, add(a.al(3), mul(a.n, -2.2)), add(a.al(-3.4), mul(a.n, -5.4)), 1.5, 0.35); }); }
+    glove(c, q) { return this.arms(a => this.ell(c, a.ha, [2.5 * a.t, 2.5 * a.t, 2.7 * a.t], q)); }
+    bandage(c, line, q) { q = Object.assign({ from: 0.6, to: 9, r: [2.8, 2.45] }, q); return this.arms(a => { if (!q.only || a.sgn === q.only) this.cone(c, a.al(q.from), a.al(q.to), q.r[0] * a.t, q.r[1] * a.t, { pat: [1, line, 2, 0.22] }); }); }
+    // แขนเสื้อกว้างห้อยจากท่อนแขน (ผ้าจำลองชื่อ sleeve)
+    wide(c, trim, q) { q = Object.assign({ r: [3.6, 4.5] }, q); this.arms(a => { if (q.only && a.sgn !== q.only) return; const g = this.g(); this.cone(c, a.sj, a.el, 3.5 * a.t, q.r[0] * a.t, { g, pat: q.pat }); this.cone(c, a.el, a.al(8), q.r[0] * a.t, q.r[1] * a.t, { g, pat: q.pat, clip: [-6, 8.4] }); if (trim !== undefined) this.cone(trim, a.al(7.4), a.al(8.6), (q.r[1] + 0.35) * a.t, (q.r[1] + 0.45) * a.t, { clip: [-0.2, 1.3] }); }); for (const id of q.only ? [q.only > 0 ? 'sleeveR' : 'sleeveL'] : ['sleeveR', 'sleeveL']) { this.cloth(id, c, { r: [3, 3.3], flat: 2.4, pat: q.hem || q.pat, hem: !!q.hem, gap: 3.4, trim: q.hem && trim === undefined ? undefined : trim === undefined ? c : trim, tr: 1.35 }); } return this; }
+    pauldron(c, trim, q) {
+      q = Object.assign({ k: 1, n: 1 }, q); return this.arms(a => { if (q.only && a.sgn !== q.only) return; const s = [4.1 * a.t * q.k, 4.4 * a.t * q.k, 4.2 * a.t * q.k]; for (let i = q.n - 1; i > 0; i--) { const p = add(a.pc, mul(a.d1, i * 2.5)), h = s.map(v => v * (1 - i * 0.07)); this.ell(c, p, h, { ax: a.ax, clip: [2, -2.6, 2] }); if (trim !== undefined) this.ell(trim, p, h.map(v => v + 0.35), { ax: a.ax, clip: [2, -3, -2] }); }
+        this.ell(c, a.pc, s, { ax: a.ax, clip: [2, -2.3, 9], pat: q.pat }); if (trim !== undefined) this.ell(trim, a.pc, s.map(v => v + 0.45), { ax: a.ax, clip: [2, -2.9, -1.4] }); if (q.spike !== undefined) for (let i = 0; i < (q.spikes || 1); i++) this.cone(q.spike, add(a.pc, this.uv([a.sgn * (1.6 + i * 1.6), -i * 0.6, 3.4 - i * 1.2])), add(a.pc, this.uv([a.sgn * (5 + i * 2.6), -i * 1.2, 8.4 - i * 3.6])), 1.7 - i * 0.2, 0.35); });
+    }
+    sode(c, lace, trim, q) { q = Object.assign({ n: 4, w: 4.6, h: 1.4 }, q); return this.arms(a => { const o = mm(this.U, ry(a.sgn * 15)); for (let i = 0; i < q.n; i++) { const z = 2.4 - i * (q.h * 2 + 0.2); this.box(i ? lace : c, add(a.pc, mv(o, [a.sgn * (2.9 - z * 0.06), 0, z])), [0.75, q.w * a.t, q.h], { ax: o, rnd: 0.4 }); } this.box(trim, add(a.pc, mv(o, [a.sgn * (3 + q.n * 0.17), 0, 2.4 - q.n * (q.h * 2 + 0.2) + q.h - 0.5])), [0.8, (q.w + 0.1) * a.t, 0.5], { ax: o, rnd: 0.3 }); }); }
+
+    // ---- ของประดับ
+    // ของที่ติดบนผืนผ้า: เส้นที่ i ข้อที่ j  f(จุด, แกน [ขวา ออกนอก ขึ้น])
+    on(id, i, j, f) { const M = this.M, L = this.lines(id), a = L[i]; if (!a) return this; j = Math.min(Math.max(1, j), a.length - 1); const b = Math.floor(j), t = j - b, at = q => t && q[b + 1] ? mix3(q[b], q[b + 1], t) : q[b], d = unit(sub(at(a), a[b - 1])), p = L[Math.max(0, i - 1)], n = L[Math.min(L.length - 1, i + 1)], x0 = L.length > 1 ? sub(at(n), at(p)) : a.c, o = M.pt(this.s.hip), P = at(a); let x = unit(sub(x0, mul(d, dot(x0, d)))), y = unit(cross(d, x)); if (dot(y, sub(P, [o[0], o[1], P[2]])) < 0) { x = mul(x, -1); y = mul(y, -1); } M.abs = true; f(P, cols(x, y, mul(d, -1))); M.abs = false; return this; }
+    // สายพาดอก จากไหล่ข้าง sgn ลงเอวอีกข้าง
+    sash(c, sgn, q) { q = Object.assign({ r: 1.5, o: 0.9 }, q); const P = [this.u(sgn * 4.4 * this.sx, -2, 24.2), this.front(sgn * 4 * this.sx, 20.6, q.o), this.front(0.4 * sgn, 15.6, q.o), this.front(-3.8 * sgn * this.sx, 10.6, q.o), this.t(-6.6 * sgn * this.sx, 1.4, 5.4)], R = [this.u(sgn * 4.4 * this.sx, -2, 24.2), this.back(sgn * 3 * this.sx, 19.6, q.o), this.back(-1 * sgn, 13.6, q.o), this.t(-6.6 * sgn * this.sx, 1.4, 5.4)]; const g = this.g(); this.tube(c, P, [q.r, q.r], { g, flat: [this.uv([0, 1, 0]), 1.7], pat: q.pat }); if (!q.half) this.tube(c, R, [q.r, q.r], { g, flat: [this.uv([0, 1, 0]), 1.7], pat: q.pat }); if (q.each) q.each(P); return this; }
+    // ใบไม้หรือขนนก: โคน a ปลาย b กว้าง r  n = ทิศหน้าใบ
+    leaf(c, a, b, r, n, q) { q = q || {}; return this.tube(c, [a, mix3(a, b, q.mid || 0.45), b], [r * (q.root || 0.55), r, 0.3], Object.assign({ flat: [n, q.flat || 2.2] }, q.g && { g: q.g }, q.pat && { pat: q.pat })); }
+    heart(c, p, R, ax) { const f = ax || this.U, g = this.g(), n = mv(f, [0, 1, 0]), at = (x, z) => add(p, mv(f, [x * R, 0, z * R])); for (const x of [1, -1]) this.cone(c, at(x * 0.44, 0.3), at(0, -0.9), R * 0.52, R * 0.16, { g, flat: [n, 1.6] }); return this; }
+    gear(c, hub, p, R, ax, rot) { const f = ax || this.U, g = this.g(), n = 8; this.ell(c, p, [R * 0.82, R * 0.26, R * 0.82], { ax: f, g }); for (let i = 0; i < n; i++) { const m = mm(f, ry((rot || 0) + i * 360 / n)); this.box(c, add(p, mv(m, [0, 0, R * 0.84])), [R * 0.15, R * 0.14, R * 0.16], { ax: m, g, rnd: R * 0.05 }); } this.ell(hub, add(p, mv(f, [0, R * 0.16, 0])), [R * 0.4, R * 0.2, R * 0.4], { ax: f }); return this; }
+    star(c, p, R, ax, q) { q = Object.assign({ n: 5, in: 0.42, y: 1.6, rot: 0 }, q); const g = this.g(), f = ax || this.U, n = mv(f, [0, 1, 0]); for (let i = 0; i < q.n; i++) { const a = q.rot + i * 360 / q.n; this.cone(c, p, add(p, mv(f, [sin(a) * R, 0, cos(a) * R])), R * q.in, R * 0.12, { g, flat: [n, q.y] }); } return this; }
+    moon(c, p, R, ax, q) { q = Object.assign({ from: -128, to: 128, rot: 0, w: 0.34 }, q); const f = ax || this.U; return this.tube(c, arc(7, q.from, q.to, a => add(p, mv(f, [sin(a + q.rot) * R, 0, cos(a + q.rot) * R]))), arc(7, 0, 1, u => R * (0.06 + q.w * Math.sin(Math.PI * u))), { flat: [mv(f, [0, 1, 0]), 1.6] }); }
+    coin(c, rim, p, R, ax) { const f = ax || this.U; this.ell(rim, p, [R, R * 0.28, R], { ax: f }); this.ell(c, add(p, mv(f, [0, R * 0.1, 0])), [R * 0.74, R * 0.28, R * 0.74], { ax: f }); return this; }
+    flower(c, mid, p, R, ax) { const g = this.g(), f = ax || this.U; for (let i = 0; i < 5; i++) this.ell(c, add(p, mv(f, [sin(i * 72) * R * 0.62, 0, cos(i * 72) * R * 0.62])), [R * 0.46, R * 0.22, R * 0.46], { ax: f, g }); this.ell(mid, add(p, mv(f, [0, R * 0.2, 0])), [R * 0.26, R * 0.2, R * 0.26], { ax: f }); return this; }
+    // กุหลาบ: กลีบนอก กลีบใน ตูม   ax แกน y = หันหน้าออก
+    rose(c, c2, p, R, ax) { const f = ax || this.U, at = (a, r, y) => add(p, mv(f, [sin(a) * R * r, R * y, cos(a) * R * r])), g = this.g(), g2 = this.g(); for (let i = 0; i < 5; i++) this.ell(c, at(i * 72, 0.56, 0), [R * 0.56, R * 0.3, R * 0.5], { ax: mm(f, ry(i * 72)), g }); for (let i = 0; i < 3; i++) this.ell(c2, at(i * 120 + 30, 0.28, 0.24), [R * 0.4, R * 0.26, R * 0.34], { ax: mm(f, ry(i * 120 + 30)), g: g2 }); this.ell(c, at(0, 0, 0.44), [R * 0.24, R * 0.22, R * 0.24], { ax: f }); return this; }
+    // โซ่ตามเส้นผ้า ห่วงสลับสองสี
+    chain(id, c, c2, q) { q = Object.assign({ r: 1.5 }, q); const M = this.M; M.abs = true; for (const a of this.lines(id)) { let o = 0; for (let j = 0; j < a.length - 1; j++) { const d = sub(a[j + 1], a[j]), u = unit(d), n = Math.max(1, Math.round(len(d) / (q.r * 1.9))), x = unit(cross(u, Math.abs(u[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), y = cross(u, x); for (let i = 0; i < n; i++, o++) this.ell(o % 2 ? c2 : c, add(a[j], mul(d, (i + 0.5) / n)), [q.r * (o % 2 ? 1 : 0.5), q.r * (o % 2 ? 0.5 : 1), q.r * 1.35], { ax: cols(x, y, u) }); } if (q.end) { const n = a.length - 1; q.end(a[n], unit(sub(a[n], a[n - 1]))); } } M.abs = false; return this; }
+    skull(c, dark, p, R, ax) { const f = ax || this.U, g = this.g(), at = (x, y, z) => add(p, mul(mv(f, [x, y, z]), R)); this.ell(c, p, R, { ax: f, g }); this.box(c, at(0, 0.42, -0.8), [R * 0.42, R * 0.34, R * 0.34], { ax: f, g, rnd: R * 0.12 }); for (const x of [1, -1]) this.ell(dark, at(x * 0.4, 0.86, -0.06), [R * 0.27, R * 0.2, R * 0.3], { ax: f }); this.ell(dark, at(0, 0.98, -0.42), [R * 0.12, R * 0.1, R * 0.15], { ax: f }); return this; }
+    horn(c, P, R, q) { return this.tube(c, P, R, q); }
+    // ---- หมวกแบบต่างๆ (เรียกใน hd)
+    brim(c, q) { q = Object.assign({ r: [20, 18.5], z: 21.4, curl: 0, th: 1.9, tilt: 3 }, q); const T = mm(this.Hd, rx(q.tilt)), g = this.g(); this.ell(c, this.h(0, -1.4, q.z), [q.r[0], q.r[1], q.th], { ax: T, g, pat: q.pat }); if (q.curl) for (const x of [1, -1]) this.ell(c, this.h(x * q.r[0] * 0.77, -1.4, q.z + 2), [q.r[0] * 0.26, q.r[1] * 0.66, 2.2], { ax: mm(T, ry(-x * q.curl)), g }); return this; }
+    hood(c, trim, q) { q = Object.assign({ tip: 1, ears: 0, face: 12.4, deep: 0 }, q); const g = this.g(), Hd = this.Hd; this.ell(c, this.h(0, -2.6, 15.6), [13.9, 13.6, 14.4], { ax: Hd, g, clip: [1, -15, 5 + q.deep], pat: q.pat }); this.tube(trim, arc(11, -142, 142, a => this.h(sin(a) * q.face, 4.2 + q.deep + 1.6 * Math.cos(a * Math.PI / 180), 15.2 + cos(a) * 13.9)), [1.7, 1.7]); if (q.tip) this.tube(c, [this.h(0, -8, 25), this.h(0, -15.5, 27 + q.tip * 2, 0.3), this.h(0, -22, 23 + q.tip * 2, 0.8), this.h(0.5, -25, 15 + q.tip * 2, 1.4)], [8.6, 5.6, 3, 0.6], { g }); this.ell(c, this.h(0, -2.6, 1.6), [11.6, 10, 5], { ax: Hd, pat: q.pat }); return this; }
+    crown(c, gem, q) { q = Object.assign({ n: 7, r: [12.6, 12.2], z: 22.5, h: 6, w: 1.5 }, q); const y = -3; this.ell(c, this.h(0, y, q.z), [q.r[0], q.r[1], 12], { ax: this.Hd, clip: [2, -1.4, 1.5] }); arc(q.n, -120, 120, (a, i) => { const f = 1 + 0.4 * cos(a), p = [sin(a) * q.r[0] * 0.97, y + cos(a) * q.r[1] * 0.97]; this.cone(c, this.h(p[0], p[1], q.z + 1), this.h(p[0] * 1.08, p[1] * 1.06, q.z + 1 + q.h * f), q.w, 0.4); if (gem !== undefined && i === (q.n - 1) / 2) this.ell(gem, this.h(0, y + q.r[1] + 0.5, q.z + 0.4), [1.8, 1.2, 1.9], { ax: this.Hd }); }); return this; }
+    ears(c, inner, q) { q = Object.assign({ x: 8.4, y: -2, z: 25, h: 8, w: 3.6, out: 3.4, round: 0 }, q); for (const x of [1, -1]) { if (q.round) { this.ell(c, this.h(x * q.x, q.y, q.z + 2), [q.w * 1.12, q.w * 0.7, q.w], { ax: mm(this.Hd, ry(x * 24)) }); this.ell(inner, this.h(x * q.x, q.y + q.w * 0.45, q.z + 2), [q.w * 0.68, q.w * 0.5, q.w * 0.6], { ax: mm(this.Hd, ry(x * 24)) }); } else { const n = this.hv([0, 1, 0]); this.cone(c, this.h(x * q.x, q.y, q.z), this.h(x * (q.x + q.out), q.y - 0.6, q.z + q.h), q.w, 0.5, { flat: [n, 1.6] }); this.cone(inner, this.h(x * (q.x + 0.3), q.y + 1.4, q.z + 0.6), this.h(x * (q.x + q.out * 0.75), q.y + 0.9, q.z + q.h * 0.74), q.w * 0.56, 0.35, { flat: [n, 1.6] }); } } return this; }
+    veil(c, q) { q = Object.assign({ z: 6.4 }, q); this.ell(c, this.h(0, 1.7, q.z), [8.9, 9.6, 5.6], { ax: this.Hd, clip: [2, -5.6, 2.6], pat: q.pat }); return this; }       // ผ้าปิดปาก
+  }
+
+  // ---- เย็บผ้าจำลอง: ใช้ใน sew ของชุด
+  class Sew {
+    constructor(s, put, tie, slot) { this.s = s; this.put = (id, seg, o) => put(slot + ':' + id, seg, o); this.tie = tie; this.f = s.f; }
+    // ผืนด้านหลัง n เส้น  cut(i) = คูณความยาวสองท่อนท้ายของแต่ละเส้น (ชายขาดหรือปลายแหลม)
+    panel(id, q) { q = Object.assign({ x: 0, n: 5, w: 2.7, w1: 4.1, seg: [7.5, 7.5, 7.5, 7.5, 7.5], y: -4.6, z: 21.6, drop: 0.5, back: true, torso: true, gap: 1.7 }, q); const m = (q.n - 1) / 2, sx = this.s.sx, sy = this.s.sy, L = []; for (let i = 0; i < q.n; i++) { const o = i - m, k = q.cut ? q.cut(i) : 1; L.push(this.put(id, q.seg.map((v, j) => j > q.seg.length - 3 ? v * k : v), Object.assign({}, q.o, { a: s => s.at(q.x + o * q.w * sx, q.y * sy - (q.arc || 0) * Math.abs(o), q.z - Math.abs(o) * q.drop, s.U), d: s => mv(s.U, [q.fan ? q.fan(i) : o * 0.05, -0.2, -1]), t: s => mv(s.U, [1, 0, 0]), gap: q.gap, flut: o * 0.9, torso: q.torso, back: q.back, stiff: q.stiff || 0, gv: q.gv }))); } for (let i = 0; i < q.n - 1; i++) this.tie(L[i], L[i + 1], q.w * sx, q.w1 * sx, 0.35); return this; }
+    // วงรอบเอวหรือไหล่  from-to เป็นองศา 0 = หน้า  ไม่ครบวง = เปิดหน้า
+    ring(id, q) { q = Object.assign({ n: 10, R: [6.9, 5.4], z: 0.4, seg: [6.5, 7], flare: 0.22, fr: 'B', stiff: 0.045, gap: 1.5, wide: q.seg && q.seg.length > 2 ? 1.75 : 1.45, k: 0.3 }, q); const f = this.f, sx = this.s.sx, full = q.from === undefined, A = full ? Array.from({ length: q.n }, (_, i) => i * 360 / q.n + 180 / q.n) : arc(q.n, q.from, q.to, a => a), hd = q.fr === 'H', R = hd ? q.R : [q.R[0] * sx * (f ? 1.1 : 1), q.R[1] + (f ? 0.5 : 0)], fl = f && !hd ? q.flare * 1.35 : q.flare, L = A.map((a, i) => this.put(id, q.seg.map(v => v * (q.cut ? q.cut(i, a) : 1)), { a: s => hd ? Sew.head(s, sin(a) * R[0], cos(a) * R[1] + (q.y || 0), q.z) : s.at(sin(a) * R[0], cos(a) * R[1] + (q.y || 0), q.z, s[q.fr]), d: s => mv(s[q.fr], [sin(a) * fl, cos(a) * fl, -1]), d0: q.fr === 'B' ? s => mv(s.B, [sin(a), cos(a), -1]) : undefined, t: s => mv(s[q.fr], [cos(a), -sin(a), 0]), stiff: q.stiff, gap: q.gap, flut: a * 0.05, torso: q.torso, arms: q.arms, lane: q.fr === 'B' ? (q.lane === undefined ? 0.3 : q.lane) * cos(a) ** 2 : 0, leg: [sin(a) >= 0 ? 0 : 1, Math.abs(sin(a)) ** 0.7], hull: q.hull === undefined ? q.seg.length > 2 && q.fr === 'B' : q.hull, gv: q.gv })), w = Math.PI * (R[0] + R[1]) * (hd ? H.HEAD : 1) * (full ? 1 : (q.to - q.from) / 360) / (full ? q.n : q.n - 1); for (let i = 0; i < (full ? q.n : q.n - 1); i++) this.tie(L[i], L[(i + 1) % q.n], w, w * q.wide, q.k); return this; }
+    // แผ่นห้อยเอวทิศใดก็ได้  ang = องศารอบเอว (0 หน้า 90 ขวา)
+    flap(id, ang, q) { q = Object.assign({ n: 3, w: 3, seg: [5.8, 6], z: 1, R: [6.4, 6.2], out: 0.22, stiff: 0.02 }, q); const L = [], sx = this.s.sx; for (let i = 0; i < q.n; i++) { const o = (i - (q.n - 1) / 2) * q.w; L.push(this.put(id, q.seg.map(v => v * (q.cut ? q.cut(i) : 1)), { a: s => s.at(sin(ang) * q.R[0] * sx + cos(ang) * o, cos(ang) * q.R[1] - sin(ang) * o - Math.abs(o) * 0.12 * Math.sign(cos(ang)), q.z, s.B), d: s => mv(s.B, [sin(ang) * q.out, cos(ang) * q.out, -1]), t: s => mv(s.B, [cos(ang), -sin(ang), 0]), gap: 1.7, flut: i * 0.8, stiff: q.stiff })); } for (let i = 0; i < q.n - 1; i++) this.tie(L[i], L[i + 1], q.w, q.w * 1.08, 0.5); return this; }
+    // เส้นเดียว: ผ้าพันคอ ริบบิ้น หาง  a = จุดผูก d = ทิศ (ฟังก์ชันของโครง s)
+    tail(id, a, d, seg, q) { this.put(id, seg, Object.assign({ a, d, t: s => mv(s.U, [1, 0, 0]), gap: 1.2, torso: true, flut: id.length + (q && q.flut || 0) }, q)); return this; }
+    sleeves(q) { q = Object.assign({ seg: [4.6, 5], at: [1.4, 4.8, 8], gap: 1 }, q); for (const g of [1, -1]) { const L = q.at.map((l, i) => this.put(g > 0 ? 'sleeveR' : 'sleeveL', q.seg.map(v => v * (0.62 + 0.38 * i / (q.at.length - 1))), { a: s => { const a = s.arms.find(x => x.sgn === g); return add(add(a.el, mul(unit(sub(a.ha, a.el)), l)), [0, 0, -1.4]); }, d: () => [0, 0, -1], t: s => { const a = s.arms.find(x => x.sgn === g); return unit(sub(a.ha, a.el)); }, gap: q.gap, torso: true, flut: i + g })); for (let i = 0; i < L.length - 1; i++) this.tie(L[i], L[i + 1], 3.3, 3.8, 0.4); } return this; }
+    // จุดบนหัว (หน่วยหัว)
+    static head(s, x, y, z) { return add(s.neck, mul(mv(s.H, [x * H.SLIM, y, z]), H.HEAD)); }
+  }
+  Object.assign(H, { Tailor, Sew, arc });
+
+  // ==== โครงชุดเพิ่ม  ใช้ชื่อเป็น kind ใน AldriaGear.SETS ได้ทันที ลงสีผ่าน paint เหมือนโครงเดิม
+  // robe ชุดยาวแขนกว้าง (สายผ้าเวท)  ninja ชุดพันตัวกับผ้าพันคอสองหาง (หนังเบา)  coat โค้ตยาวเปิดหน้า  hunter ผ้าคลุมไหล่กับฮู้ดพับหลังและสายสะพาย (พราน)
+  const { CLOTH, GOLD, PANTS, CAPE, WHITE, GEM, GLOVE } = H.MAT, P = H.PAT;
+  const trail = (w, id, x, q) => w.tail(id, s => s.at(x * 2.4, -5.2, 23, s.U), s => mv(s.U, [x * 0.2, -0.7, -0.6]), [6, 6.4, 6.6, 6.4], Object.assign({ gv: 0.55, dr: 1.4, back: true, flut: x }, q));
+  const coat = (w, q) => w.ring('coat', Object.assign({ from: 50, to: 310, n: 10, R: [7.8, 6.2], z: 3.6, fr: 'U', seg: [6.8, 7, 7, 6.4], flare: 0.22, gap: 1.9 }, q));
+  Object.assign(H.FRAMES, {
+    robe: {
+      hair: 1, helmet(k) { k.hd(k => { const g = k.g(); k.brim(CLOTH, { r: [20.5, 19], z: 20.8, th: 1.8 }).tube(CLOTH, [k.h(0, -2, 22), k.h(0, -3, 32), k.h(1, -7, 41, 0.4), k.h(3, -14, 47, 1)], [12.4, 8.8, 5, 0.8], { g }).ell(GOLD, k.h(0, -2.2, 23.8), [13, 13, 9], { ax: k.Hd, clip: [2, -1.8, 1.7] }).ell(GEM, k.h(0, 10.8, 24.6), [2.4, 1.4, 2.4], { ax: k.Hd }); }); },
+      top(k) { k.shirt(CLOTH).wide(CLOTH, GOLD).glove(GLOVE).cloth('cape', CAPE, { r: [2.2, 2.9], trim: GOLD, tr: 1.3 }).mantle(CAPE, GOLD, { z0: 0.8 }).collar(CAPE, { r: 5.2, h: 3.4, open: 60, w: 1.6 }).ell(GEM, k.u(0, 8 + (k.f ? 0.8 : 0), 19.8), [2, 1.3, 2.2], { ax: k.U }); },
+      bottom(k) { k.pants(PANTS).boots(LEATHER, { top: 6, cuff: GOLD }); if (!k.sit) k.skirt(CLOTH, GOLD).cloth('tab', WHITE, { r: [2.4, 2.7], flat: 2.1, trim: GOLD, tr: 1.2 }); k.belt(LEATHER, GOLD, { bw: 2 }); },
+      sew: { top(w) { w.sleeves().panel('cape', { n: 5, w: 2.9, w1: 4.4, seg: [7.4, 7.4, 7.4, 7.4, 7] }); }, bottom(w) { w.ring('skirt', { n: 13, seg: [8.2, 8.4, 8.4], flare: 0.2 }).flap('tab', 0, { n: 2, w: 2.6, z: 1.8, seg: [7.4, 7.6, 5] }); } }
+    },
+    ninja: {
+      hair: 2, helmet(k) { k.hd(k => k.hood(CAPE, CLOTH, { tip: 0 }).veil(CLOTH)); },
+      top(k) { k.kimono(CLOTH, CAPE, PANTS).sleeve(CLOTH, { r: [3.2, 2.8, 2.5] }).bandage(WHITE, LEATHER, { from: 1.6 }).cuff(GOLD, { at: 0.8, w: 1.1, r: 3.1 }).glove(GLOVE).pauldron(STEEL, GOLD, { k: 0.94 }).collar(CAPE, { r: 5, h: 2.4, w: 2.4, open: 0, z: 22.4 }).strand('scarf', CAPE, [2.4, 3, 3.1, 2.9, 0.6], { flat: 1.4 }); },
+      bottom(k) { k.baggy(PANTS, [4.6, 4.4, 3.4, 8]).wrap(WHITE, LEATHER, { from: 7 }).sandal(PANTS, LEATHER, CAPE); if (!k.sit) k.cloth('front', CLOTH, { r: [2.7, 2.9], flat: 1.8, trim: GOLD, tr: 1 }); k.belt(CAPE, STEEL, { w: 1.6 }).pouch(LEATHER, LEATHER, 6.4, -2.4, 1.6, 1.1); },
+      sew: { top(w) { trail(w, 'scarf', 1); trail(w, 'scarf', -1); }, bottom(w) { w.flap('front', 0, { n: 2, seg: [6, 6.4] }); } }
+    },
+    coat: {
+      hair: 1, helmet(k) { k.hd(k => { const a = mm(k.Hd, rx(4)), g = k.g(); k.brim(LEATHER, { r: [21, 19], curl: 20 }).ell(LEATHER, k.h(0, -2, 26), [11.8, 12.2, 8.4], { ax: a, g }).ell(CAPE, k.h(0, -2, 24.6), [12.6, 13, 9], { ax: a, clip: [2, -1.6, 1.8] }).ell(GOLD, k.h(0, 11.2, 25), [1.9, 1.1, 1.7], { ax: k.Hd }); }); },
+      top(k) { k.shirt(CLOTH).sleeve(LEATHER, { r: [3.7, 3.3, 3.2] }).cuff(CAPE, { at: 6.4, w: 2.4, r: 3.6 }).glove(GLOVE).vest(LEATHER, { gap: 3.6, out: 1.2 }).lapel(CAPE, { x: 4.8, z: 10.6, w: 2 }).waist(LEATHER).cloth('coat', LEATHER, { r: [2.7, 3.4], flat: 1.9, trim: CAPE, tr: 1.4 }).ell(CAPE, k.u(0, 1, 23.2), [5.5 * k.sx, 5.2, 2.4], { ax: k.U }); for (let i = 0; i < 3; i++) k.ell(GOLD, k.front(0, 15.4 - i * 2.8, 0.5), 0.85); },
+      bottom(k) { k.pants(PANTS).hips(PANTS).boots(LEATHER, { top: 6.4, cuff: CAPE, heel: 1, r: [3.6, 3] }).belt(LEATHER, GOLD, { bw: 2.4 }); },
+      sew: { top(w) { coat(w); } }
+    },
+    hunter: {
+      hair: 2, helmet(k) { k.hd(k => k.hood(CAPE, GOLD, { tip: 0.6 })); },
+      top(k) { k.shirt(CLOTH).sleeve(CLOTH, { r: [3.2, 2.8, 2.5] }).gaunt(LEATHER, GOLD, { r: [3, 2.6] }).glove(GLOVE).sash(LEATHER, 1, { r: 1.4, each: q => k.box(GOLD, add(q[2], k.uv([0, 1, 0])), [1.5, 0.5, 1.5], { ax: k.U, rnd: 0.3 }) }).cloth('cloak', CAPE, { r: [2.7, 3.4], flat: 1.9, trim: GOLD, tr: 1.2 }).collar(CAPE, { r: 5.4, h: 2, w: 2.2, open: 26, z: 22.6 }); const g = k.g(); k.ell(CAPE, k.u(0, -6.8, 22.6), [6.6 * k.sx, 3.8, 4], { ax: k.U, g }).cone(CAPE, k.u(0, -8, 21), k.u(0, -9.6, 15), 3.8, 0.8, { g }); },
+      bottom(k) { k.pants(PANTS).hips(PANTS).boots(LEATHER, { top: 5.6, cuff: WHITE, cw: 1.8, r: [3.5, 2.9] }).belt(LEATHER, GOLD, { bw: 2 }).pouch(LEATHER, CAPE, 6.4, 3, 0.8, 1.15).pouch(LEATHER, CAPE, -6.6, 2.6, 0.8, 1.15); },
+      sew: { top(w) { w.ring('cloak', { from: 34, to: 326, n: 11, R: [8.4, 6], z: 22.2, fr: 'U', seg: [5.4, 5.6, 5.4], flare: 0.5, stiff: 0.03, arms: true, torso: true, gap: 1.8, wide: 1.9 }); } }
+    }
+  });
+  H.trail = trail; H.coat = coat;
 })();
