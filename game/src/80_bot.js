@@ -88,7 +88,7 @@ G.fastCampaign = async (runs, maxSec) => {
 
 // the gear the design's typical player wears at a level (the sample build's affixes at typical quality and its powers)
 G.typicalGear = (pl, no) => {
-  const L = pl.level, p = G.presetFor(pl.sin), st = G.E.presetAt(p, L), q = G.E.qTypical(L);
+  const L = pl.level, p = G.presetOf(pl), st = G.E.presetAt(p, L), q = G.E.qTypical(L);
   const keyOf = { 'อาวุธ': 'w', 'เครื่องประดับ': 'a', 'หมวก': 'h', 'เสื้อ': 't', 'กางเกง (รวมรองเท้า)': 'b', 'มือรอง: โล่': 's' };
   for (const [slot, it] of Object.entries(st.items.slots)) {
     const k = keyOf[slot]; if (!k) continue;

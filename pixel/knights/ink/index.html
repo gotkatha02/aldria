@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>อัศวินลายเส้นแบบแมพ</title>
+<meta name="claude:search" content="Playable test of seven human knights drawn as smooth ink-line cartoons to match hand-drawn isometric dungeon maps. Tap to walk in eight directions, tap a straw dummy to run a three-hit weapon combo, switch knights and switch between four map moods.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=Noto+Sans+Thai:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2a1f2c;--key:#43334a;--ink:#fbf3e4;--soft:#d3c3cd;--line:#6d5674;--sin:#cf4540}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1080px;margin:0 auto;padding:16px max(16px,3vw) 44px}
+h1,h2{font-family:Mitr,"Noto Sans Thai",sans-serif;font-weight:500;margin:0;line-height:1.2}
+h1{font-size:clamp(24px,4vw,34px)}h2{font-size:20px}
+header{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;margin-bottom:12px}header p{margin:0;font-size:14px;color:var(--soft)}
+button{font:400 15px/1.2 "Noto Sans Thai",sans-serif;color:var(--ink);background:var(--key);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 13px;cursor:pointer}
+button:hover{border-color:var(--ink)}button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#2a1f2c;font-weight:500}
+button i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+#atk{background:#f2b63c;border-color:#f2b63c;color:#2a1f2c;font-weight:500}
+.box{position:relative;overflow:hidden;border-radius:12px;background:#1c1420;height:380px}
+canvas{display:block}#stage{touch-action:manipulation;cursor:pointer;width:100%;height:100%}
+#load{position:absolute;inset:auto 10px 10px auto;padding:4px 12px;border-radius:8px;background:rgba(36,23,34,.85);font-size:14px}#load:empty{display:none}
+.tag{position:absolute;left:10px;top:10px;padding:6px 12px;border-radius:8px;background:rgba(36,23,34,.82);pointer-events:none;line-height:1.35}
+.tag b{font:500 16px Mitr,"Noto Sans Thai",sans-serif}.tag span{display:block;font-size:14px;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.set{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;margin-top:12px}.set>span{line-height:44px;font-size:15px;color:var(--soft)}.set>div{display:flex;flex-wrap:wrap;gap:8px}
+section{margin-top:30px}#eight{width:100%;height:auto;margin-top:12px;background:#b9935f;border-radius:12px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>อัศวินลายเส้นแบบแมพ</h1><p>แตะพื้นเพื่อเดิน แตะหุ่นเพื่อโจมตี</p></header>
+<div class="box"><canvas id="stage" role="img" aria-label="ลานทดลอง"></canvas><div class="tag"><b id="name"></b><span id="wn"></span></div><div id="load" role="status">กำลังโหลด</div></div>
+<div class="row"><button id="atk">คอมโบ</button><button id="run">วิ่ง</button><button id="cast">ชูอาวุธ</button><button id="sit">นั่ง</button><button id="hurt">โดนตี</button><button id="down">ล้ม</button></div>
+<div class="set"><span>อัศวิน</span><div id="who"></div></div>
+<div class="set"><span>ฉาก</span><div id="map"></div></div>
+<div class="set"><span>กลืนฉาก</span><div><button id="b0">น้อย</button><button id="b1">กลาง</button><button id="b2">มาก</button></div></div>
+<div class="set"><span>ซูม</span><div><button id="z1">ไกล</button><button id="z2">กลาง</button><button id="z3">ใกล้</button></div></div>
+<section><h2>ดูครบ 8 ทิศ</h2><div class="row" id="mvs"></div><canvas id="eight" role="img" aria-label="ท่าที่เลือกในทั้ง 8 ทิศ"></canvas></section>
+</main>
+<script src="meta.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

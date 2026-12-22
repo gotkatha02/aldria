@@ -64,7 +64,7 @@ select{width:100%}
 #tree .n.hit{opacity:1;stroke:var(--mid);stroke-width:.12}
 #tree .n.sel{stroke:var(--acc);stroke-width:.14;opacity:1}
 #tree .n.start{opacity:1;stroke:#fff;stroke-width:.1}
-#tree text{font:600 .42px Prompt,system-ui,sans-serif;fill:#cfc8f0;pointer-events:none;text-anchor:middle}
+#tree text{font:600 .64px Prompt,system-ui,sans-serif;fill:#cfc8f0;pointer-events:none;text-anchor:middle}
 .tz{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
 .tz button{width:44px;padding:0;font-size:20px;background:rgba(26,22,55,.9)}
 .tinfo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;min-height:72px}

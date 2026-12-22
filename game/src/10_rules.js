@@ -88,15 +88,17 @@
     if (!cfg.gems.length) cfg.gems = [G.starterMain(pl)];
     const rep = E.report(cfg, { dungeon: pl.lastDungeon || E.dungeonForLevel(L) });
     const gm = gearMult(pl, over);
-    const dps = rep.dps_st * gm.dmg, dpsPack = rep.dps_pk * gm.dmg;
+    // the game pays with chakra (53_support.js), not SP: the numbers of a fight that never runs out of SP
+    const dps = rep.main_dps * rep.r.st_u / E.C.DMAIN * gm.dmg, dpsPack = rep.main_dps * rep.r.pk_u / E.C.DMAIN * gm.dmg;
     // each gem's share of single-target damage (from the engine's 60 s fight log)
-    const sh = rep.r.share_st || {}; let tot = 0; for (const k in sh) tot += sh[k];
+    const sh = rep.r.share_u || {}; let tot = 0; for (const k in sh) tot += sh[k];
     const frac = {};
     for (const k in sh) frac[k] = tot > 0 ? sh[k] / tot : 0;
     const fd = Object.assign({}, rep.fdef);
     fd.def_ *= gm.def; fd.max_hp *= gm.hp;
     const affSum = key => { let s = 0; for (const k of G.SLOTS) { const it = (over && k in over) ? over[k] : pl.equip[k]; if (it) for (const a of it.aff) if (a[0] === key) s += a[1]; } return s; };
-    const move = 1 + affSum('move') / 100;
+    const treeMove = cfg.nodes.reduce((v, id) => v + E.NODE.get(id).mods.reduce((q, m) => q + (m[0] === 'move' ? m[1] : 0), 0), 0);   // some keystones trade speed for power
+    const move = Math.max(0.7, 1 + affSum('move') / 100 + treeMove);
     const cdr = Math.min(0.4, affSum('cdr') / 100);
     return { cfg, rep, dps, dpsPack, frac, main: rep.r.main || cfg.gems[0], def: fd, maxHp: fd.max_hp, gear: gm, move, cdr,
              score: rep.cmp ? rep.cmp.score : 1, L };
@@ -121,19 +123,28 @@
     for (const x of list) if (x.L <= L) best = x;
     return best;
   };
-  G.starterMain = pl => (G.loadoutFor(pl.sin, pl.level) || { gems: ['ฟาดเต็มแรง'] }).gems[0];
+  // a ninja kit (design/ninja/ninja.json) replaces the sin's recommended skills, runes and tree when the player picks one
+  G.kitOf = pl => (pl && pl.kit && G.NINJA && G.NINJA.kits.find(k => k.key === pl.kit)) || null;
+  G.kitLoadout = (k, pl) => {
+    const list = k.presets[pl.sin].levels; let best = list[0];
+    for (const x of list) if (x.L <= pl.level) best = x;
+    return best;
+  };
+  G.loadoutOf = pl => { const k = G.kitOf(pl); return k ? G.kitLoadout(k, pl) : G.loadoutFor(pl.sin, pl.level); };
+  G.starterMain = pl => (G.loadoutOf(pl) || { gems: ['ฟาดเต็มแรง'] }).gems[0];
   G.presetFor = sin => {
     const own = D.presets.filter(p => p.sin === sin);
     return own.find(p => E.groupOf(p.weapon) === 'ประชิดมือเดียว') || own[0];
   };
   // the passive tree and ascendancy the sin's sample build takes at level L (the player can change them)
+  G.presetOf = pl => { const k = G.kitOf(pl); return (k && k.presets[pl.sin]) || G.presetFor(pl.sin); };
   G.autoTree = (pl) => {
-    const p = G.presetFor(pl.sin);
+    const p = G.presetOf(pl);
     const st = E.presetAt(p, pl.level);
     return { nodes: st.nodes, asc: p.asc, notables: (p.typical.asc || []).length ? (st.notables.length ? st.notables : []) : [] };
   };
   G.fullAscList = (pl) => {
-    const p = G.presetFor(pl.sin);
+    const p = G.presetOf(pl);
     const runs = (p.typical && p.typical.asc) || [];
     const last = runs.length ? runs[runs.length - 1][2] : [];
     return { asc: p.asc, notables: last };
