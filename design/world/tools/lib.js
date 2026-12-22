@@ -30,7 +30,9 @@ function roleScale() {
   for (const k in MON.roles) { const b = R.kind_role.hp[k] || 1; o.elite[k] = round((T.elite_role[k] || 1) / b); o.miniboss[k] = round((T.lord_role[k] || 1) / b); } return o;
 }
 const spread = (cal, key) => Array.from({ length: 99 }, (_, i) => round(between(R.anchors, key.split('.').reduce((o, k) => o[k], cal), i + 1), 4));
-const fieldScale = cal => ({ hp: { normal: spread(cal, 'hp.normal'), elite: spread(cal, 'hp.elite'), miniboss: spread(cal, 'hp.miniboss') }, dmg: { normal: spread(cal, 'dmg.normal'), elite: spread(cal, 'dmg.elite'), miniboss: spread(cal, 'dmg.miniboss') }, role_hp: roleScale(), xp: cal.xp ? spread(cal, 'xp') : Array(99).fill(1) });
+// ตัวคูณระหว่างจุดวัด: ลากเส้นที่ค่าหลังคูณ (HP จริง) ไม่ใช่ที่ตัวคูณ เพราะตารางเดิมกระโดดเป็นขั้นที่บางเลเวล ถ้าลากที่ตัวคูณ HP จะตกหลังขั้นนั้น
+const over = (ys, base) => { const at = R.anchors.map((a, i) => ys[i] * base(MON.levels[a - 1])); return Array.from({ length: 99 }, (_, i) => round(between(R.anchors, at, i + 1) / base(MON.levels[i]), 5)); };
+const fieldScale = cal => ({ hp: Object.fromEntries(['normal', 'elite', 'miniboss'].map(k => [k, over(cal.hp[k], b => b.hp[k])])), dmg: Object.fromEntries(['normal', 'elite', 'miniboss'].map(k => [k, over(cal.dmg[k], b => b.damage_unit)])), role_hp: roleScale(), xp: cal.xp ? spread(cal, 'xp') : Array(99).fill(1) });
 const zoneOf = L => ZS.find(z => z.path && L >= z.path[0] && L < (z.n === 15 ? 100 : z.path[1]));      // โซนที่คนเลเวลนี้อยู่ตามทางหลัก
 const mapFor = (z, L) => { const f1 = W.MAPS[nn(z.n) + '_f1']; return L <= f1.lv[1] ? nn(z.n) + '_f1' : nn(z.n) + '_f2'; };
 const median = a => { const b = a.slice().sort((x, y) => x - y), n = b.length; return n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2; }, mean = a => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
