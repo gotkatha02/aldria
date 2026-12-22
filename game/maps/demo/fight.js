@@ -15,7 +15,7 @@
     }
     life(m) { return LIFE[m.kind] * (m.hp || 1); }
     strike(m, n) {
-      if (m.dead || m.wait > 0) return; m.hurt = (m.hurt || 0) + n; if (m.hurt < this.life(m) - 1e-6) { if (m.view) m.view.play('hurt'); return; }
+      if (m.dead || m.wait > 0) return; m.hurt = (m.hurt || 0) + n; if (m.hurt < this.life(m) - 1e-6) { if (m.view) m.view.hp(1 - m.hurt / this.life(m)).play('hurt'); return; }
       m.dead = true; this.awake.delete(m); this.dead.push(m); this.kills++; this.pop(m.x, m.y, m.gold ? '#ffd34e' : '#f3ead8'); if (m.view && this.gone.length < 40) { m.view.play('die'); this.gone.push(m); }      // ซากเล่นท่าตายให้จบ
     }
     hurt(n, quiet) { this.hp = Math.max(quiet ? 1 : 0, this.hp - n); this.hurtT = 0; if (this.hp <= 0) { this.hp = 100; this.ui.down(); } }
@@ -56,7 +56,7 @@
     }
     // ช่อง actors ของตัววาด: ซาก วิญญาณ และละออง เรียงหน้าหลังกับกำแพง
     actors(dt) {
-      const L = []; for (const m of this.gone) L.push({ x: m.x, y: m.y, w: 220, h: 170, draw(g, x, y, s) { m.view.update(dt); m.view.draw(g, x, y, s); } }); for (const a of this.allies) if (a.view) L.push({ x: a.x, y: a.y, w: 220, h: 170, draw(g, x, y, s) { a.view.update(dt); g.globalAlpha = 0.6; a.view.draw(g, x, y, s); g.globalAlpha = 1; } });
+      const L = []; for (const m of this.gone) L.push({ x: m.x, y: m.y, w: m.view.r * 12, h: m.view.h * 1.8 + 40, draw(g, x, y, s) { m.view.update(dt); m.view.draw(g, x, y, s); } }); for (const a of this.allies) if (a.view) L.push({ x: a.x, y: a.y, w: A.ROOM.normal[0] * 2, h: A.ROOM.normal[1], draw(g, x, y, s) { a.view.update(dt); g.globalAlpha = 0.6; a.view.draw(g, x, y, s); g.globalAlpha = 1; } });
       for (const f of this.fx) { const q = f.t / f.d; if (f.k === 'pop') L.push({ x: f.x, y: f.y, w: 90, h: 80, draw(g, x, y, s) { g.fillStyle = f.c; for (let i = 0; i < 6; i++) { const a = i * 1.05; g.globalAlpha = 1 - q; g.beginPath(); g.arc(x + Math.cos(a) * 34 * q * s, y - 26 * s + Math.sin(a) * 24 * q * s, 7 * (1 - q) * s, 0, 7); g.fill(); } g.globalAlpha = 1; } }); if (f.k === 'streak') L.push({ x: f.x, y: f.y, w: 70, h: 90, draw(g, x, y, s) { g.fillStyle = f.c; g.globalAlpha = 0.6 * (1 - q); g.beginPath(); g.ellipse(x, y - 34 * s, 30 * s * (1 - q), 44 * s * (1 - q * 0.5), 0, 0, 7); g.fill(); g.globalAlpha = 1; } }); }
       return L;
     }

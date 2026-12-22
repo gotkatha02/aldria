@@ -59,8 +59,8 @@
   // คลังภาพที่จำไว้   เปลี่ยนขนาด (old = คลังเดิม): ใช้ภาพเดิมย่อขยายไปก่อน เกมจะได้ไม่ค้างรอวาดใหม่ แล้วเรียก sharpen() วาดให้คมทีละชิ้น
   class Memo {
     constructor(scale, old) { this.scale = scale; this.c = new Map(); this.old = old && old.c; this.k = old ? scale / old.scale : 1; this.soft = []; }
-    take(id, make) { let s = this.c.get(id); if (s) return s; const o = this.old && this.old.get(id); if (o && o.img) { s = stretch(o, this.k); if (this.k > 1) this.soft.push([s, make]); } else s = make(); this.c.set(id, s); return s; }
-    sharpen() { const q = this.soft.pop(); if (q) Object.assign(q[0], q[1]()); return !!q; }
+    take(id, make) { let s = this.c.get(id); if (s) return s; const o = this.old && this.old.get(id); if (o && o.img) { s = stretch(o, this.k); s.soft = this.k > 1 || !!o.soft; if (s.soft) this.soft.push([s, make]); } else s = make(); this.c.set(id, s); return s; }
+    sharpen() { const q = this.soft.pop(); if (q) Object.assign(q[0], q[1](), { soft: false }); return !!q; }
   }
   // จุดยึดลงพิกเซลพอดีเหมือนเดิม
   function stretch(o, k) { const X = Math.ceil(o.X * k), Y = Math.ceil(o.Y * k), cv = document.createElement('canvas'), w = o.img.width, h = o.img.height; cv.width = Math.max(1, X + Math.ceil((w - o.X) * k)); cv.height = Math.max(1, Y + Math.ceil((h - o.Y) * k)); cv.getContext('2d').drawImage(o.img, X - o.X * k, Y - o.Y * k, w * k, h * k); return Object.assign({}, o, { img: cv, X, Y }); }
