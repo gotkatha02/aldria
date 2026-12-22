@@ -5,7 +5,7 @@ require(path.join(W0, 'src/build.js')); const W = globalThis.AldriaWorld || requ
 for (const z of fs.readdirSync(path.join(W0, 'zones')).sort()) for (const f of fs.readdirSync(path.join(W0, 'zones', z))) if (/^map/.test(f)) require(path.join(W0, 'zones', z, f));
 const rand = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const RUN = 240 * 1.35, len = (m, a, b) => { const P = A.findPath(m, a.x, a.y, b.x, b.y); if (!P) return Math.hypot(a.x - b.x, a.y - b.y) * 1.3; let l = 0, q = a; for (const p of P) { l += Math.hypot(p.x - q.x, p.y - q.y); q = p; } return l; };
-const mapOf = (z, k) => { const id = 'z' + String(z).padStart(2, '0') + '_' + k; return W.load(W.has(id) ? id : 'z01_' + k); };
+const MAPS = {}, mapOf = (z, k) => { const id = 'z' + String(z).padStart(2, '0') + '_' + k, n = W.has(id) ? id : 'z01_' + k; return MAPS[n] || (MAPS[n] = W.load(n)); };      // สร้างแมพละครั้งเดียว
 const near = (L, p) => L.reduce((b, q) => Math.hypot(q.x - p.x, q.y - p.y) < Math.hypot(b.x - p.x, b.y - p.y) ? q : b);
 // ล่ามอน: เดินไปฝูงใกล้สุด ฆ่าตัวละ 4 ที (เกณฑ์ใบ 60: 3-5) ตีวิละ 1.6 ที โดนพร้อมกัน 2 ตัว เก็บของฝูงละ 1 วิ   คืนจำนวนตัวต่อนาที
 function hunt(m, mins, rng) { let t = 0, n = 0, at = m.warps[Math.floor(rng() * m.warps.length)], left = m.groups.filter(g => g.kind !== 'miniboss').map(g => ({ g, x: m.monsters[g.first].x, y: m.monsters[g.first].y })); while (t < mins * 60 && left.length) { const q = near(left, at); left = left.filter(v => v !== q); t += len(m, at, q) / RUN + Math.ceil(q.g.count / 2) * 4 / 1.6 + 1; n += q.g.count; at = q; } return n / t * 60; }
