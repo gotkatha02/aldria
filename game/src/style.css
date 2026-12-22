@@ -8,7 +8,7 @@
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
 button, select, input { font: inherit; color: inherit; }
 button { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer; transition: transform .08s, background .15s; }
-button:hover:not([disabled]) { background: #3a2d54; }
+@media (hover: hover) { button:where(:hover:not([disabled])) { background: #3a2d54; } }      /* weak on purpose: a button with its own colour keeps it, and a finger leaves no dark button behind */
 button:active:not([disabled]) { transform: scale(.97); }
 button[disabled] { opacity: .45; cursor: default; }
 button.primary { background: #ffc23d; color: #21161f; border: 2.5px solid #21161f; font-weight: 600; box-shadow: 0 3px 0 #21161f; }
