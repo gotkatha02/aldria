@@ -5,13 +5,13 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 if (process.send) {
-  const { G, X, hero, farm } = require('./game'); G.botClear = 0.8;
+  const { G, X, hero, farm } = require('./game'); G.botClear = 0.8; G.botSkill = 0.75; G.botReact = 0.25;
   process.on('message', j => { if (!j) process.exit(0); if (j.norm) for (const k in j.norm) X.B.NORM[k] = j.norm[k]; const r = farm(hero(G.D.presets[j.i], 99), j.no, { seed: j.seed, dif: j.dif || 0 }), f = r.f.filter(x => x[0] < 4), b = r.f.filter(x => x[0] === 4).pop(); process.send({ no: j.no, i: j.i, t: r.t, win: r.win, lost: r.lost, ft: f.reduce((a, x) => a + x[1], 0), fk: f.reduce((a, x) => a + x[3], 0), bt: b ? b[1] : 0, bk: b ? b[3] : 0 }); });
   process.send('ready');
 } else (async () => {
   const { fork } = require('child_process'), os = require('os'), X = require('../src/rules.js'), save = require('./balance'), med = a => { a = a.slice().sort((x, y) => x - y); const n = a.length; return n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2; }, mean = L => L.reduce((a, b) => a + b, 0) / L.length;
   const pool = jobs => new Promise(res => { let n = 0; const out = []; for (let w = 0; w < os.cpus().length; w++) { const c = fork(__filename); c.on('message', m => { if (m !== 'ready' && out.push(m) === jobs.length) res(out); c.send(n < jobs.length ? jobs[n++] : null); }); } });
-  const FIT = process.argv.includes('--fit'), N = JSON.parse(JSON.stringify(FIT ? X.B.NORM0 : X.B.NORM)), N0 = X.B.NORM0, GOAL = { bt: 75, fk: 0.9, bk: 0.7 }, clamp = (v, a, b) => Math.max(a, Math.min(b, v)); let T;
+  const FIT = process.argv.includes('--fit'), N = JSON.parse(JSON.stringify(FIT ? X.B.NORM0 : X.B.NORM)), N0 = X.B.NORM0, GOAL = { bt: 75, fk: 1.4, bk: 0.9 }, clamp = (v, a, b) => Math.max(a, Math.min(b, v)); let T;
   for (let pass = 0; pass < (FIT ? 6 : 1); pass++) {
     const jobs = []; for (let no = 1; no <= 7; no++) for (let i = 0; i < 14; i++) for (let s = 0; s < (FIT ? 1 : 2); s++) jobs.push({ no, i, seed: 40 + i + s * 50, norm: N }); const R = await pool(jobs); T = {};
     for (let no = 1; no <= 7; no++) { const L = R.filter(r => r.no === no); T[no] = { min: mean(L.map(r => r.t)) / 60, lo: Math.min(...L.map(r => r.t)) / 60, hi: Math.max(...L.map(r => r.t)) / 60, win: L.filter(r => r.win).length, n: L.length, lost: mean(L.map(r => r.lost)), ft: med(L.map(r => r.ft)), fk: med(L.map(r => r.fk)), bt: med(L.map(r => r.bt)), bk: med(L.map(r => r.bk)) }; const t = T[no];
@@ -21,7 +21,7 @@ if (process.send) {
   if (FIT) save({ NORM: N });
   if (process.argv.includes('--write')) fs.writeFileSync(path.join(__dirname, '../../../design/endgame/farm_report.md'), `# ดันฟาร์มเปล่า: เวลาและความยาก
 
-สร้างจาก \`node game/endgame/tools/sim_farm.js --write\` บอตเล่นเกมจริง 14 บิ้ว Lv 99 ของทั่วไป ความยากปกติ ไม่มีกุญแจ ไม่มีเรื่องประจำรอบ เก็บ 80% ของฝูง บิ้วละ 2 รอบต่อดัน seed ตายตัว
+สร้างจาก \`node game/endgame/tools/sim_farm.js --write\` บอตเล่นเกมจริง 14 บิ้ว Lv 99 ของทั่วไป ความยากปกติ ไม่มีกุญแจ ไม่มีเรื่องประจำรอบ เก็บ 80% ของฝูง เห็นวงเตือน 3 ใน 4 วงและขยับช้าไป 0.25 วิ บิ้วละ 2 รอบต่อดัน seed ตายตัว
 
 | ดัน | นาทีต่อรอบ | เร็วสุด–ช้าสุด | ผ่าน | แพ้ต่อรอบ | HP ที่เสีย 2 ชั้น (หลอด) | สู้บอส | HP ที่เสียกับบอส |
 |---|---|---|---|---|---|---|---|

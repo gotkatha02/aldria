@@ -5,7 +5,7 @@
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path'), { fork } = require('child_process'), arg = k => { const i = process.argv.indexOf(k); return i < 0 ? null : process.argv[i + 1]; };
 if (process.send) {
-  const { G, hero, farm } = require('./game'); G.botClear = 0.8; const P = G.D.presets;
+  const { G, hero, farm } = require('./game'); G.botClear = 0.8; G.botSkill = 0.75; G.botReact = 0.25; const P = G.D.presets;
   process.on('message', j => { if (!j) process.exit(0); const p = P[j.i], r = farm(hero(p, 99), j.no, { seed: j.seed, mods: j.mods, twists: j.twists || [], relics: j.relics || [], dif: j.dif || 0 }); process.send(Object.assign(j, { t: r.t, taken: r.taken, lost: r.lost, win: r.win, f: r.f.filter(x => !x[2]).map(x => x[0] + ':' + x[4]) })); });
   process.send('ready');
 } else main();
@@ -33,7 +33,7 @@ async function main() {
 |---|---|---|---|---|---|---|---|---|---|
 ${L.map(m => { const r = out[m.id]; return `| ${C[m.c]} | ${m.name} | ${m.text} | ×${r.T.toFixed(2)} | ${r.dt >= 0 ? '+' : ''}${r.dt.toFixed(1)} | ${r.dl >= 0 ? '+' : ''}${r.dl.toFixed(2)} | ×${r.E.toFixed(2)} | +${Math.round(REWARD[m.id] * 100)}% | ${r.win}/14 | ${r.k.toFixed(2)} |`; }).join('\n')}
 
-บอตเห็นวงเตือนทุกวงและไม่มีปัญหากับหมอกหรือความมืด คนเล่นจะรู้สึกว่าม็อดที่บังตายากกว่าตัวเลขนี้
+บอตเล่นแบบคนทั่วไป: เห็นวงเตือน 3 ใน 4 วง และขยับช้าไป 0.25 วิ แต่ไม่มีปัญหากับหมอกหรือความมืด คนเล่นจะรู้สึกว่าม็อดที่บังตายากกว่าตัวเลขนี้
 `);
   }
 }

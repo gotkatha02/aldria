@@ -40,7 +40,7 @@
   };
   const pdmg = G.hitEnemy; G.hitEnemy = (W, e, d, o) => { const f = fxOf(W); let k = (f && f.pdmg) || 1; if (W.egBuff && W.egBuff.until > W.t) k *= 1 + W.egBuff.v; return pdmg(W, e, k === 1 || (o && o.raw) ? d : d * k, o); };
   const hurt0 = G.hurtPlayer; G.hurtPlayer = (W, raw, o) => {
-    const f = fxOf(W), p = W.player; if (!f || !p || p.dead) return hurt0(W, raw, o); const e = o && o.from, k = (f.ptaken || 1) * (f.grudge && e && e.maxHp && !e.boss && e.hp < e.maxHp * 0.5 ? 1.4 : 1), was = p.hp;
+    const f = fxOf(W), p = W.player; if (!f || !p || p.dead) return hurt0(W, raw, o); const e = o && o.from, k = (f.ptaken || 1) * (f.grudge && e && e.maxHp && !e.boss && e.hp < e.maxHp * 0.5 ? 1 + f.grudge : 1), was = p.hp;
     if (f.revive && !W.run.eg.revived && !p.buffs.some(b => b.revive)) { const b = { revive: f.revive, egr: 1, name: 'ผ้าคลุมผี', t: 1e9, until: 1e9 }; p.buffs.push(b); hurt0(W, raw * k, o); if (p.buffs.includes(b)) p.buffs = p.buffs.filter(q => q !== b); else W.run.eg.revived = true; } else hurt0(W, raw * k, o);
     if (f.jinx && p.hp < was && !p.dead && e && W.rng() < f.jinx) G.playerStatus(W, 'คำสาป');
   };
@@ -86,8 +86,9 @@
       if (f.bolt) every(W, 'bolt', f.bolt, dt, () => G.addWarn(W, { shape: 'circle', x: p.x, z: p.z, r: 66, tele: 0.9, dmg: u * 2.6, magic: true, el: el.bolt, col: '#ffe94a', shake: 3 }));
       if (f.meteor) every(W, 'meteor', f.meteor, dt, () => { for (let i = 0; i < 3; i++) { const q = i ? near(W, p, 230) : p; G.addWarn(W, { shape: 'circle', x: q.x, z: q.z, r: 95, tele: 1.1 + i * 0.25, dmg: u * 3, magic: true, el: el.meteor, col: '#ffb040', shake: 4 }); } });
     }
-    if (f.grudge) for (const e of W.ents) if (e.team === 'm' && !e.dead && !e.angryEg && !e.boss && e.hp < e.maxHp * 0.5) { e.angryEg = true; e.speed *= 1.25; }
+    if (f.grudge) for (const e of W.ents) if (e.team === 'm' && !e.dead && !e.angryEg && !e.boss && e.hp < e.maxHp * 0.5) { e.angryEg = true; e.speed *= 1.35; }
     if (f.stalker) stalker(W, dt, p, u);
+    if (f.twins && W.floor === 3 && !W.egTwin && W.t > 18) { W.egTwin = true; const m = bossOf(W.run.dungeon, 'miniboss'), a = W.rng() * G.TAU, q = G.freeSpot(W, p.x + Math.cos(a) * 420, p.z + Math.sin(a) * 420, 30, p), c = G.spawnMon(W, m.name, W.monLevel, { x: q.x, z: q.z, kind: 'miniboss', wait: 0.8 }); G.floatText(W, c.x, c.z, c.h, 'แฝดของ' + m.name.split(' ')[0] + 'มาตามหาพี่!', '#ffb03c', 23); say('แฝดของมินิบอสมาแล้ว'); }
     const b = W.boss; if (b && !b.dead && W.kind === 'boss') {
       const h = b.hp / b.maxHp, S = b.egS = b.egS || {};
       for (const [k, at] of [['s1', 0.66], ['s2', 0.33]]) if (f.shade && !S[k] && h < at) { S[k] = 1; const q = near(W, b, 160), c = G.spawnMon(W, b.look, b.L, { x: q.x, z: q.z, kind: 'miniboss', minion: true, label: 'เงาของ' + b.name, size: 0.6, wait: 0.6 }); c.hp = c.maxHp = b.maxHp * 0.12; c.hit = b.baseHit * 0.6; c.boss = false; c.skills = c.skills.filter(s => !s.lethal && !/ทั้งห้อง/.test(s.area)); W.boss = b; G.floatText(W, c.x, c.z, c.h, 'เงาแยกร่าง!', '#c8a0ff', 24); }
@@ -98,7 +99,6 @@
     if (W.kind !== 'floor' || !W.map) return; const G0 = W.asleep.filter(q => G.dd(q.g.x, q.g.y, W.player.x, W.player.z) > 700), at = i => { const L = G0.length ? G0 : W.asleep, q = L[Math.floor(W.rng() * L.length)]; return q ? { x: q.g.x, z: q.g.y } : null; };
     const put = (name, x, z, tag) => { const id = W.map.monsters.length ? Math.max(...W.map.monsters.map(m => m.id)) + 1 : 1, q = G.freeSpot(W, x + 60, z + 40, 30, { x, z }), m = { id, name, kind: 'miniboss', role: G.monInfo(name).role, level: W.monLevel, x: q.x, y: q.z, group: W.map.groups.length, mods: [] }, g = { id: W.map.groups.length, kind: 'miniboss', x: q.x, y: q.z, first: W.map.monsters.length, count: 1 }, c = window.AldriaMaps.toGrid(q.x, q.z); g.u = c.u; g.v = c.v; m.stray = tag; W.map.monsters.push(m); W.map.groups.push(g); W.asleep.push({ g, on: false }); };
     for (let i = 0; i < Math.min(2, f.stray || 0); i++) { let no = 1 + Math.floor(W.rng() * 6); if (no >= W.run.dungeon) no++; const q = at(); if (q) put(bossOf(no, 'miniboss').name, q.x, q.z, no); }
-    if (f.twins && W.floor === 3) { const m = W.map.monsters.find(x => x.kind === 'miniboss' && !x.stray); if (m) put(m.name, m.x, m.y, 0); }
   }
   // เงาตามตัว: เดินมาตรงๆ ช้ากว่าคุณ โดนแล้วเจ็บและมันถอยไปตั้งหลัก
   function stalker(W, dt, p, u) {
