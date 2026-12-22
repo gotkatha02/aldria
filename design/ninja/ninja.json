@@ -175,6 +175,38 @@
   "mult": 2,
   "refund": 40
  },
+ "tree": {
+  "about": "โหนดนินจาในต้นไม้: ค่าเฉลี่ยที่ตัวจำลองและเครื่องคิดบิ้วใช้ ในเกมแต่ละผลเปิดปิดตามที่เกิดจริง (game/src/53_support.js)",
+  "low_hp": 0.3,
+  "unhit_s": 4,
+  "calm_per_s": [
+   0.15,
+   0.05
+  ],
+  "shadow_per_s": 0.3,
+  "hidden_share": 0.55,
+  "held_share": [
+   0.35,
+   0.6
+  ],
+  "window_s": 4,
+  "dodge_per_s": [
+   0.1,
+   0.05
+  ],
+  "kills_per_s": 1.0,
+  "swing_share": 0.8,
+  "pack": 4,
+  "one_bar_regen": 0.7,
+  "rx_targets": {
+   "firestorm": 4,
+   "conduct": 5,
+   "ice": 1,
+   "lava": 1.5,
+   "bloom": 1,
+   "mist": 1
+  }
+ },
  "kits": [
   {
    "key": "bolt",

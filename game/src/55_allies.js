@@ -44,7 +44,7 @@
     raw = G.monHit(W, o.from, raw); if (raw <= 0) { G.floatText(W, a.x, a.z, a.h, 'พลาด', '#cfd8ff', 13); return; }
     const p = W.player, d = o.lethal ? a.maxHp * 2 : raw * G.takenNow(W, p, W.monLevel || p.pl.level, o.magic, o.el, o.from);
     a.hp -= d; a.flash = 0.1; if (W.stat) W.stat.clone.took += Math.min(d, Math.max(0, a.hp + d));
-    W.nums.push({ x: a.x, z: a.z, y: a.h * 0.85, t: 0, life: 0.55, text: '-' + G.fmt(d), col: '#c79aff', size: 13, vy: 50 });
+    W.nums.push({ x: a.x, z: a.z, y: a.h * 0.85, t: 0, life: 0.55, v: d, kind: 'hurt', key: a, col: '#c79aff', vy: 50 });
     if (a.hp <= 0) { a.hp = 0; vanish(W, a); if (W.stat) W.stat.clone.lost++; G.log(W, 'clone', 'ร่างแยกถูกทำลาย'); }
   };
 

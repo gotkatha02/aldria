@@ -1,0 +1,1120 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aldria · ท้ายเกม</title>
+<style>
+:root{--ink:#21161f;--bg:#1b1428;--card:#2c2240;--line:#4b3d66;--gold:#ffcf5a;--dim:#b7a9d0;color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#f3ecff;font:16px/1.55 Sarabun,"Noto Sans Thai",system-ui,sans-serif;padding:14px 14px 40px;max-width:980px;margin:auto}
+h1{font-size:24px;margin:4px 0}h2{font-size:19px;margin:26px 0 8px;color:var(--gold)}p{margin:4px 0}.dim{color:var(--dim)}
+button{font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:10px;min-height:44px;padding:6px 14px;cursor:pointer}button.on{background:#ff9a3c;color:#2a1406;border-color:#ffcf7a;font-weight:700}.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+canvas{width:100%;height:330px;display:block;border-radius:14px;border:3px solid var(--ink);background:radial-gradient(ellipse at 50% 88%,#4a3f7a 0 30%,#241c42 62%)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}.card{background:var(--card);border-left:6px solid var(--c,#888);border-radius:8px;padding:7px 12px}.card b i{font-style:normal;color:var(--c);font-weight:400}.card span{display:block;color:var(--dim);font-size:15px}
+table{border-collapse:collapse;width:100%}td,th{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left}td:last-child,th:last-child{text-align:right}
+</style></head><body>
+<h1>ท้ายเกม Aldria</h1><p class="dim">ลองกติกาจริงของดันฟาร์มและดูผู้เฝ้าหลุมดาวตก ใช้โค้ดชุดเดียวกับในเกม</p>
+<h2>ผู้เฝ้าหลุมดาวตก</h2><div class="row" id="who"></div><canvas id="cv"></canvas><p id="note"></p><p class="dim" id="mech"></p><div class="row" id="moves"></div>
+<h2>กุญแจดัน</h2><div class="row" id="tiers"></div><p id="sum"></p><div class="cards" id="key"></div>
+<h2>ลงดันฟาร์มรวดเดียว</h2><p class="dim">สุ่มของเฉพาะดันตามอัตราจริงด้วยกุญแจด้านบน</p><div class="row" id="runs"></div><table id="loot"></table>
+<script>
+// สร้างโดย tools/build_data.js จาก design/monsters/monsters.json ห้ามแก้มือ
+(function (root) {
+  const A = root.AldriaMobs = root.AldriaMobs || {};
+  A.DUNGEONS = [{"no":1,"name":"ไร่ร้างชายแดน"},{"no":2,"name":"ป่าไผ่รากเน่า"},{"no":3,"name":"เมืองเหมืองทองร้าง"},{"no":4,"name":"หมู่บ้านลอยน้ำในหมอก"},{"no":5,"name":"โรงหุ่นใต้วิหาร"},{"no":6,"name":"ภูเขาไฟปีศาจ"},{"no":7,"name":"หอระฆังดาวตก"}];
+  A.DATA = [
+    {"name":"สไลม์ฟางง่วงงุน","dungeon":1,"kind":"normal","role":"ฝูง","element":"ลม","melee":true,"skills":[{"key":"split","name":"แตกร่าง","card":"แตกร่าง","tele":0,"area":"-"}]},
+    {"name":"ฟักทองหาวนอน","dungeon":1,"kind":"normal","role":"ถึก","element":"ดิน","melee":true,"skills":[{"key":"slam","name":"ทุบพื้น","card":"สะเทือนดิน","tele":0.8,"area":"วงเล็ก"}]},
+    {"name":"อีกาขโมยข้าวโพด","dungeon":1,"kind":"normal","role":"บิน","element":"ลม","melee":true,"skills":[{"key":"swoop","name":"โฉบ","card":"โฉบ","tele":0.5,"area":"เป้าเดียว"}]},
+    {"name":"หุ่นไล่กาคาวบอย","dungeon":1,"kind":"elite","role":"ทั่วไป","element":"ดิน","melee":true,"skills":[{"key":"curse","name":"คำสาป","card":"คำสาป","tele":0.6,"area":"เป้าเดียว"},{"key":"summon","name":"เรียกลูกฝูง","card":"เรียกลูกฝูง","tele":1,"area":"-"}]},
+    {"name":"ฮาร์เวน คนเก็บเกี่ยวยามดึก","dungeon":1,"kind":"miniboss","role":"ทั่วไป","element":"มืด","melee":true,"skills":[{"key":"whirl","name":"ลมหมุน","card":"ลมหมุน","tele":0.5,"area":"วงเล็ก"},{"key":"summon","name":"เรียกลูกฝูง","card":"เรียกลูกฝูง","tele":1,"area":"-"},{"key":"curse","name":"คำสาป","card":"คำสาป","tele":0.6,"area":"เป้าเดียว"}]},
+    {"name":"หมีนายอำเภอหลับใหล","dungeon":1,"kind":"boss","role":"ถึก","element":"ดิน","melee":true,"skills":[{"key":"boss:หาวง่วง","name":"หาวง่วง","card":"โปรยผง","tele":1.2,"area":"กรวยกว้าง"},{"key":"boss:เหวี่ยงเก้าอี้โยก","name":"เหวี่ยงเก้าอี้โยก","card":"พุ่งชน","tele":1,"area":"เส้นยาว"},{"key":"boss:ยิงลูกซองนอนอยู่","name":"ยิงลูกซองนอนอยู่","card":"ยิงพัด","tele":0.8,"area":"พัด 5 นัด"}]},
+    {"name":"ทากพิษตะกละ","dungeon":2,"kind":"normal","role":"ฝูง","element":"พิษ","melee":true,"skills":[{"key":"split","name":"แตกร่าง","card":"แตกร่าง","tele":0,"area":"-"}]},
+    {"name":"หนอนรากหิวโหย","dungeon":2,"kind":"normal","role":"ถึก","element":"ดิน","melee":true,"skills":[{"key":"burrow","name":"มุดดิน","card":"มุดดิน","tele":1.5,"area":"วงเล็ก"}]},
+    {"name":"สปอร์ไผ่เน่า","dungeon":2,"kind":"normal","role":"ยิงไกล","element":"พิษ","melee":false,"skills":[{"key":"spores","name":"โปรยผง","card":"โปรยผง","tele":0.6,"area":"วงกลาง"}]},
+    {"name":"ดอกแม่พิษกินคน","dungeon":2,"kind":"elite","role":"สนับสนุน","element":"พิษ","melee":false,"skills":[{"key":"summon","name":"เรียกลูกฝูง","card":"เรียกลูกฝูง","tele":1,"area":"-"},{"key":"poison_pool","name":"บ่อพิษ","card":"บ่อพิษ","tele":0.5,"area":"วงกลาง"}]},
+    {"name":"โซเง็น นักพรตสปอร์","dungeon":2,"kind":"miniboss","role":"ยิงไกล","element":"พิษ","melee":false,"skills":[{"key":"spores","name":"โปรยผง","card":"โปรยผง","tele":0.6,"area":"วงกลาง"},{"key":"poison_pool","name":"บ่อพิษ","card":"บ่อพิษ","tele":0.5,"area":"วงกลาง"},{"key":"summon","name":"เรียกลูกฝูง","card":"เรียกลูกฝูง","tele":1,"area":"-"}]},
+    {"name":"หมูป่ายักษ์ตะกละ","dungeon":2,"kind":"boss","role":"ถึก","element":"ดิน","melee":true,"skills":[{"key":"boss:พุ่งตะกละ","name":"พุ่งตะกละ","card":"พุ่งชน","tele":1,"area":"เส้นยาว"},{"key":"boss:อาเจียนพิษ","name":"อาเจียนพิษ","card":"บ่อพิษ","tele":0.8,"area":"บ่อพิษ 3 จุด อยู่ 8 วิ"},{"key":"boss:ทุบหน้าดิน","name":"ทุบหน้าดิน","card":"สะเทือนดิน","tele":1.2,"area":"วงกลาง"}]},
+    {"name":"มดดินปืน","dungeon":3,"kind":"normal","role":"ระเบิด","element":"ดิน","melee":true,"skills":[{"key":"bomb","name":"วางระเบิด","card":"วางระเบิด","tele":1.2,"area":"วงเล็ก"}]},
+    {"name":"คนงานเหมืองผีทอง","dungeon":3,"kind":"normal","role":"ทั่วไป","element":"วิญญาณ","melee":true,"skills":[{"key":"burrow","name":"มุดดิน","card":"มุดดิน","tele":1.5,"area":"วงเล็ก"}]},
+    {"name":"งูหางกระดิ่งทอง","dungeon":3,"kind":"normal","role":"ยิงไกล","element":"พิษ","melee":false,"skills":[{"key":"poison_pool","name":"บ่อพิษ","card":"บ่อพิษ","tele":0.5,"area":"วงกลาง"}]},
+    {"name":"โกเลมทองคำ","dungeon":3,"kind":"elite","role":"ถึก","element":"ดิน","melee":true,"skills":[{"key":"shield","name":"ตั้งโล่","card":"ตั้งโล่","tele":3,"area":"วงเล็ก"},{"key":"charge","name":"พุ่งชน","card":"พุ่งชน","tele":0.8,"area":"เส้นยาว"}]},
+    {"name":"นางพญามดทอง","dungeon":3,"kind":"miniboss","role":"สนับสนุน","element":"ดิน","melee":false,"skills":[{"key":"summon","name":"เรียกลูกฝูง","card":"เรียกลูกฝูง","tele":1,"area":"-"},{"key":"bomb","name":"วางระเบิด","card":"วางระเบิด","tele":1.2,"area":"วงเล็ก"},{"key":"slam","name":"ทุบพื้น","card":"สะเทือนดิน","tele":0.8,"area":"วงเล็ก"}]},
+    {"name":"คางคกมือปืนทองคำ","dungeon":3,"kind":"boss","role":"ทั่วไป","element":"ดิน","melee":false,"skills":[{"key":"boss:รัวปืนสองมือ","name":"รัวปืนสองมือ","card":"สั่งยิง","tele":0.8,"area":"12 นัดเป็นพัด 3 วิ"},{"key":"boss:ระเบิดไดนาไมต์","name":"ระเบิดไดนาไมต์","card":"วางระเบิด","tele":1.2,"area":"วงกลาง 3 จุด"},{"key":"boss:กระโดดทับ","name":"กระโดดทับ","card":"กระโดดทุบ","tele":1,"area":"วงกลาง"}]},
+    {"name":"แมงกะพรุนโคมแดง","dungeon":4,"kind":"normal","role":"ฝูง","element":"น้ำ","melee":true,"skills":[{"key":"wave","name":"คลื่นน้ำ","card":"คลื่นน้ำ","tele":0.6,"area":"เส้นยาว"}]},
+    {"name":"กัปปะหนองหมอก","dungeon":4,"kind":"normal","role":"ทั่วไป","element":"น้ำ","melee":true,"skills":[{"key":"wave","name":"คลื่นน้ำ","card":"คลื่นน้ำ","tele":0.6,"area":"เส้นยาว"}]},
+    {"name":"ภูตหมอกเงา","dungeon":4,"kind":"normal","role":"ยิงไกล","element":"มืด","melee":false,"skills":[{"key":"hollow","name":"ร่างกลวง","card":"ร่างกลวง","tele":1.5,"area":"เป้าเดียว"}]},
+    {"name":"เกอิชาหน้ากากจิ้งจอก","dungeon":4,"kind":"elite","role":"ยิงไกล","element":"น้ำ","melee":false,"skills":[{"key":"curse","name":"คำสาป","card":"คำสาป","tele":0.6,"area":"เป้าเดียว"},{"key":"thread","name":"ด้ายดึง","card":"ด้ายดึง","tele":0.6,"area":"เส้นยาว 3 เส้น"}]},
+    {"name":"มาเอดะ ทวนแห่งบึงลึก","dungeon":4,"kind":"miniboss","role":"ทั่วไป","element":"น้ำ","melee":true,"skills":[{"key":"charge","name":"พุ่งชน","card":"พุ่งชน","tele":0.8,"area":"เส้นยาว"},{"key":"wave","name":"คลื่นน้ำ","card":"คลื่นน้ำ","tele":0.6,"area":"เส้นยาว"},{"key":"jump","name":"กระโดดทุบ","card":"กระโดดทุบ","tele":0.9,"area":"วงเล็ก"}]},
+    {"name":"จิ้งจอกนักร้องในหมอก","dungeon":4,"kind":"boss","role":"ยิงไกล","element":"น้ำ","melee":true,"skills":[{"key":"boss:เพลงเสน่ห์","name":"เพลงเสน่ห์","card":"ด้ายดึง","tele":1,"area":"ทั้งห้อง 3 วิ"},{"key":"boss:คลื่นหมอก","name":"คลื่นหมอก","card":"คลื่นน้ำ","tele":0.8,"area":"เส้นยาว 3 เส้น"},{"key":"boss:ไฟจิ้งจอก","name":"ไฟจิ้งจอก","card":"ดาวตก","tele":1,"area":"5 วงเล็ก"}]},
+    {"name":"หุ่นสปริงระเบิด","dungeon":5,"kind":"normal","role":"ระเบิด","element":"ไม่มีธาตุ","melee":true,"skills":[{"key":"bomb","name":"วางระเบิด","card":"วางระเบิด","tele":1.2,"area":"วงเล็ก"}]},
+    {"name":"หุ่นอัศวินไร้หน้า","dungeon":5,"kind":"normal","role":"ทั่วไป","element":"ไม่มีธาตุ","melee":true,"skills":[{"key":"thread","name":"ด้ายดึง","card":"ด้ายดึง","tele":0.6,"area":"เส้นยาว 3 เส้น"}]},
+    {"name":"หุ่นช่างซ่อม","dungeon":5,"kind":"normal","role":"สนับสนุน","element":"ไม่มีธาตุ","melee":false,"skills":[{"key":"heal","name":"ซ่อมพวก","card":"ยาประจำตัว","tele":1,"area":"วงกลาง"}]},
+    {"name":"ร่างเงาหมาป่า","dungeon":5,"kind":"elite","role":"ทั่วไป","element":"มืด","melee":true,"skills":[{"key":"hollow","name":"ร่างกลวง","card":"ร่างกลวง","tele":1.5,"area":"เป้าเดียว"}]},
+    {"name":"บราเดอร์ควิลล์ ผู้คัดลอก","dungeon":5,"kind":"miniboss","role":"ยิงไกล","element":"มืด","melee":false,"skills":[{"key":"ink","name":"หมึกจารึก","card":"หมึกจารึก","tele":0.8,"area":"เป้าเดียว"},{"key":"thread","name":"ด้ายดึง","card":"ด้ายดึง","tele":0.6,"area":"เส้นยาว 3 เส้น"},{"key":"summon","name":"เรียกลูกฝูง","card":"เรียกลูกฝูง","tele":1,"area":"-"}]},
+    {"name":"อัศวินงูเชิดหุ่น","dungeon":5,"kind":"boss","role":"ทั่วไป","element":"มืด","melee":true,"skills":[{"key":"boss:ร้อยเส้นด้าย","name":"ร้อยเส้นด้าย","card":"ร้อยเส้นด้าย","tele":1,"area":"หุ่น 5 ตัว 8 วิ"},{"key":"boss:ด้ายตรึง","name":"ด้ายตรึง","card":"ด้ายดึง","tele":0.8,"area":"เส้นยาว 3 เส้น"},{"key":"boss:ลอกสกิล","name":"ลอกสกิล","card":"ร่างกระจก","tele":1,"area":"รูปเดียวกับสกิลของผู้เล่น"}]},
+    {"name":"ก้อนแมกมาแตกตัว","dungeon":6,"kind":"normal","role":"ฝูง","element":"ไฟ","melee":true,"skills":[{"key":"split","name":"แตกร่าง","card":"แตกร่าง","tele":0,"area":"-"}]},
+    {"name":"โอนิพ่นลาวา","dungeon":6,"kind":"normal","role":"ยิงไกล","element":"ไฟ","melee":false,"skills":[{"key":"fire_trail","name":"ทางไฟ","card":"ทางไฟ","tele":0,"area":"แนวทางเดิน"},{"key":"fan","name":"ยิงพัด","card":"ยิงพัด","tele":0.4,"area":"พัด 3 นัด"}]},
+    {"name":"หนอนลาวา","dungeon":6,"kind":"normal","role":"ถึก","element":"ไฟ","melee":true,"skills":[{"key":"burrow","name":"มุดดิน","card":"มุดดิน","tele":1.5,"area":"วงเล็ก"}]},
+    {"name":"โกเลมลาวาคลั่ง","dungeon":6,"kind":"elite","role":"ถึก","element":"ไฟ","melee":true,"skills":[{"key":"shield","name":"ตั้งโล่","card":"ตั้งโล่","tele":3,"area":"วงเล็ก"},{"key":"slam","name":"ทุบพื้น","card":"สะเทือนดิน","tele":0.8,"area":"วงเล็ก"}]},
+    {"name":"คาซึมะ แม่ทัพถ่านคุ","dungeon":6,"kind":"miniboss","role":"ทั่วไป","element":"ไฟ","melee":true,"skills":[{"key":"charge","name":"พุ่งชน","card":"พุ่งชน","tele":0.8,"area":"เส้นยาว"},{"key":"fire_trail","name":"ทางไฟ","card":"ทางไฟ","tele":0,"area":"แนวทางเดิน"},{"key":"slam","name":"ทุบพื้น","card":"สะเทือนดิน","tele":0.8,"area":"วงเล็ก"}]},
+    {"name":"กระทิงซามูไรคลั่งลาวา","dungeon":6,"kind":"boss","role":"ถึก","element":"ไฟ","melee":true,"skills":[{"key":"boss:พุ่งขวิดลาวา","name":"พุ่งขวิดลาวา","card":"พุ่งชน","tele":0.9,"area":"เส้นยาว"},{"key":"boss:ลมหายใจลาวา","name":"ลมหายใจลาวา","card":"ลมหายใจลาวา","tele":2,"area":"กรวยกว้าง 2 วิ","lethal":true},{"key":"boss:กระทืบภูเขาไฟ","name":"กระทืบภูเขาไฟ","card":"สะเทือนดิน","tele":1.2,"area":"วงกลาง + ลาวาพุ่ง 4 จุด"}]},
+    {"name":"ระฆังจิ๋วระเบิด","dungeon":7,"kind":"normal","role":"ระเบิด","element":"ลม","melee":true,"skills":[{"key":"bomb","name":"วางระเบิด","card":"วางระเบิด","tele":1.2,"area":"วงเล็ก"}]},
+    {"name":"อัศวินระฆังกลวง","dungeon":7,"kind":"normal","role":"ทั่วไป","element":"มืด","melee":true,"skills":[{"key":"hollow","name":"ร่างกลวง","card":"ร่างกลวง","tele":1.5,"area":"เป้าเดียว"}]},
+    {"name":"ผลึกดาวมีชีวิต","dungeon":7,"kind":"normal","role":"ยิงไกล","element":"ศักดิ์สิทธิ์","melee":false,"skills":[{"key":"meteor","name":"ดาวตก","card":"ดาวตก","tele":1,"area":"3 วงเล็ก"}]},
+    {"name":"ผู้เฝ้าพื้นแก้ว","dungeon":7,"kind":"elite","role":"ถึก","element":"ศักดิ์สิทธิ์","melee":true,"skills":[{"key":"shield","name":"ตั้งโล่","card":"ตั้งโล่","tele":3,"area":"วงเล็ก"},{"key":"meteor","name":"ดาวตก","card":"ดาวตก","tele":1,"area":"3 วงเล็ก"}]},
+    {"name":"คาร์ดินัลเซเวริน ผู้ตัดสินแก้ว","dungeon":7,"kind":"miniboss","role":"ยิงไกล","element":"ศักดิ์สิทธิ์","melee":false,"skills":[{"key":"meteor","name":"ดาวตก","card":"ดาวตก","tele":1,"area":"3 วงเล็ก"},{"key":"curse","name":"คำสาป","card":"คำสาป","tele":0.6,"area":"เป้าเดียว"},{"key":"summon","name":"เรียกลูกฝูง","card":"เรียกลูกฝูง","tele":1,"area":"-"}]},
+    {"name":"ราชสีห์อัศวินดาวตก","dungeon":7,"kind":"boss","role":"ถึก","element":"ศักดิ์สิทธิ์","melee":true,"skills":[{"key":"boss:ดาวที่ร่วงหล่น","name":"ดาวที่ร่วงหล่น","card":"ดาวที่ร่วงหล่น","tele":1.5,"area":"ทั้งห้อง ยกเว้นเงาระฆัง","lethal":true},{"key":"boss:ฟันแสงกากบาท","name":"ฟันแสงกากบาท","card":"พิพากษาแก้ว","tele":1,"area":"กากบาท"},{"key":"boss:ดาวตก","name":"ดาวตก","card":"ดาวตก","tele":1,"area":"5 วงเล็ก"}]}
+  ];
+})(typeof self !== 'undefined' ? self : globalThis);
+
+</script>
+<script>
+// moves.js — ท่าทางของมอนเป็นตัวเลขล้วน ไม่แตะ DOM
+// ท่าโจมตี 1 ท่ามี 2 โพสหลัก: w = ง้างสุด, h = ตอนโดน  ระบบเติมช่วงระหว่างให้
+//   พัก -> w ช้าๆ ตลอดเวลาเตือน -> สะบัดไป h ใน 0.12 วิสุดท้าย (โดนพอดีตอนหมดเวลาเตือน) -> กลับท่าพัก
+// ช่องของโพส: hF hB = มือหน้า/หลังเทียบกับไหล่ [ไปข้างหน้า, ลงล่าง], wr = มุมอาวุธ (0 ชี้ขึ้น, + ไปข้างหน้า), lean head = เอียงตัว/หัว,
+//   mouth eye angry = หน้า, step = จังหวะก้าว, flap = ปีก, open = กางตัว (กลีบ เกราะ)  และช่องที่ใช้ตอนวาดสด: dx z sx sy rot alpha sink shake
+(function (root) {
+  const A = root.AldriaMobs = root.AldriaMobs || {};
+  const REST = { hF: [7, 19], hB: [-6, 19], wr: 0.25, lean: 0, head: 0, mouth: 0, eye: 1, angry: 0, step: 0, stride: 0, flap: 0, open: 0,
+    dx: 0, z: 0, sx: 1, sy: 1, rot: 0, alpha: 1, sink: 0, shake: 0, phase: 1, hp: 1 };
+  const S = {
+    // --- โจมตีปกติ
+    melee: { w: { hF: [-13, -20], wr: -1.3, lean: -0.16, hB: [12, 4], sy: 1.04, sx: 0.97 }, h: { hF: [25, 5], wr: 2, lean: 0.24, hB: [-14, 10], dx: 9, sx: 1.05, sy: 0.95 }, fa: 'arc' },
+    thrust: { w: { hF: [-17, 6], wr: 1.35, lean: -0.14, hB: [14, -2], dx: -5 }, h: { hF: [32, 0], wr: 1.6, lean: 0.28, hB: [-16, 8], dx: 12 }, fa: 'stab' },
+    punch: { w: { hF: [-16, -10], hB: [10, 0], lean: -0.18, sy: 1.03 }, h: { hF: [36, 2], hB: [-14, 8], lean: 0.24, dx: 10, sx: 1.05, sy: 0.96 }, fa: 'arc' },
+    bite: { w: { dx: -9, rot: -0.14, sx: 1.08, sy: 0.9, head: -0.3, mouth: 0.7, lean: -0.15 }, h: { dx: 17, rot: 0.12, sx: 1.1, sy: 0.97, head: 0.35, mouth: 1, lean: 0.25 }, fa: 'bite' },
+    spit: { w: { dx: -5, rot: -0.12, sx: 1.12, sy: 0.94, head: -0.35, mouth: 0.25, lean: -0.15, hF: [14, -16], wr: 0.05 }, h: { dx: 5, rot: 0.1, sx: 0.94, sy: 1.04, head: 0.3, mouth: 1, lean: 0.18, hF: [27, -4], wr: 0.9 }, fw: 'orb', fa: 'spit' },
+    // --- สกิล
+    slam: { w: { hF: [8, -34], hB: [-7, -34], wr: -0.7, lean: -0.2, head: -0.15, sy: 1.12, sx: 0.93, z: 5, mouth: 0.6 }, h: { hF: [20, 15], hB: [8, 18], wr: 2.35, lean: 0.34, head: 0.1, sy: 0.8, sx: 1.18, mouth: 1 }, fw: 'ground', fa: 'quake', atk: 0.7 },
+    charge: { w: { hF: [-12, 8], hB: [-15, 6], wr: 1.35, lean: 0.24, head: 0.22, dx: -13, sy: 0.88, sx: 1.08, stride: 0.5 }, h: { hF: [28, 0], hB: [-18, 4], wr: 1.57, lean: 0.42, head: 0.1, dx: 14, sx: 1.12, sy: 0.93, stride: 1.4 }, fw: 'dust', fa: 'dash', atk: 0.7, run: 1 },
+    cast: { w: { hF: [15, -24], hB: [11, 0], wr: 0.05, lean: -0.1, head: -0.12, mouth: 0.4 }, h: { hF: [29, -4], hB: [-13, 8], wr: 1, lean: 0.22, dx: 5, mouth: 1 }, fw: 'orb', fa: 'spit', atk: 0.6 },
+    curse: { w: { hF: [21, -16], hB: [17, -20], wr: 0.1, lean: 0.1, head: 0.14, mouth: 0.3 }, h: { hF: [31, -8], hB: [27, -10], wr: 0.7, lean: 0.26, dx: 6, mouth: 1 }, fw: 'hex', fa: 'hex', atk: 0.6 },
+    sky: { w: { hF: [7, -37], hB: [-10, 6], wr: 0, lean: -0.14, head: -0.32, sy: 1.05 }, h: { hF: [27, 12], hB: [-14, 0], wr: 1.6, lean: 0.24, sy: 0.93, sx: 1.05 }, fw: 'sky', fa: 'skyfall', atk: 0.7 },
+    summon: { w: { hF: [17, -30], hB: [-17, -30], wr: -0.1, lean: -0.12, head: -0.38, mouth: 1, sy: 1.06 }, h: { hF: [20, 13], hB: [-19, 13], wr: 0.7, head: 0.1, sy: 0.92, sx: 1.07, mouth: 0.7 }, fw: 'rings', fa: 'rings', atk: 0.7 },
+    whirl: { w: { hF: [-20, 0], hB: [-16, 2], wr: -1.65, lean: -0.14, sy: 0.92, sx: 1.04 }, h: { hF: [30, 0], hB: [-26, 0], wr: 1.57, sy: 1.02 }, fw: 'coil', fa: 'spin', atk: 3, loop: 1, hits: [6, 0.5] },
+    shield: { w: { hB: [21, -4], hF: [12, -2], wr: 0.5, lean: 0.14, sy: 0.9, sx: 1.06, head: 0.1 }, h: { hB: [35, -8], hF: [22, 6], wr: 1.5, lean: 0.32, dx: 15, sx: 1.06 }, fw: 'guard', fa: 'quake', atk: 0.6 },
+    hollow: { w: { hF: [-12, -24], wr: -1.3, lean: -0.1, head: 0.15 }, h: { hF: [27, 6], wr: 2.1, lean: 0.28, dx: 14 }, fw: 'vanish', fa: 'arc', atk: 0.55 },
+    jump: { w: { hF: [4, -30], hB: [-10, -26], wr: -0.7, lean: 0.12 }, h: { hF: [18, 14], hB: [-10, 12], wr: 2.4, lean: 0.3, sy: 0.76, sx: 1.2 }, fw: 'leap', fa: 'quake', atk: 0.7 },
+    thread: { w: { hF: [25, -14], hB: [-24, -14], wr: 0.5, lean: -0.12, head: -0.08 }, h: { hF: [31, 2], hB: [25, 6], wr: 1.2, lean: 0.28, dx: 5 }, fw: 'strings', fa: 'threads', atk: 0.7 },
+    heal: { w: { hF: [9, -34], hB: [-8, 8], wr: 0, head: -0.25 }, h: { hF: [22, 12], hB: [14, 12], wr: 1.8, lean: 0.18, sy: 0.94 }, fw: 'heal', fa: 'healed', atk: 0.8 },
+    shoot: { w: { hF: [27, -2], hB: [24, 1], wr: 1.57, lean: -0.05, mouth: 0.4 }, h: { hF: [17, -9], hB: [15, -6], wr: 1.15, lean: -0.24, dx: -8, mouth: 1 }, fw: 'aim', fa: 'muzzle', atk: 0.6 },
+    breath: { w: { head: -0.42, lean: -0.26, sx: 1.12, sy: 1.08, mouth: 0.35, hF: [-8, 4], hB: [-14, 2] }, h: { head: 0.2, lean: 0.32, mouth: 1, hF: [16, 16], hB: [-12, 14], dx: 4 }, fw: 'inhale', fa: 'breath', atk: 0.9 },
+    bomb: { w: { sx: 1.16, sy: 1.12, mouth: 1, hF: [12, -30], hB: [-12, -30], head: -0.1 }, h: { sx: 1.5, sy: 1.4, mouth: 1 }, fw: 'fuse', fa: 'boom', atk: 0.45 },
+    place: { w: { hF: [10, -32], hB: [-4, -30], wr: 0, lean: -0.12, head: -0.1, mouth: 0.6 }, h: { hF: [25, 17], hB: [18, 18], wr: 1.8, lean: 0.36, sy: 0.92, mouth: 1 }, fw: 'dynamite', fa: 'toss', atk: 0.6 },
+    burrow: { w: { head: 0.3, lean: 0.2, mouth: 0.2, hF: [14, 14], wr: 1.7 }, h: { sy: 1.22, sx: 0.88, head: -0.3, mouth: 1, hF: [8, -34], hB: [-10, -28], wr: -0.2, z: 10 }, fw: 'dig', fa: 'erupt', atk: 0.8 },
+    swoop: { w: { rot: -0.4, z: 26, flap: 1, mouth: 0.8, dx: -14 }, h: { rot: 0.5, z: -12, dx: 24, mouth: 1, sx: 1.08 }, fw: 'dive', fa: 'arc', atk: 0.5 },
+    sing: { w: { hF: [18, -12], hB: [-16, -6], head: -0.3, lean: -0.12, mouth: 0.7, open: 0.7 }, h: { hF: [30, -14], hB: [-24, -10], head: -0.12, lean: 0.05, mouth: 1, open: 1, sy: 1.03 }, fw: 'notes', fa: 'song', atk: 3, loop: 1 },
+    trail: { w: { lean: 0.2, dx: -4 }, h: { lean: 0.36, hF: [-10, 8], hB: [-16, 6], wr: -1.2, dx: 6, stride: 1.4 }, fw: 'dust', fa: 'flames', atk: 1.2, run: 1 },
+    split: { w: { sx: 1.2, sy: 0.8 }, h: { sx: 1.45, sy: 0.6 }, fw: null, fa: 'splitting', atk: 0.4 },
+    cross: { w: { hF: [-10, -34], wr: -0.9, hB: [10, -24], lean: -0.2, head: -0.15, sy: 1.06 }, h: { hF: [28, 8], wr: 2.2, hB: [-18, 12], lean: 0.32, dx: 10, sx: 1.06, sy: 0.94 }, fw: 'cross', fa: 'cross', atk: 0.8 },
+    puppets: { w: { hF: [24, -34], hB: [-24, -34], wr: 0.2, head: -0.2, lean: -0.08, open: 1 }, h: { hF: [28, 4], hB: [-27, 4], head: 0.15, sy: 0.96 }, fw: 'strings', fa: 'rings', atk: 0.9 },
+    mirror: { w: { hF: [20, -8], hB: [16, -14], head: 0.05, open: 0.6 }, h: { hF: [31, -10], hB: [-20, -6], lean: 0.2, dx: 6 }, fw: 'mirror', fa: 'hex', atk: 0.7 },
+  };
+  // สกิลใน monsters.json -> ท่า  (มอนแต่ละตัวแทนที่ได้ใน def.moves)
+  const BY_KEY = { split: 'split', slam: 'slam', swoop: 'swoop', curse: 'curse', summon: 'summon', whirl: 'whirl', burrow: 'burrow', spores: 'breath', poison_pool: 'cast', bomb: 'bomb', shield: 'shield',
+    charge: 'charge', wave: 'cast', hollow: 'hollow', thread: 'thread', jump: 'jump', heal: 'heal', ink: 'curse', fire_trail: 'trail', fan: 'spit', meteor: 'sky' };
+  const BOSS = {
+    'boss:หาวง่วง': ['breath', '#c9b5ff', 0.9], 'boss:เหวี่ยงเก้าอี้โยก': ['throwbig', '#c98d55', 0.7], 'boss:ยิงลูกซองนอนอยู่': ['shoot', '#ffd34e', 0.7],
+    'boss:พุ่งตะกละ': ['charge', '#e8cf92', 0.9], 'boss:อาเจียนพิษ': ['breath', '#a6e04a', 0.8], 'boss:ทุบหน้าดิน': ['slam', '#e8cf92', 0.8],
+    'boss:รัวปืนสองมือ': ['shoot', '#ffd34e', 3, 1, [12, 0.25]], 'boss:ระเบิดไดนาไมต์': ['place', '#ff6a3c', 0.7], 'boss:กระโดดทับ': ['jump', '#ffd34e', 0.8],
+    'boss:เพลงเสน่ห์': ['sing', '#ff9dc4', 3, 1], 'boss:คลื่นหมอก': ['cast', '#8fd8ff', 0.7], 'boss:ไฟจิ้งจอก': ['sky', '#ff8ac0', 0.7],
+    'boss:ร้อยเส้นด้าย': ['puppets', '#eafff2', 0.9], 'boss:ด้ายตรึง': ['thread', '#eafff2', 0.7], 'boss:ลอกสกิล': ['mirror', '#8dffb4', 0.7],
+    'boss:พุ่งขวิดลาวา': ['charge', '#ff8a2e', 0.9], 'boss:ลมหายใจลาวา': ['breath', '#ff7a2e', 2, 1], 'boss:กระทืบภูเขาไฟ': ['slam', '#ff8a2e', 0.9],
+    'boss:ดาวที่ร่วงหล่น': ['doom', '#fff3c4', 1.1], 'boss:ฟันแสงกากบาท': ['cross', '#ffe9a5', 0.8], 'boss:ดาวตก': ['sky', '#ffe27a', 0.8],
+  };
+  S.throwbig = { w: { hF: [2, -36], hB: [-10, -36], lean: -0.26, head: -0.1, sy: 1.06, mouth: 0.5, wr: 0 }, h: { hF: [33, -2], hB: [24, 0], lean: 0.36, dx: 8, mouth: 1, wr: 1.4 }, fw: 'heavy', fa: 'toss', atk: 0.7 };
+  S.doom = { w: { hF: [2, -40], hB: [-30, -38], wr: 0.35, lean: -0.1, head: -0.25, sy: 1.1, sx: 0.97, z: 12, mouth: 1, open: 1 }, h: { hF: [24, 18], hB: [-8, 18], wr: 2.5, lean: 0.3, sy: 0.82, sx: 1.16, mouth: 1 }, fw: 'doom', fa: 'quake', atk: 1.1 };
+  const COLOR = { melee: '#ffffff', slam: '#e8cf92', swoop: '#d9d3ff', curse: '#c07bff', summon: '#ffe27a', whirl: '#dfe9ff', burrow: '#c79a68', spores: '#c5dc6b', poison_pool: '#a6e04a', bomb: '#ff5a3c', shield: '#9fd8ff',
+    charge: '#ffd9a0', wave: '#6fd6ff', hollow: '#b5a0ff', thread: '#fff6dc', jump: '#8fe6dc', heal: '#7df0a0', ink: '#7a6ad8', fire_trail: '#ff8a2e', fan: '#ff8a2e', meteor: '#ffe9a5', split: '#ffffff' };
+  const STRIKE = 0.12;                                      // วินาทีที่สะบัดจากง้างไปโดน
+
+  // ท่าของสกิล: คืน { key, style, color, atk, loop, hits, tele }
+  function move(def, data, skill) {
+    if (!skill || skill === 'melee') { const s = def.melee || 'melee'; return { key: 'melee', style: s, color: def.meleeColor || COLOR.melee, atk: S[s].atk || 0.42, tele: def.tele || (data.kind === 'normal' ? 0.35 : 0.5), hits: [1, 0] }; }
+    const d = data.skills.find(x => x.key === skill || x.name === skill || 'boss:' + skill === x.key) || data.skills.find(x => x.card === skill);
+    if (!d) return null;
+    const b = BOSS[d.key], own = def.moves && def.moves[d.key], style = own || (b ? b[0] : BY_KEY[d.key]), s = S[style];
+    if (!s) return null;
+    return { key: d.key, name: d.name, style, color: b ? b[1] : (def.colors && def.colors[d.key]) || COLOR[d.key], atk: b ? b[2] : s.atk || 0.6, loop: b ? b[3] : s.loop, hits: (b && b[4]) || s.hits || [1, 0], tele: d.tele, lethal: Boolean(d.lethal) };
+  }
+
+  const lerp = (a, b, k) => Array.isArray(a) ? [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k] : a + (b - a) * k;
+  function mix(a, b, k) { const o = Object.assign({}, a); for (const c in b) o[c] = lerp(a[c], b[c], k); return o; }
+  const ease = u => u * u * (3 - 2 * u), out = u => 1 - (1 - u) * (1 - u), sin = Math.sin, PI = Math.PI;
+  const rest = def => Object.assign({}, REST, def.rest);
+  const target = (R, k) => Object.assign({}, R, { eye: 1, angry: 1 }, k);
+
+  // โพสของแต่ละช่วงย่อย v = 0..1   ช่วงย่อยที่อบเป็นเฟรมได้: idle walk wind strike hold recover hurt die
+  const ATOMS = { idle: 8, walk: 8, wind: 6, strike: 4, hold: 6, recover: 5, hurt: 2, die: 8 };
+  function pose(def, atom, v, style) { const P = pose0(def, atom, v, style); P.style = style || ''; return P; }
+  function pose0(def, atom, v, style) {
+    const R = rest(def), w = sin(v * 2 * PI), s = S[style];
+    if (atom === 'idle') { R.sy = 1 + 0.025 * w; R.sx = 1 - 0.018 * w; R.head += 0.05 * w; R.hF = [R.hF[0], R.hF[1] - 1.5 * w]; R.hB = [R.hB[0], R.hB[1] - 1.5 * w]; R.flap = w; R.open = 0.1 + 0.1 * w; R.step = v; if (v > 0.86 && R.eye === 1) R.eye = 0; return R; }
+    if (atom === 'walk') {
+      R.step = v; R.stride = 1; R.flap = sin(v * 4 * PI); const g = def.gait || 'step', b = Math.abs(sin(v * 2 * PI));
+      if (g === 'step') { R.z += b * 3; R.lean += 0.08; R.hF = [R.hF[0] + 6 * w, R.hF[1]]; R.hB = [R.hB[0] - 6 * w, R.hB[1]]; R.head += 0.04 * sin(v * 4 * PI); }
+      else if (g === 'heavy') { R.z += b * 4; R.rot += 0.05 * w; R.hF = [R.hF[0] + 7 * w, R.hF[1]]; R.hB = [R.hB[0] - 7 * w, R.hB[1]]; }
+      else if (g === 'hop') { const j = Math.max(0, sin(v * 2 * PI)); R.z += j * 13; R.sy = 1 + 0.14 * sin(v * 2 * PI); R.sx = 2 - R.sy; R.rot = 0.07 * Math.cos(v * 2 * PI); }
+      else if (g === 'float') { R.z += 4 * w; R.rot = 0.1; }
+      else if (g === 'crawl') { R.sx = 1 + 0.09 * w; R.sy = 1 - 0.06 * w; R.lean = 0.08 * w; }
+      return R;
+    }
+    if (atom === 'wind') return mix(R, target(R, s.w), v);
+    if (atom === 'strike') return mix(target(R, s.w), target(R, s.h), v * v);
+    if (atom === 'hold') { const p = target(R, s.h); p.step = v; p.flap = w; p.lean += 0.04 * sin(v * 4 * PI); p.hF = [p.hF[0], p.hF[1] + 3 * sin(v * 4 * PI)]; p.hB = [p.hB[0], p.hB[1] - 3 * sin(v * 4 * PI)]; return p; }
+    if (atom === 'recover') return mix(target(R, s.h), R, ease(Math.max(0, (v - 0.35) / 0.65)));
+    if (atom === 'hurt') return Object.assign(mix(R, Object.assign({}, R, { dx: -8, rot: -0.12, lean: -0.22, head: -0.25, hF: [-4, 4], hB: [-14, 2], mouth: 1 }), 1 - v), { eye: 0, hurt: 1 });
+    // ตาย
+    const d = def.die || 'fall', k = out(v), P = Object.assign(R, { eye: 0, dead: 1, mouth: 0.6 });
+    if (d === 'fall') { P.rot = -1.45 * ease(Math.min(1, v * 1.7)); P.hF = lerp(P.hF, [6, -26], k); P.hB = lerp(P.hB, [-14, -20], k); P.head = -0.3 * k; P.dx = -14 * k; P.z = 10 * sin(Math.min(1, v * 1.7) * PI); }
+    else if (d === 'splat') { P.sy = 1 - 0.78 * k; P.sx = 1 + 0.6 * k; }
+    else if (d === 'crumble') { P.sy = 1 - 0.6 * ease(v); P.sx = 1 + 0.22 * ease(v); P.lean = 0.3 * k; P.head = 0.6 * k; P.hF = [P.hF[0] + 6 * k, 26]; P.hB = [P.hB[0] - 6 * k, 26]; P.open = -k; }
+    else if (d === 'burst') { P.sx = P.sy = 1 + 0.5 * k; }
+    else if (d === 'drop') { P.rot = 1.2 * k; P.z = -(def.fly || 0) * ease(Math.min(1, v * 2)); P.flap = -1; P.sy = 1 - 0.25 * k; }
+    else if (d === 'fade') { P.sy = 1 + 0.35 * k; P.sx = 1 - 0.35 * k; P.z += 16 * k; }
+    return P;
+  }
+
+  // แปลงเวลาของท่า -> ช่วงย่อย + ค่าที่ใช้วาดสด (ต่อเนื่องไม่กระตุก)
+  // st = { clip, t, dur, time, mv, solo }  solo = attack ที่เล่นโดยไม่ได้ง้างก่อน จึงมีช่วงสะบัดนำ 0.12 วิ
+  function sample(def, st) {
+    const u = st.dur ? Math.min(1, st.t / st.dur) : 0; let atom, v, live = {};
+    const mv = st.mv, style = mv && mv.style;
+    if (st.clip === 'idle' || st.clip === 'walk') { atom = st.clip; v = u; }
+    else if (st.clip === 'windup') {
+      const left = st.dur - st.t, sk = Math.min(STRIKE, st.dur * 0.35);
+      if (left <= sk) { atom = 'strike'; v = 1 - left / sk; } else { atom = 'wind'; v = out(Math.min(1, st.t / Math.max(0.12, Math.min(0.45, (st.dur - sk) * 0.55)))); }
+      const f = Math.min(1, st.t / Math.max(0.01, st.dur - sk));
+      live.shake = style === 'bomb' ? 3.5 * f * f : 1.6 * f * f;
+      if (style === 'burrow') { const h = def.h; live.sink = atom === 'strike' ? 1 - v : Math.min(1, f / 0.32); live.shake = 0; live.hide = live.sink * h; }
+      if (style === 'hollow') live.alpha = atom === 'strike' ? 0.12 + 0.88 * v : Math.max(0.1, 1 - f / 0.35);
+      if (style === 'jump') { const a = 0.26; live.crouch = f < a ? sin(f / a * PI) : 0; live.air = f < a ? 0 : sin((f - a) / (1 - a) * PI * 0.5) * (atom === 'strike' ? 1 - v * v : 1); }
+    } else if (st.clip === 'attack') {
+      const pre = st.solo ? STRIKE : 0;
+      if (st.t < pre) { atom = 'strike'; v = st.t / pre; }
+      else if (mv.loop && st.t < st.dur - 0.25) { atom = 'hold'; v = ((st.t - pre) / 0.5) % 1; }
+      else { const a = mv.loop ? st.dur - 0.25 : pre; atom = 'recover'; v = Math.min(1, (st.t - a) / Math.max(0.05, st.dur - a)); }
+      if (S[style].run && atom === 'recover' && v < 0.6) live.run = (st.t / 0.28) % 1;
+      if (style === 'whirl' && atom === 'hold') live.spin = st.t * 13;
+    } else { atom = st.clip; v = u; if (atom === 'die') live.alpha = u > 0.72 ? 1 - (u - 0.72) / 0.28 : 1; }
+    if (style === 'bomb' && st.clip === 'attack' && atom !== 'strike') live.alpha = 0;   // ระเบิดไปกับตัว
+    const P = pose(def, atom, v, style);
+    if (live.alpha !== undefined) P.alpha *= live.alpha;
+    if (live.shake) P.shake = live.shake;
+    if (live.sink) P.sink = live.sink;
+    if (live.crouch) { P.sy *= 1 - 0.28 * live.crouch; P.sx *= 1 + 0.18 * live.crouch; }
+    if (live.air) P.z += live.air * 95;
+    if (live.run !== undefined) P.step = live.run;
+    P.spin = live.spin || 0;
+    return { atom, v, u, P, style };
+  }
+  Object.assign(A, { REST, STYLES: S, ATOMS, STRIKE, move, pose, sample });
+})(typeof self !== 'undefined' ? self : globalThis);
+
+</script>
+<script>
+// pen.js — ปากกาการ์ตูน เส้นขอบหนา สีแบนมีเงา 1 ชั้น แบบเดียวกับแมพ  และโครงคนที่มอนหลายตัวใช้ร่วมกัน
+(function (root) {
+  const A = root.AldriaMobs = root.AldriaMobs || {}, LINE = '#21161f';
+  const paths = new Map(), P2 = d => { let p = paths.get(d); if (!p) { if (paths.size > 6000) paths.clear(); paths.set(d, p = new Path2D(d)); } return p; };
+  const rgb = h => { if (h.length === 4) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); };
+  const mixes = new Map();
+  function mixHex(a, b, k) { const id = a + b + k; let c = mixes.get(id); if (!c) { const x = rgb(a), y = rgb(b); if (mixes.size > 4000) mixes.clear(); mixes.set(id, c = '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join('')); } return c; }
+  const dark = (c, k) => mixHex(c, '#2a1238', k === undefined ? 0.28 : k), lite = (c, k) => mixHex(c, '#fff6dc', k === undefined ? 0.35 : k);
+
+  class Pen {
+    constructor(g) { this.g = g; this.k = 1; this.lw = 4; this.tint = null; this.halo = null; this.marks = {}; g.lineJoin = g.lineCap = 'round'; }
+    begin() { this.marks = {}; this.base = this.g.getTransform().inverse(); }
+    col(c) { return this.halo ? this.halo : this.tint && c[0] === '#' ? mixHex(c, this.tint[0], this.tint[1]) : c; }
+    // จุดอ้างอิงให้เอฟเฟกต์เกาะ: tip = ปลายอาวุธหรือมือ, mouth = ปาก, top = เหนือหัว
+    mark(n, x, y) { const m = this.base.multiply(this.g.getTransform()); this.marks[n] = [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]; return this; }
+    ink(p, fill, lw, line) {
+      const g = this.g; if (fill) { g.fillStyle = this.col(fill); p ? g.fill(p) : g.fill(); }
+      let w = lw === undefined ? this.lw : lw; if (w && line === undefined) w = w > 4.6 && !fill ? w - 4.5 * (1 - this.k) : w * this.k; if (this.halo) w = (w || 0) + 9;      // k = ให้เส้นหนาเท่ากันบนจอทุกขนาดตัว เส้นรองใต้ด้าม (w > 4.6) หักเฉพาะขอบ
+      if (w) { g.lineWidth = w; g.strokeStyle = this.col(line || LINE); p ? g.stroke(p) : g.stroke(); } return this;
+    }
+    path(d, fill, lw, line) { return this.ink(P2(d), fill, lw, line); }
+    // พื้นสีมีเงาด้านขวาล่าง (แสงมาจากซ้ายบน)
+    cel(d, fill, o) {
+      const p = P2(d), g = this.g; o = o || {}; if (this.halo) return this.ink(p, fill);
+      this.ink(p, o.dark || dark(fill), 0); g.save(); g.clip(p); g.translate(o.x === undefined ? -6 : o.x, o.y === undefined ? -5 : o.y); this.ink(p, fill, 0); g.restore();
+      if (o.in) { g.save(); g.clip(p); o.in(this); g.restore(); } return this.ink(p, null, o.lw);
+    }
+    ell(x, y, rx, ry, fill, lw, line, rot) { const g = this.g; g.beginPath(); g.ellipse(x, y, Math.abs(rx), Math.abs(ry), rot || 0, 0, 7); return this.ink(null, fill, lw, line); }
+    dot(x, y, r, fill, lw, line) { return this.ell(x, y, r, r, fill, lw, line); }
+    ball(x, y, rx, ry, fill, lw) { if (this.halo) return this.ell(x, y, rx, ry, fill, lw); this.ell(x, y, rx, ry, dark(fill), 0); const g = this.g; g.save(); g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.clip(); this.ell(x - rx * 0.2, y - ry * 0.18, rx, ry, fill, 0); g.restore(); return this.ell(x, y, rx, ry, null, lw); }
+    seg(pts, lw, line) { const g = this.g; g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); return this.ink(null, null, lw, line); }
+    poly(pts, fill, lw, line) { const g = this.g; g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); return this.ink(null, fill, lw, line); }
+    // แขนขาโค้ง: เส้นหนามีขอบ
+    limb(x0, y0, cx, cy, x1, y1, w, c, c2) {
+      const g = this.g, go = () => { g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx, cy, x1, y1); };
+      go(); this.ink(null, null, w + (this.halo ? 6 : 7 * this.k), LINE); if (this.halo) return this; go(); this.ink(null, null, w, c);
+      if (c2) { g.save(); g.setLineDash([w * 0.55, w * 1.1]); g.lineCap = 'butt'; go(); this.ink(null, null, w, c2); g.restore(); } return this;
+    }
+    at(x, y, s, fn, rot) { const g = this.g; g.save(); g.translate(x, y); if (rot) g.rotate(rot); if (s) Array.isArray(s) ? g.scale(s[0], s[1]) : g.scale(s, s); fn(this); g.restore(); return this; }
+  }
+
+  // ------------------------------------------------------------ หน้า
+  // ตา 2 ข้าง: P.eye 0 หลับ 1 ลืม, P.angry คิ้วโกรธ, P.dead ตากากบาท   o = { c: สีตาขาว, pupil, glow, lid, cool }
+  // lid = สีหนัง: ตอนพักหรี่ตาจ้องเขม็ง ตอนง้างหนังตาหายไป ตาเบิกโพลง  cool = หนังตาเกือบตรง ดูนิ่งแบบมือปืน
+  function eyes(p, x, y, d, s, P, o) {
+    o = o || {}; if (p.halo) return;
+    for (const e of [-1, 1]) {
+      const ex = x + e * d;
+      if (P.dead || P.hurt) p.path(`M${ex - 4 * s} ${y - 4 * s}l${8 * s} ${8 * s}M${ex + 4 * s} ${y - 4 * s}l${-8 * s} ${8 * s}`, null, 3 * s, o.glow);
+      else if (o.glow) p.ell(ex, y, 4.2 * s, (P.eye < 0.5 ? 1.8 : 5.2 + P.angry) * s, o.glow, 0);
+      else if (P.eye < 0.5) p.path(`M${ex - 5 * s} ${y}q${5 * s} ${4 * s} ${10 * s} 0`, null, 3 * s);
+      else p.ell(ex, y, 5.4 * s, 6.4 * s, o.c || '#fff', 2.5 * s).dot(ex + 1.6 * s, y + 0.8 * s, 2.5 * s, o.pupil || LINE, 0);
+      if (o.lid && P.eye >= 0.5 && P.angry <= 0.4 && !P.dead && !P.hurt) {
+        const hi = o.cool ? 2.2 : 5, lo = o.cool ? 0.8 : -0.4, yl = y - (e < 0 ? hi : lo) * s, yr = y - (e < 0 ? lo : hi) * s, g = p.g;
+        g.save(); g.beginPath(); g.ellipse(ex, y, 5.4 * s + 1.3, 6.4 * s + 1.3, 0, 0, 7); g.clip(); p.path(`M${ex - 9 * s} ${y - 10 * s}L${ex + 9 * s} ${y - 10 * s}L${ex + 9 * s} ${yr}L${ex - 9 * s} ${yl}Z`, o.lid, 0); g.restore();
+        p.path(`M${ex - 7.4 * s} ${yl}L${ex + 7.4 * s} ${yr}`, null, 5 * s);
+      }
+      if (P.angry > 0.4 && !P.dead) p.path(`M${ex - 7 * s} ${y - (e < 0 ? 10 : 6) * s}L${ex + 7 * s} ${y - (e < 0 ? 6 : 10) * s}`, null, (o.lid ? 5 : 3.6) * s, o.glow);
+    }
+  }
+  // ปาก: m 0 ปิด 1 อ้ากว้าง
+  function mouth(p, x, y, w, m, o) {
+    o = o || {}; if (p.halo) return; if (m < 0.12) { p.path(`M${x - w} ${y}q${w} ${w * 0.6} ${2 * w} 0`, null, 3); return; }
+    const h = w * (0.35 + m * 0.95); p.ell(x, y + h * 0.25, w, h, o.c || '#5a1f33', 3);
+    if (o.teeth) p.path(`M${x - w * 0.75} ${y - h * 0.4}l${w * 0.32} ${h * 0.5}l${w * 0.4} ${-h * 0.62}l${w * 0.4} ${h * 0.62}l${w * 0.34} ${-h * 0.5}z`, '#fff6dc', 2);
+  }
+
+  // ------------------------------------------------------------ โครงคน
+  // o: hip neck(x,y) sh(x,y) ขนาดตัว / body arm legs hand boot สี / aw lw ความหนาแขนขา
+  //    torso(p,v,P) head(p,v,P) back(p,v,P) wpn(p,P,v) off(p,P,v) = วาดชิ้นนั้น (มือเป็นจุดศูนย์กลางของ wpn/off)  v = 1 หันหน้า, -1 หันหลัง
+  const HIDE = new Set(['throwbig', 'place']);             // ท่าที่ถือของอื่นอยู่ในมือ ซ่อนอาวุธก่อน
+  function human(o) {
+    const hip = o.hip || 22, nk = o.neck || [0, -46], sh = o.sh || [14, -41], aw = o.aw || 7, lw = o.lw || 8, gap = o.gap || 8;
+    const hand = (p, side, P, v) => {
+      const h = side > 0 ? P.hF : P.hB, fwd = h[0], k = o.reach || 1, x0 = sh[0] * side, y0 = sh[1], x1 = x0 + fwd * k, y1 = y0 + h[1] * k + fwd * 0.22 * v;
+      const bend = (o.bend || 7) * k, dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, cx = (x0 + x1) / 2 - dy / L * bend * -side, cy = (y0 + y1) / 2 + dx / L * bend * -side;
+      const item = side > 0 ? o.wpn : o.off;
+      const draw = () => { if (!item || (side > 0 && HIDE.has(P.style))) return; const tip = p.marks.tip; p.at(x1, y1, 1, q => item(q, P, v), side > 0 ? P.wr : (o.offRot ? P.wr * o.offRot : 0)); if (side < 0) { p.marks.tipB = p.marks.tip; p.marks.tip = tip; } };
+      if (o.itemUnder) draw();
+      p.limb(x0, y0, cx, cy, x1, y1, aw, side > 0 ? o.arm || o.body : o.armB || dark(o.arm || o.body, 0.18), o.band); if (!o.itemUnder) draw();
+      (o.fist || ((q, r) => q.ball(0, 0, r, r, o.hand || o.skin || o.arm || o.body, 3))) && p.at(x1, y1, 1, q => (o.fist ? o.fist(q, P, v) : q.ball(0, 0, aw * 0.72 + 1.6, aw * 0.72 + 1.6, o.hand || o.arm || o.body, 3)));
+      if (side > 0 && (!o.wpn || HIDE.has(P.style))) p.mark('tip', x1, y1); if (side > 0) p.mark('hand', x1, y1); else p.mark('handB', x1, y1);
+    };
+    const legs = (p, P, v) => {
+      if (o.robe) return; const a = P.step * 6.283, s = P.stride;
+      for (const side of v > 0 ? [-1, 1] : [1, -1]) { const ph = a + (side > 0 ? 0 : 3.1416), fx = side * gap + Math.sin(ph) * 9 * s, fy = -Math.max(0, Math.cos(ph)) * 7 * s - 3, bx = o.boot || dark(o.legs, 0.3); p.limb(side * gap * 0.8, -hip - 2, side * gap + (fx - side * gap) * 0.3 + 2, -hip * 0.5, fx, fy - (o.foot ? 11 : 2), lw, o.legs); if (o.foot) p.at(fx, fy, 1, q => o.foot(q, P, v)); else p.ell(fx + 3, fy + 0.5, lw * 0.95, lw * 0.6, bx, 3.4); }
+    };
+    return (p, P, v) => {
+      if (o.under) o.under(p, v, P);
+      legs(p, P, v);
+      p.at(0, -hip, 1, q => {
+        q.g.translate(0, hip); if (v > 0) { if (o.back) o.back(q, v, P); hand(q, -1, P, v); } else { hand(q, 1, P, v); if (o.offFront) hand(q, -1, P, v); }
+        o.torso(q, v, P); if (v < 0 && o.back && !o.backUnderHead) o.back(q, v, P);
+        if (v < 0 && !o.offFront) hand(q, -1, P, v);
+        q.at(nk[0], nk[1], 1, h => { o.head(h, v, P); h.mark('top', 0, -(o.headH || 44)); h.mark('mouth', (o.mx === undefined ? 10 : o.mx), (o.my === undefined ? -6 : o.my)); }, P.head);
+        if (v > 0) hand(q, 1, P, v);
+      }, P.lean);
+    };
+  }
+  // เสื้อและชุดยาวแบบพื้นฐาน
+  const tunic = (c, belt, extra) => (p, v, P) => { p.cel('M-16 -46Q0 -50 16 -46L20 -17Q0 -9 -20 -17Z', c); if (belt) p.path('M-18.5 -25Q0 -18 18.5 -25', null, 5, belt); if (extra) extra(p, v, P); };
+  const robe = (c, trim, extra) => (p, v, P) => { const s = Math.sin(P.step * 6.283) * 3 * P.stride; p.cel(`M-16 -46Q0 -50 16 -46Q23 -22 ${28 + s} -2Q${14 + s} 5 0 3Q${-14 + s} 5 ${-28 + s} -2Q-23 -22 -16 -46Z`, c); if (trim) p.path(`M${-26 + s} -8Q0 4 ${26 + s} -8`, null, 4.5, trim); if (extra) extra(p, v, P); };
+  const skull = (c, more) => (p, v, P) => { p.ball(0, -17, 20, 19.5, c); if (more) more(p, v, P); };
+  const blade = (L, c, o) => (p, P) => { o = o || {}; const w = o.w || 5; p.path(`M0 2L0 ${12}`, null, 8).path('M0 2L0 12', null, 3.5, o.grip || '#8a5630').cel(`M${-w} -2L${-w} ${-L}L${w * 0.4} ${-L - w * 2.2}L${w} ${-L}L${w} -2Z`, c || '#dfe3ee', { x: -w * 0.7, y: 0, lw: 3.5 }).path(`M${-w * 2.1} -1L${w * 2.1} -1`, null, 7).path(`M${-w * 2} -1L${w * 2} -1`, null, 3, o.guard || '#c9a042').mark('tip', 0, -L); };
+  const pole = (L, c, topFn) => (p, P) => { p.path(`M0 26L0 ${-L}`, null, 8.5).path(`M0 26L0 ${-L}`, null, 4, c || '#8a5630'); if (topFn) p.at(0, -L, 1, topFn); p.mark('tip', 0, -L - 8); };
+
+  // เสี้ยวดาวที่ฝังในตัวบอสทุกตัว: โตและสว่างขึ้นเมื่อ HP ลด  (x, y) = จุดที่เสียบ s = ขนาด rot = มุม 0 ชี้ขึ้น
+  const shard = (p, x, y, s, P, rot) => { if (p.halo) return; const lost = 1 - (P.hp === undefined ? 1 : P.hp); p.at(x, y, s * (1 + 0.8 * lost), q => q.path('M-2 5L-13 -7L-8 -9L-9 -24L-2 -13L4 -36L8 -12L16 -19L13 -3L6 5Z', mixHex('#a98bea', '#d9c8ff', lost), 3).path('M0 1L-4 -8L-5 -15L0 -8L4 -25L4 -8Z', '#f4eeff', 0), rot || 0); };
+  // รอยแตกสีดาวบางๆ ของอีลิทและมินิบอส  d = เส้นทาง SVG สั้นๆ ใกล้จุดที่ใช้โจมตี
+  const crack = (p, d, w) => { if (!p.halo) p.path(d, null, w || 2.6, '#c9b2ff'); };
+
+  const DEFS = {}, def = (name, o) => { DEFS[name] = o; };
+  Object.assign(A, { Pen, LINE, mixHex, dark, lite, eyes, mouth, human, tunic, robe, skull, blade, pole, shard, crack, DEFS, def });
+})(typeof self !== 'undefined' ? self : globalThis);
+
+</script>
+<script>
+// fx.js — สัญญาณเตือนตอนง้าง ร่องรอยตอนตี และของที่ติดตัวตอนโดนสถานะ  วาดสดทับตัวมอน
+// ทุกตัวหน่วยเดียวกับภาพมอน (ก่อนคูณขนาด) จุด (0,0) = พื้นใต้เท้า แกน x ไปทางที่มอนหัน
+(function (root) {
+  const A = root.AldriaMobs, { LINE, mixHex } = A, PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos;
+  const star = (p, x, y, r, c, rot, lw) => { const q = []; for (let i = 0; i < 8; i++) { const a = i * PI / 4 + (rot || 0), k = i % 2 ? r * 0.34 : r; q.push([x + cos(a) * k, y + sin(a) * k]); } p.poly(q, c, lw === undefined ? 2.5 : lw); };
+  const note = (p, x, y, s, c) => p.at(x, y, s, q => q.path('M4 0L4 -20L14 -16', null, 7).path('M4 0L4 -20L14 -16', null, 3, c).ell(0, 1, 5.5, 4.2, c, 2.5));
+  const flame = (p, x, y, s, t) => p.at(x, y, [s, s * (1 + 0.18 * sin(t))], q => q.path('M-9 0Q-13 -12 -4 -20Q-3 -13 1 -14Q2 -24 0 -30Q13 -20 10 -6Q9 2 0 3Q-7 3 -9 0Z', '#ff7a2e', 3).path('M-4 0Q-6 -8 0 -14Q6 -7 4 0Q0 3 -4 0Z', '#ffe27a', 0));
+  const ring = (p, r, c, lw, y) => p.ell(0, y || 0, r, r * 0.5, null, lw, c);
+  const alpha = (p, a, fn) => { const g = p.g, o = g.globalAlpha; g.globalAlpha = o * Math.max(0, Math.min(1, a)); fn(); g.globalAlpha = o; };
+  const orb = (p, x, y, r, c) => { alpha(p, 0.35, () => p.dot(x, y, r * 1.7, c, 0)); p.dot(x, y, r, c, 3).dot(x - r * 0.25, y - r * 0.25, r * 0.5, mixHex(c, '#ffffff', 0.7), 0); };
+
+  // ง้าง: f = 0..1 ความคืบหน้า, t = เวลาจริง, m = จุดอ้างอิง, D = ข้อมูลภาพมอน
+  const WIND = {
+    orb(p, f, t, m, c) { const [x, y] = m.tip || m.mouth; for (let i = 0; i < 6; i++) { const a = i * 1.05 + t * 2, k = 1 - ((t * 1.6 + i / 6) % 1); alpha(p, 1 - k * 0.7, () => p.dot(x + cos(a) * 34 * k, y + sin(a) * 30 * k, 3, c, 0)); } orb(p, x, y, 4 + 11 * f + sin(t * 20) * f, c); },
+    hex(p, f, t, m, c) { const [x, y] = m.tip || m.mouth, r = 9 + 15 * f; p.at(x, y, 1, q => { q.dot(0, 0, r, null, 6).dot(0, 0, r, null, 2.8, c); const a = []; for (let i = 0; i < 5; i++) { const b = i * 4 * PI / 5; a.push([cos(b) * r, sin(b) * r]); } q.poly(a, null, 2.6, c); }, t * 2.4); },
+    ground(p, f, t, m, c, D) { const r = D.w * (1.9 - 0.9 * f); alpha(p, 0.4 + 0.6 * f, () => ring(p, r, c, 3 + 2 * f)); for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.4, y = ((t * 1.3 + i * 0.37) % 1); alpha(p, f * (1 - y), () => p.dot(cos(a) * D.w * 1.1, sin(a) * D.w * 0.5 - y * 30, 3.5, c, 2)); } },
+    dust(p, f, t, m, c, D) { for (let i = 0; i < 4; i++) { const k = (t * 2.2 + i / 4) % 1; alpha(p, (1 - k) * 0.9, () => p.dot(-D.w * 0.6 - k * 34, -3 - k * 12 - i * 2, 4 + k * 8, '#e6d3b0', 2.2)); } },
+    sky(p, f, t, m, c, D) { const y = -D.h - 34, x = 6; for (let i = 0; i < 3; i++) alpha(p, 0.25 + 0.4 * f, () => p.seg([[x + (i - 1) * 16, y + 24], [x + (i - 1) * 9, y + 44 + 6 * sin(t * 9 + i)]], 3, c)); star(p, x, y, 8 + 17 * f + 2 * sin(t * 18), c, t * 1.6, 3); star(p, x, y, 4 + 7 * f, '#ffffff', t * 1.6, 0); },
+    doom(p, f, t, m, c, D) { const y = -D.h - 48; for (let i = 0; i < 10; i++) { const a = i * PI / 5 + t * 0.7, r = 30 + 26 * f; p.seg([[6 + cos(a) * r, y + sin(a) * r], [6 + cos(a) * (r + 16 + 16 * f), y + sin(a) * (r + 16 + 16 * f)]], 4.5, i % 2 ? c : '#ff9dc4'); } star(p, 6, y, 18 + 26 * f, c, t * 1.4, 4); star(p, 6, y, 9 + 14 * f, '#ffffff', t * 1.4, 0); },
+    rings(p, f, t, m, c) { const [x, y] = m.top || [0, -60]; for (let i = 0; i < 3; i++) { const k = (t * 1.5 + i / 3) % 1; alpha(p, 1 - k, () => { p.g.beginPath(); p.g.arc(x, y + 8, 14 + k * 38, -2.6, -0.54); p.ink(null, null, 6.5); p.g.beginPath(); p.g.arc(x, y + 8, 14 + k * 38, -2.6, -0.54); p.ink(null, null, 3, c); }); } },
+    coil(p, f, t, m, c, D) { for (let i = 0; i < 2; i++) { const a = t * 5 + i * PI; alpha(p, 0.3 + 0.6 * f, () => { p.g.beginPath(); p.g.ellipse(0, -D.h * 0.32, D.w * 1.35, D.w * 0.6, 0, a, a + 1.6); p.ink(null, null, 4, c); }); } },
+    guard(p, f, t, m, c, D) { const x = Math.max((m.handB || [0])[0], D.w * 0.55), y = -D.h * 0.42, r = D.h * 0.4; alpha(p, 0.28 + 0.14 * sin(t * 6), () => p.ell(x + 8, y, r * 0.55, r, c, 0)); p.ell(x + 8, y, r * 0.55, r, null, 2.5 + 2 * f, c); if (f > 0.75) alpha(p, 0.5 + 0.5 * sin(t * 30), () => p.ell(x + 8, y, r * 0.55, r, null, 6, '#ffffff')); },
+    vanish(p, f, t, m, c, D) { for (let i = 0; i < 7; i++) { const k = (t * 0.9 + i / 7) % 1, x = sin(i * 2.4) * D.w * 0.6; alpha(p, (1 - k) * 0.85, () => p.dot(x + 5 * sin(t * 3 + i), -k * D.h * 0.9, 6 - 4 * k, c, 0)); } ring(p, D.w * 0.8, c, 2.5); },
+    leap(p, f, t, m, c, D) { if (f < 0.26) WIND.dust(p, f, t, m, c, D); },
+    strings(p, f, t, m, c) { const a = m.tip || [30, -50], b = m.handB || [-30, -50]; for (let i = 0; i < 3; i++) { p.g.beginPath(); p.g.moveTo(a[0], a[1]); p.g.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + (i - 1) * 16 * f + 4 * sin(t * 24 + i * 2), b[0], b[1]); p.ink(null, null, 2.6, c); } },
+    heal(p, f, t, m, c) { const [x, y] = m.tip || m.top; p.at(x, y - 6, 0.6 + 0.6 * f, q => q.path('M-4 -12L4 -12L4 -4L12 -4L12 4L4 4L4 12L-4 12L-4 4L-12 4L-12 -4L-4 -4Z', c, 3)); for (let i = 0; i < 4; i++) { const k = (t + i / 4) % 1; alpha(p, 1 - k, () => p.dot(sin(i * 2.1) * 30, -k * 60, 3, c, 0)); } },
+    aim(p, f, t, m, c) { const [x, y] = m.tip || m.hand, r = 22 - 14 * f; alpha(p, 0.9, () => { p.dot(x + 14, y + 3, r, null, 5).dot(x + 14, y + 3, r, null, 2.4, c); p.seg([[x + 14 - r - 6, y + 3], [x + 14 - r + 4, y + 3]], 2.4, c).seg([[x + 14 + r - 4, y + 3], [x + 14 + r + 6, y + 3]], 2.4, c); }); },
+    inhale(p, f, t, m, c) { const [x, y] = m.mouth || m.tip; for (let i = 0; i < 8; i++) { const k = 1 - ((t * 1.7 + i / 8) % 1), a = (i % 4 - 1.5) * 0.33; alpha(p, 1 - k * 0.8, () => p.dot(x + 6 + cos(a) * 62 * k, y + sin(a) * 62 * k, 2.5 + 3 * k, c, 1.8)); } },
+    fuse(p, f, t, m, c, D) { const [x, y] = m.top || [0, -D.h]; star(p, x, y, 7 + 7 * f + 3 * sin(t * 40), '#ffe27a', t * 12, 2.5); const r = D.w * (0.9 + 0.5 * f); alpha(p, 0.35 + 0.5 * Math.abs(sin(t * (6 + 16 * f))), () => ring(p, r, c, 4)); },
+    dynamite(p, f, t, m, c) { const [x, y] = m.tip || m.hand; p.at(x, y - 6, 1, q => { for (const d of [-9, 0, 9]) q.path(`M${d - 4} 4l8 0l0 -24l-8 0z`, '#d9482f', 3); q.path('M-14 -7l28 0', null, 4, '#e8d3a0'); }, 0.15 * sin(t * 12)); star(p, x + 2, y - 34 + 8 * f, 7 + 2 * sin(t * 38), '#ffe27a', t * 10); },
+    heavy(p, f, t, m, c) { const [x, y] = m.hand || m.tip; p.at(x - 4, y - 14, 1, q => q.path('M-22 12Q0 24 24 10', null, 9).path('M-22 12Q0 24 24 10', null, 4.5, '#c98d55').path('M-14 8L-20 -30M12 8L4 -34M-19 -14L8 -18M-20 -28L4 -32', null, 9).path('M-14 8L-20 -30M12 8L4 -34M-19 -14L8 -18M-20 -28L4 -32', null, 4.5, '#a5673a').path('M-16 4L20 0', null, 9).path('M-16 4L20 0', null, 5, '#c98d55'), -0.3 + 0.12 * sin(t * 6)); },
+    dig(p, f, t, m, c, D) { const k = Math.min(1, f / 0.3), r = D.w * 0.95 * k; p.ell(0, 0, r, r * 0.42, '#3a2622', 4); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; p.dot(cos(a) * r, sin(a) * r * 0.42 - Math.abs(sin(t * 14 + i * 1.7)) * 7 * k, 6 + (i % 3) * 2, i % 2 ? c : mixHex(c, '#2a1238', 0.25), 3); } },
+    dive(p, f, t, m, c, D) { for (let i = 0; i < 3; i++) alpha(p, 0.3 + 0.5 * f, () => p.seg([[-20 - i * 9, -D.h - 26 + i * 12], [-44 - i * 9 - 10 * f, -D.h - 40 + i * 12]], 3, c)); },
+    notes(p, f, t, m, c) { const [x, y] = m.mouth || m.top; for (let i = 0; i < 4; i++) { const k = (t * 0.9 + i / 4) % 1; alpha(p, 1 - k, () => note(p, x + 16 + k * 44, y - 10 - 26 * k + 9 * sin(t * 4 + i * 2), 0.65 + 0.35 * f, c)); } },
+    cross(p, f, t, m, c) { const [x, y] = m.tip || m.hand; p.at(x, y, 1, q => { const r = 16 + 20 * f; q.seg([[-r, 0], [r, 0]], 8).seg([[0, -r], [0, r]], 8).seg([[-r, 0], [r, 0]], 4, c).seg([[0, -r], [0, r]], 4, c); }, PI / 4 + t); },
+    mirror(p, f, t, m, c) { const [x, y] = m.tip || m.hand; p.at(x + 10, y - 4, 0.4 + 0.6 * f, q => q.path('M0 -36L20 -16L20 16L0 36L-20 16L-20 -16Z', mixHex(c, '#ffffff', 0.35), 4).path('M-10 -14L6 -26M-10 0L12 -16', null, 3.5, '#ffffff'), 0.06 * sin(t * 6)); },
+  };
+  // ตอนตี: f = 0..1 ของช่วงตี
+  const HIT = {
+    arc(p, f, t, m, c, D) { if (f > 0.45) return; const k = f / 0.45, r = Math.max(D.w * 1.25, D.h * 0.55); alpha(p, 0.7 * (1 - k), () => p.at(D.w * 0.45, -D.h * 0.4, [1, 0.86], q => { const g = q.g; g.beginPath(); g.arc(0, 0, r, -1.5 + k * 0.5, 0.95 + k * 0.3); g.arc(-r * 0.15, 0, r * 0.9, 0.95 + k * 0.3, -1.5 + k * 0.5, true); g.closePath(); q.ink(null, c, 3); })); },
+    stab(p, f, t, m, c) { if (f > 0.4) return; const [x, y] = m.tip || m.hand; alpha(p, 1 - f / 0.4, () => { for (const d of [-9, 0, 9]) p.seg([[x - 34, y + d], [x + 12 + (d ? 0 : 14), y + d]], 3.5, c); star(p, x + 8, y, 15, '#ffffff', f * 3); }); },
+    bite(p, f, t, m, c) { if (f > 0.4) return; const [x, y] = m.mouth || m.tip; alpha(p, 1 - f / 0.4, () => { for (const a of [-0.7, 0, 0.7]) p.seg([[x + cos(a) * 12, y + sin(a) * 12], [x + cos(a) * (26 + 30 * f), y + sin(a) * (26 + 30 * f)]], 4, c); }); },
+    spit(p, f, t, m, c, D, v) { const [x, y] = m.tip || m.mouth; if (f > 0.55) return; const k = f / 0.55; alpha(p, 1 - k, () => { for (const a of [-0.45, 0, 0.45]) p.dot(x + 8 + cos(a) * 46 * k, y + sin(a) * 40 * k + v * 12 * k, 9 * (1 - k * 0.5), c, 3); star(p, x + 4, y, 16 * (1 - k) + 4, '#ffffff', 0.4, 0); }); },
+    hex(p, f, t, m, c) { if (f < 0.6) WIND.hex(p, 1 - f, t * 2, m, c); },
+    quake(p, f, t, m, c, D) { if (f > 0.7) return; const k = f / 0.7; alpha(p, 1 - k, () => { ring(p, D.w * (0.9 + 1.3 * k), LINE, 9); ring(p, D.w * (0.9 + 1.3 * k), c, 5); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.3, r = D.w * (0.9 + 0.9 * k); p.dot(cos(a) * r, sin(a) * r * 0.5 - sin(k * PI) * 26, 6 * (1 - k * 0.4), mixHex(c, '#6b4a35', 0.4), 3); } }); },
+    dash(p, f, t, m, c, D) { if (f > 0.7) return; alpha(p, 1 - f, () => { for (let i = 0; i < 4; i++) p.seg([[-D.w * 0.7, -10 - i * D.h * 0.2], [-D.w * 0.7 - 34 - 12 * ((i * 7 + t * 30) % 3), -10 - i * D.h * 0.2]], 4, c); }); WIND.dust(p, 1, t, m, c, D); },
+    skyfall(p, f, t, m, c, D) { if (f > 0.5) return; const k = f / 0.5; alpha(p, 1 - k, () => star(p, 6 + 50 * k, -D.h - 34 - 40 * k, 22 * (1 - k) + 6, c, t * 6, 3)); },
+    rings(p, f, t, m, c, D) { if (f > 0.8) return; alpha(p, 1 - f / 0.8, () => { for (const d of [0, 0.25]) if (f > d) ring(p, D.w * (0.7 + 2 * (f - d)), c, 4); }); },
+    spin(p, f, t, m, c, D) { for (let i = 0; i < 3; i++) { const a = t * 13 + i * TAU / 3; alpha(p, 0.85, () => { const e = (r, w, col) => { p.g.beginPath(); p.g.ellipse(0, -D.h * 0.36, r, r * 0.46, 0, a, a + 1.25); p.ink(null, null, w, col); }; e(D.w * 1.75, 9); e(D.w * 1.75, 5, c); }); } },
+    threads(p, f, t, m, c, D, v) { if (f > 0.6) return; const [x, y] = m.hand || m.tip; alpha(p, 1 - f / 0.6, () => { for (const a of [-0.35, 0, 0.35]) { const L = 90 * Math.min(1, f * 5 + 0.3); p.seg([[x, y], [x + cos(a) * L, y + sin(a) * L * 0.6 + v * 12]], 3, c); } }); },
+    healed(p, f, t, m, c, D) { HIT.rings(p, f, t, m, c, D); for (let i = 0; i < 6; i++) alpha(p, 1 - f, () => p.at(cos(i * 1.05) * 36, sin(i * 1.05) * 16 - 50 * f, 0.5, q => q.path('M-4 -12L4 -12L4 -4L12 -4L12 4L4 4L4 12L-4 12L-4 4L-12 4L-12 -4L-4 -4Z', c, 4))); },
+    muzzle(p, f, t, m, c, D, v, mv) { const n = mv && mv.hits[0] > 1 ? (t / mv.hits[1]) % 1 : f * 2.4; if (n > 1) return; for (const h of mv && mv.hits[0] > 1 ? [m.tip, m.tipB] : [m.tip]) if (h) alpha(p, 1 - n, () => star(p, h[0] + 12, h[1], 24 - 12 * n, c, n * 2, 3)); },
+    breath(p, f, t, m, c, D, v, mv) { if (!(mv && mv.loop) && f > 0.75) return; const [x, y] = m.mouth || m.tip; for (let i = 0; i < 12; i++) { const k = (t * 2 + i / 12) % 1, a = sin(i * 2.7) * 0.42; alpha(p, (1 - k) * 0.95, () => p.dot(x + 6 + cos(a) * 92 * k, y + sin(a) * 70 * k + v * 30 * k, 6 + 14 * k, i % 3 ? c : mixHex(c, '#ffffff', 0.5), 2.6)); } },
+    boom(p, f, t, m, c, D) { const k = f; alpha(p, 1 - k, () => { star(p, 0, -D.h * 0.4, D.w * (1.4 + 1.6 * k), '#ff8a2e', 0.3, 4); star(p, 0, -D.h * 0.4, D.w * (0.9 + 1.1 * k), '#ffe27a', 0.8, 0); ring(p, D.w * (1 + 2 * k), c, 5); }); },
+    toss(p, f, t, m, c, D) { if (f > 0.5) return; const [x, y] = m.hand || m.tip, k = f / 0.5; alpha(p, 1 - k, () => { for (const d of [-8, 0, 8]) p.seg([[x - 10, y + d], [x + 40 + 20 * k, y + d]], 3.5, c); }); },
+    erupt(p, f, t, m, c, D) { if (f < 0.85) { const r = D.w * 0.95 * (1 - f * 0.4); p.ell(0, 0, r, r * 0.36, '#3a2622', 4); } HIT.quake(p, f, t, m, c, D); },
+    flames(p, f, t, m, c, D) { for (let i = 0; i < 5; i++) { const k = (t * 1.4 + i / 5) % 1; alpha(p, 1 - k, () => flame(p, -D.w * 0.4 - k * 60, 2 - (i % 2) * 5, 0.9 - 0.4 * k, t * 20 + i)); } },
+    song(p, f, t, m, c, D) { WIND.notes(p, 1, t, m, c); for (let i = 0; i < 3; i++) { const k = (t * 0.8 + i / 3) % 1; alpha(p, 1 - k, () => ring(p, D.w * (0.7 + 2.2 * k), c, 4)); } },
+    cross(p, f, t, m, c, D) { if (f > 0.55) return; const k = f / 0.55; alpha(p, 1 - k, () => p.at(D.w * 0.7, -D.h * 0.4, 1, q => { const r = D.w * (1 + 0.5 * k); for (const a of [0.78, -0.78]) { q.seg([[-cos(a) * r, -sin(a) * r], [cos(a) * r, sin(a) * r]], 14); q.seg([[-cos(a) * r, -sin(a) * r], [cos(a) * r, sin(a) * r]], 8, c); } })); },
+    splitting(p, f, t, m, c, D) { alpha(p, 1 - f, () => { for (const s of [-1, 1]) p.dot(s * D.w * (0.4 + f), -8 - 22 * sin(f * PI), 7, D.blood || c, 3); }); },
+  };
+  // ประกายก่อนโดน: ทุกท่าใช้เหมือนกัน เห็นแล้วคือ "หลบเดี๋ยวนี้"
+  function glint(p, k, m, D, z) { z = z || 1; const [x, y] = m.tip || m.mouth || m.top || [0, -D.h]; alpha(p, sin(k * PI), () => { star(p, x, y, (26 * sin(k * PI) + 6) * z, '#ffffff', 0.4 + k, 3); p.seg([[x - 40 * k * z, y], [x + 40 * k * z, y]], 3, '#ffffff'); }); }
+
+  // ท่าตาย (lethal ในข้อมูล): วงหนามแดงกะพริบกับหัวกะโหลก
+  function lethal(p, f, t, D) { const n = 16, r = D.w * 1.5, q = [], b = 0.55 + 0.45 * Math.abs(sin(t * (5 + 7 * f))); for (let i = 0; i < n * 2; i++) { const a = i * PI / n + t * 0.4, k = r * (i % 2 ? 1 : 1.18); q.push([cos(a) * k, sin(a) * k * 0.5]); } alpha(p, b, () => p.poly(q, null, 7).poly(q, null, 4, '#ff3b4a')); p.at(-D.w * 0.95, -D.h - 6, 1.1 + 0.12 * sin(t * 12), s => s.path('M-13 0Q-14 -17 0 -18Q14 -17 13 0L8 4L8 11L-8 11L-8 4Z', '#fff6ea', 3.6).dot(-5, -3, 3.6, '#ff3b4a', 0).dot(5, -3, 3.6, '#ff3b4a', 0).path('M-3 5L-3 11M3 5L3 11', null, 2.4)); }
+  // ------------------------------------------------------------ สถานะ (ทุกอันวนครบรอบใน 1 วินาที)
+  const ALIAS = { 'ไหม้': 'burn', 'เผา': 'burn', 'แข็ง': 'freeze', 'แช่แข็ง': 'freeze', 'พิษ': 'poison', 'มึน': 'stun', 'ช้า': 'slow', 'ช้าลง': 'slow', 'หลับ': 'sleep', 'คำสาป': 'curse', 'เลือดไหล': 'bleed', 'ตรึง': 'root', 'ตาบอด': 'blind' };
+  const TINT = { freeze: ['#8fdcff', 0.62], burn: ['#ff6a2a', 0.34], poison: ['#7fd43a', 0.42], curse: ['#8a4ad0', 0.4], slow: ['#5a78b8', 0.36] };
+  const STATUS = {
+    burn(p, t, D) { for (let i = 0; i < 4; i++) flame(p, (i - 1.5) * D.w * 0.52, -4 - (i % 2) * D.h * 0.32, 0.62 + 0.12 * sin(t * TAU + i * 2), t * TAU * 3 + i * 1.7); },
+    freeze(p, t, D) { alpha(p, 0.42, () => p.path(`M${-D.w} 5L${-D.w * 1.05} ${-D.h * 0.55}L${-D.w * 0.5} ${-D.h - 6}L${D.w * 0.55} ${-D.h - 2}L${D.w * 1.05} ${-D.h * 0.5}L${D.w} 5Q0 14 ${-D.w} 5Z`, '#bfefff', 0)); p.path(`M${-D.w} 5L${-D.w * 1.05} ${-D.h * 0.55}L${-D.w * 0.5} ${-D.h - 6}L${D.w * 0.55} ${-D.h - 2}L${D.w * 1.05} ${-D.h * 0.5}L${D.w} 5Q0 14 ${-D.w} 5Z`, null, 3.5, '#e8fbff').path(`M${-D.w * 0.7} ${-D.h * 0.5}L${-D.w * 0.3} ${-D.h * 0.8}M${-D.w * 0.7} ${-D.h * 0.3}L${-D.w * 0.5} ${-D.h * 0.45}`, null, 5, '#ffffff'); },
+    poison(p, t, D) { for (let i = 0; i < 4; i++) { const k = (t + i / 4) % 1; alpha(p, 1 - k * k, () => p.dot(sin(i * 2.3) * D.w * 0.8, -D.h * (0.35 + 0.75 * k), 3 + 4 * k, '#a6e04a', 2.5)); } },
+    stun(p, t, D) { for (let i = 0; i < 3; i++) { const a = (t + i) * TAU / 3; star(p, cos(a) * 26, -D.h - 10 + sin(a) * 8, 8, '#ffe27a', t * PI + i, 2.5); } },
+    slow(p, t, D) { for (let i = 0; i < 2; i++) { const k = (t + i / 2) % 1; alpha(p, 1 - k, () => ring(p, D.w * (1.35 - 0.7 * k), '#8fb0ff', 4)); } p.at(D.w * 0.7, -D.h - 4, 0.8, q => q.path('M-7 -8L0 -1L7 -8M-7 1L0 8L7 1', null, 8).path('M-7 -8L0 -1L7 -8M-7 1L0 8L7 1', null, 4, '#8fb0ff')); },
+    sleep(p, t, D) { for (let i = 0; i < 3; i++) { const k = (t + i / 3) % 1; alpha(p, 1 - k, () => p.at(D.w * 0.4 + 22 * k, -D.h - 26 * k, 0.5 + 0.6 * k, q => q.path('M-6 -7L6 -7L-6 7L6 7', null, 8).path('M-6 -7L6 -7L-6 7L6 7', null, 4, '#dfe9ff'))); } },
+    curse(p, t, D) { p.at(0, -D.h - 14, 1, q => q.dot(0, 0, 9, '#c07bff', 3).dot(-3.5, -1, 2.4, LINE, 0).dot(3.5, -1, 2.4, LINE, 0).seg([[-3, 5], [3, 5]], 2.4), 0.12 * sin(t * TAU)); },
+    bleed(p, t, D) { for (let i = 0; i < 3; i++) { const k = (t + i / 3) % 1; alpha(p, 1 - k, () => p.dot((i - 1) * D.w * 0.45, -D.h * 0.45 * (1 - k), 4, '#d9304a', 2.5)); } },
+    root(p, t, D) { p.path(`M${-D.w} 3Q${-D.w * 0.7} -26 ${-D.w * 0.3} 2Q0 -30 ${D.w * 0.35} 3Q${D.w * 0.7} -24 ${D.w} 3`, null, 9).path(`M${-D.w} 3Q${-D.w * 0.7} -26 ${-D.w * 0.3} 2Q0 -30 ${D.w * 0.35} 3Q${D.w * 0.7} -24 ${D.w} 3`, null, 4.5, '#8a9a4a'); },
+    blind(p, t, D) { alpha(p, 0.75, () => { for (let i = 0; i < 4; i++) p.dot((i - 1.5) * 11, -D.h * 0.8 + 3 * sin(t * TAU + i), 10, '#3a3050', 0); }); },
+  };
+  function eliteRing(p, t, D, c) { ring(p, D.w * 1.15, LINE, 7); ring(p, D.w * 1.15, c, 3.5); for (let i = 0; i < 4; i++) { const a = (t + i) * PI / 2; star(p, cos(a) * D.w * 1.15, sin(a) * D.w * 0.575, 6, c, t * PI / 2, 2); } }
+  Object.assign(A, { FX: { WIND, HIT, STATUS, ALIAS, TINT, glint, lethal, eliteRing } });
+})(typeof self !== 'undefined' ? self : globalThis);
+
+</script>
+<script>
+// สร้างโดย tools/build_boxes.py ห้ามแก้มือ  กรอบภาพ [ซ้าย บน ขวา ล่าง] ของแต่ละช่วงท่า|แบบท่า
+(function (root) { (root.AldriaMobs = root.AldriaMobs || {}).BOXES = {
+  "สไลม์ฟางง่วงงุน": {"idle|":[-37,-56,37,12],"walk|":[-37,-56,39,13],"hurt|":[-37,-56,37,12],"die|":[-37,-56,37,12],"wind|bite":[-37,-56,37,12],"strike|bite":[-37,-56,37,12],"recover|bite":[-37,-56,37,12],"wind|split":[-37,-56,37,12],"strike|split":[-37,-56,37,12],"recover|split":[-37,-56,37,12]},
+  "ฟักทองหาวนอน": {"idle|":[-57,-79,57,11],"walk|":[-62,-80,64,13],"hurt|":[-64,-79,57,11],"die|":[-62,-79,63,11],"wind|bite":[-57,-79,57,11],"strike|bite":[-57,-79,57,11],"recover|bite":[-57,-79,57,11],"wind|slam":[-57,-81,58,11],"strike|slam":[-57,-81,69,11],"recover|slam":[-57,-79,69,11]},
+  "อีกาขโมยข้าวโพด": {"idle|":[-72,-101,63,10],"walk|":[-68,-102,67,10],"hurt|":[-61,-88,63,10],"die|":[-54,-101,56,10],"wind|bite":[-61,-88,63,10],"strike|bite":[-61,-88,58,10],"recover|bite":[-61,-88,63,10],"wind|swoop":[-72,-88,63,10],"strike|swoop":[-72,-88,56,10],"recover|swoop":[-61,-88,63,10]},
+  "หุ่นไล่กาคาวบอย": {"idle|":[-45,-111,72,10],"walk|":[-43,-111,80,10],"hurt|":[-62,-111,72,10],"die|":[-58,-111,72,10],"wind|melee":[-53,-111,72,10],"strike|melee":[-55,-112,76,34],"recover|melee":[-55,-111,85,34],"wind|curse":[-43,-112,81,10],"strike|curse":[-36,-111,110,10],"recover|curse":[-43,-111,110,10],"wind|summon":[-67,-133,72,10],"strike|summon":[-67,-133,89,10],"recover|summon":[-63,-111,89,10]},
+  "ทากพิษตะกละ": {"idle|":[-45,-57,51,13],"walk|":[-45,-57,50,13],"hurt|":[-45,-55,48,14],"die|":[-45,-55,48,14],"wind|bite":[-45,-57,50,14],"strike|bite":[-45,-57,55,14],"recover|bite":[-45,-57,55,14],"wind|split":[-45,-57,50,13],"strike|split":[-45,-57,50,13],"recover|split":[-45,-57,50,13]},
+  "หนอนรากหิวโหย": {"idle|":[-56,-101,47,21],"walk|":[-61,-100,51,21],"hurt|":[-55,-100,47,21],"die|":[-55,-100,73,21],"wind|bite":[-55,-100,47,21],"strike|bite":[-55,-100,64,21],"recover|bite":[-55,-100,64,21],"wind|burrow":[-55,-100,60,21],"strike|burrow":[-55,-101,60,21],"recover|burrow":[-55,-101,47,21]},
+  "สปอร์ไผ่เน่า": {"idle|":[-41,-72,41,21],"walk|":[-37,-72,44,23],"hurt|":[-41,-77,41,21],"die|":[-41,-75,41,21],"wind|spit":[-41,-74,41,21],"strike|spit":[-41,-77,41,21],"recover|spit":[-41,-77,41,21],"wind|breath":[-41,-74,41,21],"strike|breath":[-41,-77,41,21],"recover|breath":[-41,-77,41,21]},
+  "ดอกแม่พิษกินคน": {"idle|":[-68,-136,69,15],"walk|":[-68,-133,69,15],"hurt|":[-70,-145,69,15],"die|":[-65,-139,82,15],"wind|spit":[-68,-139,69,15],"strike|spit":[-68,-140,77,15],"recover|spit":[-68,-135,77,15],"wind|summon":[-70,-147,69,15],"strike|summon":[-69,-147,66,15],"recover|summon":[-69,-138,69,15],"wind|breath":[-70,-139,69,15],"strike|breath":[-70,-142,84,15],"recover|breath":[-69,-133,84,15]},
+  "มดดินปืน": {"idle|":[-48,-78,51,14],"walk|":[-48,-78,49,14],"hurt|":[-48,-75,53,14],"die|":[-48,-75,49,14],"wind|bite":[-48,-79,52,14],"strike|bite":[-48,-79,56,14],"recover|bite":[-48,-79,56,14],"wind|bomb":[-48,-79,51,14],"strike|bomb":[-48,-79,51,14],"recover|bomb":[-48,-79,50,14]},
+  "คนงานเหมืองผีทอง": {"idle|":[-34,-97,64,10],"walk|":[-40,-97,71,10],"hurt|":[-47,-97,64,10],"die|":[-42,-120,64,10],"wind|melee":[-59,-104,64,10],"strike|melee":[-59,-106,90,26],"recover|melee":[-40,-97,90,26],"wind|burrow":[-34,-97,81,25],"strike|burrow":[-38,-130,82,25],"recover|burrow":[-38,-130,64,10]},
+  "งูหางกระดิ่งทอง": {"idle|":[-48,-71,65,12],"walk|":[-48,-71,68,12],"hurt|":[-48,-71,62,12],"die|":[-48,-71,58,12],"wind|spit":[-48,-71,62,12],"strike|spit":[-48,-71,56,12],"recover|spit":[-48,-71,62,12],"wind|breath":[-48,-71,62,12],"strike|breath":[-48,-71,62,12],"recover|breath":[-48,-71,62,12]},
+  "โกเลมทองคำ": {"idle|":[-74,-130,76,19],"walk|":[-80,-130,86,21],"hurt|":[-95,-131,76,19],"die|":[-75,-130,87,19],"wind|punch":[-74,-131,76,19],"strike|punch":[-74,-131,120,19],"recover|punch":[-76,-129,120,19],"wind|shield":[-74,-130,90,19],"strike|shield":[-55,-130,105,19],"recover|shield":[-74,-129,105,19],"wind|charge":[-76,-130,76,19],"strike|charge":[-75,-128,116,19],"recover|charge":[-76,-129,116,19]},
+  "แมงกะพรุนโคมแดง": {"idle|":[-35,-85,35,14],"walk|":[-33,-85,39,14],"hurt|":[-35,-85,36,14],"die|":[-35,-85,35,14],"wind|bite":[-35,-85,35,14],"strike|bite":[-35,-85,35,14],"recover|bite":[-35,-85,35,14],"wind|cast":[-35,-85,35,14],"strike|cast":[-35,-85,35,14],"recover|cast":[-35,-85,35,14]},
+  "กัปปะหนองหมอก": {"idle|":[-38,-95,44,10],"walk|":[-41,-94,50,10],"hurt|":[-49,-96,44,10],"die|":[-43,-96,44,10],"wind|punch":[-43,-95,44,10],"strike|punch":[-43,-95,77,10],"recover|punch":[-40,-95,77,10],"wind|cast":[-42,-95,48,10],"strike|cast":[-42,-95,71,10],"recover|cast":[-39,-95,71,10]},
+  "ภูตหมอกเงา": {"idle|":[-41,-79,39,11],"walk|":[-40,-79,41,11],"hurt|":[-45,-79,39,11],"die|":[-38,-79,39,11],"wind|spit":[-38,-79,45,11],"strike|spit":[-38,-79,58,11],"recover|spit":[-38,-79,58,11],"wind|hollow":[-38,-79,39,11],"strike|hollow":[-38,-79,58,11],"recover|hollow":[-38,-79,58,11]},
+  "เกอิชาหน้ากากจิ้งจอก": {"idle|":[-36,-108,63,12],"walk|":[-41,-106,71,13],"hurt|":[-49,-109,63,14],"die|":[-46,-115,63,12],"wind|spit":[-47,-111,63,13],"strike|spit":[-47,-111,91,13],"recover|spit":[-40,-107,91,13],"wind|curse":[-38,-107,78,13],"strike|curse":[-41,-105,97,14],"recover|curse":[-41,-107,97,14],"wind|thread":[-60,-111,76,13],"strike|thread":[-60,-111,97,14],"recover|thread":[-41,-107,97,14]},
+  "หุ่นสปริงระเบิด": {"idle|":[-43,-109,43,9],"walk|":[-48,-109,48,11],"hurt|":[-61,-121,42,9],"die|":[-42,-106,42,9],"wind|bite":[-58,-111,42,9],"strike|bite":[-58,-122,65,9],"recover|bite":[-42,-122,65,9],"wind|bomb":[-45,-117,42,9],"strike|bomb":[-45,-117,42,9],"recover|bomb":[-42,-116,42,9]},
+  "หุ่นอัศวินไร้หน้า": {"idle|":[-35,-178,45,10],"walk|":[-40,-178,55,10],"hurt|":[-56,-178,45,10],"die|":[-42,-178,63,16],"wind|melee":[-69,-178,45,10],"strike|melee":[-69,-178,93,23],"recover|melee":[-40,-178,98,23],"wind|thread":[-56,-178,66,10],"strike|thread":[-56,-178,113,10],"recover|thread":[-35,-178,113,10]},
+  "หุ่นช่างซ่อม": {"idle|":[-35,-138,52,10],"walk|":[-40,-138,62,10],"hurt|":[-46,-138,52,10],"die|":[-42,-138,67,18],"wind|melee":[-61,-138,52,10],"strike|melee":[-61,-138,94,25],"recover|melee":[-40,-138,95,25],"wind|heal":[-36,-138,52,10],"strike|heal":[-36,-138,93,20],"recover|heal":[-35,-138,93,20]},
+  "ร่างเงาหมาป่า": {"idle|":[-66,-116,46,10],"walk|":[-64,-118,56,10],"hurt|":[-67,-119,46,10],"die|":[-63,-115,46,10],"wind|melee":[-71,-118,46,10],"strike|melee":[-71,-120,95,18],"recover|melee":[-63,-118,100,18],"wind|hollow":[-67,-116,46,10],"strike|hollow":[-67,-120,91,28],"recover|hollow":[-63,-118,99,28]},
+  "ก้อนแมกมาแตกตัว": {"idle|":[-38,-43,36,12],"walk|":[-39,-44,37,13],"hurt|":[-38,-43,36,12],"die|":[-38,-43,36,12],"wind|bite":[-38,-43,36,12],"strike|bite":[-38,-43,36,12],"recover|bite":[-38,-43,36,12],"wind|split":[-38,-43,36,12],"strike|split":[-38,-43,36,12],"recover|split":[-38,-43,36,12]},
+  "โอนิพ่นลาวา": {"idle|":[-36,-109,37,11],"walk|":[-42,-110,43,11],"hurt|":[-53,-110,37,11],"die|":[-44,-111,37,11],"wind|spit":[-53,-111,39,11],"strike|spit":[-53,-111,61,11],"recover|spit":[-36,-110,61,11],"wind|trail":[-36,-110,41,11],"strike|trail":[-41,-110,52,11],"recover|trail":[-41,-110,52,11],"wind|breath":[-62,-111,37,11],"strike|breath":[-62,-110,58,11],"recover|breath":[-40,-110,58,11]},
+  "หนอนลาวา": {"idle|":[-56,-101,47,21],"walk|":[-61,-100,51,21],"hurt|":[-55,-100,47,21],"die|":[-55,-100,73,21],"wind|bite":[-55,-100,47,21],"strike|bite":[-55,-100,64,21],"recover|bite":[-55,-100,64,21],"wind|burrow":[-55,-100,60,21],"strike|burrow":[-55,-101,60,21],"recover|burrow":[-55,-101,47,21]},
+  "โกเลมลาวาคลั่ง": {"idle|":[-74,-130,76,19],"walk|":[-80,-130,86,21],"hurt|":[-95,-131,76,19],"die|":[-75,-130,87,19],"wind|punch":[-74,-131,76,19],"strike|punch":[-74,-131,120,19],"recover|punch":[-76,-129,120,19],"wind|shield":[-74,-130,90,19],"strike|shield":[-55,-130,105,19],"recover|shield":[-74,-129,105,19],"wind|slam":[-94,-151,76,19],"strike|slam":[-94,-151,100,19],"recover|slam":[-74,-129,100,19]},
+  "ระฆังจิ๋วระเบิด": {"idle|":[-35,-83,40,12],"walk|":[-36,-84,43,12],"hurt|":[-35,-78,37,12],"die|":[-35,-78,37,12],"wind|bite":[-35,-82,41,12],"strike|bite":[-35,-82,41,12],"recover|bite":[-35,-82,41,12],"wind|bomb":[-35,-82,41,12],"strike|bomb":[-35,-82,41,12],"recover|bomb":[-35,-82,41,12]},
+  "อัศวินระฆังกลวง": {"idle|":[-37,-114,46,11],"walk|":[-41,-113,57,11],"hurt|":[-47,-114,46,11],"die|":[-43,-114,65,16],"wind|melee":[-72,-114,46,11],"strike|melee":[-72,-116,96,26],"recover|melee":[-41,-114,101,26],"wind|hollow":[-69,-114,46,11],"strike|hollow":[-69,-116,92,35],"recover|hollow":[-37,-114,100,35]},
+  "ผลึกดาวมีชีวิต": {"idle|":[-50,-88,50,0],"walk|":[-46,-88,54,0],"hurt|":[-36,-88,56,0],"die|":[-35,-88,54,0],"wind|spit":[-34,-88,52,0],"strike|spit":[-36,-88,56,0],"recover|spit":[-36,-88,56,0],"wind|sky":[-33,-88,50,0],"strike|sky":[-33,-88,50,0],"recover|sky":[-33,-88,50,0]},
+  "ผู้เฝ้าพื้นแก้ว": {"idle|":[-45,-117,68,13],"walk|":[-48,-117,79,14],"hurt|":[-76,-116,68,13],"die|":[-50,-121,82,23],"wind|melee":[-59,-116,68,13],"strike|melee":[-63,-119,105,23],"recover|melee":[-63,-119,106,23],"wind|shield":[-45,-120,84,13],"strike|shield":[-42,-120,108,13],"recover|shield":[-45,-119,108,13],"wind|sky":[-68,-148,68,13],"strike|sky":[-68,-148,110,18],"recover|sky":[-61,-119,110,18]}
+}; })(typeof self !== 'undefined' ? self : globalThis);
+
+</script>
+<script>
+// data.js — ตัวเลขและข้อความทั้งหมดของระบบท้ายเกม แก้ที่นี่ที่เดียว (รางวัลของม็อดกับค่าปรับรายดันอยู่ใน balance.js ซึ่งเครื่องมือเขียนให้)
+// ไม่แตะ DOM ใช้ได้ทั้งในเบราว์เซอร์และ node   design/endgame/endgame.json กับ guardians.json สร้างจากไฟล์นี้ (tools/export.js)
+(function (root) {
+  'use strict';
+  const R = {
+    OPEN: 90,                                   // เลเวลที่ดันฟาร์มเปิด
+    MAP: { mapSize: 0.75, groups: 0.8 },       // แมพเล็กลง 2 ชั้นกับห้องบอส รอบละ 5–8 นาที
+    RATE: { set: 0.12, legend: 0.30, dust: 2, coin: 1, key: 0.6, keyUp: 0.4 },      // ต่อรอบ ก่อนคูณรางวัล
+    PITY: 10,                                   // ลงครบกี่รอบในดันเดียวกัน ได้เลือกของ 1 ชิ้น
+    DUPE: { set: 4, legend: 3 }, PRICE: 12,     // ของซ้ำย่อยเป็นเหรียญดันนั้น / ราคาเลือกของ 1 ชิ้น
+    DAILY: 1.5,                                 // ดันเด่นประจำวัน
+    // รางวัลตามความยาก ปกติ ยาก ทรมาน I–IV
+    DIFF: [1, 1.15, 1.4, 1.7, 2.1, 2.6],
+    // กุญแจขั้น 1–5: ความยาก จำนวนม็อด และน้ำหนัก เบา กลาง โหด
+    KEY: [null, { dif: 1, n: 1, w: [7, 3, 0] }, { dif: 2, n: 2, w: [5, 4, 1] }, { dif: 3, n: 3, w: [4, 4, 2] }, { dif: 4, n: 3, w: [2, 5, 3] }, { dif: 5, n: 4, w: [2, 4, 4] }],
+    KEYS_MAX: 24,
+    SWAP: { powder: 6, step: 3, max: 18 }, REROLL: { crystal: 3 },      // เปลี่ยนม็อด 1 อัน / สุ่มใหม่ทั้งดอก
+    STAR_MAX: 10, STAR_COST: [4, 2],            // ขั้นที่ n ใช้เศษดาว 4 + 2(n-1)
+    STAR: { dmg: 0.001, hp: 0.006 },           // ต่อขั้น ต่อดวง (7 ดวง) ที่มาของตัวเลขอยู่ใน design/endgame/power_report.md
+    RELIC: { chance: 0.4, pity: 3, slots: [0, 0, 6] },      // โอกาสได้จากผู้เฝ้าหลุม / ช่องที่ 3 เปิดเมื่อมีครบ 6 ชิ้น
+  };
+
+  // ---------------------------------------------------------------- ของเฉพาะดัน: พลังตำนาน 51 แบบแบ่งให้ 7 ดัน
+  const POWERS = {
+    1: ['สมาธิยาว', 'เห็ดพราย', 'ช่างตีเหล็ก', 'หมีดำ', 'เปลือกไม้ผี', 'หินผา', 'นักทอฝัน'],
+    2: ['งูเขียว', 'ไฟสุมขอน', 'ผ้าคลุมน้ำดี', 'พรานหมาป่า', 'วุ้นสไลม์', 'วิญญาณพงไพร', 'เนื้อหนาม'],
+    3: ['โม่ทองคำ', 'พรานซี่โครง', 'แมวป่า', 'ตั๊กแตนตำข้าว', 'ปีกค้างคาว', 'กวางเขางาม', 'ผู้เดินตามลม'],
+    4: ['เมฆราตรี', 'เกล็ดหิมะ', 'เงาสะท้อนจันทร์', 'นักย่องเงา', 'เงาหมอก', 'แมวผี', 'ผู้รักษาเวลา'],
+    5: ['ด้ายเงาคู่', 'ผู้ฝึกเหยี่ยว', 'ฝูงหมาป่าคลั่ง', 'ฝูงกระจาย', 'สองฝัก', 'แมงมุมไหม', 'ดีบุกเด็กฝึก', 'เด็กฝึกเวท'],
+    6: ['มังกรไพร', 'ถ่านกองไฟ', 'เอ็นกระดูก', 'ปลิดชีพ', 'ผู้พิทักษ์กองไฟ', 'ธงศึก', 'เต่าโบราณ'],
+    7: ['พายุสายฟ้า', 'ปริซึมแสง', 'จารึกรูน', 'พรานในตำนาน', 'ระฆังกังวาน', 'วิญญาณเทียน', 'แสงเหนือ', 'อัศวินจันทรา'],
+  };
+
+  // ---------------------------------------------------------------- ม็อดดันฝันร้าย  c = 0 เบา 1 กลาง 2 โหด   fx รวมกันด้วย join() ใน rules.js
+  const M = (id, c, name, text, fx, look) => ({ id, c, name, text, fx, look: look || null });
+  const MODS = [
+    M('crowd', 0, 'ถนนคนเดิน', 'ฝูงมอนใหญ่ขึ้น 30%', { groupSize: 1.3 }),
+    M('many', 0, 'ไปไหนก็เจอ', 'มีฝูงมอนเพิ่ม 30%', { groups: 1.3 }),
+    M('thick', 0, 'หนังหนา', 'มอนทั่วไป HP +50%', { hpN: 1.5 }),
+    M('sharp', 0, 'เขี้ยวคม', 'มอนทุกตัวตีแรงขึ้น 25%', { dmg: 1.25 }),
+    M('swift', 0, 'ตีนผี', 'มอนเดินเร็วขึ้น 40%', { speed: 1.4 }),
+    M('quick', 0, 'มือไว', 'มอนตีถี่ขึ้น 30%', { haste: 1.3 }),
+    M('wound', 0, 'แผลหายช้า', 'การฟื้น HP ทุกทางเหลือ 50%', { heal: 0.5 }),
+    M('ears', 0, 'หูดี', 'มอนตื่นจากไกลกว่าเดิมมาก', { wake: 260 }),
+    M('fog', 0, 'หมอกลงจัด', 'มองเห็นใกล้ลง และมอนเร็วขึ้น 15%', { speed: 1.15 }, 'mist'),
+    M('boom', 0, 'ตายแล้วตูม', 'มอนทั่วไปครึ่งหนึ่งระเบิดหลังตาย มีวงเตือน', { boom: 0.5 }),
+    M('lava', 0, 'เลือดลาวา', 'มอนทั่วไปครึ่งหนึ่งตายแล้วทิ้งกองไฟ 4 วิ', { lava: 0.5 }, 'fire'),
+    M('grudge', 0, 'เจ็บแล้วจำ', 'มอนที่ HP ต่ำกว่าครึ่งตีแรงขึ้น 80% และเร็วขึ้น 35%', { grudge: 0.8 }, 'blood'),
+    M('spread', 0, 'กระสุนแถม', 'มอนยิงไกลยิงทีละ 3 นัด', { spread: 1 }),
+    M('gang', 1, 'แก๊งหัวหน้า', 'อีลิทเพิ่มชั้นละ 2 ตัว', { elites: 2 }),
+    M('rot', 1, 'น้ำเน่า', 'มอนทั่วไป 2 ใน 5 ตายแล้วทิ้งบ่อพิษที่ทำให้ช้าลง', { rot: 0.4 }, 'poison'),
+    M('rise', 1, 'ตายไม่ลง', 'มอนทั่วไป 2 ใน 5 ลุกขึ้นมาอีกครั้งด้วย HP ครึ่งเดียว', { rise: 0.4 }, 'spirit'),
+    M('hail', 1, 'ฝนน้ำแข็ง', 'ระหว่างสู้ น้ำแข็งตกใกล้ตัวทุก 3 วิ โดนแล้วแข็ง', { hail: 3 }, 'ice'),
+    M('bolt', 1, 'ฟ้าผ่าหาคน', 'ระหว่างสู้ ฟ้าผ่าที่เท้าคุณทุก 2.2 วิ', { bolt: 2.2 }, 'storm'),
+    M('guest', 1, 'แขกไม่ได้รับเชิญ', 'มินิบอสจากดันอื่นหลงมาชั้นละ 1 ตัว', { stray: 1 }),
+    M('twins', 1, 'ฝาแฝดมินิบอส', 'แฝดของมินิบอสออกล่าคุณเองในชั้นมินิบอส', { twins: 1 }),
+    M('masks', 1, 'หน้ากากสองชั้น', 'อีลิทเพิ่มชั้นละ 1 ตัว และมีม็อดเพิ่ม 2 อย่าง', { emods: 2, elites: 1 }),
+    M('jinx', 1, 'ปากร้าย', 'โดนมอนตีมีโอกาส 40% ติดคำสาป ตีเบาลง 6 วิ', { jinx: 0.4 }, 'dark'),
+    M('temper', 1, 'บอสใจร้อน', 'บอส HP +35% และคลั่งเมื่อสู้เกิน 60 วิ', { hpB: 1.35, enrage: 60 }),
+    M('double', 1, 'เงาของบอส', 'บอส HP +20% และแยกเงาออกมาช่วยสู้ที่ HP 66% และ 33%', { shade: 1, hpB: 1.2 }, 'dark'),
+    M('norest', 1, 'ห้ามพัก', 'การฟื้น HP ทุกทางเหลือ 1 ใน 4', { heal: 0.25 }, 'blood'),
+    M('duo', 1, 'บอสพาเพื่อนมา', 'บอส HP +15% และมินิบอสของดันข้างๆ โดดมาช่วยที่ HP 66%', { duo: 1, hpB: 1.15 }),
+    M('sea', 1, 'ทะเลมอน', 'ฝูงมอนใหญ่ขึ้น 80% และมอนทั่วไป HP +35%', { groupSize: 1.8, hpN: 1.35 }),
+    M('blackout', 1, 'ดับไฟทั้งดัน', 'มืดสนิท มอนตื่นง่าย อีลิทเพิ่มชั้นละ 1 ตัวและมีม็อดเพิ่ม 1 อย่าง', { wake: 220, emods: 1, elites: 1 }, 'dark'),
+    M('meteor', 2, 'ดาวร่วงไม่หยุด', 'ระหว่างสู้ อุกกาบาต 3 ลูกตกรอบตัวทุก 1.8 วิ', { meteor: 1.8 }, 'star'),
+    M('giant', 2, 'บอสกินจุ', 'บอส HP +80% และตีแรงขึ้น 10%', { hpB: 1.8, dmgB: 1.1 }),
+    M('court', 2, 'ลานหัวหน้า', 'อีลิทเพิ่มชั้นละ 5 ตัว', { elites: 5 }, 'gold'),
+    M('stalker', 2, 'เงาตามตัว', 'เงาไล่ตามคุณตลอดทาง ตีไม่ตาย โดนแล้วเจ็บมาก', { stalker: 1 }, 'spirit'),
+    M('brutal', 2, 'ตีถึงกระดูก', 'มอนทุกตัวตีแรงขึ้น 65%', { dmg: 1.65 }, 'blood'),
+    M('iron', 2, 'ตัวเหล็ก', 'มอนทั่วไป HP +70% อีลิทกับมินิบอส +40%', { hpN: 1.7, hpE: 1.4 }),
+  ];
+
+  // ---------------------------------------------------------------- เรื่องประจำรอบ: ทุกรอบสุ่มได้ 1 เรื่อง จึงไม่มีรอบไหนเหมือนรอบก่อน
+  const TWISTS = [
+    { id: 'lost', name: 'มินิบอสหลงทาง', text: 'มินิบอสจากดันอื่นหลงมา ปราบแล้วได้เหรียญของดันบ้านมัน 1 เหรียญ', fx: { stray: 1, strayCoin: 1 } },
+    { id: 'parade', name: 'ขบวนหัวหน้า', text: 'อีลิทเพิ่มชั้นละ 3 ตัว อีลิททุกตัวมีโอกาสทิ้งเศษดาว', fx: { elites: 3, eliteDust: 0.12 } },
+    { id: 'rush', name: 'ตื่นกันทั้งบ้าน', text: 'มอนตื่นจากไกลและวิ่งเข้ามาเอง ของเฉพาะดัน +10%', fx: { wake: 300, gain: 1.1 } },
+    { id: 'gift', name: 'ม็อดแถม', text: 'ม็อดเบาแถม 1 อย่าง ได้รางวัลของมันด้วย', fx: {}, freeMod: 1 },
+    { id: 'proud', name: 'บอสคึก', text: 'บอส HP +20% ของเฉพาะดัน +12%', fx: { hpB: 1.2, gain: 1.12 } },
+    { id: 'gold', name: 'คืนทองไหล', text: 'ทองจากมอนเป็น 2 เท่า', fx: { gold: 2 }, look: 'gold' },
+    { id: 'feast', name: 'งานเลี้ยงฝูง', text: 'ฝูงใหญ่ขึ้น 25% ชิ้นส่วนมอนมากขึ้นตาม', fx: { groupSize: 1.25 } },
+    { id: 'tail', name: 'ลมส่งท้าย', text: 'คุณเดินเร็วขึ้น 15% ทั้งรอบ', fx: { move: 1.15 } },
+  ];
+
+  // ---------------------------------------------------------------- ดวงกติกา: ของสะสมจากผู้เฝ้าหลุม ใส่แล้วเปลี่ยนวิธีเล่นดันฟาร์ม
+  const RELICS = [
+    { id: 'whistle', name: 'นกหวีดเรียกฝูง', text: 'ฝูงมอนเหลือครึ่งเดียว แต่แต่ละฝูงใหญ่ 2 เท่า', play: 'สู้ทีละฝูงยักษ์ เดินน้อยลง เหมาะกับสกิลพื้นที่', fx: { groups: 0.5, groupSize: 2 } },
+    { id: 'lantern', name: 'ตะเกียงล่าหัวหน้า', text: 'มอนทั่วไปหายไป 40% อีลิทเพิ่มชั้นละ 6 ตัว และมีโอกาสทิ้งเศษดาว', play: 'ล่าทีละตัวใหญ่ เหมาะกับสายเป้าเดียว', fx: { groups: 0.6, elites: 6, eliteDust: 0.1 } },
+    { id: 'dice', name: 'ลูกเต๋าสองลูก', text: 'ทุกรอบมีเรื่องประจำรอบ 2 เรื่อง', play: 'รอบแปลกขึ้นทุกรอบ', fx: { twists: 1 } },
+    { id: 'door', name: 'ประตูลัด', text: 'เข้าไปถึงห้องบอสเลย บอส HP +50% ของเฉพาะดันเหลือ 45%', play: 'ซ้อมบอสและฟาร์มรอบสั้นมาก', fx: { skip: 1, hpB: 1.5, gain: 0.45 } },
+    { id: 'candle', name: 'เทียนสั้น', text: 'จบรอบใน 4 นาที ของเฉพาะดัน +35% ช้ากว่านั้น −20%', play: 'วิ่งแข่งเวลา เลือกว่าจะข้ามฝูงไหน', fx: { candle: 240 } },
+    { id: 'glass', name: 'แก้วเปราะ', text: 'คุณตีแรงขึ้น 30% แต่โดนแรงขึ้น 35%', play: 'ต้องหลบให้เก่ง', fx: { pdmg: 1.3, ptaken: 1.35 } },
+    { id: 'pot', name: 'หม้อเก็บดาว', text: 'ฆ่าครบทุก 40 ตัว ดาวระเบิดรอบตัว มอนทั่วไปเสีย HP 40% ตัวใหญ่ 3%', play: 'ต่อฝูงให้ติดกัน เก็บระเบิดไว้ใช้ให้คุ้ม', fx: { nova: 40 } },
+    { id: 'book', name: 'สมุดเยี่ยม', text: 'มินิบอสจากดันอื่นมาทุกชั้น ปราบแล้วได้เหรียญของดันบ้านมัน', play: 'ฟาร์มเหรียญ 2 ดันพร้อมกัน', fx: { stray: 1, strayCoin: 1 } },
+    { id: 'shroud', name: 'ผ้าคลุมผี', text: 'ตายครั้งแรกในแต่ละรอบ ฟื้นด้วย HP 40% ของเฉพาะดัน −15%', play: 'กล้าลงกุญแจขั้นสูงขึ้น', fx: { revive: 0.4, gain: 0.85 } },
+    { id: 'magnet', name: 'แม่เหล็กฝูง', text: 'มอนตื่นจากไกลมากและวิ่งเร็วขึ้น 20% คุณเดินเร็วขึ้น 10%', play: 'ยืนกลางลานแล้วให้มอนมาหา', fx: { wake: 600, speed: 1.2, move: 1.1 } },
+  ];
+
+  // ---------------------------------------------------------------- บอสผู้เฝ้าหลุมดาวตก 3 ตัว (รูปแบบเดียวกับ design/monsters/monsters.json)
+  // [ชื่อท่า, การ์ดท่าในข้อมูล, เตือน, คูลดาวน์, ดาเมจ, พื้นที่, หมายเหตุ, ชนิด]
+  const G3 = [
+    { name: 'คุณยายกวาดดาว', source: 'ใหม่', element: 'แสง', role: 'ทั่วไป', melee: true, interval: 2.1, speed: 0.8, hpK: 1, dmgK: 1, look: 'rig ใหญ่',
+      note: 'คุณยายตัวโตถือไม้กวาดทางมะพร้าว กวาดดาวที่ตกลงหลุมทุกคืนมาพันปี เกลียดคนเดินเหยียบพื้นที่เพิ่งกวาด', sin_mech: 'กวาดดาวมากองแล้วจุดระเบิด เก็บดาวก่อนโดนกวาดจะตีแรงขึ้น',
+      attacks: [['ฟาดไม้กวาด', '-', 0, 2.1, 1, 'กรวยสั้น', '', 'phys'], ['กวาดหน้าลาน', 'สะเทือนดิน', 1, 11, 3.2, 'กรวยกว้าง', 'กระแทกถอย', 'phys'], ['สะบัดฝุ่นดาว', 'ดาวตก', 1, 13, 2.2, '5 วงเล็ก', '', 'magic'], ['ไล่กวาด', 'พุ่งชน', 1.1, 17, 3.4, 'เส้นยาว', 'ใช้เมื่อ HP ต่ำกว่า 66%', 'phys']],
+      mech: ['ดาวตกพื้น: ทุก 22 วิ ดาว 5 ดวงตกรอบลาน เดินเหยียบเพื่อเก็บ เก็บดวงละตีแรงขึ้น 6% 10 วิ ครบ 9 วิ ยายกวาดดวงที่เหลือ ดวงละระเบิดวงกลาง ×2.4 และฟื้น HP ยาย 1%', 'พื้นเปียก (หลุมระดับ 20 ขึ้นไป): เฟส 2 ถูพื้นทิ้งแอ่งน้ำ 3 แอ่ง เหยียบแล้วช้าลง', 'เก็บกวาดรอบดึก (ระดับ 50 ขึ้นไป): เฟส 3 ดาวตกครั้งละ 7 ดวง'],
+      phases: [[100, 'ฟาด กวาดหน้าลาน สะบัดฝุ่นดาว'], [66, 'ไล่กวาด พื้นเปียก'], [33, 'ดาวตกทุก 16 วิ']] },
+    { name: 'ทวนเข็ม ผู้เฝ้าเมื่อวาน', source: 'ใหม่', element: 'มืด', role: 'ยิงไกล', melee: false, interval: 2, speed: 0.7, hpK: 1, dmgK: 1, look: 'rig ใหญ่',
+      note: 'หน้าปัดนาฬิกาลอยได้ในเสื้อคลุม เข็มเดินถอยหลัง จำได้ทุกที่ที่คุณเคยยืน', sin_mech: 'รอยเท้าเมื่อวานระเบิดตามหลัง หยุดเดินเมื่อไรโดนทัน',
+      attacks: [['ยิงเข็มวินาที', '-', 0, 2, 0.8, 'กระสุนตรง', '', 'magic'], ['เข็มยาวเข็มสั้น', 'ด้ายดึง', 0.9, 14, 2.6, 'เส้นหมุน 6 จังหวะ', 'เส้นหมุนรอบตัว เดินตามเข็มให้ทัน', 'magic'], ['ตีระฆังชั่วโมง', 'คลื่นเสียง', 1.4, 16, 3.4, 'วงแหวน', 'ปลอดภัยเมื่อยืนชิดตัว', 'magic'], ['เศษเวลา', 'ดาวตก', 1, 12, 2, '4 วงเล็ก', '', 'magic']],
+      mech: ['รอยเท้าเมื่อวาน: ทุก 16 วิ นาน 6 วิ จุดที่คุณยืนถูกจำไว้ทุก 0.7 วิ แล้วระเบิดวงเล็ก ×1.8 หลัง 1.3 วิ', 'ย้อนเวลา (หลุมระดับ 20 ขึ้นไป): ที่ HP 40% ครั้งเดียว ร่าย 6 วิ ถ้าทำดาเมจไม่ถึง 3% ของ HP มัน มันฟื้น 10%', 'เข็มสองเรือน (ระดับ 50 ขึ้นไป): เฟส 3 เส้นหมุนออกสองด้าน'],
+      phases: [[100, 'ยิงเข็ม เข็มยาวเข็มสั้น เศษเวลา'], [66, 'ตีระฆังชั่วโมง'], [33, 'รอยเท้าเมื่อวานทุก 12 วิ']] },
+    { name: 'วาฬกลืนฟ้า', source: 'ใหม่', element: 'น้ำ', role: 'ถึก', melee: true, interval: 2.4, speed: 0.65, hpK: 1, dmgK: 1, look: 'rig ใหญ่',
+      note: 'วาฬที่ว่ายในหลุมดาวจนท้องเต็มไปด้วยท้องฟ้า หิวตลอดเวลา สูดทีเดียวทั้งลานไหลเข้าปาก', sin_mech: 'สูดทุกอย่างเข้าปากแล้วงับ เดินสวนลมหรือกดหลบให้หลุด',
+      attacks: [['โขกหัว', '-', 0, 2.4, 1, 'กรวยสั้น', '', 'phys'], ['ฟาดหาง', 'สะเทือนดิน', 1.1, 11, 3, 'กรวยกว้าง', 'กระแทกถอย', 'phys'], ['น้ำพุดาว', 'บ่อพิษ', 1, 13, 2.1, '4 วงเล็ก', '', 'magic'], ['ดำลงฟ้า', 'มุดดิน', 1.7, 20, 3.6, 'วงใหญ่', 'ใช้เมื่อ HP ต่ำกว่า 66% ดำหายแล้วโผล่ใต้เท้า มีคลื่นวงแหวนตามมา', 'phys'], ['กลืนฟ้า', 'ดาวที่ร่วงหล่น', 1.5, 55, 'ตาย', 'ทั้งห้อง ยกเว้นเกาะดาว 3 เกาะ', 'ใช้เมื่อ HP ต่ำกว่า 33% ต้องยืนบนเกาะดาว', 'magic']],
+      mech: ['สูดฟ้า: ทุก 18 วิ สูด 3 วิ ผู้เล่นถูกดึงเข้าหา จบแล้วงับรอบปาก ×4 (ไม่เกิน 45% ของ HP)', 'ฝูงปลาดาว (หลุมระดับ 20 ขึ้นไป): เฟส 2 พ่นมอนตัวเล็ก 4 ตัวทุก 25 วิ', 'สูดสองรอบ (ระดับ 50 ขึ้นไป): เฟส 3 สูดถี่ขึ้นเป็นทุก 13 วิ'],
+      phases: [[100, 'โขก ฟาดหาง น้ำพุดาว'], [66, 'ดำลงฟ้า'], [33, 'กลืนฟ้าทุก 55 วิ']] },
+  ];
+  const BASE = 'ราชสีห์อัศวินดาวตก';            // ผู้เฝ้าหลุมใช้ HP กับดาเมจของบอสตัวนี้ที่ Lv 99 คูณ hpK กับ dmgK
+  const SIN = { 1: 'เกียจคร้าน', 2: 'ตะกละ', 3: 'โลภ', 4: 'ราคะ', 5: 'ริษยา', 6: 'โทสะ', 7: 'หยิ่งผยอง' };
+  const api = { R, POWERS, MODS, TWISTS, RELICS, GUARDS: G3, BASE, SIN, CLASS: ['เบา', 'กลาง', 'โหด'] };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.AldriaEndgameData = api;
+})(typeof self !== 'undefined' ? self : globalThis);
+
+</script>
+<script>
+// สร้างโดย tools/sim_mods.js sim_power.js และ sim_guard.js ห้ามแก้มือ
+// REWARD = ของเฉพาะดันที่เพิ่มของแต่ละม็อด   NORM = [HP, ดาเมจ] ให้ทุกดันยากใกล้กันที่เลเวล 99 (NORM0 = จากสูตร ก่อนเกลาด้วยผลเล่นจริง)   GUARD = [HP, ดาเมจ] ของผู้เฝ้าหลุม
+(function (root) {
+  const api = {
+ "REWARD": {
+  "crowd": 0.05,
+  "many": 0.14,
+  "thick": 0.11,
+  "sharp": 0.05,
+  "swift": 0.05,
+  "quick": 0.05,
+  "wound": 0.05,
+  "ears": 0.05,
+  "fog": 0.11,
+  "boom": 0.05,
+  "lava": 0.07,
+  "grudge": 0.12,
+  "spread": 0.06,
+  "gang": 0.2,
+  "rot": 0.12,
+  "rise": 0.11,
+  "hail": 0.19,
+  "bolt": 0.2,
+  "guest": 0.21,
+  "twins": 0.12,
+  "masks": 0.25,
+  "jinx": 0.07,
+  "temper": 0.11,
+  "double": 0.16,
+  "norest": 0.29,
+  "duo": 0.18,
+  "sea": 0.2,
+  "blackout": 0.2,
+  "meteor": 0.31,
+  "giant": 0.25,
+  "court": 0.5,
+  "stalker": 0.26,
+  "brutal": 0.11,
+  "iron": 0.34
+ },
+ "NORM": {
+  "1": {
+   "normal": [0.579, 3.599],
+   "elite": [1.489, 2.405],
+   "miniboss": [1.508, 1.878],
+   "boss": [0.892, 1.073]
+  },
+  "2": {
+   "normal": [0.569, 2.344],
+   "elite": [1.36, 1.39],
+   "miniboss": [1.337, 1.102],
+   "boss": [0.681, 1.117]
+  },
+  "3": {
+   "normal": [0.859, 1.238],
+   "elite": [1.212, 0.987],
+   "miniboss": [1.175, 0.977],
+   "boss": [0.667, 1.265]
+  },
+  "4": {
+   "normal": [0.613, 1.479],
+   "elite": [1.189, 0.628],
+   "miniboss": [1.223, 0.816],
+   "boss": [0.69, 1.222]
+  },
+  "5": {
+   "normal": [0.926, 1.477],
+   "elite": [1.027, 0.992],
+   "miniboss": [1.059, 1.095],
+   "boss": [0.647, 0.979]
+  },
+  "6": {
+   "normal": [0.627, 0.758],
+   "elite": [0.837, 0.454],
+   "miniboss": [1.017, 0.606],
+   "boss": [0.525, 0.519]
+  },
+  "7": {
+   "normal": [1, 0.603],
+   "elite": [1, 0.603],
+   "miniboss": [1, 0.603],
+   "boss": [0.488, 0.601]
+  }
+ },
+ "GUARD": {
+  "คุณยายกวาดดาว": [0.653, 0.895],
+  "ทวนเข็ม ผู้เฝ้าเมื่อวาน": [0.656, 0.772],
+  "วาฬกลืนฟ้า": [0.665, 0.874]
+ },
+ "NORM0": {
+  "1": {
+   "normal": [0.579, 4.195],
+   "elite": [1.489, 2.802],
+   "miniboss": [1.508, 2.19],
+   "boss": [1.63, 2.224]
+  },
+  "2": {
+   "normal": [0.569, 3.821],
+   "elite": [1.36, 2.264],
+   "miniboss": [1.337, 1.796],
+   "boss": [1.443, 1.314]
+  },
+  "3": {
+   "normal": [0.859, 1.742],
+   "elite": [1.212, 1.389],
+   "miniboss": [1.175, 1.374],
+   "boss": [1.298, 1.265]
+  },
+  "4": {
+   "normal": [0.613, 2.305],
+   "elite": [1.189, 0.978],
+   "miniboss": [1.223, 1.271],
+   "boss": [1.367, 1.222]
+  },
+  "5": {
+   "normal": [0.926, 1.344],
+   "elite": [1.027, 0.903],
+   "miniboss": [1.059, 0.996],
+   "boss": [1.161, 1.027]
+  },
+  "6": {
+   "normal": [0.627, 1.325],
+   "elite": [0.837, 0.793],
+   "miniboss": [1.017, 1.06],
+   "boss": [1.13, 0.994]
+  },
+  "7": {
+   "normal": [1, 1],
+   "elite": [1, 1],
+   "miniboss": [1, 1],
+   "boss": [1, 1]
+  }
+ }
+};
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.AldriaEndgameBalance = api;
+})(typeof self !== 'undefined' ? self : globalThis);
+
+</script>
+<script>
+// rules.js — กติกาท้ายเกม: ดันฟาร์ม ม็อด กุญแจ ของเฉพาะดัน กันดวงซวย เหรียญ ดาวบาป ดวงกติกา และบอสผู้เฝ้าหลุม  ไม่แตะ DOM
+//   AldriaEndgame.rollKey(tier, seed) -> { tier, dif, mods, seed }      applyMods(run, mods, o) -> run (เติม run.mods run.look run.eg)
+//   guardian(tier, seed) -> { name, tier, hp, dmg, tricks, def }        สถานะผู้เล่นอยู่ใน pl.endgame เป็น JSON ล้วน เรียก open(pl) หลังโหลดเซฟ
+// คำสั่งที่แก้สถานะคืน { ok: true, ... } หรือ { ok: false, msg } ถ้าไม่สำเร็จไม่มีอะไรเปลี่ยน
+(function (root) {
+  'use strict';
+  const node = typeof module !== 'undefined' && module.exports, D = node ? require('./data.js') : root.AldriaEndgameData, B = node ? require('./balance.js') : root.AldriaEndgameBalance;
+  const R = D.R, MOD = new Map(D.MODS.map(m => [m.id, m])), TWIST = new Map(D.TWISTS.map(m => [m.id, m])), RELIC = new Map(D.RELICS.map(m => [m.id, m]));
+  const no = msg => ({ ok: false, msg }), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const hash = (...a) => { let h = 2166136261; for (const ch of a.join('|')) h = Math.imul(h ^ ch.codePointAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return h >>> 0; };
+  const rngOf = seed => { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), s | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  const pick = (r, L) => L[Math.floor(r() * L.length)], countOf = (r, x) => Math.floor(x) + (r() < x % 1 ? 1 : 0);
+  const weighted = (r, W) => { let x = r() * W.reduce((a, b) => a + b, 0); for (let i = 0; i < W.length; i++) { x -= W[i]; if (x < 0) return i; } return W.length - 1; };
+
+  // ---------------------------------------------------------------- ม็อดและกุญแจ
+  const rewardOf = id => (B.REWARD[id] == null ? [0.1, 0.18, 0.3][MOD.get(id).c] : B.REWARD[id]);      // เช่น 0.18 = ของเฉพาะดัน +18%
+  // ม็อดที่แตะค่าเดียวกันไม่มาด้วยกัน เช่น ถนนคนเดินกับทะเลมอน แผลหายช้ากับห้ามพัก จึงไม่มีดอกไหนซ้อนจนเล่นไม่ได้
+  const clash = (a, b) => a === b || Object.keys(MOD.get(a).fx).some(k => k in MOD.get(b).fx) || (MOD.get(a).look && MOD.get(a).look === MOD.get(b).look && MOD.get(a).c + MOD.get(b).c > 2);
+  function drawMod(r, tier, have) {
+    const w = R.KEY[tier].w; for (let i = 0; i < 40; i++) { const c = weighted(r, w), m = pick(r, D.MODS.filter(x => x.c === c)); if (!have.some(h => clash(h, m.id))) return m.id; }
+    return D.MODS.find(m => !have.some(h => clash(h, m.id))).id;
+  }
+  function rollKey(tier, seed) {
+    tier = clamp(Math.round(tier) || 1, 1, 5); const r = rngOf(hash('key', tier, seed)), mods = []; while (mods.length < R.KEY[tier].n) mods.push(drawMod(r, tier, mods));
+    return { tier, dif: R.KEY[tier].dif, mods, seed, swaps: 0 };
+  }
+  // เปลี่ยนม็อด 1 อัน (i) หรือสุ่มใหม่ทั้งดอก (i = null) mats = วัสดุในกระเป๋า
+  const swapCost = (key, i) => (i == null ? { crystal: R.REROLL.crystal } : { powder: Math.min(R.SWAP.max, R.SWAP.powder + R.SWAP.step * (key.swaps || 0)) });
+  function swapMod(key, i, mats) {
+    if (i != null && !key.mods[i]) return no('ไม่มีม็อดนี้ในกุญแจ'); const cost = swapCost(key, i); for (const k in cost) if ((mats[k] || 0) < cost[k]) return no('วัสดุไม่พอ');
+    for (const k in cost) mats[k] -= cost[k]; key.swaps = (key.swaps || 0) + 1; const r = rngOf(hash('swap', key.seed, key.tier, key.swaps, i)), was = key.mods.slice();
+    if (i == null) { key.mods = []; while (key.mods.length < was.length) key.mods.push(drawMod(r, key.tier, key.mods)); } else { const rest = was.filter((_, j) => j !== i); key.mods[i] = drawMod(r, key.tier, rest.concat(was[i])); }
+    return { ok: true, key, cost, was };
+  }
+  const MUL = new Set(['groups', 'groupSize', 'mapSize', 'hpN', 'hpE', 'hpB', 'dmg', 'dmgB', 'speed', 'haste', 'heal', 'gain', 'gold', 'move', 'pdmg', 'ptaken']), MIN = new Set(['enrage', 'hail', 'bolt', 'meteor', 'candle', 'nova']);
+  function join(list) {
+    const o = {}; for (const fx of list) for (const k in fx) o[k] = o[k] == null ? fx[k] : MUL.has(k) ? o[k] * fx[k] : MIN.has(k) ? Math.min(o[k], fx[k]) : o[k] + fx[k]; return o;
+  }
+  // เติมกติกาลงในรอบ: run.mods กับ run.look ให้ตัวสร้างแมพ run.eg ให้ตัวเกม   o = { farm, twists, relics, dif, daily }
+  function applyMods(run, mods, o) {
+    o = o || {}; mods = (mods || []).map(m => (typeof m === 'string' ? m : m.id)); for (const m of mods) if (!MOD.has(m)) throw new Error('ไม่รู้จักม็อด ' + m);
+    const tw = (o.twists || []).map(t => TWIST.get(t)), re = (o.relics || []).map(t => RELIC.get(t)), base = o.farm ? [R.MAP] : [], fx = join(base.concat([...mods.map(m => MOD.get(m).fx), ...tw.map(t => t.fx), ...re.map(t => t.fx)]));
+    run.mods = {}; for (const k of ['groups', 'groupSize', 'elites', 'mapSize']) if (fx[k] != null) run.mods[k] = fx[k]; if (run.mods.groups) run.mods.groups = clamp(run.mods.groups, 0.25, 3); if (run.mods.groupSize) run.mods.groupSize = clamp(run.mods.groupSize, 0.25, 3); if (run.mods.elites) run.mods.elites = Math.min(12, run.mods.elites);
+    run.look = [...new Set([...mods.map(m => MOD.get(m).look), ...tw.map(t => t.look)].filter(Boolean))].slice(0, 3);
+    const mod = mods.reduce((a, m) => a * (1 + rewardOf(m)), 1), dif = R.DIFF[o.dif || 0], day = o.daily ? R.DAILY : 1;
+    run.eg = { farm: !!o.farm, mods, twists: tw.map(t => t.id), relics: re.map(t => t.id), fx, dif: o.dif || 0, daily: !!o.daily, reward: { mods: mod, dif, daily: day, other: fx.gain || 1, all: mod * dif * day * (fx.gain || 1) } };
+    return run;
+  }
+
+  // ---------------------------------------------------------------- ดันเด่นประจำวัน และเรื่องประจำรอบ
+  const dayNo = d => { const t = d instanceof Date ? d : new Date(d); return Math.floor(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 864e5); };
+  // สัปดาห์ละ 7 ดันครบทุกดัน ลำดับสุ่มใหม่ทุกสัปดาห์
+  function dailyOf(date) { const n = typeof date === 'number' ? date : dayNo(date), w = Math.floor(n / 7), r = rngOf(hash('daily', w)), L = [1, 2, 3, 4, 5, 6, 7]; for (let i = 6; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L[((n % 7) + 7) % 7]; }
+  function twistsOf(seed, n, last) { const r = rngOf(hash('twist', seed)), out = []; while (out.length < n) { const t = pick(r, D.TWISTS).id; if (!out.includes(t) && !(out.length === 0 && t === last)) out.push(t); } return out; }
+
+  // ---------------------------------------------------------------- สถานะผู้เล่น
+  const blank = () => { const d = {}; for (let i = 1; i <= 7; i++) d[i] = { runs: 0, pity: 0, picks: 0, coins: 0, dust: 0, star: 0, best: 0 }; return { v: 1, d, keys: [], nextKey: 1, relics: [], on: [], relicPity: 0, seq: 0, last: null, guards: {} }; };
+  function open(pl) {
+    const s = pl.endgame, b = blank(), int = v => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0); if (!s || typeof s !== 'object') return (pl.endgame = b);
+    for (const i in b.d) { const q = (s.d || {})[i] || {}; for (const k in b.d[i]) b.d[i][k] = int(q[k]); b.d[i].star = Math.min(R.STAR_MAX, b.d[i].star); }
+    b.keys = (Array.isArray(s.keys) ? s.keys : []).filter(k => k && R.KEY[k.tier] && Array.isArray(k.mods) && k.mods.length && k.mods.every(m => MOD.has(m))).slice(0, R.KEYS_MAX).map(k => ({ id: int(k.id), tier: k.tier, dif: R.KEY[k.tier].dif, mods: k.mods.slice(0, 4), seed: k.seed, swaps: int(k.swaps) }));
+    b.nextKey = Math.max(int(s.nextKey), 1, ...b.keys.map(k => k.id + 1)); b.relics = [...new Set((s.relics || []).filter(x => RELIC.has(x)))]; b.on = [...new Set((s.on || []).filter(x => b.relics.includes(x)))].slice(0, slotsOf(b)); b.relicPity = int(s.relicPity); b.seq = int(s.seq); b.last = TWIST.has(s.last) ? s.last : null; b.guards = s.guards && typeof s.guards === 'object' ? s.guards : {};
+    return (pl.endgame = b);
+  }
+  const st = pl => pl.endgame || open(pl);
+  const slotsOf = s => R.RELIC.slots.filter(n => s.relics.length >= n).length;
+  const isOpen = pl => (pl.level || 1) >= R.OPEN;
+  function setRelic(pl, id, on) { const s = st(pl); if (!s.relics.includes(id)) return no('ยังไม่มีดวงนี้'); if (!on) { s.on = s.on.filter(x => x !== id); return { ok: true }; } if (s.on.includes(id)) return { ok: true }; if (s.on.length >= slotsOf(s)) return no('ช่องเต็ม ถอดดวงอื่นก่อน'); s.on.push(id); return { ok: true }; }
+  function addKey(pl, tier, seed) { const s = st(pl), k = Object.assign({ id: s.nextKey++ }, rollKey(tier, seed)); if (s.keys.length >= R.KEYS_MAX) { const i = s.keys.reduce((b, q, j) => (q.tier < s.keys[b].tier ? j : b), 0); if (s.keys[i].tier > k.tier) return null; s.keys.splice(i, 1); } s.keys.push(k); return k; }
+
+  // เริ่มรอบ: ใช้กุญแจ (หายไป) สุ่มเรื่องประจำรอบ แล้วเติมกติกาลงใน run   o = { no, key: id, dif, day, seed }
+  function begin(pl, run, o) {
+    const s = st(pl), key = o.key ? s.keys.find(k => k.id === o.key) : null; if (o.key && !key) return no('ไม่มีกุญแจดอกนี้'); if (key) s.keys = s.keys.filter(k => k !== key);
+    const seed = o.seed == null ? hash('run', pl.created || 0, ++s.seq, run.seed) : o.seed, n = 1 + (s.on.includes('dice') ? 1 : 0), tw = o.twists || twistsOf(seed, n, s.last); s.last = tw[0] || null;
+    const mods = key ? key.mods.slice() : (o.mods || []).slice(); if (tw.some(t => TWIST.get(t).freeMod)) { const r = rngOf(hash('gift', seed)), L = D.MODS.filter(m => m.c === 0 && !mods.some(h => clash(h, m.id))); if (L.length) mods.push(pick(r, L).id); }
+    const dif = key ? key.dif : o.dif || 0; applyMods(run, mods, { farm: true, twists: tw, relics: o.relics || s.on, dif, daily: dailyOf(o.day == null ? new Date() : o.day) === o.no });
+    Object.assign(run.eg, { no: o.no, key: key || null, seed, t: 0 }); return { ok: true, run };
+  }
+
+  // ---------------------------------------------------------------- ของเฉพาะดัน
+  const dungeonOfPower = p => { for (const d in D.POWERS) if (D.POWERS[d].includes(p)) return +d; return 0; };
+  // ตำนานที่ดรอปในดันฟาร์มใช้พลังของดันนั้นเสมอ
+  function ownPower(sys, r, dungeon, it) { if (it.rar !== 3) return it; const L = D.POWERS[dungeon].filter(p => sys.powerPool(it.slot).some(q => q.name === p)); if (L.length) it.pow = [pick(r, L), it.pow ? it.pow[1] : sys.tierAt(it.lv)]; it.d = dungeon; return it; }
+  // ตำนานเลเวล 90 ขึ้นไปที่ดรอปนอกดันฟาร์มกลายเป็นอีพิค แถมแก่นตำนาน 1: ของชั้นนั้นได้จากดันฟาร์มที่เดียว
+  const plain = it => { if (it.rar !== 3) return 0; it.rar = 2; it.pow = null; it.aff = it.aff.slice(0, 2); return 1; };
+  const outside = it => (it.lv < R.OPEN ? 0 : plain(it));
+  const held = (sys, S, slot) => { const all = sys.typesFor(slot), mine = slot === sys.SLOT.w ? S.player.weapon : sys.D.armourLine[S.player.weapon]; return [all, mine]; };
+  const typeFor = (sys, S, r, slot) => { const [all, mine] = held(sys, S, slot); return all.length === 1 ? null : r() < sys.C.HELD_TYPE_SHARE ? mine : pick(r, all.filter(t => t !== mine)); };
+  const setOf = (sys, d) => sys.D.sets.find(s => s.sin === D.SIN[d]);
+  // อัตราจริงต่อรอบ ใช้ทั้งตอนสุ่มและบนหน้าประตูดัน
+  function rates(reward) { const k = reward || 1; return { set: R.RATE.set * k, legend: R.RATE.legend * k, dust: R.RATE.dust * k, coin: R.RATE.coin, key: Math.min(1, R.RATE.key * Math.sqrt(k)), pity: R.PITY, price: R.PRICE }; }
+  // บอสดันฟาร์มตาย: ของเฉพาะดัน (ไม่แก้กระเป๋า)   เทียนสั้นคิดจากเวลาที่ใช้
+  function rollBoss(sys, S, eg, r) {
+    let k = eg.reward.all; if (eg.fx.candle) k *= eg.t <= eg.fx.candle ? 1.35 : 0.8; const q = rates(k), d = eg.no, lv = clamp(S.player.lv, 1, 99), g = eg.dif >= sys.C.GREATER_FROM, items = [];
+    for (let i = countOf(r, q.set); i > 0; i--) { const slot = pick(r, sys.SET_SLOTS); items.push(sys.makeItem(r, { slot, type: typeFor(sys, S, r, slot), lv, rar: 4, set: setOf(sys, d).name, greater: g, d })); }
+    for (let i = countOf(r, q.legend); i > 0; i--) { const slot = pick(r, sys.SLOTS.filter(x => x !== sys.SLOT.s || sys.usesShield(S.player.weapon))); items.push(ownPower(sys, r, d, sys.makeItem(r, { slot, type: typeFor(sys, S, r, slot), lv, rar: 3, greater: g, d }))); }
+    return { items, dust: countOf(r, q.dust), coins: countOf(r, q.coin), key: r() < q.key, reward: k };
+  }
+  // จบรอบ: นับรอบ กันดวงซวย เหรียญ เศษดาว และกุญแจดอกใหม่   top = ขั้นกุญแจสูงสุดที่ใช้ได้ตอนนี้
+  function finish(pl, eg, loot, top) {
+    const s = st(pl), q = s.d[eg.no], out = { dust: loot.dust, coins: loot.coins, pick: false, key: null }; q.runs++; q.pity++; q.dust += loot.dust; q.coins += loot.coins; q.best = Math.max(q.best, eg.key ? eg.key.tier : 0);
+    if (q.pity >= R.PITY) { q.pity -= R.PITY; q.picks++; out.pick = true; }
+    if (loot.key) { const r = rngOf(hash('drop', eg.seed, s.nextKey)), now = eg.key ? eg.key.tier : Math.max(1, eg.dif), t = clamp(now + (r() < R.RATE.keyUp ? 1 : 0), 1, clamp(top || 1, 1, 5)); out.key = addKey(pl, t, hash(eg.seed, s.nextKey)); }
+    return out;
+  }
+  // เลือกของเอง: ใช้สิทธิ์ครบรอบก่อน ไม่มีสิทธิ์ใช้เหรียญ   o = { kind: 'set' | 'legend', slot, type, power }
+  function choose(sys, pl, d, o) {
+    const s = st(pl), q = s.d[d], S = pl.inv; if (!q.picks && q.coins < R.PRICE) return no('ต้องมีสิทธิ์เลือกหรือเหรียญ ' + R.PRICE + ' เหรียญ'); const types = sys.typesFor(o.slot); if (!types || !types.includes(o.type || null)) return no('เลือกประเภทให้ตรงช่อง');
+    if (o.kind === 'set' && !sys.SET_SLOTS.includes(o.slot)) return no('เซ็ตบอสมีแค่อาวุธ หมวก และเครื่องประดับ'); if (o.kind !== 'set' && !(D.POWERS[d].includes(o.power) && sys.powerPool(o.slot).some(p => p.name === o.power))) return no('พลังนี้ใส่ช่องนี้ไม่ได้');
+    const it = sys.makeItem(sys.rngOf(S), { slot: o.slot, type: o.type || null, lv: clamp(pl.level, 1, 99), rar: o.kind === 'set' ? 4 : 3, set: o.kind === 'set' ? setOf(sys, d).name : undefined, greater: S.maxDiff >= sys.C.GREATER_FROM, d }); if (o.kind !== 'set') it.pow = [o.power, sys.tierAt(it.lv)];
+    const free = q.picks > 0; if (free) q.picks--; else q.coins -= R.PRICE; return { ok: true, item: sys.put(S, it), free };
+  }
+  // ของซ้ำในกระเป๋า: ชิ้นส่วนเซ็ตช่องและประเภทเดียวกัน หรือตำนานพลังเดียวกันช่องเดียวกัน เก็บชิ้นที่ใส่อยู่ ล็อกไว้ หรือค่าดีสุดไว้ 1 ชิ้น
+  function dupes(sys, pl, d) {
+    const S = pl.inv, own = {}, out = [], id = it => (it.rar === 4 ? 's|' + it.set : 'p|' + it.pow[0]) + '|' + it.slot + '|' + (it.type || ''), mine = it => it && it.lv >= R.OPEN && (it.rar === 4 ? it.set === setOf(sys, d).name : it.rar === 3 && it.pow && D.POWERS[d].includes(it.pow[0]));
+    for (const k of sys.SLOTS) if (mine(S.equip[k])) own[id(S.equip[k])] = 1; for (const it of S.bag) if (mine(it) && it.lock) own[id(it)] = 1;
+    for (const it of S.bag.filter(x => mine(x) && !x.lock).sort((a, b) => b.plus - a.plus || (sys.itemQuality(b) || 0) - (sys.itemQuality(a) || 0))) { if (own[id(it)]) out.push(it); else own[id(it)] = 1; } return out;
+  }
+  const worth = L => L.reduce((a, it) => a + (it.rar === 4 ? R.DUPE.set : R.DUPE.legend), 0);
+  function melt(sys, pl, d) { const L = dupes(sys, pl, d); if (!L.length) return no('ไม่มีของซ้ำของดันนี้'); const r = sys.salvage(pl.inv, L.map(x => x.id)); if (!r.ok) return r; const n = worth(L); st(pl).d[d].coins += n; return { ok: true, count: L.length, coins: n, gain: r.gain }; }
+
+  // ---------------------------------------------------------------- ดาวบาป 7 ดวง: แหล่งพลังหลัง Lv 99
+  const starCost = n => R.STAR_COST[0] + R.STAR_COST[1] * n;
+  function raise(pl, d) { const q = st(pl).d[d]; if (q.star >= R.STAR_MAX) return no('ดาวเต็มขั้นแล้ว'); const c = starCost(q.star); if (q.dust < c) return no('ขาดเศษดาว ' + (c - q.dust)); q.dust -= c; q.star++; return { ok: true, star: q.star, cost: c }; }
+  function starPower(pl) { const s = pl && pl.endgame; let n = 0; if (s) for (const i in s.d) n += s.d[i].star; return { n, dmg: 1 + n * R.STAR.dmg, hp: 1 + n * R.STAR.hp }; }
+
+  // ---------------------------------------------------------------- ผู้เฝ้าหลุมดาวตก
+  const PIT = { hp: 1.0096, dmg: 1.005 };
+  function guardDef(g) {
+    const sk = g.attacks.slice(1).map(a => ({ key: 'boss:' + a[0], card: a[1], name: a[0], cd: a[3], tele: a[2], dmg: a[4] === 'ตาย' ? 0 : a[4], lethal: a[4] === 'ตาย', area: a[5], dodge: false, status: null, type: a[7], text: a[5] + ' เตือน ' + a[2] + ' วิ' + (a[4] === 'ตาย' ? ' ท่าตาย' : ' ×' + a[4]) + (a[6] ? ' ' + a[6] : '') }));
+    return { dungeon: 0, dungeon_name: 'หลุมดาวตก', sin: null, kind: 'boss', name: g.name, source: g.source, role: g.role, element: g.element, look: g.look, status: null, note: g.note, level: [99, 99], hp_k: B.GUARD[g.name] ? B.GUARD[g.name][0] : g.hpK, dmg_k: B.GUARD[g.name] ? B.GUARD[g.name][1] : g.dmgK, base: D.BASE, melee: g.melee, interval: g.interval, speed: g.speed, pack: null, skills: sk };
+  }
+  const DEFS = D.GUARDS.map(guardDef);
+  function guardian(tier, seed) {
+    tier = clamp(Math.round(tier) || 1, 1, 150); const def = DEFS[hash('guard', tier, seed) % 3];
+    return { name: def.name, def, tier, level: 99, hp: Math.pow(PIT.hp, tier - 1) * def.hp_k, dmg: Math.pow(PIT.dmg, tier - 1) * def.dmg_k, tricks: 1 + (tier >= 20) + (tier >= 50) };
+  }
+  // ปราบผู้เฝ้า: เศษดาวครบทุกดวง กุญแจ และดวงกติกาที่ยังไม่มี (ไม่ได้ 2 ครั้งติด ครั้งที่ 3 ได้แน่)
+  function beatGuard(pl, g, seed, top) {
+    const s = st(pl), r = rngOf(hash('prize', g.tier, seed, s.seq++)), n = 1 + Math.floor(g.tier / 25), left = D.RELICS.filter(x => !s.relics.includes(x.id)), out = { dust: n, relic: null, key: null }; s.guards[g.name] = Math.max(s.guards[g.name] || 0, g.tier); for (const i in s.d) s.d[i].dust += n;
+    if (left.length) { s.relicPity++; if (r() < R.RELIC.chance || s.relicPity >= R.RELIC.pity) { const x = pick(r, left); s.relics.push(x.id); s.relicPity = 0; out.relic = x; } }
+    out.key = addKey(pl, clamp(1 + Math.floor(g.tier / 16), 1, clamp(top || 1, 1, 5)), hash('gk', seed, s.nextKey)); return out;
+  }
+
+  const api = { D, B, R, MODS: D.MODS, TWISTS: D.TWISTS, RELICS: D.RELICS, POWERS: D.POWERS, GUARDS: DEFS, mod: id => MOD.get(id), twist: id => TWIST.get(id), relic: id => RELIC.get(id), hash, rngOf, rewardOf, clash, rollKey, swapMod, swapCost, join, applyMods, dailyOf, twistsOf, blank, open, isOpen, slotsOf, setRelic, addKey, begin,
+    dungeonOfPower, ownPower, plain, outside, rates, rollBoss, finish, choose, dupes, worth, melt, starCost, raise, starPower, guardian, beatGuard };
+  if (node) module.exports = api; else root.AldriaEndgame = api;
+})(typeof self !== 'undefined' ? self : globalThis);
+
+</script>
+<script>
+// art.js — ภาพบอสผู้เฝ้าหลุมดาวตก 3 ตัว  วาดด้วยปากกาของ game/mobs (โหลดหลัง mobs/src/art7.js ก่อน mobs/src/mobs.js)
+(function (root) {
+  'use strict';
+  const node = typeof module !== 'undefined' && module.exports, A = root.AldriaMobs, X = node ? require('./rules.js') : root.AldriaEndgame; if (!A || !X || !A.def) return;
+  const { def, human, eyes, mouth, LINE } = A, GOLD = '#e6b93c', STAR = '#ffe27a';
+  for (const d of X.GUARDS) if (!A.DATA.some(q => q.name === d.name)) A.DATA.push({ name: d.name, dungeon: 0, kind: 'boss', role: d.role, element: d.element, melee: d.melee, skills: d.skills.map(s => ({ key: s.key, name: s.name, card: s.card, tele: s.tele, area: s.area, lethal: s.lethal })) });
+  const star = (p, x, y, r, c, lw, rot) => { const q = []; for (let i = 0; i < 10; i++) { const a = i * 0.6283 - 1.571 + (rot || 0), k = i % 2 ? r * 0.45 : r; q.push([x + Math.cos(a) * k, y + Math.sin(a) * k]); } p.poly(q, c, lw); };
+  const K = (o, c) => { const out = {}; for (const k in o) out['boss:' + k] = o[k]; return c ? [out, Object.fromEntries(Object.keys(o).map(k => ['boss:' + k, c]))] : out; };
+
+  // ---------------------------------------------------------------- คุณยายกวาดดาว: ผ้าโพกหัว ผ้าซิ่นลายดาว ไม้กวาดทางมะพร้าว
+  const broom = p => {
+    p.path('M0 40L0 -52', null, 9).path('M0 40L0 -52', null, 4.4, '#a8743e'); p.cel('M-7 -48L-24 -100Q0 -112 24 -100L7 -48Z', '#c9a25a', { x: -5, y: 0, lw: 3.8 });
+    if (!p.halo) p.path('M-10 -56L-16 -98M-3 -56L-5 -104M4 -56L7 -104M10 -56L17 -98', null, 2.6, '#8a6a34'); p.path('M-9 -52L9 -52M-10 -60L10 -60', null, 6).path('M-9 -52L9 -52M-10 -60L10 -60', null, 2.8, '#d9524c'); star(p, -9, -92, 6, STAR, 2.4); star(p, 11, -84, 4.5, '#fff6dc', 2.2); p.mark('tip', 0, -100);
+  };
+  const [gm, gc] = K({ 'กวาดหน้าลาน': 'whirl1', 'สะบัดฝุ่นดาว': 'sky', 'ไล่กวาด': 'charge' }, STAR);
+  A.STYLES.whirl1 = Object.assign({}, A.STYLES.melee, { fw: 'dust', atk: 0.8, w: { hF: [-20, -6], hB: [10, 6], wr: -1.7, lean: -0.22, sy: 0.96 }, h: { hF: [30, 8], hB: [22, 12], wr: 2, lean: 0.3, dx: 8, sx: 1.05 } });
+  def('คุณยายกวาดดาว', { w: 56, h: 142, gait: 'heavy', walk: 0.9, idle: 2, melee: 'melee', meleeColor: STAR, die: 'fall', glow: STAR, bits: STAR, moves: gm, colors: gc, rest: { hF: [9, 14], hB: [-4, 20], wr: 0.16 },
+    draw: human({ robe: true, hip: 24, neck: [6, -72], sh: [27, -64], arm: '#e9b08f', armB: '#c98f72', hand: '#f3c4a4', aw: 13, bend: 9, reach: 1.1, headH: 68, mx: 20, my: -4, itemUnder: true,
+      back: (p, v) => { if (v > 0) p.ball(-20, -70, 17, 13, '#6f5fa8', 3.8); },
+      torso: (p, v, P) => {
+        const s = Math.sin(P.step * 6.283) * 4 * P.stride; p.cel(`M-31 -42Q0 -34 31 -42Q42 -20 ${43 + s} -3Q${20 + s} 6 0 3Q${-20 + s} 6 ${-43 + s} -3Q-42 -20 -31 -42Z`, '#3f3a78', { x: -8 });
+        if (!p.halo) { for (const [x, y, r] of [[-24, -20, 5], [-6, -12, 4], [14, -22, 5.5], [28, -10, 4], [3, -30, 3.4]]) star(p, x + s * 0.5, y, r, STAR, 0); p.path(`M${-41 + s} -9Q0 1 ${41 + s} -9`, null, 5, '#d9524c'); }
+        p.cel('M-29 -70Q0 -84 29 -70Q38 -52 33 -38Q0 -26 -33 -38Q-38 -52 -29 -70Z', '#f3ead6', { x: -8 }); p.path('M-33 -41Q0 -28 33 -41', null, 9).path('M-33 -41Q0 -28 33 -41', null, 4.4, GOLD);
+        if (v > 0) { p.cel('M-27 -73Q-6 -58 8 -44L20 -40Q30 -52 14 -78Q0 -82 -27 -73Z', '#d9524c', { lw: 3.6 }); if (P.phase > 1) star(p, 6, -56, 8, STAR, 3); } else p.path('M-24 -70Q4 -54 26 -44', null, 13).path('M-24 -70Q4 -54 26 -44', null, 7, '#d9524c'); },
+      head: (p, v, P) => {
+        p.ball(-22, -34, 14, 13, '#d5d3e2', 3.8); p.ball(0, -21, 28, 26, '#f3c4a4');
+        p.cel('M-29 -22Q-32 -50 0 -51Q32 -50 30 -24Q14 -38 0 -37Q-16 -37 -29 -22Z', '#6f5fa8', { x: -5 }); if (!p.halo) for (const [x, y] of [[-17, -40], [0, -44], [17, -40]]) p.dot(x, y, 2.6, STAR, 0); p.path('M-27 -40l-12 -7l3 13zM-27 -36l-13 5l9 7z', '#6f5fa8', 3.2);
+        if (v > 0) {
+          if (!p.halo) p.path('M-7 -6q3 5 7 5M24 -7q-2 5 -5 6M2 -33l8 -2M15 -35l7 1', null, 2.2, '#b5785a'); eyes(p, 9, -19, 10.5, 1, P, { lid: '#f3c4a4' }); for (const e of [-1, 1]) p.ell(9 + e * 10.5, -19, 9, 9, null, 5).ell(9 + e * 10.5, -19, 9, 9, null, 2.2, GOLD); p.path('M7 -19L11 -19', null, 3, GOLD); p.path('M14 -13q5 5 -1 6', null, 2.6);
+          mouth(p, 12, -2, 6.5, P.mouth); for (const [x, y] of [[-6, -10], [24, -10]]) if (!p.halo) p.ell(x, y, 5, 3, '#e98a7a', 0);
+        } else p.path('M-18 -8Q0 2 18 -8', null, 3, '#b5785a');
+      }, wpn: broom }) });
+
+  // ---------------------------------------------------------------- ทวนเข็ม ผู้เฝ้าเมื่อวาน: หน้าปัดนาฬิกาลอยในเสื้อคลุม
+  const [tm, tc] = K({ 'เข็มยาวเข็มสั้น': 'cross', 'ตีระฆังชั่วโมง': 'summon', 'เศษเวลา': 'sky' }, '#b5a0ff');
+  def('ทวนเข็ม ผู้เฝ้าเมื่อวาน', { w: 54, h: 148, fly: 16, gait: 'float', walk: 1.2, idle: 2.4, melee: 'spit', meleeColor: '#d5c5ff', die: 'crumble', glow: '#b5a0ff', bits: GOLD, moves: tm, colors: tc, rest: { hF: [12, 12], hB: [-10, 14], wr: 0.3 },
+    draw(p, P, v) {
+      const a = P.step * 6.283, s = 5 * Math.sin(a), sway = 3 * Math.sin(a * 1 + 1);
+      // เสื้อคลุมปลายขาดลอย
+      p.cel(`M-34 -92Q0 -106 34 -92Q48 -50 ${44 + s} -12L${30 + s} -22L${18 + s} -2L${4 + s} -18L${-9 + s} 0L${-22 + s} -18L${-42 + s} -6Q-48 -52 -34 -92Z`, '#3a2f63', { x: -9 }); if (!p.halo) p.path(`M-30 -80Q-24 -44 ${-26 + s} -22M30 -80Q26 -46 ${26 + s} -28`, null, 3, '#221a40');
+      if (v > 0) { p.cel(`M-13 -88L13 -88L${17 + sway} -28L${2 + sway} -14L${-13 + sway} -28Z`, '#1c1838', { lw: 3.4 }); const w = 0.5 * Math.sin(a * 2); p.at(1, -78, 1, q => { q.path('M0 0L0 40', null, 6).path('M0 0L0 40', null, 2.6, GOLD).ball(0, 46, 10, 10, GOLD, 3.4); star(q, 0, 46, 5, '#fff6dc', 0); }, w); }
+      // มือถือเข็มนาฬิกา 2 เล่ม
+      const hand = (side, h, len, wid) => { const x0 = 32 * side, y0 = -84, x1 = x0 + h[0] * 1.2 + side * 8, y1 = y0 + h[1] * 1.2; p.limb(x0, y0, (x0 + x1) / 2 + side * 10, (y0 + y1) / 2 + 8, x1, y1, 11, '#4d3f82'); p.at(x1, y1, 1, q => { q.cel(`M-${wid} 10L-${wid * 0.6} ${-len * 0.5}L-${wid * 1.6} ${-len * 0.66}L0 ${-len}L${wid * 1.6} ${-len * 0.66}L${wid * 0.6} ${-len * 0.5}L${wid} 10Z`, side > 0 ? '#e9e4ff' : GOLD, { x: -3, y: 0, lw: 3.6 }); if (side > 0) q.mark('tip', 0, -len); q.ball(0, 2, 9, 9, '#efe6d0', 3.2); }, side > 0 ? P.wr : -P.wr * 0.7 - 0.2); };
+      if (v < 0) hand(1, P.hF, 74, 6); hand(-1, P.hB, 50, 6);
+      // หน้าปัด
+      p.at(2, -116, 1, q => {
+        for (let i = 0; i < 12; i++) { const b = i * 0.5236 + a * 0.12, r = 39; q.path(`M${Math.cos(b - 0.1) * 33} ${Math.sin(b - 0.1) * 33}L${Math.cos(b - 0.07) * r} ${Math.sin(b - 0.07) * r}L${Math.cos(b + 0.07) * r} ${Math.sin(b + 0.07) * r}L${Math.cos(b + 0.1) * 33} ${Math.sin(b + 0.1) * 33}Z`, '#b9822e', 3); }
+        q.ball(0, 0, 34, 34, GOLD, 4.2); q.ball(0, 0, 27, 27, v > 0 ? '#fff3dc' : '#8a6a34', 3.4);
+        if (v > 0) {
+          if (!q.halo) for (let i = 0; i < 12; i++) { const b = i * 0.5236; q.dot(Math.cos(b) * 22.5, Math.sin(b) * 22.5, i % 3 ? 1.5 : 2.6, '#6a4a2a', 0); }
+          { const t = -a; q.path(`M0 2L${Math.cos(t) * 19} ${2 + Math.sin(t) * 19}`, null, 3, '#b9a07a'); q.path(`M0 2L${Math.cos(t * 2 + 2) * 12} ${2 + Math.sin(t * 2 + 2) * 12}`, null, 4, '#b9a07a'); }
+          eyes(q, 4, -4, 9.5, 1.15, P, { c: '#ffffff', pupil: '#5a3fc0', lid: '#e9d3a8', cool: true }); mouth(q, 5, 9, 6.5, P.mouth);
+          if (P.phase > 1) q.path('M-24 -8L-12 -3L-16 6L-6 12', null, 3, '#5a3fc0'); if (P.phase > 2) q.path('M20 -16L12 -9L18 0', null, 3, '#5a3fc0');
+        } else { q.dot(0, 0, 10, '#b9822e', 3.2); q.path('M0 -10L0 -20M-9 5L-17 10M9 5L17 10', null, 4, LINE); }
+        q.path('M-10 -36Q0 -56 12 -37', null, 7).path('M-10 -36Q0 -56 12 -37', null, 3, GOLD); q.mark('mouth', 14, 8).mark('top', 0, -50);
+      }, P.head + P.lean * 0.4);
+      if (v > 0) hand(1, P.hF, 74, 6);
+    } });
+
+  // ---------------------------------------------------------------- วาฬกลืนฟ้า: ท้องเป็นท้องฟ้ากลางคืน ลอยเหนือพื้น
+  const [wm, wc] = K({ 'ฟาดหาง': 'bite', 'น้ำพุดาว': 'sky', 'ดำลงฟ้า': 'burrow', 'กลืนฟ้า': 'breath' }, '#8fd8ff');
+  def('วาฬกลืนฟ้า', { w: 88, h: 112, fly: 12, gait: 'float', walk: 1.5, idle: 2.8, melee: 'bite', meleeColor: '#8fd8ff', die: 'drop', glow: '#8fd8ff', bits: '#8fd8ff', moves: wm, colors: wc,
+    draw(p, P, v) {
+      const a = P.step * 6.283, w = Math.sin(a), m = Math.max(P.mouth, 0.05);
+      // หาง
+      p.at(-70, -58, 1, q => { q.cel('M10 -16Q-14 -14 -26 -26Q-46 -44 -52 -22Q-44 -10 -28 -8Q-46 2 -48 20Q-30 22 -20 4Q-6 10 12 12Z', '#3f62a8', { x: -4, lw: 4 }); }, 0.22 * w - P.lean * 0.8);
+      // ครีบหลังตัว
+      p.at(-6, -30, 1, q => q.cel('M-14 -8Q-34 18 -22 30Q2 24 16 -2Z', '#35528f', { lw: 3.8 }), 0.2 * w);
+      // ตัว
+      p.cel('M-82 -58Q-70 -108 2 -110Q74 -108 84 -58Q86 -26 50 -14Q-20 -4 -56 -28Q-80 -42 -82 -58Z', '#4f7ac8', { x: -9, y: -8 });
+      if (!p.halo) for (const [x, y, r] of [[-44, -84, 5], [-18, -98, 3.6], [-30, -70, 3], [14, -96, 4]]) star(p, x, y, r, '#d9ecff', 0);
+      if (v > 0) {
+        // ท้องฟ้าในปาก
+        const y0 = -46 + 4 * m, o = 12 + 26 * m; p.cel(`M2 ${y0}Q44 ${y0 - 10} 84 ${y0 - 6}Q84 ${y0 + o} 50 ${y0 + o + 6}Q10 ${y0 + o + 4} 2 ${y0}Z`, '#1a1638', { lw: 4, dark: '#0e0b24' });
+        if (!p.halo) { star(p, 34, y0 + o * 0.5, 4 + 3 * m, STAR, 0); star(p, 56, y0 + o * 0.35, 3 + 2 * m, '#fff6dc', 0); if (m > 0.4) star(p, 22, y0 + o * 0.45, 4, '#ff9dc4', 0); p.path(`M8 ${y0 + 1}l5 9l6 -10l6 9l6 -10l6 9l6 -10l6 9l6 -10l6 9l6 -10`, '#eaf4ff', 2.4); }
+        p.cel(`M-34 ${y0 + 8}Q6 ${y0 + 12} 12 ${y0 + o}Q50 ${y0 + o + 14} 82 ${y0 + o - 8}Q74 ${y0 + o + 22} 34 ${y0 + o + 22}Q-18 ${y0 + o + 18} -34 ${y0 + 8}Z`, '#dcecff', { lw: 4 }); if (!p.halo) p.path(`M4 ${y0 + o + 3}Q8 ${y0 + o + 14} 18 ${y0 + o + 20}M26 ${y0 + o + 10}L32 ${y0 + o + 21}M50 ${y0 + o + 9}L52 ${y0 + o + 19}`, null, 2.6, '#8fb0dc');
+        eyes(p, 40, -68, 17, 1.35, P, { c: '#fff6dc', pupil: '#2a2f6a', lid: '#4f7ac8' }); p.mark('mouth', 78, y0 + o * 0.5).mark('tip', 84, y0 + 6);
+      } else { p.path('M-50 -60Q0 -44 58 -62', null, 4, '#35528f').path('M-30 -84Q0 -74 34 -86', null, 3.4, '#35528f'); p.mark('mouth', 78, -44).mark('tip', 84, -40); }
+      p.at(26, -24, 1, q => q.cel('M-12 -6Q-26 22 -10 36Q14 26 16 -2Z', '#3f62a8', { lw: 4 }), -0.25 * w - P.lean * 0.6);
+      // น้ำพุดาวบนหัว โตตามเฟส
+      const f = 10 + 3 * w + 5 * (P.phase - 1); p.path(`M2 -108Q-2 ${-112 - f} -14 ${-116 - f}M6 -108Q12 ${-112 - f} 20 ${-117 - f}`, null, 8).path(`M2 -108Q-2 ${-112 - f} -14 ${-116 - f}M6 -108Q12 ${-112 - f} 20 ${-117 - f}`, null, 4, '#9fe8ff'); star(p, -16, -120 - f, 6, STAR, 2.6, a * 0.2); star(p, 22, -121 - f, 5, '#fff6dc', 2.4, -a * 0.2);
+      if (P.phase > 2 && !p.halo) p.path('M-62 -74L-50 -66L-56 -56L-42 -50', null, 3, '#d9ecff'); p.mark('top', 2, -130);
+    } });
+})(typeof self !== 'undefined' ? self : globalThis);
+
+</script>
+<script>
+// mobs.js — AldriaMobs.load(ดัน) แล้ว set.make(ชื่อ)   ดูวิธีใช้ใน README.md
+// มอนทั่วไปอบเป็นแผ่นภาพตอนโหลด อีลิทอบต่อเบื้องหลังทีละแผ่น  มินิบอสและบอสมีทีละตัวและตัวใหญ่ จึงวาดสดทุกเฟรม
+(function (root) {
+  const A = root.AldriaMobs, { ATOMS, STYLES, DEFS } = A;
+  const LINE_PX = 3.6, SIZE = { normal: 1.2, elite: 1.2, miniboss: 1.5, boss: 2.5 }, ELITE = '#ffcf4a', BAKED = { normal: 1, elite: 1 }, LOOP = { idle: 1.6, walk: 0.62 }, HURT = 0.22;
+  const byName = new Map(A.DATA.map(d => [d.name, d]));
+  // กรอบภาพของแต่ละช่วงท่า วัดไว้ล่วงหน้าโดย tools/build_boxes.py (ไม่มี = ใช้กรอบกว้างเผื่อไว้)
+  const box = (D, atom, style) => (A.BOXES && A.BOXES[D.name] && A.BOXES[D.name][atom + '|' + style]) || [-D.w - 100, -D.h - 100, D.w + 100, 60];
+
+  // ------------------------------------------------------------ แผ่นภาพของมอนทั่วไป
+  const OFF = typeof OffscreenCanvas !== 'undefined', FXN = 10;
+  const canvas = (w, h) => OFF ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
+  // ภาพที่ไม่เปลี่ยนแล้ว เบราว์เซอร์วาดซ้ำได้เร็วกว่าแคนวาส
+  const freeze = cv => OFF ? cv.transferToImageBitmap() : cv;
+  class Sheets {
+    constructor(D, scale) { this.D = D; this.scale = scale; this.c = new Map(); }
+    // แบบ (variant): '' ปกติ, 'elite' มีขอบเรือง  ต่อท้าย '+white' โดนตี หรือ '+ชื่อสถานะ' ย้อมสี
+    get(atom, style, view, variant) {
+      const id = atom + '|' + style + '|' + view + '|' + variant; let s = this.c.get(id); if (s) return s;
+      const { scale, D } = this, b = box(D, atom, style), fw = Math.ceil((b[2] - b[0]) * scale), fh = Math.ceil((b[3] - b[1]) * scale), n = ATOMS[atom], cv = canvas(fw * n, fh); const g = cv.getContext('2d'), marks = [];
+      const [base, tn] = variant.split('+'), tint = tn === 'white' ? ['#ffffff', 0.72] : A.FX.TINT[tn];
+      if (tint) { const o = this.get(atom, style, view, base); g.drawImage(o.cv, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = tint[1]; g.fillStyle = tint[0]; g.fillRect(0, 0, cv.width, fh); marks.push(...o.marks); }
+      else {
+        const p = new A.Pen(g); p.lw = 4.2; p.k = LINE_PX / 4.2 / SIZE[byName.get(D.name).kind];
+        for (let i = 0; i < n; i++) {
+          g.setTransform(scale, 0, 0, scale, i * fw - b[0] * scale, -b[1] * scale); p.begin(); const P = A.pose(D, atom, (atom === 'idle' || atom === 'walk' || atom === 'hold') ? i / n : i / (n - 1), style); if (atom === 'walk') g.rotate(P.rot);
+          if (variant === 'elite') { p.halo = ELITE; D.draw(p, P, view); p.halo = null; } D.draw(p, P, view); marks.push(Object.assign({}, p.marks));
+        }
+      }
+      this.c.set(id, s = { cv: freeze(cv), n, marks, b, fw, fh }); return s;
+    }
+    // ของติดตัวตามสถานะ และวงอีลิท: วน 10 เฟรมใน 1 วินาที
+    fx(kind) {
+      const id = 'fx|' + kind; let s = this.c.get(id); if (s) return s; const { D, scale } = this, b = [-D.w * 1.5 - 14, -D.h - 44, D.w * 1.5 + 14, D.w * 0.75 + 14], fw = Math.ceil((b[2] - b[0]) * scale), fh = Math.ceil((b[3] - b[1]) * scale), cv = canvas(fw * FXN, fh), g = cv.getContext('2d'), p = new A.Pen(g);
+      for (let i = 0; i < FXN; i++) { g.setTransform(scale, 0, 0, scale, i * fw - b[0] * scale, -b[1] * scale); g.save(); g.beginPath(); g.rect(b[0], b[1], b[2] - b[0], b[3] - b[1]); g.clip(); if (kind === 'ring') A.FX.eliteRing(p, i / FXN, D, ELITE); else A.FX.STATUS[kind](p, i / FXN, D); g.restore(); }
+      this.c.set(id, s = { cv: freeze(cv), b, fw, fh }); return s;
+    }
+    drawFx(g, kind, t) { const s = this.fx(kind), i = Math.floor((t % 1) * FXN); g.drawImage(s.cv, i * s.fw, 0, s.fw, s.fh, s.b[0], s.b[1], s.fw / this.scale, s.fh / this.scale); }
+    atoms(data) { const styles = new Set([A.move(this.D, data).style]), out = [['idle', ''], ['walk', ''], ['hurt', ''], ['die', '']]; for (const k of data.skills) styles.add(A.move(this.D, data, k.key).style); for (const s of styles) { out.push(['wind', s], ['strike', s], ['recover', s]); if (STYLES[s].loop) out.push(['hold', s]); } return out; }
+  }
+
+  // ------------------------------------------------------------ มอน 1 ตัว
+  class Mob {
+    constructor(set, data, o) {
+      const D = DEFS[data.name]; this.set = set; this.data = data; this.D = D; this.name = data.name; this.kind = data.kind; this.elite = o.elite === undefined ? data.kind === 'elite' : !!o.elite;
+      this.size = (o.size || 1) * SIZE[data.kind] * (this.elite && data.kind === 'normal' ? 1.25 : 1); this.r = D.w * 0.62 * this.size; this.h = D.h * this.size; this.glow = D.glow || null;
+      this.base = 'idle'; this.view = 1; this.flip = 1; this.time = Math.random() * 10; this.st = null; this.fl = 0; this.ls = {}; this.fx = []; this.ph = this.hpv = 1; this.dead = false; this._loop(); this.st.t = Math.random() * this.st.dur;
+    }
+    _loop() { const w = this.base === 'walk'; this.st = { clip: this.base, t: 0, dur: (w ? this.D.walk : this.D.idle) || LOOP[this.base], time: 0 }; }
+    get clip() { return this.st.clip; }
+    get busy() { return this.st.clip !== 'idle' && this.st.clip !== 'walk'; }
+    on(ev, fn) { (this.ls[ev] = this.ls[ev] || []).push(fn); return this; }
+    _emit(ev, x) { for (const f of this.ls[ev] || []) f(x || {}, this); }
+
+    // clip: idle walk windup attack hurt die หรือชื่อสกิล (= ง้างสกิลนั้น)
+    // o: { dur วินาที, skill 'slam' หรือชื่อไทย, chain: false = ง้างค้างไว้ ไม่ตีต่อเอง }
+    play(clip, o) {
+      o = o || {}; if (this.dead && !o.force) return this;
+      if (clip === 'idle' || clip === 'walk') { if (o.dur) this.D = Object.assign({}, this.D, { [clip]: o.dur }); if (this.base !== clip || o.dur) { this.base = clip; if (!this.busy) this._loop(); } if (o.force) { this.dead = false; this._loop(); } return this; }
+      if (clip === 'hurt') { this.fl = 0.12; if (!this.busy || this.clip === 'hurt') this.st = { clip: 'hurt', t: 0, dur: o.dur || HURT }; return this; }
+      if (clip === 'die') { this.dead = true; this.st = { clip: 'die', t: 0, dur: o.dur || (this.kind === 'boss' ? 1.8 : this.kind === 'miniboss' ? 1.4 : 0.75) }; return this; }
+      let skill = o.skill, atk = clip === 'attack'; if (clip !== 'windup' && !atk) skill = clip;
+      const mv = A.move(this.D, this.data, skill); if (!mv) throw new Error(this.name + ' ไม่มีท่า ' + skill);
+      if (atk) this._attack(mv, o.dur, true); else { const dur = o.dur || mv.tele || 0; if (dur <= 0) this._attack(mv, o.atkDur, true); else { this.st = { clip: 'windup', t: 0, dur, mv, chain: o.chain !== false, atkDur: o.atkDur }; this._emit('windup', { skill: mv.key, dur }); } }
+      return this;
+    }
+    _attack(mv, dur, solo) { this.st = { clip: 'attack', t: 0, dur: Math.max(dur || mv.atk, solo ? A.STRIKE + 0.1 : 0.1), mv, solo, n: 0 }; if (!solo) this._hits(); }
+    _hits() { const s = this.st, [n, gap] = s.mv.hits, t0 = s.solo ? A.STRIKE : 0; while (s.n < n && s.t >= t0 + s.n * gap) { const i = s.n++; this._emit('hit', { skill: s.mv.key, name: s.mv.name || 'ตีปกติ', i, n }); if (this.st !== s) return; } }
+    // หยุดท่าที่กำลังทำ เช่น โดนมึน
+    stop() { if (!this.dead && this.busy) this._loop(); return this; }
+    // เฟสบอส 1 2 3 และ HP 0..1 ให้ภาพเปลี่ยนตาม (P.phase, P.hp ใน draw)  มีผลกับมินิบอสและบอสที่วาดสด
+    phase(n) { this.ph = n; return this; }
+    hp(x) { this.hpv = Math.max(0, Math.min(1, x)); return this; }
+    // มุมบนพื้นโลก เรเดียน 0 = ขวา, +90° = ลงล่างจอ  มี 4 ทิศ กันสั่นตอนมุมคาบเส้น
+    face(a) { const c = Math.cos(a), s = Math.sin(a); if (Math.abs(c) > 0.09) this.flip = c < 0 ? -1 : 1; if (s > 0.05) this.view = 1; else if (s < -0.12) this.view = -1; return this; }
+    status(list) { this.fx = [...new Set((list || []).map(x => A.FX.ALIAS[x] || (A.FX.STATUS[x] ? x : null)).filter(Boolean))]; return this; }
+
+    update(dt) {
+      this.time += dt; if (this.fl > 0) this.fl -= dt; const s = this.st;
+      if (s.clip === 'idle' || s.clip === 'walk') { if (!this.fx.includes('freeze') && !(s.clip === 'idle' && this.fx.includes('stun'))) s.t = (s.t + dt * (this.fx.includes('slow') ? 0.6 : 1)) % s.dur; return this; }
+      s.t += dt; if (s.clip === 'attack') { this._hits(); if (this.st !== s) return this; }
+      if (s.t < s.dur) return this; const left = s.t - s.dur;
+      if (s.clip === 'windup') { s.t = s.dur; if (s.chain) { this._attack(s.mv, s.atkDur, false); if (this.st.mv === s.mv && this.st.clip === 'attack') { this.st.t = Math.min(left, this.st.dur * 0.5); } } }
+      else if (s.clip === 'die') { s.t = s.dur; if (!s.done) { s.done = true; this._emit('dead'); } }
+      else if (s.clip === 'attack' && s.mv.style === 'bomb') { this.dead = true; this.st = { clip: 'die', t: 1, dur: 1, done: true }; this._emit('end', { skill: s.mv.key }); this._emit('dead'); }   // ระเบิดแล้วตายไปด้วย
+      else { this._loop(); if (s.clip === 'attack') this._emit('end', { skill: s.mv.key }); }
+      return this;
+    }
+
+    // (sx, sy) = จุดบนจอของพื้นใต้เท้า  scale = พิกเซลจอต่อหน่วยโลก
+    draw(ctx, sx, sy, scale) {
+      const D = this.D, s = this.st, q = A.sample(D, s), P = q.P, k = this.size * scale; if (P.alpha <= 0.01 && s.clip === 'die') return;
+      let view = this.view, flip = this.flip; if (P.spin) { flip = Math.cos(P.spin) < 0 ? -1 : 1; view = Math.sin(P.spin) < 0 ? -1 : 1; }
+      const g = ctx, a0 = g.globalAlpha, F = A.FX, act = s.clip === 'windup' || s.clip === 'attack', z = Math.max(0, (D.fly || 0) + P.z), tintKey = ['freeze', 'burn', 'poison', 'curse', 'slow'].find(x => this.fx.includes(x));
+      g.save(); g.translate(sx, sy); g.scale(k, k); const pen = this.set.pen(g);
+      // เงา
+      if (P.sink < 0.9) { g.globalAlpha = a0 * (1 - P.sink) * Math.min(1, P.alpha + 0.2); const w = D.w * (D.shade || 0.85) / (1 + z / 160) * (s.clip === 'die' ? 1.1 : 1); g.drawImage(this.set.shadow, P.dx * 0.6 * flip - w, -w * 0.45, w * 2, w * 0.9); }
+      g.globalAlpha = a0; if (this.elite && !this.dead && P.alpha > 0.5) { if (BAKED[this.kind]) this.set.sheets(D).drawFx(g, 'ring', this.time); else F.eliteRing(pen, this.time, D, ELITE); }
+      g.scale(flip, 1); const f = s.dur ? Math.min(1, s.t / s.dur) : 0, mv = s.mv, st = mv && STYLES[mv.style], wind = s.clip === 'windup';
+      const under = act && (st.fw === 'dig' && wind || st.fa === 'erupt' && !wind); if (under) (wind ? F.WIND.dig : F.HIT.erupt)(pen, f, this.time, {}, mv.color, D, view, mv);
+      g.save(); if (P.shake) g.translate(Math.sin(this.time * 71) * P.shake, Math.cos(this.time * 57) * P.shake * 0.5);
+      g.translate(P.dx, P.dx * 0.32 * view - z);
+      if (P.sink) { g.beginPath(); g.rect(-400, -600, 800, 604); g.clip(); g.translate(0, P.sink * (D.h + 20)); }
+      // ท่าเดินเอียงไว้ในแผ่นภาพแล้ว หมุนภาพสดช้ามากบนเครื่องที่ไม่มีการ์ดจอ
+      if (P.rot && !(q.atom === 'walk' && BAKED[this.kind])) g.rotate(P.rot); g.scale(P.sx, P.sy); g.globalAlpha = a0 * P.alpha * (D.alpha || 1);
+      let marks; const danger = wind && mv.style === 'bomb' && Math.sin(this.time * (8 + 26 * f)) > 0, variant = this.fl > 0 || danger ? 'white' : tintKey || '';
+      if (BAKED[this.kind]) {
+        const sh = this.set.sheets(D), n = ATOMS[q.atom], i = Math.min(n - 1, (q.atom === 'idle' || q.atom === 'walk' || q.atom === 'hold') ? Math.floor(q.v * n) : Math.round(q.v * (n - 1))), t = sh.get(q.atom, q.atom === 'idle' || q.atom === 'walk' || q.atom === 'hurt' || q.atom === 'die' ? '' : q.style, view, (this.elite ? 'elite' : '') + (variant ? '+' + variant : ''));
+        g.drawImage(t.cv, i * t.fw, 0, t.fw, t.fh, t.b[0], t.b[1], t.fw / sh.scale, t.fh / sh.scale); marks = t.marks[i];
+      } else {
+        pen.lw = 4.2; pen.k = LINE_PX / 4.2 / this.size; pen.begin(); pen.tint = variant === 'white' ? ['#ffffff', danger ? 0.45 : 0.6] : F.TINT[variant] || null; P.phase = this.ph; P.hp = this.hpv; D.draw(pen, P, view); pen.tint = null; marks = Object.assign({}, pen.marks); pen.k = 1;
+      }
+      g.globalAlpha = a0;
+      const hidden = P.sink > 0.5;
+      if (act && !hidden && q.atom !== 'x') {
+        const T = this.time, last = wind ? (s.dur - s.t) : 9;
+        if (wind) { if (mv.lethal) { g.save(); F.lethal(pen, f, T, D); g.restore(); } if (st.fw && F.WIND[st.fw] && st.fw !== 'dig') { if (['ground', 'fuse', 'vanish', 'dust', 'coil'].includes(st.fw)) { g.restore(); g.save(); } F.WIND[st.fw](pen, f, T, marks, mv.color, D, view, mv); } if (last < 0.24 && st.fw !== 'vanish') F.glint(pen, 1 - last / 0.24, marks, D, this.kind === 'normal' ? 0.6 : 1); }
+        else if (!s.solo || s.t > A.STRIKE) { const t0 = s.solo ? A.STRIKE : 0, ff = (s.t - t0) / (s.dur - t0); if (F.HIT[st.fa] && st.fa !== 'erupt') { if (!['spit', 'bite', 'stab', 'hex', 'muzzle', 'breath', 'threads', 'toss', 'song'].includes(st.fa)) { g.restore(); g.save(); } F.HIT[st.fa](pen, ff, st.fa === 'muzzle' ? s.t - t0 : T, marks, mv.color, D, view, mv); } }
+      }
+      g.restore();
+      if (s.clip === 'die' && (D.die === 'burst' || D.die === 'splat' || D.die === 'crumble')) this._bits(pen, f, D);
+      if (this.fx.length && !this.dead && !hidden) { g.scale(flip, 1); g.translate(0, -(D.fly || 0)); for (const x of this.fx) if (BAKED[this.kind]) this.set.sheets(D).drawFx(g, x, this.time); else F.STATUS[x](pen, this.time, D); }
+      g.restore(); g.globalAlpha = a0;
+    }
+    _bits(p, f, D) { const n = 9, g = p.g, a = g.globalAlpha; g.globalAlpha = a * (1 - f * f); for (let i = 0; i < n; i++) { const b = i * 2.4, r = D.w * (0.3 + 1.1 * f) * (0.7 + (i % 3) * 0.2), y = -D.h * 0.35 * (1 - f) - Math.sin(Math.min(1, f * 1.3) * Math.PI) * 34 * (1 + (i % 2) * 0.5) + Math.sin(b) * r * 0.4; p.dot(Math.cos(b) * r, y, 3.5 + (i % 3) * 2, D.bits || '#cccccc', 2.6); } g.globalAlpha = a; }
+  }
+
+  // ------------------------------------------------------------ ชุดมอนของดัน
+  class MobSet {
+    constructor(no, scale) { this.dungeon = no; this.scale = scale; this.names = A.DATA.filter(d => d.dungeon === no).map(d => d.name); this.sh = new Map(); this.pens = new WeakMap(); }
+    pen(g) { let p = this.pens.get(g); if (!p) this.pens.set(g, p = new A.Pen(g)); g.lineJoin = g.lineCap = 'round'; p.halo = p.tint = null; p.base = null; p.marks = {}; return p; }
+    get shadow() { if (!this._sh) { const cv = canvas(128, 58), g = cv.getContext('2d'); g.fillStyle = 'rgba(25,12,30,.32)'; g.beginPath(); g.ellipse(64, 29, 63, 28, 0, 0, 7); g.fill(); this._sh = freeze(cv); } return this._sh; }
+    sheets(D) { D = DEFS[D.name] || D; let s = this.sh.get(D); if (!s) this.sh.set(D, s = new Sheets(D, this.scale * SIZE[byName.get(D.name).kind] / SIZE.normal)); return s; }
+    make(name, o) { const d = byName.get(name); if (!d) throw new Error('ไม่รู้จักมอน ' + name); if (!DEFS[name]) throw new Error('ยังไม่มีภาพ ' + name); return new Mob(this, d, o || {}); }
+    // จำนวนพิกเซลของแผ่นภาพที่อบไว้ (4 ไบต์ต่อพิกเซล)
+    get pixels() { let n = 0; for (const s of this.sh.values()) for (const x of s.c.values()) n += x.cv.width * x.cv.height; return n; }
+  }
+  // o.scale = พิกเซลจริงต่อหน่วยภาพ ค่าเริ่ม 1.5 (คมพอที่ซูม 1 จอ 2 เท่า)  o.progress(0..1)
+  async function load(no, o) {
+    o = o || {}; const set = new MobSet(no, o.scale || 1.5); if (!set.names.length) throw new Error('ไม่มีดัน ' + no);
+    if (typeof document === 'undefined') return set;
+    const jobs = [], later = []; for (const n of set.names) { const d = byName.get(n), D = DEFS[n]; if (!D || !BAKED[d.kind]) continue; const sh = set.sheets(D), e = d.kind === 'elite'; for (const [a, s] of sh.atoms(d)) for (const v of [1, -1]) (e || a === 'die' || a === 'recover' ? later : jobs).push(() => sh.get(a, s, v, e ? 'elite' : '')); }
+    let t = performance.now(); for (let i = 0; i < jobs.length; i++) { jobs[i](); if (performance.now() - t > 24) { if (o.progress) o.progress((i + 1) / jobs.length); await new Promise(r => setTimeout(r)); t = performance.now(); } }
+    // ท่าตาย ท่าเก็บมือ และอีลิท (เริ่มเจอที่ชั้น 2) ไม่ต้องรอ อบต่อทีละแผ่นระหว่างเล่น ถ้าต้องใช้ก่อน แผ่นนั้นถูกอบตอนใช้
+    const next = () => { const f = later.shift(); if (f) { f(); setTimeout(next, 60); } }; setTimeout(next, 200);
+    return set;
+  }
+  for (const n in DEFS) DEFS[n].name = n;
+  Object.assign(A, { SIZE, LINE_PX, Mob, MobSet, load });
+  if (typeof module !== 'undefined' && module.exports) module.exports = A;
+})(typeof self !== 'undefined' ? self : globalThis);
+
+</script>
+<script>
+(() => {
+  const X = AldriaEndgame, A = AldriaMobs, $ = i => document.getElementById(i), E = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.textContent = h; return e; }, COL = ['#7fd6a0', '#ffcf5a', '#ff7a6a'];
+  // ผู้เฝ้า
+  const set = new A.MobSet(1, 1.2), cv = $('cv'); let mob, gi = 0; const btns = (box, L, on, f) => { box.replaceChildren(...L.map((x, i) => { const b = E('button', i === on ? 'on' : '', x); b.onclick = () => f(i); return b; })); };
+  function guard(i) { gi = i; const g = X.D.GUARDS[i]; mob = set.make(g.name, {}); mob.face(0.6); $('note').textContent = g.note; $('mech').textContent = g.mech.join(' · '); btns($('who'), X.D.GUARDS.map(q => q.name), i, guard); btns($('moves'), ['เดิน', 'ตีปกติ', ...g.attacks.slice(1).map(a => a[0]), 'เฟส 2', 'เฟส 3', 'ล้ม'], -1, k => { const n = g.attacks.length - 1; if (k === 0) mob.play(mob.base === 'walk' ? 'idle' : 'walk'); else if (k === 1) mob.play('windup'); else if (k < 2 + n) mob.play('windup', { skill: 'boss:' + g.attacks[k - 1][0] }); else if (k < 4 + n) mob.phase(k - n).hp(k === 2 + n ? 0.6 : 0.3); else { mob.play('die'); setTimeout(() => guard(gi), 2600); } }); }
+  let last = performance.now(); const loop = t => { const dt = Math.min(0.05, (t - last) / 1000); last = t; const r = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); } const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); mob.update(dt); mob.draw(g, w / 2, h - 46, Math.min(0.62, w / 520)); requestAnimationFrame(loop); };
+  // กุญแจ
+  let key = null, tier = 2, n = 0; const all = () => key.mods.reduce((a, m) => a * (1 + X.rewardOf(m)), 1) * X.R.DIFF[key.dif];
+  function show() { btns($('tiers'), [1, 2, 3, 4, 5].map(t => 'สุ่มขั้น ' + t), tier - 1, i => { tier = i + 1; key = X.rollKey(tier, Date.now() + n++); show(); }); $('sum').textContent = 'ความยาก ' + ['', 'ยาก', 'ทรมาน I', 'ทรมาน II', 'ทรมาน III', 'ทรมาน IV'][key.dif] + ' · ของเฉพาะดัน ×' + all().toFixed(2) + ' · แตะม็อดเพื่อเปลี่ยน'; $('key').replaceChildren(...key.mods.map((m, i) => { const d = X.mod(m), c = E('button', 'card'); c.style.cssText = '--c:' + COL[d.c] + ';border-width:0 0 0 6px;text-align:left'; const b = E('b', '', d.name + ' '); b.append(E('i', '', X.D.CLASS[d.c] + ' +' + Math.round(X.rewardOf(m) * 100) + '%')); c.append(b, E('span', '', d.text)); c.onclick = () => { X.swapMod(key, i, { powder: 99 }); show(); }; return c; })); }
+  btns($('runs'), ['10 รอบ', '50 รอบ', '200 รอบ'], -1, i => { const N = [10, 50, 200][i], q = X.rates(all()), r = Math.random, c = v => Math.floor(v) + (r() < v % 1 ? 1 : 0), S = { set: 0, legend: 0, dust: 0, key: 0 }; for (let k = 0; k < N; k++) { S.set += c(q.set); S.legend += c(q.legend); S.dust += c(q.dust); S.key += r() < q.key; } $('loot').replaceChildren(...[['ลงดัน ' + N + ' รอบ (ราว ' + (N * 6.5 / 60).toFixed(1) + ' ชั่วโมง)', 'ได้'], ['ชิ้นส่วนเซ็ตบอส', S.set], ['ตำนานพลังของดัน', S.legend], ['เลือกของเอง (ครบ ' + X.R.PITY + ' รอบ)', Math.floor(N / X.R.PITY)], ['เศษดาว', S.dust], ['เหรียญดัน', N], ['กุญแจ', S.key]].map((x, j) => { const t = E('tr'); t.append(...x.map(v => E(j ? 'td' : 'th', '', v))); return t; })); });
+  key = X.rollKey(2, 7); guard(0); show(); requestAnimationFrame(loop);
+})();
+</script></body></html>

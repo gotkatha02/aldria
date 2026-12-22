@@ -8,7 +8,7 @@
 
 ## ใช้ในเกม
 
-โหลดหลัง `AldriaHeroes` (`data model weapons moves render hero`) ตามลำดับใน `src/index.js` (`pen sins pose gear suit cap keys keys_near keys_two keys_far keys_magic body head hero`)
+โหลดหลัง `AldriaHeroes` (`data model weapons moves render hero`) ตามลำดับใน `src/index.js` (`pen sins pose gear suit suit_fix cap cap_fix keys keys_near keys_two keys_far keys_magic body head hero`)
 
 ```js
 const h = await AldriaHeroLine.load({ sin: 'โทสะ', weapon: 'ดาบใหญ่' });   // แทน AldriaHeroes.load หรือ new AldriaHeroes.Hero
@@ -30,8 +30,9 @@ await AldriaHeroLine.warm(h, scale, 1500);                                  // �
 | `gear.js` | อาวุธ: ให้ตัวปั้นเดิมวาดเฉพาะอาวุธ (ใช้ได้ทั้ง 1,546 ชื่อ) แล้วแปะลงในมือ |
 | `keys.js` | วิธีเขียนท่าถือและท่าโจมตีของอาวุธแต่ละชนิด (อ่านหัวไฟล์) |
 | `keys_near.js` `keys_two.js` `keys_far.js` `keys_magic.js` | ท่าของอาวุธ 30 ชนิด แยกไฟล์ละกลุ่ม อาวุธที่ไม่มีคีย์ใช้ท่าของตัวเดิม |
-| `suit.js` | ชุดของระบบเดิมบนตัวใหม่ |
-| `cap.js` | หมวกของระบบเดิมบนหัวใหม่ |
+| `suit.js` | ชุดเดิมบนตัวใหม่: ทุกรูปทรงย้ายจากกระดูกเดิมมาเกาะกระดูกและความหนาของตัวใหม่ ช่องที่ว่างใช้ชุดประจำตัว |
+| `cap.js` | หมวกเดิมบนหัวใหม่: สวมบนหัวล่องหน (วัสดุ 239) ฮู้ดจึงเปิดเห็นหน้าและผมจริง |
+| `suit_fix.js` `cap_fix.js` | ข้อยกเว้นรายชุดและรายหมวก |
 | `hero.js` | คลาสหลัก เก็บภาพ ต่อท่า วงดาบ |
 
 - 8 ทิศ ซ้ายคือภาพกลับด้านของขวา เดินตรงหันตรง ท่าสู้ด้านหลังและท่าร่ายด้านหน้าเอียงเล็กน้อยให้เห็นอาวุธ
