@@ -30,7 +30,7 @@
     // ท่าเต็มความละเอียดตอนนี้ (รวมช่วงต่อท่า)
     aim() { const c = this.clip, P = L.poseOf(H, this, c, this.phase(c), this.armed), m = this.mixing; if (!m) return P; const u = clamp((this.time - m.t) / m.T, 0, 1); return L.blend(H, m.P, P, u * u * (3 - 2 * u)); }
 
-    rot(P) { if (!this.view3) return super.rot(P); const M = this.M.reset(0); M.R = L.cam(H, ...this.view3); return M; }
+    rot(P) { if (!this.view3) return super.rot(P); const M = this.M.reset(0); M.R = this.view3 === 'flat' ? [1, 0, 0, 0, 1, 0, 0, 0, 1] : L.cam(H, ...this.view3); return M; }
     // ---- ทิศ: 8 ทิศ ซ้ายเป็นภาพกลับด้านของขวา   ค้างทิศเดิมไว้เล็กน้อยไม่ให้กะพริบตรงรอยต่อ
     dir8() { const a = (PI / 2 - this.dir) / (PI / 4), d = near((a - this.n8) * PI / 4) / (PI / 4); if (Math.abs(d) > 0.6) this.n8 = ((Math.round(a) % 8) + 8) % 8; return this.n8; }
     view(name, n) { let k = n > 4 ? 8 - n : n, y = k * PI / 4; if (name === 'down') y = [0.6, 0.9, PI / 2, 1.9, 2.4][k]; else if (name === 'dodge') y = [0.75, 0.9, PI / 2, 2, 2.4][k]; else if (fighting(name) && k === 4) y = PI - 0.42; else if (/cast|channel/.test(name) && k === 0) y = 0.48; return { k, y, flip: n > 4 }; }
