@@ -22,9 +22,8 @@
     // ลำตัว 5 ปล้อง
     for (let i = 0; i < 5; i++) { const k = i / 4, x = -4 + (X + 2) * k * k + s * Math.sin(k * 3) * 0.6, y = -6 + (Y + 10) * k, r = 21 - k * 2.5; p.ball(x, y, r, 14, i % 2 ? c.body : lite(c.body, 0.1), 3.8); if (v > 0) p.ell(x + 8, y + 2, r * 0.45, 9, c.belly, 0); if (c.hot) p.path(`M${x - 12} ${y - 2}l7 4l5 -5`, null, 3.5, c.hot); }
     p.at(X + 4, Y - 4, 1, q => {
-      const m = 0.35 + P.mouth * 0.65; q.ball(0, -4, 23, 20, c.body);
-      for (const e of [-1, 1]) q.path(`M${e * 13} -20l${e * 5} -12l${-e * 11} 7z`, c.line, 3);
-      if (v > 0) { q.ell(8, 0, 14, 14 * m, c.mouth, 3.6); teeth(q, -3, -8 * m, 22, 4); teeth(q, -2, 9 * m + 1, 20, 3, true); eyes(q, 4, -15, 8, 0.72, P, { c: c.eye }); } else q.path('M-12 -8q12 7 24 0M-10 2q10 6 20 0', null, 3, c.line);
+      const m = 0.62 + P.mouth * 0.38; for (const [x, y, r] of [[-4, -21, -0.5], [-14, -15, -1], [-20, -5, -1.5]]) q.at(x, y, 1, t => t.path('M-6 4L0 -13L6 4Z', c.line, 3), r); q.ball(0, -4, 24, 21, c.body);
+      if (v > 0) { q.ell(8, 3, 17, 16 * m, c.mouth, 3.6); teeth(q, -6, 3 - 11 * m, 28, 5); teeth(q, -5, 3 + 12 * m, 26, 4, true); eyes(q, 5, -15, 8, 0.72, P, { c: c.eye, lid: c.body }); } else q.path('M-12 -8q12 7 24 0M-10 2q10 6 20 0', null, 3, c.line);
       q.mark('mouth', 20, 0).mark('tip', 24, -2).mark('top', 0, -30);
     }, P.head * 0.5 + P.lean * 0.4);
   };
@@ -47,7 +46,7 @@
       leaf(-1, P.hB); p.limb(0, -8, -12 + sw, -44, X - 2, Y + 10, 13, '#5c7f3a'); p.path(`M-9 -26l-8 -5M${X - 12} ${Y + 34}l-8 -2`, null, 4); leaf(1, P.hF);
       p.at(X, Y, 1, q => {
         const op = 0.82 + 0.18 * Math.max(P.open * 2, P.mouth); for (let i = 0; i < 8; i++) q.at(0, 0, op, r => r.cel('M-14 -16Q-19 -48 0 -54Q19 -48 14 -16Z', i % 2 ? '#c44a7a' : '#e0669a', { lw: 3.6 }), i * 0.785 + 0.2 + P.head * 0.3);
-        if (v > 0) { q.ball(2, 0, 28, 26, '#d95a8c'); const m = 0.35 + 0.65 * P.mouth; q.ell(6, 5, 20, 17 * m, '#5a1535', 4); teeth(q, -10, 5 - 13 * m, 32, 5); teeth(q, -9, 5 + 14 * m, 30, 4, true); if (P.mouth > 0.5) q.path('M6 12q2 10 14 9', null, 9).path('M6 12q2 10 14 9', null, 4.5, '#e87a8a'); eyes(q, 5, -17, 10, 0.8, P, { c: '#d7f26b' }); }
+        if (v > 0) { q.ball(2, 0, 28, 26, '#d95a8c'); const m = 0.66 + 0.34 * P.mouth; q.ell(6, 6, 21, 18 * m, '#5a1535', 4); teeth(q, -11, 6 - 13 * m, 34, 5); teeth(q, -10, 6 + 14 * m, 32, 4, true); if (P.mouth > 0.5) q.path('M6 12q2 10 14 9', null, 9).path('M6 12q2 10 14 9', null, 4.5, '#e87a8a'); eyes(q, 5, -15, 10, 0.85, P, { c: '#d7f26b', lid: '#d95a8c' }); }
         else { for (let i = 0; i < 6; i++) q.at(0, 0, 1, r => r.cel('M-9 -10Q-8 -32 0 -36Q8 -32 9 -10Z', '#6f9a45', { lw: 3 }), i * 1.047); q.ball(0, 0, 17, 16, '#5c7f3a'); }
         q.mark('mouth', 24, 6).mark('tip', 28, 4).mark('top', 0, -54);
       }, P.head * 0.6);
@@ -78,7 +77,7 @@
         h.ball(4, -4, 31, 28, '#8a5a6b');
         if (v > 0) {
           const m = P.mouth; if (m > 0.15) h.ell(20, 16 + 4 * m, 15, 6 + 9 * m, '#5a1535', 3.6); h.ball(24, 4, 18, 14, '#d58f96', 3.8); h.dot(18, 4, 3.6, A.LINE, 0).dot(29, 4, 3.6, A.LINE, 0);
-          for (const [x, e] of [[4, -1], [40, 1]]) h.cel(`M${x} 14Q${x + e * 12} 12 ${x + e * 13} -12Q${x + e * 2} -2 ${x - e * 5} 8Z`, '#fff3d6', { x: -2, y: 0, lw: 3.4 }); eyes(h, 12, -15, 11, 1.05, P, { c: '#ffd34e' });
+          for (const [x, e] of [[4, -1], [40, 1]]) h.cel(`M${x} 14Q${x + e * 12} 12 ${x + e * 13} -12Q${x + e * 2} -2 ${x - e * 5} 8Z`, '#fff3d6', { x: -2, y: 0, lw: 3.4 }); eyes(h, 12, -15, 11, 1.2, P, { c: '#ffd34e', lid: '#7a4f5e' });
         } else h.path('M-14 -18Q4 -8 22 -20', null, 4, '#4d3340');
         h.mark('mouth', 44, 10).mark('tip', 46, 6).mark('top', 0, -46).mark('hand', 40, 0);
       }, P.head + P.lean * 0.7);

@@ -40,7 +40,8 @@
   }
 
   // ------------------------------------------------------------ หน้า
-  // ตา 2 ข้าง: P.eye 0 หลับ 1 ลืม, P.angry คิ้วโกรธ, P.dead ตากากบาท   o = { c: สีตาขาว, pupil, glow }
+  // ตา 2 ข้าง: P.eye 0 หลับ 1 ลืม, P.angry คิ้วโกรธ, P.dead ตากากบาท   o = { c: สีตาขาว, pupil, glow, lid, cool }
+  // lid = สีหนัง: ตอนพักหรี่ตาจ้องเขม็ง ตอนง้างหนังตาหายไป ตาเบิกโพลง  cool = หนังตาเกือบตรง ดูนิ่งแบบมือปืน
   function eyes(p, x, y, d, s, P, o) {
     o = o || {}; if (p.halo) return;
     for (const e of [-1, 1]) {
@@ -49,7 +50,12 @@
       else if (o.glow) p.ell(ex, y, 4.2 * s, (P.eye < 0.5 ? 1.8 : 5.2 + P.angry) * s, o.glow, 0);
       else if (P.eye < 0.5) p.path(`M${ex - 5 * s} ${y}q${5 * s} ${4 * s} ${10 * s} 0`, null, 3 * s);
       else p.ell(ex, y, 5.4 * s, 6.4 * s, o.c || '#fff', 2.5 * s).dot(ex + 1.6 * s, y + 0.8 * s, 2.5 * s, o.pupil || LINE, 0);
-      if (P.angry > 0.4 && !P.dead) p.path(`M${ex - 7 * s} ${y - (e < 0 ? 10 : 6) * s}L${ex + 7 * s} ${y - (e < 0 ? 6 : 10) * s}`, null, 3.6 * s, o.glow);
+      if (o.lid && P.eye >= 0.5 && P.angry <= 0.4 && !P.dead && !P.hurt) {
+        const hi = o.cool ? 2.2 : 5, lo = o.cool ? 0.8 : -0.4, yl = y - (e < 0 ? hi : lo) * s, yr = y - (e < 0 ? lo : hi) * s, g = p.g;
+        g.save(); g.beginPath(); g.ellipse(ex, y, 5.4 * s + 1.3, 6.4 * s + 1.3, 0, 0, 7); g.clip(); p.path(`M${ex - 9 * s} ${y - 10 * s}L${ex + 9 * s} ${y - 10 * s}L${ex + 9 * s} ${yr}L${ex - 9 * s} ${yl}Z`, o.lid, 0); g.restore();
+        p.path(`M${ex - 7.4 * s} ${yl}L${ex + 7.4 * s} ${yr}`, null, 5 * s);
+      }
+      if (P.angry > 0.4 && !P.dead) p.path(`M${ex - 7 * s} ${y - (e < 0 ? 10 : 6) * s}L${ex + 7 * s} ${y - (e < 0 ? 6 : 10) * s}`, null, (o.lid ? 5 : 3.6) * s, o.glow);
     }
   }
   // ปาก: m 0 ปิด 1 อ้ากว้าง
