@@ -101,3 +101,5 @@ input[type=search] { width: 100%; font-size: 16px; background: rgba(12,4,18,.55)
 }
 @media (max-height: 520px) { #town[data-tab=tree] .hdr { position: absolute; } }
 @media (max-width: 760px) and (min-height: 521px) { #town[data-tab=items] .hdr .money, #town[data-tab=smith] .hdr .money { order: 4; flex: 1 0 100%; } }
+
+.gb-warn { background: #5a1c1c; border: 2px solid #ff8a6a; border-radius: 12px; padding: 10px 12px; margin: 0 0 8px; display: flex; flex-direction: column; gap: 6px; font-size: .95em; } .gb-warn b { color: #ffd9c8; } .gb-warn button { align-self: flex-start; } .gb-note.swap { color: #ffd08a; }
