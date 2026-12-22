@@ -15,7 +15,7 @@
     draw: human({ legs: '#d9503a', boot: '#8d2f28', arm: '#d9503a', hand: '#e0664a', aw: 8.5, lw: 9.5, headH: 60, mx: 22, my: -8,
       torso: (p, v) => { p.cel('M-17 -46Q0 -51 17 -46Q24 -30 20 -16Q0 -8 -20 -16Q-24 -30 -17 -46Z', '#d9503a'); if (v > 0) p.ell(3, -31, 11, 10, '#f0a07a', 0).path('M3 -28l0 1', null, 3); p.cel('M-20 -23Q0 -15 20 -23L23 -8L13 -12L5 -3L-4 -11L-13 -3L-22 -9Z', '#e6a83a', { lw: 3.6 }).path('M-13 -17l5 4M2 -15l5 4M14 -18l3 5', null, 4, '#3b2430'); },
       head: (p, v, P) => { p.ball(0, -16, 21, 19, '#d9503a'); p.path('M-21 -22Q-24 -38 -12 -37Q-8 -46 2 -40Q12 -46 16 -36Q26 -34 21 -20Q8 -30 -2 -28Q-14 -30 -21 -22Z', '#2a1a22', 3.4); for (const e of [-1, 1]) p.cel(`M${e * 9 - 6} -33L${e * 17} -54L${e * 9 + 7} -35Z`, '#fff3d6', { x: -2, lw: 3.4 }).path(`M${e * 12 - 4} -41l7 -1`, null, 2.4, '#c9a15a');
-        if (v > 0) { eyes(p, 6, -19, 8, 0.95, P); const m = 0.35 + 0.65 * P.mouth; p.ell(9, -4, 11, 8 * m, HOT, 3.4).ell(10, -2, 6, 4 * m, HI, 0); p.path(`M0 ${-4 + 5 * m}l2.5 ${-8}l3.5 7zM13 ${-4 + 5 * m}l2.5 ${-8}l3.5 7z`, '#fff', 2.2); } } }) });
+        if (v > 0) { eyes(p, 6, -17, 8, 1, P, { lid: '#d9503a' }); const m = 0.35 + 0.65 * P.mouth; p.ell(9, -4, 11, 8 * m, HOT, 3.4).ell(10, -2, 6, 4 * m, HI, 0); p.path(`M0 ${-4 + 5 * m}l2.5 ${-8}l3.5 7zM13 ${-4 + 5 * m}l2.5 ${-8}l3.5 7z`, '#fff', 2.2); } } }) });
 
   def('หนอนลาวา', { w: 44, h: 80, gait: 'crawl', walk: 1.1, melee: 'bite', die: 'crumble', glow: '#ff7a2e', bits: HOT, colors: { burrow: HOT },
     draw: A.worm({ body: '#5a343c', belly: '#ff9d3c', line: '#33202a', mouth: '#ff6a2a', eye: HI, dirt: '#4a2f38', hot: HOT }) });
@@ -38,6 +38,6 @@
       head: (p, v, P) => {
         const horn = e => p.cel(`M${e * 20} -34Q${e * 52} -34 ${e * 54} -68Q${e * 38} -52 ${e * 16} -50Z`, '#fff3d6', { x: -4 }).path(`M${e * 51} -52Q${e * 54} -60 ${e * 54} -68Q${e * 49} -62 ${e * 44} -58Z`, HOT, 3); horn(-1); horn(1); for (const e of [-1, 1]) p.cel(`M${e * 24} -28L${e * 44} -24L${e * 26} -14Z`, '#5b2a30', { lw: 3.4 });
         p.cel('M-28 -14Q-32 -48 0 -50Q32 -48 28 -14Q22 14 2 16Q-20 14 -28 -14Z', '#6e3238', { x: -6 }); p.path('M-14 -46Q-6 -62 4 -52Q12 -64 18 -46Q4 -38 -14 -46Z', '#2a1a22', 3.4);
-        if (v > 0) { eyes(p, 6, -24, 13, 1.35, P, { glow: P.angry > 0.4 ? HI : '#ffb23c' }); const m = P.mouth; if (m > 0.2) p.ell(9, 13 + 4 * m, 15, 3 + 9 * m, HOT, 3.4).ell(9, 14 + 4 * m, 8, 1 + 5 * m, HI, 0); p.ball(9, 3, 21, 13, '#b56a5c', 3.8).ell(1, 2, 3.6, 4.6, A.LINE, 0).ell(17, 2, 3.6, 4.6, A.LINE, 0).dot(9, 13, 7, null, 7).dot(9, 13, 7, null, 3.4, '#ffd34e'); if (P.angry > 0.4) p.path('M-4 6q-8 4 -14 2M22 6q8 4 14 2', null, 4, '#ffd9b0'); } else crack(p, 'M-6 -36l6 12l-7 12', 5);
+        if (v > 0) { eyes(p, 6, -24, 13, 1.5, P, { glow: P.angry > 0.4 ? HI : '#ffb23c', lid: '#6e3238' }); const m = P.mouth; if (m > 0.2) p.ell(9, 13 + 4 * m, 15, 3 + 9 * m, HOT, 3.4).ell(9, 14 + 4 * m, 8, 1 + 5 * m, HI, 0); p.ball(9, 3, 21, 13, '#b56a5c', 3.8).ell(1, 2, 3.6, 4.6, A.LINE, 0).ell(17, 2, 3.6, 4.6, A.LINE, 0).dot(9, 13, 7, null, 7).dot(9, 13, 7, null, 3.4, '#ffd34e'); if (P.angry > 0.4) p.path('M-4 6q-8 4 -14 2M22 6q8 4 14 2', null, 4, '#ffd9b0'); } else crack(p, 'M-6 -36l6 12l-7 12', 5);
       }, wpn: axe }) });
 })(typeof self !== 'undefined' ? self : globalThis);
