@@ -1,7 +1,7 @@
 // weapons.js: รูปทรงอาวุธ 30 แบบ และที่เก็บตอนไม่สู้  พอร์ตจาก pixel/knights/tools/weapons.py  ไม่แตะ DOM
 // ทิศ (azimuth, elevation): az 0 = ข้างหน้า, + = ขวา  el + = ขึ้น (เกิน 90 = ข้ามหัวไปข้างหลัง)
 (function () {
-  const H = globalThis.AldriaHeroes, { add, sub, mul, dot, cross, unit, rz, mv, cols, S, C, I } = H.V3, { SKIN, STEEL, GOLD, PANTS, LEATHER, CAPE, WHITE, BLADE, GEM, WOOD } = H.MAT, Z = [0, 0, 1];
+  const H = globalThis.AldriaHeroes, { add, sub, mul, dot, cross, unit, rz, mv, col, cols, S, C, I } = H.V3, { SKIN, STEEL, GOLD, PANTS, LEATHER, CAPE, WHITE, BLADE, GEM, WOOD } = H.MAT, Z = [0, 0, 1];
   const sph = (az, el, r) => { r = r === undefined ? 1 : r; return [C(el) * S(az) * r, C(el) * C(az) * r, S(el) * r]; };
   class Grip {                                                       // กรอบของอาวุธ: l ตามแนวด้าม, e ไปทางคม, f ขวางหน้าใบ
     constructor(M, o, d, e, x) { this.M = M; this.o = o; this.d = d; this.e = e; this.x = x; this.ax = cols(x, e, d); }
@@ -59,7 +59,7 @@
       g.box(GOLD, [1.5, -1.6], [0.8, 1, 7.8], 0.3); const b = st.lit || 0; if (b > 0.05) { const r = (2.4 + b * 0.4) * Math.min(1, b); g.M.ell(GEM, g.p(1.5, -13 - b), [r, r, r]); g.M.cone(GEM, g.p(-3, -8), g.p(-2, -10), 1.2, 0.5); g.M.cone(GEM, g.p(6, -9), g.p(6, -11.6), 1.2, 0.5); }
     },
     lantern(g, st) {
-      g.rod(WOOD, -8, 14, 1.3); g.rod(GOLD, 13, 16, 1.7); const w = st.sway || 0, z = unit([g.d[0] * w, g.d[1] * w, -1]), t = g.p(15), a = cross(z, [0, 1, 0.01]), ax = cols(unit(a), unit(cross(a, z)), z), D = l => add(t, mul(z, l)), l = 4 + (st.lit || 0) * 0.6, M = g.M;
+      g.rod(WOOD, -8, 14, 1.3); g.rod(GOLD, 13, 16, 1.7); const h = st.hang || [0, 0], z = unit([h[0], h[1], -1]), t = g.p(15), a = cross(z, [0, 1, 0.01]), ax = cols(unit(a), unit(cross(a, z)), z), D = l => add(t, mul(z, l)), l = 4 + (st.lit || 0) * 0.6, M = g.M;
       M.cone(GOLD, t, D(4), 0.9, 0.9); M.ell(GOLD, D(5.4), [4.6, 4.6, 2.2], { ax }); M.ell(GEM, D(11), [l, l, 4.6], { ax }); M.box(GOLD, D(16.4), [3.6, 3.6, 0.7], { ax }); for (const q of [45, 135, 225, 315]) { const v = add(mul(unit(a), C(q) * 4.8), mul(unit(cross(a, z)), S(q) * 4.8)); M.cone(GOLD, add(D(6), v), add(D(16), v), 0.9, 0.9); }
     },
     bell(g) { g.rod(LEATHER, -3, 5, 1.2); g.ball(GOLD, [-3.8], 1.7); g.rod(GOLD, 5, 7, 2.2); g.ball(GOLD, [8.4], [3.6, 3.6, 2.6]); g.rod(GOLD, 8, 16.6, 3.4, 5.8, { clip: [0, 8.6] }); g.rod(GOLD, 15, 18, 6.2, 7.4, { clip: [0, 2.4] }); g.rod(LEATHER, 15, 18.2, 5, 5.8, { clip: [0, 2.8] }); g.ball(GEM, [18.4], 2.3); g.line(CAPE, [-3.6, 0], [-9, 3], 1.3, 0.5); g.line(CAPE, [-3.6, 0], [-10, -1.6], 1.3, 0.5); },
@@ -84,22 +84,25 @@
     }
   };
 
-  // ---- ตอนไม่สู้: สะพายหลัง เหน็บเอว ถือ หรือสวมมือ   name = ท่า, i = จังหวะ
-  function carry(M, w, name, i, s, time) {
-    const { P, U, B, hip, hands, f: fem } = s, f = SHAPE[w.id], how = w.carry, st = Object.assign({ time }, w.st), up = (x, y, z) => add(hip, mv(U, [x, y, z * H.TALL])), lo = (x, y, z) => add(hip, mv(B, [x, y, z])), b = v => mv(B, v), u = v => mv(U, v);
-    if (how === 'worn') { for (const n of 'rl') f(gripTo(M, hands[n][0], hands[n][1], u([1, 0, 0])), st); return; }
-    if ((name === 'sit' || name === 'down' && i > 0.5) && ['back', 'cross', 'dollback'].includes(how)) {      // วางบนพื้นข้างตัว
-      const F = M.F; M.F = null; const [a, e] = H.DATA.ext[w.id] || [-4, 28], d = unit([0.12, 1, 0]), c = [name === 'sit' ? 19 : 27, name === 'sit' ? 4 : -4, 2.2]; st.bar = 1; f(gripTo(M, sub(c, mul(d, (a + e) / 2)), d, Z), st); if (how === 'cross') f(gripTo(M, sub(add(c, [7, 3, 0]), mul(d, (a + e) / 2)), [-0.2, 1, 0], Z), st); M.F = F; return;
+  // ---- ที่เก็บอาวุธตอนไม่สู้: สะพายหลัง เหน็บเอว ลอย  คืนกรอบ [{ o, ax, st }] มือหลักก่อน ให้ hero.js เลื่อนอาวุธระหว่างมือกับที่เก็บได้
+  const gripAt = (M, o, ax) => new Grip(M, o, col(ax, 2), col(ax, 1), col(ax, 0)), at = (o, d, flat, st) => { const g = gripTo(null, o, d, flat); return { o, ax: g.ax, st }; };
+  function socket(w, s, time) {
+    const { U, B, hip, f: fem } = s, how = w.carry, st = Object.assign({ time }, w.st), up = (x, y, z) => add(hip, mv(U, [x, y, z * H.TALL])), lo = (x, y, z) => add(hip, mv(B, [x, y, z])), b = v => mv(B, v), u = v => mv(U, v);
+    if (how === 'back') {
+      if (w.id === 'bow') return [at(up(3, -9, 14), u([0.8, 0, 0.5]), u([0, -1, 0]), st)]; const [a, e] = H.DATA.ext[w.id]; if (w.id === 'gsword') return [at(up(8.6, -9.4, 27), u(unit([-0.5, -0.04, -0.87])), u([0, 1, 0]), st)];      // ด้ามโผล่เหนือไหล่ขวา ชักได้
+      const d = u(unit([0.5, 0, 0.87])); return [at(sub(up(0, w.id === 'hammer' || w.id === 'gaxe' ? -11 : -9.6, 13), mul(d, (a + e) / 2)), d, u([0, 1, 0]), st)];
     }
-    if (how === 'back') { if (w.id === 'bow') return f(gripTo(M, up(3, -9, 14), u([0.8, 0, 0.5]), u([0, -1, 0])), st); const [a, e] = H.DATA.ext[w.id], d = u(unit([0.5, 0, 0.87])); return f(gripTo(M, sub(up(0, w.id === 'hammer' || w.id === 'gaxe' ? -11 : -9.6, 13), mul(d, (a + e) / 2)), d, u([0, 1, 0])), st); }
-    if (how === 'cross') { for (const q of [1, -1]) f(gripTo(M, up(q * 9, -9 - (q > 0 ? 1.6 : 0), 25), u([-q * 0.62, 0, -0.8]), u([0, 1, 0])), st); return; }
-    if (how === 'dollback') return f(gripTo(M, up(0, -9, 20), u([1, 0, 0.1]), u([0, 1, 0])), Object.assign(st, { doll: u([0, -1, -16]), arm: 10, face: 180 }));
-    if (how === 'float') return f(grip(M, add(up(15, -2, 25), [0, 0, Math.sin(time * 6) * 1.4]), 0, 90), Object.assign(st, { float: 1, ph: time * 160 }));
-    if (how === 'hand') return f(grip(M, hands.r[0], 10, name === 'down' || name === 'sit' ? 20 : 10), Object.assign(st, { sway: 0.15 * Math.sin(time * 6) }));
-    if (how === 'hips') { for (const q of [1, -1]) f(gripTo(M, lo(q * 8, 2.6, 2), b([q * 0.2, -0.5, -0.84]), b([1, 0, 0])), st); return; }
-    if (how === 'hip') { if (name === 'sit') return; const g = gripTo(M, lo(-7.4 * (fem ? 0.88 : 1), 1.2, 2.4), b(unit([-0.18, -0.82, -0.56])), b([1, 0, 0])); g.box(LEATHER, [10.5], [0.7, 1.9, 11], 0.5); g.box(GOLD, [0.4], [1, 2.3, 1], 0.4); g.box(GOLD, [21.4], [1, 2.1, 1.2], 0.4); g.box(GOLD, [-1.6], [0.8, 4.4, 0.7], 0.4); g.rod(LEATHER, -2, -7, 1.1); g.ball(GEM, [-8], 1.6); return; }
-    if (how === 'beltbook') return f(gripTo(M, lo(-9.4, 0, -1), b([0, 0.1, 1]), b([1, 0, 0])), Object.assign(st, { shut: 1 }));
-    st.coil = st.out = 1; const d = b(unit([-0.12, -0.3, 0.95])); f(gripTo(M, w.id === 'whip' ? lo(-9.4, -1, 3) : sub(lo(-9.4, -0.6, 6), mul(d, w.tip * 0.8)), d, b([1, 0, 0])), st);
+    if (how === 'cross') return [1, -1].map(q => at(up(q * 9, -9 - (q > 0 ? 1.6 : 0), 25), u([-q * 0.62, 0, -0.8]), u([0, 1, 0]), st));
+    if (how === 'dollback') return [at(up(0, -9, 20), u([1, 0, 0.1]), u([0, 1, 0]), Object.assign(st, { doll: u([0, -1, -16]), arm: 10, face: 180 }))];
+    if (how === 'float') { const g = grip(null, add(up(15, -2, 25), [0, 0, Math.sin(time * 2.2) * 1.8]), 0, 90); return [{ o: g.o, ax: g.ax, st: Object.assign(st, { float: 1, ph: time * 160 }) }]; }
+    if (how === 'hips') return [1, -1].map(q => at(lo(q * 8, 2.6, 2), b([q * 0.2, -0.5, -0.84]), b([1, 0, 0]), st));
+    if (how === 'hip') return [at(lo(-7.4 * (fem ? 0.88 : 1), 1.2, 2.4), b(unit([-0.18, -0.82, -0.56])), b([1, 0, 0]), st)];
+    if (how === 'beltbook') return [at(lo(-9.4, 0, -1), b([0, 0.1, 1]), b([1, 0, 0]), Object.assign(st, { shut: 1 }))];
+    st.coil = st.out = 1; const d = b(unit([-0.12, -0.3, 0.95])); return [at(w.id === 'whip' ? lo(-9.4, -1, 3) : sub(lo(-9.4, -0.6, 6), mul(d, w.tip * 0.8)), d, b([1, 0, 0]), st)];
   }
-  Object.assign(H, { SHAPE, carry, grip, gripTo, sph });
+  // วางอยู่บนพื้นข้างตัว (นั่งหรือล้ม)
+  function ground(w, s, sit) { const [a, e] = H.DATA.ext[w.id] || [-4, w.tip], st = Object.assign({}, w.st, w.id === 'whip' ? { coil: 1 } : w.id === 'tome' ? { shut: 1 } : w.id === 'puppet' ? { bar: 1 } : w.id === 'torch' ? { out: 1 } : null), c = sit ? [19, 4, 2.2] : [27, -6, 2.2], d = unit([0.12, 1, 0]), L = [at(sub(c, mul(d, (a + e) / 2)), d, Z, st)]; if (w.ready[0].ld) L.push(at(sub(sit ? add(c, [7, 3, 0]) : [-25, 2, 2.2], mul(d, (a + e) / 2)), unit([-0.2, 1, 0]), Z, st)); return L; }
+  // ฝักดาบติดเอวเสมอ
+  function sheath(M, w, s) { if (w.carry !== 'hip') return; const q = socket(w, s, 0)[0], g = gripAt(M, q.o, q.ax); g.box(LEATHER, [15], [0.8, 2, 15.4], 0.5); g.box(GOLD, [0.6], [1.1, 2.4, 1], 0.4); g.box(GOLD, [10], [1, 2.25, 0.7], 0.3); g.box(GOLD, [29.6], [1.1, 2.2, 1.5], 0.5); }
+  Object.assign(H, { SHAPE, socket, ground, sheath, gripAt, grip, gripTo, sph });
 })();
