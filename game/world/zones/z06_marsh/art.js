@@ -2,8 +2,8 @@
 (function (root) {
   const W = root.AldriaWorld, { tone, ink, fade, noise, h2 } = W, Z = W.z06;
   // ผิวน้ำ: แถบแสงโพล้เพล้ กับดงใบบัวเป็นหย่อม   k = บัวหนาแค่ไหน
-  const calm = k => (p, x, y, r, q) => { const n = noise(x / 520, y / 260, 14); if (r < 0.3) p.path(`M${x - 26} ${y}q13 -4 26 0t26 0`, null, 2.6, fade(q < 0.4 ? '#ffb98a' : q < 0.75 ? '#c9a2e0' : '#ffe0a8', 0.2 + q * 0.16)); if (n > k) { const m = 1 + Math.floor((n - k) * 9); for (let i = 0; i < Math.min(3, m); i++) Z.pad(p, x + p.rr(-28, 28), y + p.rr(-13, 13), p.rr(13, 25), tone(['#6fa866', '#7db46e', '#5f9a62'][i], p.rr(-0.12, 0.12))); if (r > 0.8) Z.lotus(p, x + p.rr(-12, 12), y, p.rr(0.7, 0.95), Z.petal[Math.floor(q * 3)], q > 0.85); } };
-  const water = { fill: '#4f94a0', deep: '#2f6480', light: '#9fd6cc', lip: '#8a6248', shore: '#8f9a5c', foam: '#f3e2d2', fringe: '#a9c46a' };
+  const calm = k => (p, x, y, r, q) => { const n = noise(x / 520, y / 260, 14); const s = noise(x / 900, y / 340, 31); if (r < 0.62) { const c = s > 0.52 ? (q < 0.6 ? '#ffa878' : '#ffd0a0') : (q < 0.6 ? '#a88ad8' : '#f0a0b8'), w = 30 + r * 90; p.path(`M${x - w} ${y}Q${x} ${y - 5} ${x + w} ${y}Q${x} ${y + 5} ${x - w} ${y}Z`, fade(c, 0.2 + q * 0.2), 0); } if (n > k) { const m = 1 + Math.floor((n - k) * 9); for (let i = 0; i < Math.min(3, m); i++) Z.pad(p, x + p.rr(-28, 28), y + p.rr(-13, 13), p.rr(13, 25), tone(['#6fa866', '#7db46e', '#5f9a62'][i], p.rr(-0.12, 0.12))); if (r > 0.8) Z.lotus(p, x + p.rr(-12, 12), y, p.rr(0.7, 0.95), Z.petal[Math.floor(q * 3)], q > 0.85); } };
+  const water = { fill: '#5497a0', deep: '#3a6484', light: '#e8c0b0', lip: '#8a6248', shore: '#8f9a5c', foam: '#f3e2d2', fringe: '#a9c46a' };
   W.zone(6, { name: 'บึงหิ่งห้อย', fog: '#241a3a', tint: 'rgba(255,150,110,.09)', dark: 0.26, darkC: '40,20,70',
     lands: {
       grass: { fill: '#8fae5c', dark: '#6b9455', light: '#c0c46c', blade: '#b4cc72' }, lush: { fill: '#7da659', dark: '#5f8d52', light: '#a8c468', tex: 'grass', thin: true, fringe: '#b4cc72' },
