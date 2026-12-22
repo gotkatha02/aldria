@@ -30,6 +30,11 @@
     rocky(p, x, y, r, q, L) { if (r < 0.2) p.path(`M${x - 14} ${y}l9 -5l11 2l9 -4M${x - 4} ${y - 4}l3 8`, null, 2.4, tone(L.fill, -0.22)); else if (r < 0.34) p.ell(x, y, 8 + q * 8, 4 + q * 4, tone(L.fill, q < 0.5 ? 0.12 : -0.1), 0); },
     ash(p, x, y, r, q, L) { if (r < 0.14) p.path(`M${x - 16} ${y}l10 -6l8 4l12 -7`, null, 3, L.glow || '#ff8a3c').path(`M${x - 16} ${y}l10 -6l8 4l12 -7`, null, 1.4, '#ffe08a'); else if (r < 0.4) p.ell(x, y, 8 + q * 9, 4 + q * 4, tone(L.fill, q < 0.5 ? 0.1 : -0.14), 0); },
     star(p, x, y, r, q, L) { if (r < 0.2) { const z = 1 + q * 2.4; p.path(`M${x} ${y - z * 2.4}l${z * 0.7} ${z * 1.7}l${z * 1.7} ${z * 0.7}l${-z * 1.7} ${z * 0.7}l${-z * 0.7} ${z * 1.7}l${-z * 0.7} ${-z * 1.7}l${-z * 1.7} ${-z * 0.7}l${z * 1.7} ${-z * 0.7}z`, q < 0.5 ? '#ffffff' : L.glow || '#ffe7a8', 0); } else if (r < 0.3) p.dot(x, y, 1.2, '#ffffff', 0); },
+    // พรมดอกไม้แน่น ใช้กับ area   L.bloom = [สี, ...]  L.style = tulip | lavender | daisy | bell   L.row = ระยะแถว (ไม่ใส่ = กระจาย)   ใช้คู่กับ gap: 20-26
+    blooms(p, x, y, r, q, L) { if (L.row) y = Math.round(y / L.row) * L.row + (q - 0.5) * 3; const c = L.bloom[Math.floor(r * 7919) % L.bloom.length], s = (0.98 + q * 0.42) * (L.big || 1), st = L.stem || tone(L.fill, -0.22), k = L.style || 'tulip'; p.seg([[x, y], [x + 0.6, y - 9 * s]], 2.4, st);
+      if (k === 'tulip') p.path(`M${x - 7 * s} ${y - 3}q3 -6 7 -3q-4 4 -7 3z`, st, 0).path(`M${x - 5 * s} ${y - 17 * s}l2.6 3.4l2.4 -4.2l2.6 4.2l2.6 -3.4q2 ${11 * s} -5.2 ${12 * s}q-7 -1 -5 ${-12 * s}z`, c, 2, ink(c, 0.36)).seg([[x - 2.6 * s, y - 13 * s], [x - 2.4 * s, y - 9 * s]], 1.8, tone(c, 0.55));
+      else if (k === 'lavender') { for (let i = 0; i < 4; i++) p.ell(x + (i % 2 ? 1.4 : -1), y - 8 * s - i * 4.6 * s, (4.6 - i * 0.8) * s, 3.2 * s, i % 2 ? tone(c, 0.2) : c, 0); p.ell(x - 1.4, y - 21 * s, 1.6, 2.2, tone(c, 0.5), 0); }
+      else if (k === 'bell') p.path(`M${x} ${y - 9 * s}q${-8 * s} -1 ${-7 * s} 7l3 -2l3 2.6l3 -2.6l3 2q1 -8 -2 -9z`, c, 2, ink(c, 0.5)).dot(x - 1.6, y - 5 * s, 1.5, tone(c, 0.7), 0); else p.flower(x, y, s, c, L.mid || '#ffe27a', null); },
     none() {},
   };
   // ลายปูพื้น: วาดเป็นผืน 256x128 แล้วปูซ้ำ   (p, L, r)
