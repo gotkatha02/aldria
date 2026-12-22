@@ -1,0 +1,10 @@
+# ดูมอนตัวเดียวแบบขยาย   python3 look.py <โซน> <ชื่อ> out.png [ท่า:ทิศ:เวลา ...] [--rage]   เวลาติดลบ = ง้าง  เช่น idle:1:.3 charge:1:-.6 melee:1:.1
+import sys
+from page import *
+a = [x for x in sys.argv[1:] if not x.startswith('--')]; z = int(a[0]); P = a[3:] or ['idle:1:.3', 'idle:-1:.3', 'walk:1:.15', 'melee:1:-.6', 'melee:1:.1', 'hurt:1:.2']
+JS = '''async ([z, name, poses, floor, rage]) => { const A = AldriaMobs; A.NOW = () => 1.3; const set = await A.load('zone' + z, { scale: 5 }), names = set.names.filter(n => A.DEFS[n] && n.includes(name)); let y = 0; const rows = names.map(n => { const d = A.DATA.find(x => x.name === n), k = { normal: 2.7, elite: 1.9, miniboss: 1.45 }[d.kind], w = { normal: 316, elite: 480, miniboss: 480 }[d.kind], h = { normal: 440, elite: 440, miniboss: 480 }[d.kind]; return { n, d, k, w, h }; }); const tot = rows.reduce((s, r) => s + r.h * Math.ceil(poses.length * r.w / 1900), 0);
+  const cv = document.createElement('canvas'); cv.width = 1900; cv.height = tot; document.body.append(cv); const g = cv.getContext('2d'); g.fillStyle = floor; g.fillRect(0, 0, 1900, tot);
+  for (const { n, d, k, w, h } of rows) { let x = 0; for (const q of poses) { let [c, v, f] = q.split(':'); f = +f; if (c[0] === 's' && d.skills[+c[1] - 1]) c = d.skills[+c[1] - 1].key; if (x + w > 1900) { x = 0; y += h; } const m = set.make(n); m.time = 1.3; m.view = +v; if (rage) m.phase(2).hp(.3); if (c === 'idle' || c === 'walk') { m.play(c); m.st.t = m.st.dur * f; } else if (c === 'hurt') { m.play('hurt'); m.update(.05); m.fl = 0; } else if (c === 'die') { m.play('die'); m.update(m.st.dur * f); } else { const mv = A.move(m.D, d, c); if (f < 0) { m.play('windup', { skill: c }); m.st.t = m.st.dur * -f; } else { m.play('attack', { skill: c }); m.update(A.STRIKE + (mv.atk - A.STRIKE) * f); } } m.draw(g, x + w / 2, y + h - 90, k); x += w; } y += h; }
+  return [1900, y]; }'''
+with sync_playwright() as p:
+    b, pg, errs = open_page(p); print(pg.evaluate(JS, [z, a[1], P, FLOOR[z][0], '--rage' in sys.argv]), errs); pg.locator('canvas').screenshot(path=a[2]); b.close()
