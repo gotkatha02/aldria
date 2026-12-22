@@ -11,7 +11,7 @@
   function size() { const w = box.clientWidth, h = box.clientHeight, k = 1.28; R.resize(w * k, h * k, Math.min(2, window.devicePixelRatio || 1) / k); cv.style.width = '100%'; cv.style.height = '100%'; }
   function scene(no, boss) { const q = mapOf(no, boss); if (A.map !== q.map) { A.map = q.map; A.c = q.c; R.setMap(q.map, q.fog); R.cam.set = false; if (hero) hero.light = H.scene(no); } size(); }
   // จุดว่างใกล้ที่ขอ ไม่ทับถังหรือเสา
-  const free = (x, y) => { const O = (A.map.objects || []).filter(o => !o.deco).map(o => M.toWorld(o.u + (o.size || 1) / 2, o.v + (o.size || 1) / 2)).filter(o => Math.hypot(o.x - x, o.y - y) < 260); for (let i = 0; i < 40; i++) { const a = i * 2.4, r = 9 * i, X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r; if (!O.some(o => Math.abs(o.x - X) < 62 && Math.abs(o.y - Y) < 58)) return [X, Y]; } return [x, y]; };
+  const free = (x, y) => { const O = (A.map.objects || []).filter(o => !o.deco).map(o => M.toWorld(o.u + (o.size || 1) / 2, o.v + (o.size || 1) / 2)).concat(A.map.props || [], A.map.spots || []).filter(o => Math.hypot(o.x - x, o.y - y) < 260); for (let i = 0; i < 40; i++) { const a = i * 2.4, r = 9 * i, X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r; if (!O.some(o => Math.abs(o.x - X) < 70 && Y - o.y > -60 && Y - o.y < 230)) return [X, Y]; } return [x, y]; };
   const setOf = async no => SETS[no] || (SETS[no] = await B.load(no, { scale: 1.2 * Math.min(1.6, R.s || 1) }));
 
   // ---------- ตัวละครในฉาก: ตำแหน่งเปลี่ยนตามท่า (พุ่ง กระโดด มุด โฉบ)

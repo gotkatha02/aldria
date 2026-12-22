@@ -90,5 +90,5 @@
   function things(L, Z, o) { for (const z of Z) { const h = HAZ[z.kind]; if (h && h.things && left(z) > 0) h.things(L, z, o); } }
   function top(g, Z, o) { for (const z of Z) { const h = HAZ[z.kind]; if (h && h.top && left(z) > 0) h.top(g, z, o); } }
 
-  Object.assign(A, { HAZ, haz: { ground, things, top, breathGround, breathTop, lump } });
+  Object.assign(A, { HAZ, haz: { ground, things, top, breathGround, breathTop, lump, shroom } });
 })(typeof self !== 'undefined' ? self : globalThis);
