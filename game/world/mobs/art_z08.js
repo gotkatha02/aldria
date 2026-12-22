@@ -151,3 +151,11 @@
       const drop = P.style === 'z08_drop'; p.mark('tip', drop ? HB[0] : HF[0] + 14, drop ? HB[1] - 30 : HF[1] + 6).mark('hand', drop ? HB[0] : HF[0], drop ? HB[1] - 20 : HF[1]).mark('mouth', 10, -22).mark('top', drop ? HB[0] * 0.8 + 6 : 0, drop ? HB[1] - 72 : -134);
     } });
 })(typeof self !== 'undefined' ? self : globalThis);
+
+// กรอบภาพ สร้างโดย set3/tools/boxes.js ห้ามแก้มือ
+(function (A) { Object.assign(A.BOXES = A.BOXES || {}, {
+  "หนูเฟืองจิ๋ว": {"idle|":[-50,-87,41,10],"walk|":[-50,-88,41,10],"hurt|":[-50,-85,41,10],"die|":[-50,-85,41,10],"wind|bite":[-50,-89,41,10],"strike|bite":[-50,-89,41,10],"recover|bite":[-50,-89,41,10],"wind|bomb":[-50,-86,41,10],"strike|bomb":[-50,-85,41,10],"recover|bomb":[-50,-86,41,10]},
+  "กาน้ำชาบินได้": {"idle|":[-55,-81,56,9],"walk|":[-53,-82,63,11],"hurt|":[-55,-79,56,9],"die|":[-55,-79,56,9],"wind|z08_pour":[-55,-88,56,9],"strike|z08_pour":[-55,-85,56,9],"recover|z08_pour":[-55,-89,56,9]},
+  "หัวรถจักรหัวร้อน": {"idle|":[-59,-127,56,10],"walk|":[-59,-127,56,10],"hurt|":[-59,-116,56,12],"die|":[-59,-116,56,11],"wind|bite":[-59,-129,56,11],"strike|bite":[-59,-129,56,12],"recover|bite":[-59,-129,56,12],"wind|z08_ram":[-59,-133,56,10],"strike|z08_ram":[-59,-141,56,10],"recover|z08_ram":[-59,-129,56,10]},
+  "ช่างเชื่อมไร้หัว": {"idle|":[-59,-148,95,15],"walk|":[-64,-134,105,17],"hurt|":[-72,-132,89,15],"die|":[-62,-122,102,15],"wind|melee":[-59,-137,89,15],"strike|melee":[-59,-140,110,22],"recover|melee":[-59,-135,112,22],"wind|z08_weld":[-76,-171,92,15],"strike|z08_weld":[-76,-171,122,21],"recover|z08_weld":[-60,-134,118,21],"wind|z08_trail":[-59,-137,89,15],"strike|z08_trail":[-57,-137,61,15],"recover|z08_trail":[-59,-134,89,15]}
+}); })((typeof self !== 'undefined' ? self : globalThis).AldriaMobs);

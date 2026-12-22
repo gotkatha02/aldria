@@ -159,3 +159,11 @@
       else { p.at(HX + 6, HY - 12, 0.94, head, P.head); leg(14, 1.6, 0); leg(-60, 4.7, 0); body(); hill(); tail(); }
     } });
 })(typeof self !== 'undefined' ? self : globalThis);
+
+// กรอบภาพ สร้างโดย set3/tools/boxes.js ห้ามแก้มือ
+(function (A) { Object.assign(A.BOXES = A.BOXES || {}, {
+  "เพนกวินลากเลื่อน": {"idle|":[-53,-70,46,8],"walk|":[-57,-71,46,9],"hurt|":[-53,-70,46,8],"die|":[-53,-70,46,8],"wind|bite":[-53,-70,46,8],"strike|bite":[-53,-71,46,8],"recover|bite":[-53,-71,46,8],"wind|z07_sled":[-57,-70,46,8],"strike|z07_sled":[-57,-97,53,8],"recover|z07_sled":[-57,-97,53,13]},
+  "ตุ๊กตาหิมะหัวกลับ": {"idle|":[-55,-119,55,10],"walk|":[-56,-119,60,10],"hurt|":[-56,-119,54,10],"die|":[-54,-119,60,10],"wind|z07_fling":[-61,-119,54,10],"strike|z07_fling":[-61,-122,77,10],"recover|z07_fling":[-54,-119,77,10]},
+  "หมาป่าเกล็ดหิมะ": {"idle|":[-77,-107,74,10],"walk|":[-87,-102,65,11],"hurt|":[-75,-101,62,10],"die|":[-75,-101,62,10],"wind|bite":[-75,-107,72,10],"strike|bite":[-75,-104,70,10],"recover|bite":[-75,-107,72,10],"wind|z07_pounce":[-75,-107,72,15],"strike|z07_pounce":[-75,-107,70,15],"recover|z07_pounce":[-75,-107,72,10]},
+  "วอลรัสงาระฆัง": {"idle|":[-80,-154,85,12],"walk|":[-81,-154,95,14],"hurt|":[-84,-154,85,12],"die|":[-80,-154,93,12],"wind|melee":[-80,-154,85,12],"strike|melee":[-84,-154,102,12],"recover|melee":[-84,-154,102,12],"wind|slam":[-80,-154,86,12],"strike|slam":[-80,-154,99,12],"recover|slam":[-80,-154,99,12],"wind|shield":[-80,-154,89,12],"strike|shield":[-80,-153,99,12],"recover|shield":[-80,-154,99,12]}
+}); })((typeof self !== 'undefined' ? self : globalThis).AldriaMobs);
