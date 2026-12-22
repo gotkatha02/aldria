@@ -1,6 +1,6 @@
 // core.js (ใบ 28): ลงทะเบียนอาวุธเข้าระบบกลาง AldriaWeapons ของใบ 26   โหลดหลัง data/looks.js กับ lib.js
 (function () {
-  const H = globalThis.AldriaHeroes, { mul } = H.V3, R = globalThis.AldriaRanged, { T, F, SG, X } = R, L = R.LOOKS;
+  const H = globalThis.AldriaHeroes, { mul, sub, unit, cross } = H.V3, R = globalThis.AldriaRanged, { T, F, SG, X } = R, L = R.LOOKS;
   // ---- ตัวชั่วคราวตามใบสั่ง (weapons.md) ถ้า kit.js ของใบ 26 โหลดก่อนแล้วจะไม่ทับ ----
   const W = globalThis.AldriaWeapons = globalThis.AldriaWeapons || { fam: {}, head: {}, one: {} };
   W.fam = W.fam || {}; W.head = W.head || {}; W.one = W.one || {}; W.LOOKS = W.LOOKS || { names: {} }; for (const k in L.names) W.LOOKS.names[k] = W.LOOKS.names[k] || L.names[k];
@@ -39,12 +39,17 @@
   const isIcon = (g, k) => k.icon || (Math.abs(Math.abs(g.d[0]) - ICON_X) < 2e-3 && Math.abs(g.d[1] - ICON_Y) < 2e-3);
   // แต่ละชนิดหันด้านไหนให้คนดูในไอคอน: x = ข้าง (ตามเดิม)  e = ด้านที่หันไปหน้าตัวตอนถือ  -e = ด้านบน
   const FACE = { 'หน้าไม้': '-e', 'คทา': 'e', 'ออร์บ': 'e', 'คัมภีร์': 'tome', 'ตะเกียง': 'e', 'กระดิ่งวิญญาณ': 'e', 'คบเพลิง': 'e' };
-  const turn = (g, how, st) => { if (!how || how === 'tome' && st.shut) return g; const s = how === 'e' ? 1 : -1; return new g.constructor(g.M, g.o, g.d, mul(g.x, s), mul(g.e, -s)); };
+  // หมุนตัว Grip เองเลย (เฉพาะไอคอน) ของตีบวกกับพลังที่เกาะตาม Grip เดียวกันจึงหมุนตาม
+  const set = (g, o, d, x) => { d = unit(d); x = unit(sub(x, mul(d, x[0] * d[0] + x[1] * d[1] + x[2] * d[2]))); return Object.assign(g, new g.constructor(g.M, o, d, cross(d, x), x)); };
+  const turn = (g, kind, st) => {
+    if (kind === 'ปืนพกคู่') { const a = g.d[0] > 0; return set(g, a ? [-10, 0, 3.4] : [-1.6, 7, -9.6], [0.86, 0.05, 0.5], [0.1, -1, 0.35]); }      // สองกระบอกเรียงขนานกัน ไม่ไขว้ทับกัน
+    const how = FACE[kind]; if (!how || how === 'tome' && st.shut) return g; return set(g, g.o, g.d, how === 'e' ? mul(g.e, -1) : g.e);
+  };
   R.make = (kind, table) => { for (const name in table) { const v = table[name], own = Array.isArray(v) ? v[0] : null, draw = Array.isArray(v) ? v[1] : v; R.add(kind, name, own, draw); } };
   R.add = (kind, name, own, draw) => {
     if (!(L.names[kind] && name in L.names[kind])) throw new Error('ไม่มีชื่อนี้ใน ' + kind + ': ' + name);
     const fam = L.names[kind][name], th = fam.startsWith('ชุด 98') ? THEME[fam.slice(8).trim()] : null; W.only(kind, name, colour(th ? '' : fam, Object.assign({}, th && th.paint, own)), (g, st, k) => {
-      const icon = isIcon(g, k), q = icon ? turn(g, FACE[kind], st) : g, kk = Object.assign({}, k, { lit: Math.max(0, st.lit || 0), icon });
+      const icon = isIcon(g, k), q = icon ? turn(g, kind, st) : g, kk = Object.assign({}, k, { lit: Math.max(0, st.lit || 0), icon });
       const c = { g: q, st, k: kk, t: k.time || 0, lit: kk.lit, icon, M: g.M, on: (l, e, f, Y, Z, s) => R.on(q, l, e, f, Y || 'd', Z || 'e', s, kk) }; draw(c);
     });
   };
