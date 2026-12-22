@@ -20,9 +20,9 @@
     // fields on the ground
     for (const zn of W.zones) {
       const a = Math.min(1, zn.t * 4) * Math.min(1, (zn.life - zn.t) * 2);
-      ctx.fillStyle = G.rgba(zn.col || '#8fd04a', 0.28 * a);
+      ctx.fillStyle = G.rgba(zn.col || '#8fd04a', (zn.vfx ? 0.10 : 0.28) * a);
       G.groundPath(ctx, W, 'circle', zn); ctx.fill();
-      ctx.strokeStyle = G.rgba(zn.col || '#8fd04a', 0.55 * a); ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = G.rgba(zn.col || '#8fd04a', (zn.vfx ? 0.25 : 0.55) * a); ctx.lineWidth = 2; ctx.stroke();
     }
     // red warnings
     for (const w of W.warns) {
@@ -83,18 +83,21 @@
       ctx.strokeText(l.item.name, sx, sy - 44); ctx.fillText(l.item.name, sx, sy - 44);
     }
 
+    if (G.Vfx && G.Vfx.ok) G.Vfx.draw(ctx, W, 0);
     // everyone, far to near
     const list = W.ents.filter(e => !(e.dead && e.deadT > 0.6) && !e.hidden).slice();
     if (p) list.push(p);
     for (const h of W.helpers) list.push({ helper: h, z: h.z });
     list.sort((a, b) => a.z - b.z);
     for (const e of list) {
+      if (e.helper && G.Vfx && G.Vfx.ok) continue;
       if (e.helper) { const h = e.helper, [sx, sy] = TS(W, h.x, h.z, h.y); const col = G.elCol(h.gem.element); const r = ctx.createRadialGradient(sx, sy, 1, sx, sy, 18); r.addColorStop(0, '#fff'); r.addColorStop(0.4, col); r.addColorStop(1, G.rgba(col, 0)); ctx.fillStyle = r; ctx.beginPath(); ctx.arc(sx, sy, 18, 0, G.TAU); ctx.fill(); continue; }
       if (e === p) { drawHero(ctx, W, p); continue; }
       drawMon(ctx, W, e);
     }
     // projectiles
     for (const pr of W.proj) {
+      if (pr.vfx) continue;                                    // drawn by the gem's own effect
       const [sx, sy] = TS(W, pr.x, pr.z, pr.y);
       const col = pr.col || '#fff';
       if (pr.kind === 'wave') { ctx.fillStyle = G.rgba(col, 0.55); ctx.beginPath(); ctx.ellipse(sx, sy + pr.y * 0.6, pr.r * 1.2, pr.r * 0.5, 0, 0, G.TAU); ctx.fill(); continue; }
@@ -106,6 +109,7 @@
     }
     // effects
     for (const f of W.fx) drawFx(ctx, W, f);
+    if (G.Vfx && G.Vfx.ok) G.Vfx.draw(ctx, W, 1);
     // numbers
     ctx.textAlign = 'center';
     for (const n of W.nums) {

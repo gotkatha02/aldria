@@ -126,7 +126,7 @@
   G.addZone = (W, z) => { z.t = 0; z.tick = z.tick || 0.5; z.acc = 0; W.zones.push(z); return z; };
 
   // ------------------------------------------------------------------ small effects
-  G.fx = (W, f) => { f.t = 0; W.fx.push(f); return f; };
+  G.fx = (W, f) => { f.t = 0; if (G.fxMute && f.kind !== 'spark') return f; W.fx.push(f); return f; };
   G.burst = (W, x, z, y, col, n, spd, life) => {
     for (let i = 0; i < (n || 8); i++) {
       const a = W.rng() * G.TAU, s = (spd || 180) * (0.4 + W.rng() * 0.8);
@@ -155,6 +155,7 @@
   G.later = (W, delay, fn) => { W.events.push({ at: W.t + delay, fn }); };
   G.updateShared = (W, dt) => {
     const p = W.player;
+    if (G.Vfx && G.Vfx.ok) G.Vfx.step(W, dt);
     if (W.events.length) {
       const due = W.events.filter(ev => ev.at <= W.t);
       if (due.length) { W.events = W.events.filter(ev => ev.at > W.t); for (const ev of due) ev.fn(); }

@@ -32,6 +32,8 @@
     for (const g of p.cdSkills) p.cds[g.name] = 0.6 + Math.random() * 0.8;
     W.player = p;
     // helpers for minion gems: small spirits that zap the nearest enemy each second
+    // gems that only support show themselves once, one after another, when the floor starts
+    p.passives.concat(p.summons).forEach((g, i) => G.later(W, 0.5 + i * 0.75, () => { if (!p.dead && !W.over) G.gemVfx(W, p, g, G.nearestEnemy(W, p.x, p.z, 420), { scale: 0.9 }); }));
     W.helpers = p.summons.map((g, i) => ({ gem: g, a: i * 2.1, t: 0.5 + i * 0.3 }));
     return p;
   };
@@ -131,6 +133,7 @@
     // that starts meanwhile cannot cancel it
     const inf = p.anim.info(mv), at = inf.hits.length ? inf.hits[0] / inf.dur * iv * 0.95 : iv * 0.4;
     p.anim.playFit(mv, iv * 0.95, { fade: 0.06 });
+    G.gemVfx(W, p, g, tgt, { main: true, lead: at, iv });
     G.later(W, at, () => { if (!p.dead && !W.over) { G.sfx('swing'); G.useGem(W, p, g, tgt && !tgt.dead ? tgt : G.nearestEnemy(W, p.x, p.z, reach + 40), dmg, true); } });
   };
 
@@ -151,10 +154,29 @@
       p.busy = Math.max(p.busy, 0.35);
       const mv = i % 2 ? 'attack3' : 'attack2', inf = p.anim.info(mv);
       p.anim.playFit(mv, 0.42, { fade: 0.05 });
-      G.later(W, inf.hits.length ? inf.hits[0] / inf.dur * 0.42 : 0.2, () => { if (!p.dead && !W.over) G.useGem(W, p, g, tgt && !tgt.dead ? tgt : G.nearestEnemy(W, p.x, p.z, 1e9), dmg, false); });
+      const at = inf.hits.length ? inf.hits[0] / inf.dur * 0.42 : 0.2;
+      G.gemVfx(W, p, g, tgt, { lead: at });
+      G.later(W, at, () => { if (!p.dead && !W.over) G.useGem(W, p, g, tgt && !tgt.dead ? tgt : G.nearestEnemy(W, p.x, p.z, 1e9), dmg, false); });
       p.lastSkill = g; G.sfx('skill', 0.1);
       if (manual) G.floatText(W, p.x, p.z, p.h + 18, g.name, '#ffe9a8', 15);
     });
+  };
+
+  // the picture of a gem (46_vfx.js), started ahead of the hit by `lead` seconds so both land together
+  const PROJ = /^(pierce|spread|barrage|return|st|st2)$/, SHOT = 820;
+  G.gemVfx = (W, p, g, tgt, o) => {
+    if (!G.Vfx || !G.Vfx.ok) return;
+    const shape = (g.ctx && g.ctx.shape) || 'st', melee = (g.reach_th || 'ประชิด') === 'ประชิด', dot = g.role === 'dot' || (g.dot && !g.damage);
+    const tx = tgt ? tgt.x : p.x + p.face * 200, tz = tgt ? tgt.z : p.z, r = SHAPE_R[shape];
+    const c = Object.assign({ x: p.x, z: p.z, tx, tz, target: tgt, self: melee, r: dot ? r || 170 : r }, o);
+    if (!melee && !dot && PROJ.test(shape)) c.travel = G.clamp((Math.abs(tx - p.x) - 40) / SHOT, 0.06, 0.6);
+    if (dot) c.dur = Math.max(2, g.duration_s || 4);
+    if (shape === 'chain' && tgt) {
+      const pts = [], hit = new Set(); let cur = tgt;
+      for (let i = 0; i < 3 && cur; i++) { hit.add(cur.id); pts.push([cur.x, cur.z]); const q = cur; cur = G.nearestEnemy(W, q.x, q.z, 260, e => !hit.has(e.id)); }
+      c.pts = pts;
+    }
+    G.Vfx.cast(W, g, c);
   };
 
   // minion gems: a spirit per gem orbits the hero and strikes the nearest enemy once a second
@@ -178,6 +200,10 @@
   // ------------------------------------------------------------------ one use of a gem: its shape and effect
   G.useGem = (W, p, g, tgt, dmg, isMain) => {
     if (p.dead) return;
+    G.fxMute = !!(G.Vfx && G.Vfx.ok);              // the gem's own effect replaces the simple shapes below
+    try { gemHit(W, p, g, tgt, dmg, isMain); } finally { G.fxMute = false; }
+  };
+  const gemHit = (W, p, g, tgt, dmg, isMain) => {
     const el = g.element && g.element !== '-' ? g.element.split('/')[0] : 'กายภาพ';
     const col = G.elCol(el);
     const shape = (g.ctx && g.ctx.shape) || 'st';
@@ -194,7 +220,7 @@
     if (dot) {                                          // a lasting field at the target: same total spread over its time
       const dur = Math.max(2, g.duration_s || 4), r = SHAPE_R[shape] || 170;
       const ticks = dur / 0.5;
-      G.addZone(W, { team: 'p', x: tx, z: tz, r, life: dur, tick: 0.5, dmg: dmg / ticks * 1.0, el, col, cc: null, gem: g.name });
+      G.addZone(W, { team: 'p', x: tx, z: tz, r, life: dur, tick: 0.5, dmg: dmg / ticks * 1.0, el, col, cc: null, gem: g.name, vfx: G.fxMute });
       G.ring(W, tx, tz, r, col, 0.4, 8);
       return;
     }
@@ -240,13 +266,13 @@
           }
           G.bolt(W, pts, col, 0.22); break;
         }
-        const n = shape === 'spread' ? 5 : shape === 'barrage' ? 4 : 1;
+        const vis = G.fxMute, n = shape === 'spread' ? 5 : shape === 'barrage' ? 4 : 1;
         for (let i = 0; i < n; i++) {
           const a = shape === 'spread' ? ang + (i - 2) * 0.16 : ang;
           const delay = shape === 'barrage' ? i * 0.09 : 0;
           const spawn = () => G.addProj(W, { team: 'p', x: hx, z: hz, y: 80, vx: Math.cos(a) * 820, vz: Math.sin(a) * 820 / 1.6, r: 26, life: 0.9,
             dmg: shape === 'barrage' ? dmg / 2 : dmg, el, col, cc, kind: 'orb', gem: g.name, pierce: shape === 'pierce' ? 99 : shape === 'return' ? 99 : 0,
-            returnAt: shape === 'return' ? 0.42 : 0, homing: shape === 'st' || shape === 'st2' ? 7 : 0, target: tgt });
+            returnAt: shape === 'return' ? 0.42 : 0, homing: shape === 'st' || shape === 'st2' ? 7 : 0, target: tgt, vfx: vis });
           if (delay) G.later(W, delay, () => { if (!W.over) spawn(); }); else spawn();
         }
         break;
