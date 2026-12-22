@@ -1,0 +1,5 @@
+// รวมทุกอย่างเป็นหน้าเดียว: node game/audio/world/tools/build_demo.js -> demo/aldria_world_audio.html
+// demo/map.jpg = แผนที่โลกที่วาดด้วยโค้ดจาก game/world/tools/worldplan.js ย่อเหลือกว้าง 1000 (อยากอัปเดต: node game/world/tools/worldplan.js แล้วย่อมาทับ)
+const fs = require('fs'), path = require('path'), W = path.join(__dirname, '..'), R = path.join(W, '..'), read = f => fs.readFileSync(f, 'utf8'), { FILES } = require('../src'), tag = s => '<script>\n' + s.replace(/<\/script/g, '<\\/script') + '\n</script>';
+const html = read(path.join(W, 'demo/index.html')).replace('<!--MAP-->', () => 'data:image/jpeg;base64,' + fs.readFileSync(path.join(W, 'demo/map.jpg')).toString('base64')).replace('<!--SCRIPTS-->', () => [path.join(R, '../world/src/atlas.js'), ...FILES.map(f => path.join(R, f + '.js')), path.join(W, 'demo/app.js')].map(f => tag(read(f))).join('\n'));
+fs.writeFileSync(path.join(W, 'demo/aldria_world_audio.html'), html); console.log('demo/aldria_world_audio.html', (html.length / 1e3).toFixed(0) + ' KB');

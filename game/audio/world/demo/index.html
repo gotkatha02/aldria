@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><title>เพลงของโลก Aldria</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2a1836;--cream:#fff6df;--sea:#3f93b8;--deep:#235f7e;--gold:#ffd27a;--soft:#f1dfb8;--dim:#6d5668;--zone:#9ed06a}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--deep);color:var(--ink);font:400 16px/1.5 Mitr,"Noto Sans Thai",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+button,input{font:inherit;color:inherit;touch-action:manipulation}h1,h2,h3,p{margin:0}h2{font-size:22px;font-weight:600;line-height:1.25}h3{font-size:16px;font-weight:500;margin:18px 0 8px}
+button{min-height:44px;padding:6px 14px;border:3px solid var(--ink);border-radius:13px;background:#fff;font-weight:500;cursor:pointer;line-height:1.25}button:active{transform:translateY(2px)}button[aria-pressed=true]{background:var(--gold)}:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+#app{display:grid;grid-template-columns:minmax(0,1fr);max-width:1240px;margin:auto;padding-bottom:env(safe-area-inset-bottom)}
+#mapbox{height:52svh;min-height:300px;overflow:auto;background:var(--sea);border-bottom:4px solid var(--ink);scrollbar-width:none;position:relative;overscroll-behavior:contain}#mapbox::-webkit-scrollbar{display:none}
+#map{position:relative;width:max(660px,100%);aspect-ratio:1000/1147}#map img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+#map button{position:absolute;width:15%;height:12%;min-height:0;padding:0;transform:translate(-50%,-50%);background:none;border:0;border-radius:50%}
+#pin{position:absolute;width:44px;height:44px;margin:-22px;pointer-events:none;transition:left .9s cubic-bezier(.5,0,.2,1),top .9s cubic-bezier(.5,0,.2,1);opacity:0}#pin.on{opacity:1}#pin svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 0 rgba(42,24,54,.45));transform:scale(var(--b,1))}
+main{padding:14px max(14px,env(safe-area-inset-right)) 40px max(14px,env(safe-area-inset-left));background:var(--cream)}
+#head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}#head h1{font-size:26px;font-weight:600;line-height:1.2;text-wrap:balance}#head p{color:var(--dim);font-size:15px;grid-column:1}#play{grid-row:1/3;grid-column:2;width:58px;height:58px;border-radius:50%;padding:0;background:var(--gold);display:grid;place-items:center}#play svg{width:24px;height:24px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin:14px 0 12px}
+#bar{display:flex;gap:4px;height:12px}#bar i{flex:1;border-radius:6px;background:var(--soft);overflow:hidden}#bar u{display:block;height:100%;width:0;background:var(--zone)}
+#band{font-size:14px;color:var(--dim);min-height:42px;margin-top:8px}
+label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;font-size:15px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:none;margin:0}input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--zone) var(--v,0%),var(--soft) var(--v,0%))}input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-8px;border-radius:50%;background:#fff;border:3px solid var(--ink)}input[type=range]::-moz-range-track{height:12px;border-radius:6px;background:var(--soft)}input[type=range]::-moz-range-progress{height:12px;border-radius:6px;background:var(--zone)}input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--ink)}
+section{margin-top:26px;border-top:3px solid var(--soft);padding-top:18px}.sub{color:var(--dim);font-size:15px;margin:2px 0 10px;max-width:60ch}
+#walk{display:block;width:100%;height:190px;border:3px solid var(--ink);border-radius:14px;touch-action:pan-y;cursor:pointer;background:var(--sea)}
+#near{font-size:14px;color:var(--dim);min-height:42px;margin-top:6px}
+.pads{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}.pads button{font-size:15px;font-weight:400;border-width:2px;border-radius:11px}
+#list{list-style:none;padding:0;margin:0}#list li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:7px 0;border-bottom:2px solid var(--soft)}#list span{line-height:1.3}#list small{display:block;color:var(--dim);font-size:13px}#list button{border-width:2px;padding:4px 12px}
+#now{font-size:14px;color:var(--dim);min-height:21px}
+@media(min-width:900px){#app{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}#mapbox{position:sticky;top:0;height:100svh;border-bottom:0;border-right:4px solid var(--ink)}#map{width:max(100%,calc(100svh*1000/1147))}main{padding:24px 26px 48px}}
+@media(prefers-reduced-motion:reduce){#pin{transition:none}}
+</style></head><body><div id="app">
+<div id="mapbox"><div id="map"><img alt="แผนที่โลก Aldria 16 โซน" src="<!--MAP-->"><div id="pin"><svg viewBox="0 0 44 44"><path d="M22 3l5.6 12.4L41 17l-10 9.2L33.8 40 22 33 10.2 40 13 26.2 3 17l13.400-1.600z" fill="#ffd27a" stroke="#2a1836" stroke-width="3.500" stroke-linejoin="round"/></svg></div></div></div>
+<main>
+<div id="head"><h1 id="title">แตะโซนบนแผนที่เพื่อฟังเพลง</h1><p id="use">32 เพลง โซนละเพลงเมืองกับเพลงทุ่ง</p><button id="play" aria-label="เล่นหรือหยุด"></button></div>
+<div class="seg" id="kind"><button data-k="town" aria-pressed="true">เพลงเมือง</button><button data-k="field" aria-pressed="false">เพลงทุ่ง</button><button data-k="boss" aria-pressed="false">เจ้าถิ่น</button></div>
+<div id="bar" aria-hidden="true"></div><p id="band" role="status"></p>
+<label><span id="heatname">ความเข้ม</span><input id="heat" type="range" min="0" max="100" value="40"></label>
+<section><h2>เดินฟังรอบตัว</h2><p class="sub">แตะหรือลากบนพื้น อัศวินจะเดินไป เสียงใกล้ตัวดังขึ้น เท้าดังตามพื้น ผ่านประตูแสงแล้วเพลงค่อยๆ เปลี่ยน</p><canvas id="walk" role="img" aria-label="ทางเดินจากทุ่งผ่านประตูแสงเข้าเมือง"></canvas><p id="near"></p><label>เสียงบรรยากาศ<input id="amb" type="range" min="0" max="100" value="100"></label></section>
+<section><h2>เสียงใหม่ในโลกเปิด</h2><p id="now" role="status">กดเพื่อฟัง</p><div id="fx"></div></section>
+<section><h2>เพลงทั้งหมด</h2><p class="sub">ทำนองหลักของโซนเดียวกันใช้ร่วมกัน คนละเครื่องดนตรี คนละจังหวะ</p><ul id="list"></ul></section>
+</main></div>
+<!--SCRIPTS-->
+</body></html>

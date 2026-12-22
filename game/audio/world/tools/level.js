@@ -1,0 +1,19 @@
+// level.js — ตั้งความดังของทุกแทร็กด้วยการวัด แล้วเขียน src/levels.js:  node game/audio/world/tools/level.js [เพลง,เพลง]   ไม่ใส่ชื่อ = ทุกเพลง (ราว 2 นาที)
+// วัดความดังแทร็กเดี่ยวๆ (แบบหูได้ยิน ช่วง 0.1 วิ เปอร์เซ็นไทล์ 95) แล้วปรับให้ได้ตามบทบาทเทียบกับทำนองหลัก  w ในแทร็ก = ตั้งบทบาทเอง (dB)
+// จากนั้นตั้งความดังรวม: เพลงเมืองดังเท่ากันหมดทุกเมือง เพลงทุ่งเท่ากันทั้งตอนเดินและตอนสู้ ข้ามโซนแล้วไม่ต้องปรับเสียง
+const fs = require('fs'), path = require('path'), A = require('../src'), M = require('../../tools/mixdown.js'), F = path.join(__dirname, '../src/levels.js'), LEAD = -23, SR = 32000;
+const ROLE = { taiko: -1.5, odaiko: -1, wardrum: -1, kick: -2, stomp: -4, snare: -4.5, clap: -9, hey: -7, shime: -9, ka: -12, brush: -12, shaker: -17, hat: -17, tamb: -17, kane: -17, crash: -8, anvil: -13, tick: -14, tock: -14, bamboo: -10, heart: -7, wood: -13, sleigh: -18, chimes: -14, dum: -4, tek: -9, riq: -16, conga: -8, bongo: -9, logd: -9, frame: -6, thon: -7, ching: -17, chap: -17, piston: -7, steam: -14, gear: -13, bass: -4.5, tuba: -5, fuzz: -7.5, pulse: -5.5, timp: -4, pizz: -7, stac: -7, strings: -10, choir: -8.5, oohs: -10.5, drone: -12, fog: -11, glass: -12, air: -10, aqua: -9, rin: -9 };
+const role = tr => tr.w != null ? tr.w : tr.kind === 'mel' ? (tr.har ? -5.5 : tr.on > .2 ? -2 : 0) : ROLE[tr.ins] != null ? ROLE[tr.ins] : tr.on > .3 ? -9.5 : -8;
+function measure(T, ti) {
+  const tr = T.tracks[ti], keep = [tr.on, tr.off, tr.turn]; tr.on = 0; tr.off = null; tr.turn = null; const a = Math.floor(tr.notes[0].s / T.bar) * T.bar, r = M.mixdown(T, 1, a, Math.min(T.steps, a + T.bar * 24), SR, { only: [ti], dry: true }); [tr.on, tr.off, tr.turn] = keep;
+  const w = SR * .1 | 0, k = r.ch.map(c => A.bq(A.bq(c, 'hs', 1681, .707, SR, 4), 'hp', 60, .5, SR)), L = []; for (let i = 0; i + w < k[0].length; i += w >> 1) { let s = 0; for (let j = i; j < i + w; j++) s += k[0][j] * k[0][j] + k[1][j] * k[1][j]; const l = -.691 + 10 * Math.log10(s / w + 1e-12); if (l > -62) L.push(l); } L.sort((x, y) => x - y); return L.length ? L[Math.floor(L.length * .95)] : -99;
+}
+const mix = (T, I) => { const p = T.parts.find(q => q.k === 'A2') || T.parts[0], r = M.mixdown(T, I, p.s, p.s + T.bar * 8, 24000), e = A.db(-1.5 + 3 * I); r.ch.forEach(c => A.mul(c, e)); return { L: A.loud(r.ch[0], 24000, 3), p: Math.max(...r.ch.map(A.peak)) }; };
+const old = (() => { try { return require(F); } catch (e) { return {}; } })(), out = { ...old }, ids = process.argv[2] ? process.argv[2].split(',') : Object.keys(A.SONGS).filter(k => /^z/.test(k));
+for (const id of ids) {
+  M.cache.clear(); const S = A.SONGS[id]; S.gain = 0; S.tr.forEach(t => { t[1].v = -12; }); let T = A.compile({ id, ...S }); const v = T.tracks.map((tr, i) => Math.round((tr.v + LEAD + role(tr) - measure(T, i)) * 2) / 2); S.tr.forEach((t, i) => { t[1].v = v[i]; }); T = A.compile({ id, ...S });
+  const q = S.boss ? [mix(T, .45), mix(T, 1)] : id.endsWith('town') ? [mix(T, .4), mix(T, .75)] : [mix(T, .2), mix(T, 1)], g = S.boss ? (-23.5 - q[0].L + -19.5 - q[1].L) / 2 : id.endsWith('town') ? -25 - q[0].L : (-26 - q[0].L + -20.5 - q[1].L) / 2, gain = Math.round(Math.min(g, 20 * Math.log10(1.2 / q[1].p)) * 10) / 10;
+  out[id] = { gain, v }; console.log(id.padEnd(10), 'ดัง', q.map(x => (x.L + gain).toFixed(1)).join(' → '), 'ยอด', (q[1].p * A.db(gain)).toFixed(2), 'gain', gain, '|', T.tracks.map((t, i) => t.ins + ' ' + v[i]).join(', '));
+}
+const keys = Object.keys(A.SONGS).filter(k => out[k]);
+fs.writeFileSync(F, `// levels.js — ความดังของแต่ละแทร็ก วัดและเขียนโดย tools/level.js ห้ามแก้ด้วยมือ\n(function (root) {\n  const L = {\n${keys.map(k => `    ${k}: { gain: ${out[k].gain}, v: [${out[k].v.join(', ')}] },`).join('\n')}\n  };\n  (root.AldriaAudioKit = root.AldriaAudioKit || {}).worldLevels = L; if (typeof module !== 'undefined' && module.exports) module.exports = L;\n})(typeof window !== 'undefined' ? window : globalThis);\n`);
