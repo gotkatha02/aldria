@@ -3,14 +3,16 @@
 //   node game/heroline/notes/70/lab.js flow <อาวุธ> <ไฟล์> [ทิศ,ทิศ]   คอมโบ 1-3 ไล่ 10 จังหวะ (ค่าเริ่มทิศ 1,2)  เติม old ท้ายสุด = ท่าเดิม
 //   node game/heroline/notes/70/lab.js link <อาวุธ> <ไฟล์> [ทิศ]   คอมโบ 1 ต่อ 2 ต่อ 3 เล่นต่อกันเหมือนกดรัว ไล่ 30 จังหวะ
 //   node game/heroline/notes/70/lab.js grid <อาวุธ> <แบบ.js> <ไฟล์>   ลองหลายแบบในภาพเดียว   แบบ.js: module.exports = { S, cells: [[ท่า, จังหวะ, ทิศ], ...], list: { ชื่อ: คีย์ } }  (คีย์แต่ละแบบทับบนคีย์ปัจจุบัน)
-const { run, save } = require('../../tools/lib.js'), path = require('path'), [mode, id, ...rest] = process.argv.slice(2), old = rest.includes('old'), arg = rest.filter(a => a !== 'old');
-const page = async ({ mode, id, old, dirs, spec }) => {
+//   node game/heroline/notes/70/lab.js look <อาวุธ,อาวุธ> <ไฟล์> <hits|rest|shield|heroes>   หลายอาวุธในภาพเดียว: จังหวะโดน 4 ทิศ · ที่เก็บตอนไม่สู้ · ถือโล่ (เฉพาะมือเดียว) · อัศวินครบ 7 บาป
+//   node game/heroline/notes/70/lab.js turn <อาวุธ> <ไฟล์> <ready|cast|channel> <ชื่อไอเท็ม,ชื่อไอเท็ม>   หมุนรอบด้าม (ช่อง e) 4 แบบ กับอาวุธตามชื่อ เลือกแบบที่เห็นหน้าอาวุธครบทุกทิศ
+const { run, save, worn } = require('../../tools/lib.js'), path = require('path'), [mode, id, ...rest] = process.argv.slice(2), old = rest.includes('old'), arg = rest.filter(a => a !== 'old');
+const page = async ({ mode, id, old, dirs, spec, more }) => {
   const L = AldriaHeroLine, H = AldriaHeroes, HIT = (h, c) => { const T = h.natural(c), e = h.hitTimes(c)[0]; return e ? Math.min(0.99, (e.t + 0.012) / T) : 0.5; }; L.OLDKEYS = old; let uid = 0;
   const hero = K => { const h = L.create({ sin: 'โทสะ', weapon: id }); if (K) { h.w = H.rework(H.weapon(id), K); h.w.kit = K; h.key += '#' + (++uid); } h.blink = 99; h.noShadow = true; return h; };
   // เล่นจนถึงจังหวะ u แล้ววาดลง g ที่ (x, y) = เท้า
-  const put = (g, h, clip, u, n, x, y, S, dark) => {
+  const put = (g, h, clip, u, n, x, y, S, dark, calm) => {
     h.face(Math.PI / 2 - n * Math.PI / 4, true); const go = /combo|cast/.test(clip); if (go) { h.play('ready'); for (let k = 0; k < 12; k++) h.update(0.03); } const T = h.play(clip); h.mixing = null;
-    if (go) { let t = 0; while (t < T * u - 1e-6) { const q = Math.min(1 / 120, T * u - t); h.update(q); t += q; } } else { if (/walk|run|ready|channel/.test(clip)) { h.combat = 9; h.armed = true; h.grab = 1; } h.update(0.001); h.clip.t = u * h.clip.T; } h.mixing = null; h.blink = 99;
+    if (go) { let t = 0; while (t < T * u - 1e-6) { const q = Math.min(1 / 120, T * u - t); h.update(q); t += q; } } else { if (calm) { h.combat = 0; h.armed = h.w.carry === 'worn'; h.grab = h.armed ? 1 : 0; } else if (/walk|run|ready|channel/.test(clip)) { h.combat = 9; h.armed = true; h.grab = 1; } h.update(0.001); h.clip.t = u * h.clip.T; } h.mixing = null; h.blink = 99;
     if (!dark) { g.fillStyle = 'rgba(38,24,50,.2)'; g.beginPath(); g.ellipse(x + 4 * S, y + 1.4 * S, 26 * S, 10 * S, 0, 0, 7); g.fill(); h.draw(g, x, y, S); return; }
     const c = document.createElement('canvas'); c.width = c.height = 320; const q = c.getContext('2d'), tr = h.trail; h.trail = false; h.draw(q, 160, 230, S); h.trail = tr; q.globalCompositeOperation = 'source-in'; q.fillStyle = '#1c1226'; q.fillRect(0, 0, 320, 320); g.drawImage(c, x - 160, y - 230);
   };
@@ -25,10 +27,17 @@ const page = async ({ mode, id, old, dirs, spec }) => {
     const h = hero(), n = dirs[0], W = 190, HH = 208, [c, g] = paper(W * 10, HH * 3); h.face(Math.PI / 2 - n * Math.PI / 4, true); h.play('ready'); for (let k = 0; k < 12; k++) h.update(0.03); let k = 1; h.play('combo1'); h.on('end', () => { if (k < 3) h.play('combo' + (++k)); }); const all = [1, 2, 3].reduce((s, i) => s + h.natural('combo' + i), 0), dt = 1 / 120, N = Math.round(all / dt), at = new Set(Array.from({ length: 30 }, (_, i) => Math.round((i + 0.5) / 30 * N))); let j = 0;
     for (let i = 0; i <= N && j < 30; i++) { if (at.has(i)) { const X = (j % 10) * W + W / 2, Y = (j / 10 | 0) * HH + HH - 30; g.fillStyle = 'rgba(38,24,50,.2)'; g.beginPath(); g.ellipse(X + 5, Y + 2, 35, 13, 0, 0, 7); g.fill(); h.draw(g, X, Y, 1.36); tag(g, h.clip.name + ' ' + (h.clip.t / h.clip.T).toFixed(2), (j % 10) * W, (j / 10 | 0) * HH); j++; } h.update(dt); h.blink = 99; } return c.toDataURL();
   }
+  if (mode === 'look') {
+    const D4 = [0, 1, 2, 3], SET = { hits: [1, 2, 3].flatMap(k => D4.map(n => ['combo' + k, -1, n])), rest: [0, 1, 2, 3, 4].map(n => ['idle', 0.1, n]).concat([['walk', 0.1, 1], ['run', 0.1, 1]]), shield: [['ready', 0.1, 0], ['ready', 0.1, 1], ['ready', 0.1, 2], ['walk', 0.3, 1], ['combo1', 0.38, 1], ['combo1', -1, 1], ['combo2', 0.38, 1], ['combo2', -1, 1], ['combo3', 0.3, 1], ['combo3', -1, 1], ['cast', 0.6, 1]], heroes: [['ready', 0.1, 0], ['ready', 0.1, 1], ['ready', 0.1, 2], ['run', 0.06, 1], ['combo1', -1, 1], ['combo2', -1, 1], ['combo3', -1, 1], ['cast', 0.6, 0], ['cast', 0.6, 1]] }, C = SET[more[0]] || SET.hits, rows = id.split(',').flatMap(w => (more[0] === 'heroes' ? Object.keys(L.WHO) : ['โทสะ']).map(sin => [w, sin])), W = 168, HH = 172, [c, g] = paper(W * C.length, HH * rows.length);
+    rows.forEach(([w, sin], j) => { const h = L.create({ sin, weapon: w, gear: more[0] === 'shield' ? { shield: 'อัศวิน' } : {} }); C.forEach(([a, u, n], i) => { put(g, h, a, u < 0 ? HIT(h, a) : u, n, i * W + W / 2, j * HH + HH - 20, 1.12, false, more[0] === 'rest'); tag(g, (i ? '' : (more[0] === 'heroes' ? sin + ' ' : '') + w + ' ') + a + ' ทิศ ' + n, i * W, j * HH); }); }); return c.toDataURL();
+  }
+  if (mode === 'turn') {
+    const [clip, names] = [more[0], more[1].split(',')], E = [0, 45, -45, 90], W = 124, HH = 156, [c, g] = paper(W * names.length * 3, HH * E.length); E.forEach((e, j) => names.forEach((name, i) => [0, 1, 2].forEach(n => { const h = L.create({ sin: 'โทสะ', weapon: id }), k = L.KEYS[id] || {}; AldriaGear.wear(h, { weapon: { name, kind: H.weapon(id).th } }); const K = Object.assign({}, k, { [clip]: k[clip].map(q => Object.assign({}, q, { e })) }); h.w = H.rework(H.weapon(id), K); h.w.kit = K; h.key += '#' + (++uid); put(g, h, clip, clip === 'cast' ? 0.62 : 0.1, n, (i * 3 + n) * W + W / 2, j * HH + HH - 18, 1); if (!n) tag(g, 'e ' + e + ' ' + name, i * 3 * W, j * HH); }))); return c.toDataURL();
+  }
   if (mode === 'grid') { const names = Object.keys(spec.list), S = spec.S || 1.5, W = Math.round(140 * S), HH = Math.round(152 * S), base = L.KEYS[id] || {}, [c, g] = paper(W * spec.cells.length, HH * names.length); names.forEach((q, j) => { const h = hero(Object.assign({}, base, spec.list[q])); spec.cells.forEach(([a, u, n], i) => { put(g, h, a, u, n, i * W + W / 2, j * HH + HH - 22 * S, S); if (!i) tag(g, q, 0, j * HH); if (!j) tag(g, a + ' ' + n, i * W + W * 0.5, 0); }); }); return c.toDataURL(); }
 };
 (async () => {
   const out = mode === 'grid' ? arg[1] : arg[0], dirs = mode === 'link' ? [+(arg[1] || 1)] : (arg[1] || '1,2').split(',').map(Number), spec = mode === 'grid' ? require(path.resolve(arg[0])) : null;
-  if (!/^(hold|flow|link|grid)$/.test(mode || '') || !out) { console.log(require('fs').readFileSync(__filename, 'utf8').split('\n').slice(0, 5).join('\n')); process.exit(1); }
-  save(out, await run([], page, { mode, id, old, dirs, spec }));
+  if (!/^(hold|flow|link|grid|look|turn)$/.test(mode || '') || !out) { console.log(require('fs').readFileSync(__filename, 'utf8').split('\n').filter(l => l.startsWith('//')).join('\n')); process.exit(1); }
+  save(out, await run(mode === 'turn' ? worn() : [], page, { mode, id, old, dirs, spec, more: arg.slice(1) }));
 })();
