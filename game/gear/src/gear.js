@@ -46,8 +46,9 @@
   const hx = q => [1, 3, 5].map(i => parseInt(q.slice(i, i + 2), 16)), mixc = (a, b, t) => { const p = hx(a), q = hx(b); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
   const CH = { metal: ['STEEL'], trim: ['GOLD'], cloth: ['CLOTH', 'CAPE'] };      // ย้อมได้ 3 ช่อง  ชิ้นไหนใช้วัสดุอื่นเป็นหลัก ใส่ dye: { metal: ['A'] } ในชิ้นนั้น
   function colours(piece, item) {
-    const p = Object.assign({}, piece.paint), ch = Object.assign({}, CH, piece.dye), y = item.dye, one = c => y && (typeof y === 'string' ? DYES[y] : DYES[y[c]]) || {}; if (y) for (const c in ch) { const d = one(c); if (d[c]) ch[c].forEach((m, i) => { p[m] = i ? mixc(d[c], '#3a2a44', 0.24) : d[c]; }); }
-    if (item.plus !== undefined && item.plus < 3) for (const m in p) p[m] = mixc(m === 'GOLD' && p.STEEL ? p.STEEL : p[m], '#8d8078', 0.34); return p;
+    const p = Object.assign({}, piece.paint), ch = Object.assign({}, CH, piece.dye), y = item.dye, one = c => y && (typeof y === 'string' ? DYES[y] : DYES[y[c]]) || {};
+    if (item.plus !== undefined && item.plus < 3) for (const m in p) p[m] = mixc(m === 'GOLD' && p.STEEL ? p.STEEL : p[m], '#8d8078', 0.34);
+    if (y) for (const c in ch) { const d = one(c); if (d[c]) ch[c].forEach((m, i) => { p[m] = i ? mixc(d[c], '#3a2a44', 0.24) : d[c]; }); } return p;      // ย้อมแล้วได้สีที่เลือกตรงๆ แม้ยังไม่ตีบวก
   }
 
   const norm = v => !v ? null : typeof v === 'string' ? { set: v } : v;
