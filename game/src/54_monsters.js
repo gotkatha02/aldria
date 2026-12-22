@@ -1,6 +1,5 @@
 // 54_monsters.js — monsters from design/monsters: numbers by level (planner engine), behaviour by role, their skills
 // with red ground warnings, elite modifiers and the seven bosses' own mechanics (simplified where marked).
-// Each monster fights e.tg: the hero or one of the shadow clones (chosen in 55_allies.js).
 'use strict';
 (function () {
   const PX = 100;                             // screen height of a monster whose look size is 1.0
@@ -81,7 +80,7 @@
       e.flash = Math.max(0, e.flash - dt);
       if (e.dead) { e.deadT += dt; continue; }
       if (e.ttl) { e.ttl -= dt; if (e.ttl <= 0) { e.dead = true; e.deadT = 0; G.burst(W, e.x, e.z, e.h * 0.4, '#ddd', 6, 120); continue; } }
-      G.tickStatus(e, dt);
+      for (const k in e.st) e.st[k] = Math.max(0, e.st[k] - dt);
       if (e.immune) e.immune = Math.max(0, e.immune - dt);
       e.frame = (e.frame + dt * 8 * (e.moving ? 1.2 : 0.6)) % 8;
       if (e.kx) { const step = e.kx * dt * 6; e.x += step; e.kx -= step; if (Math.abs(e.kx) < 2) e.kx = 0; }
@@ -89,18 +88,17 @@
       if (e.windup > 0) { e.windup -= dt; if (e.windup <= 0 && e.onWind) { const f = e.onWind; e.onWind = null; f(); } continue; }
       if (e.st.stun > 0 || e.st.freeze > 0 || e.sleeping > 0) { if (e.sleeping) e.sleeping -= dt; e.moving = false; continue; }
       if (!p || p.dead) { e.moving = false; continue; }
-      const tg = G.monTarget(W, e, dt); if (!tg) { e.moving = false; continue; }       // nobody in sight (the hero is hidden)
-      const d = G.dd(e.x, e.z, tg.x, tg.z);
+      const d = G.dd(e.x, e.z, p.x, p.z);
       if (e.wake && d > e.wake && !e.hurtOnce) { e.moving = false; continue; }
       if (e.lastHit) e.hurtOnce = true;
-      if (e.boss) G.bossThink(W, e, dt, G.dd(e.x, e.z, p.x, p.z));
-      e.atkT -= dt * G.slowOf(e);
+      if (e.boss) G.bossThink(W, e, dt, d);
+      e.atkT -= dt * (e.st.slow > 0 ? 0.7 : 1);
       // skills first
       let used = false;
       for (const sk of e.skills) {
         if (!sk.cd || used) continue;
         sk.cdT -= dt;
-        if (sk.cdT <= 0 && d < 700 && !(e.st.silence > 0)) { sk.cdT = sk.cd * (e.cdMult || 1); if (G.monSkill(W, e, sk, d)) used = true; }
+        if (sk.cdT <= 0 && d < 700) { sk.cdT = sk.cd * (e.cdMult || 1); if (G.monSkill(W, e, sk, d)) used = true; }
       }
       if (used) continue;
       G.monMove(W, e, dt, d);
@@ -112,7 +110,7 @@
 
   const keepOut = 26;
   G.monMove = (W, e, dt, d) => {
-    const p = e.tg || W.player;
+    const p = W.player;
     let tx = p.x, tz = p.z, want = e.r + p.r * 0.6 + 18;
     if (e.role === 'ยิงไกล' || (!e.melee && e.role !== 'ระเบิด')) want = 330;
     if (e.role === 'สนับสนุน') want = 260;
@@ -129,14 +127,14 @@
     const n = Math.hypot(mx, mz);
     e.moving = n > 1;
     if (!e.moving || e.st.root > 0) return;
-    const sp = e.speed * G.slowOf(e) * (e.sprint || 1);
+    const sp = e.speed * (e.st.slow > 0 ? 0.7 : 1) * (e.sprint || 1);
     e.x += mx / n * sp * dt; e.z += mz / n * sp * dt / 1.6;
     e.z = G.clamp(e.z, 6, G.VIEW.band - 6); e.x = G.clamp(e.x, 30, W.length - 30);
     if (Math.abs(p.x - e.x) > 6) e.face = Math.sign(p.x - e.x);
   };
 
   G.monAttack = (W, e, d) => {
-    const p = e.tg || W.player;
+    const p = W.player;
     if (e.atkT > 0) return;
     if (e.role === 'ระเบิด') {
       if (d < e.r + 70) {
@@ -150,7 +148,7 @@
     }
     if (e.role === 'บิน' && d < e.r + 60) {
       e.atkT = e.interval; e.swoopBack = 1.4; e.windup = 0.25;
-      e.onWind = () => { if (!e.dead && G.dd(e.x, e.z, p.x, p.z) < e.r + 80) G.hurt(W, p, e.hit, { dodgeable: true, magic: e.magic, el: e.element, from: e }); };
+      e.onWind = () => { if (!e.dead && G.dd(e.x, e.z, p.x, p.z) < e.r + 80) G.hurtPlayer(W, e.hit, { dodgeable: true, magic: e.magic, el: e.element }); };
       return;
     }
     const ranged = e.role === 'ยิงไกล' || !e.melee || e.role === 'สนับสนุน';
@@ -177,9 +175,9 @@
       e.onWind = () => {
         if (e.dead) return;
         if (G.dd(e.x, e.z, p.x, p.z) < e.r + p.r * 0.6 + 52) {
-          G.hurt(W, p, e.hit, { dodgeable: true, magic: e.magic, el: e.element, from: e, status: e.mon && e.mon.status && W.rng() < 0.2 && e.kind === 'normal' ? e.mon.status : null });
+          G.hurtPlayer(W, e.hit, { dodgeable: true, magic: e.magic, el: e.element, from: e, status: e.mon && e.mon.status && W.rng() < 0.2 && e.kind === 'normal' ? e.mon.status : null });
           if (e.mods.includes('vampiric')) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.01);
-          if (e.mods.includes('cursed') && p.hero && W.rng() < 0.25) G.playerStatus(W, 'คำสาป');
+          if (e.mods.includes('cursed') && W.rng() < 0.25) G.playerStatus(W, 'คำสาป');
         }
       };
     }
@@ -188,7 +186,7 @@
   // ------------------------------------------------------------------ monster skills (monsters.json "skills")
   const SIZE = { 'วงเล็ก': 120, 'วงกลาง': 200, 'วงใหญ่': 300 };
   G.monSkill = (W, e, sk, d) => {
-    const p = e.tg || W.player, hit = e.hit * (sk.dmg || 1);
+    const p = W.player, hit = e.hit * (sk.dmg || 1);
     const tele = Math.max(0.35, sk.tele || 0.6);
     const col = sk.type === 'magic' ? '#c070ff' : '#ff5040';
     const base = { dmg: hit, magic: sk.type === 'magic', el: e.element, status: sk.status, src: e, col };
@@ -210,7 +208,7 @@
       }
       case 'swoop': {
         if (d > 420) return false; face();
-        e.windup = tele; e.onWind = () => { e.x = p.x - e.face * 30; e.z = p.z; if (!p.dead && p.iframe <= 0) G.hurt(W, p, hit, { dodgeable: true, el: e.element, from: e }); e.swoopBack = 1.5; };
+        e.windup = tele; e.onWind = () => { e.x = p.x - e.face * 30; e.z = p.z; if (!p.dead && p.iframe <= 0) G.hurtPlayer(W, hit, { dodgeable: true, el: e.element }); e.swoopBack = 1.5; };
         return true;
       }
       case 'curse': case 'ink': case 'screech': {
@@ -254,13 +252,13 @@
         if (d > 600) return false; face();
         const ang0 = Math.atan2((p.z - e.z) * 1.6, p.x - e.x), n = sk.key === 'fan' ? 3 : 1;
         e.windup = tele;
-        e.onWind = () => { for (let i = 0; i < n; i++) { const a = ang0 + (i - (n - 1) / 2) * 0.22; G.addProj(W, { team: 'm', x: e.x, z: e.z, y: 40, vx: Math.cos(a) * 420, vz: Math.sin(a) * 420 / 1.6, r: sk.key === 'wave' ? 34 : 18, life: 1.6, dmg: hit, magic: base.magic, el: e.element, col: G.elCol(e.element), kind: sk.key === 'wave' ? 'wave' : 'mon', status: sk.status, src: e }); } };
+        e.onWind = () => { for (let i = 0; i < n; i++) { const a = ang0 + (i - (n - 1) / 2) * 0.22; G.addProj(W, { team: 'm', x: e.x, z: e.z, y: 40, vx: Math.cos(a) * 420, vz: Math.sin(a) * 420 / 1.6, r: sk.key === 'wave' ? 34 : 18, life: 1.6, dmg: hit, magic: base.magic, el: e.element, col: G.elCol(e.element), kind: sk.key === 'wave' ? 'wave' : 'mon', status: sk.status }); } };
         return true;
       }
       case 'thread': {
         if (d > 600) return false;
         G.addWarn(W, Object.assign({}, base, { shape: 'line', x: e.x, z: e.z, ang: Math.atan2((p.z - e.z) * 1.6, p.x - e.x), len: d + 40, wid: 40, tele, dmg: hit * 0.6,
-          onFire: (W2, w) => { if (G.unitInWarn(w, p)) { p.x += (e.x - p.x) * 0.6; p.z += (e.z - p.z) * 0.6; } } }));
+          onFire: (W2, w) => { if (G.playerInWarn(W, w)) { p.x += (e.x - p.x) * 0.6; p.z += (e.z - p.z) * 0.6; } } }));
         return true;
       }
       case 'jump': {
@@ -287,7 +285,7 @@
   };
 
   G.eliteTick = (W, e, dt, d) => {
-    const p = e.tg || W.player;
+    const p = W.player;
     e.eT = (e.eT || 0) + dt;
     const every = (k, s, fn) => { const key = 'm_' + k; e[key] = (e[key] || 0) + dt; if (e[key] >= s) { e[key] = 0; fn(); } };
     if (e.mods.includes('molten')) every('molten', 0.5, () => G.addZone(W, { team: 'm', x: e.x, z: e.z, r: 50, life: 3, tick: 0.5, dmg: e.hit * 0.2, el: 'ไฟ', col: '#ff7a2a' }));
@@ -338,7 +336,7 @@
 
   // boss skills by the area in the data (monsters.json bosses' skills)
   const bossSkill = (W, e, sk, d) => {
-    const p = e.tg || W.player, hit = e.hit * (sk.dmg || 1), tele = sk.tele || 1;
+    const p = W.player, hit = e.hit * (sk.dmg || 1), tele = sk.tele || 1;
     const base = { dmg: hit, magic: sk.type === 'magic', el: e.element, src: e, col: '#ff4a3a' };
     const ang = Math.atan2((p.z - e.z) * 1.6, p.x - e.x);
     e.face = Math.sign(p.x - e.x) || e.face;
@@ -389,7 +387,7 @@
       return false;
     }
     if (/รูปเดียวกับ/.test(a)) {
-      const g = W.player.lastSkill;
+      const g = p.lastSkill;
       G.floatText(W, e.x, e.z, e.h + 20, 'ลอก: ' + (g ? g.name : 'ฟัน'), '#c8a0ff', 20);
       G.addWarn(W, Object.assign({}, base, { shape: g && /line/.test(g.ctx && g.ctx.shape) ? 'line' : 'circle', x: g && /line/.test(g.ctx && g.ctx.shape) ? e.x : p.x, z: p.z, r: 170, ang, len: 700, wid: 80, tele, magic: true }));
       e.windup = tele; return true;

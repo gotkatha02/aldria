@@ -10,8 +10,7 @@ global.window = global;
 global.document = { createElement: () => ({ getContext: () => null }) };
 require(path.join(ROOT, 'design/planner/data.js'));
 global.AldriaEngine = require(path.join(ROOT, 'design/planner/engine.js'));
-global.WebGL2RenderingContext = undefined;
-for (const f of ['00_util', '05_loadouts', '06_mondata', '07_ninja', '10_rules', '20_items', '40_art', '45_bg', '50_world', '51_status', '61_gemart']) require(path.join(ROOT, 'game/src', f + '.js'));
+for (const f of ['00_util', '05_loadouts', '06_mondata', '10_rules', '20_items', '40_art', '45_bg']) require(path.join(ROOT, 'game/src', f + '.js'));
 const G = global.G, E = G.E, D = G.D;
 const bad = [], note = (t) => bad.push(t);
 
@@ -66,29 +65,6 @@ for (const s of D.sins) for (const L of [1, 30, 70, 99]) {
     const sum = Object.values(st.frac).reduce((a, b) => a + b, 0);
     if (Math.abs(sum - 1) > 0.01) note(s.name + ' L' + L + ': damage shares sum to ' + sum.toFixed(3));
   } catch (e) { note(s.name + ' L' + L + ': stats failed: ' + e.message); }
-}
-// ninja data (design/ninja): kits, reactions, chakra
-const N = G.NINJA, vfx = require('fs').readFileSync(path.join(ROOT, 'game/src/46_vfx.js'), 'utf8');
-for (const g of D.gems) {
-  if (!new RegExp("g\\('" + g.id.slice(1) + "'").test(vfx)) note('no effect picture for gem ' + g.id + ' ' + g.name);
-  if (!G.ICONS[G.gemGlyph(g)]) note('no icon ' + G.gemGlyph(g) + ' for gem ' + g.name);
-  for (const x of g.rx || []) if (!N.marks.names[x]) note(g.name + ': unknown reaction element ' + x);
-  if (g.school && !N.schools.some(s => s.name === g.school)) note(g.name + ': unknown ninja school ' + g.school);
-  if (!['spam', 'channel', 'aura'].includes(g.role) && !(g.chakra >= 0 && g.chakra <= N.chakra.max)) note(g.name + ': chakra cost out of range: ' + g.chakra);
-}
-N.reactions.forEach((r, i) => {
-  if (!vfx.includes("g('r0" + (i + 1) + "'")) note('no effect picture for reaction ' + r.name);
-  if (G.reactionOf(r.pair[0], r.pair[1]) !== r || G.reactionOf(r.pair[1], r.pair[0]) !== r) note('reaction not found by its pair: ' + r.name);
-  for (const x of r.pair) { if (!G.ICONS[G.RX_ICON[x]] || !G.RX_COL[x]) note('no icon or colour for element ' + x); if (!D.gems.some(g => (g.rx || []).includes(x))) note('no gem brings the element ' + x); }
-});
-for (const k of N.kits) for (const s of D.sins) {
-  const p = k.presets[s.name]; if (!p) { note('kit ' + k.name + ' has no build for ' + s.name); continue; }
-  if (!(k.live[s.name] > 0)) note('kit ' + k.name + ' has no fight score for ' + s.name);
-  for (const lo of p.levels) {
-    if (!lo.gems.length || lo.gems.length > E.slotsAt(lo.L)) note(k.name + ' ' + s.name + ' L' + lo.L + ': wrong number of gems');
-    for (const n of lo.gems) { const g = E.GEM.get(n); if (!g) note(k.name + ': unknown gem ' + n); else { if (g.lvl > lo.L) note(k.name + ' L' + lo.L + ': ' + n + ' needs level ' + g.lvl); if (!E.gemFitsWeapon(g, 'ดาบ', true)) note(k.name + ': ' + n + ' does not fit a sword'); } }
-    for (const n in lo.runes) for (const r of lo.runes[n]) if (!E.runesFor(n).some(x => x.name === r)) note(k.name + ' L' + lo.L + ': rune ' + r + ' does not fit ' + n);
-  }
 }
 // XP curve sanity
 for (let L = 1; L < 99; L++) if (!(G.xpNeed(L) > 0) || G.xpNeed(L + 1) < G.xpNeed(L)) { note('xp curve not rising at ' + L); break; }

@@ -22,7 +22,7 @@
 
   // ------------------------------------------------------------------ build helpers
   G.applyLoadout = pl => {
-    const lo = G.loadoutOf(pl);
+    const lo = G.loadoutFor(pl.sin, pl.level);
     pl.gems = lo.gems.slice(); pl.runes = JSON.parse(JSON.stringify(lo.runes));
   };
   G.autoBuild = pl => {
@@ -140,17 +140,16 @@
     banner(f === 4 ? 'ห้องบอส' : d.name + ' · ชั้น ' + f, first ? 'เดิน WASD/ลูกศร (มือถือลากนิ้วซ้าย) · ตีและใช้สกิลเอง · Space หลบ' : f === 4 ? (G.W.bossDef ? G.W.bossDef.name + ' · หลบวงแดง' : '') : (f === 2 ? 'มีอีลิทรออยู่' : f === 3 ? 'มินิบอสเฝ้าทางออก' : 'มอน Lv ' + G.W.monLevel));
     G.paused = false;
   }
-  function banner(a, b, kind) {
+  function banner(a, b) {
     const el = document.getElementById('banner');
     el.innerHTML = '<b>' + G.esc(a) + '</b><span>' + G.esc(b || '') + '</span>';
-    el.classList.toggle('ult', kind === 'ult'); el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+    el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
   }
   G.banner = banner;
 
   G._endFloor = W => endFloor(W);
   function endFloor(W) {
     const run = G.run, t = run.totals, pl = G.pl;
-    t.stat = G.addStat(t.stat, W.stat); t.log = W.log.slice(-200);
     t.dmgBy = t.dmgBy || {}; for (const k in (W.dmgBy || {})) t.dmgBy[k] = (t.dmgBy[k] || 0) + W.dmgBy[k];
     t.kills += W.kills; t.xp += W.xpGained; t.gold += W.goldGained; t.items.push(...W.itemsFound); t.levels += W.levelUps || 0; t.t += W.t;
     pl.stats.kills += W.kills;
@@ -202,29 +201,12 @@
         buttons: [G.el('button', { onclick: () => G.startRun(run.dungeon, run.difIndex) }, 'ลงซ้ำ'), G.el('button', { class: 'primary', onclick: () => UI.town('items') }, 'กลับเมือง')] });
     }
   }
-  // reactions, clones, shields and interrupts of all floors together
-  G.addStat = (q, s) => {
-    q = q || G.newStat(); if (!s) return q;
-    for (const k in s.rx) { const a = q.rx[k] = q.rx[k] || { n: 0, hits: 0 }; a.n += s.rx[k].n; a.hits += s.rx[k].hits; }
-    for (const k in s.casts) q.casts[k] = (q.casts[k] || 0) + s.casts[k];
-    for (const o of ['clone', 'chakra']) for (const k in s[o]) q[o][k] = (q[o][k] || 0) + s[o][k];
-    for (const k of ['heal', 'absorb', 'cc', 'cut', 'dodged']) q[k] += s[k] || 0;
-    return q;
-  };
-  function ninjaRows(t, tot) {
-    const s = t.stat, rows = []; if (!s) return rows;
-    const rx = Object.entries(s.rx).sort((a, b) => b[1].n - a[1].n); if (rx.length) rows.push(['คอมโบธาตุ', rx.map(([k, v]) => k + ' ×' + v.n).join(' · ')]);
-    if (s.clone.made) rows.push(['ร่างแยก', 'เรียก ' + s.clone.made + ' ตัว · ดาเมจ ' + Math.round(s.clone.dmg / Math.max(1, tot) * 100) + '% · รับแทน ' + G.fmt(s.clone.took)]);
-    if (s.absorb > 0) rows.push(['โล่กันดาเมจ', G.fmt(s.absorb)]);
-    if (s.cut) rows.push(['ตัดท่าศัตรู', s.cut + ' ครั้ง']);
-    return rows;
-  }
   function summaryRows(t) {
     const tot = Object.values(t.dmgBy || {}).reduce((a, b) => a + b, 0);
     const by = Object.entries(t.dmgBy || {}).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => ['· ' + k, G.fmt(v) + ' (' + Math.round(v / Math.max(1, tot) * 100) + '%)']);
-    return [['เวลา', Math.floor(t.t / 60) + ' นาที ' + Math.round(t.t % 60) + ' วิ'], ['ฆ่ามอน', t.kills], ['XP', G.fmt(t.xp) + (t.levels ? ' (เลเวลอัป ' + t.levels + ')' : '')], ['ทอง', G.fmt(t.gold)], ['ไอเท็ม', t.items.length], ...ninjaRows(t, tot), ...(by.length ? [['ดาเมจรวม', G.fmt(tot)]].concat(by) : [])];
+    return [['เวลา', Math.floor(t.t / 60) + ' นาที ' + Math.round(t.t % 60) + ' วิ'], ['ฆ่ามอน', t.kills], ['XP', G.fmt(t.xp) + (t.levels ? ' (เลเวลอัป ' + t.levels + ')' : '')], ['ทอง', G.fmt(t.gold)], ['ไอเท็ม', t.items.length], ...(by.length ? [['ดาเมจรวม', G.fmt(tot)]].concat(by) : [])];
   }
-  G.leaveRun = () => { if (!G.W) return; G.W.over = { win: false, left: true }; G.paused = false; const t = G.run.totals; t.items.push(...G.W.itemsFound); G.save(); const train = G.W.kind === 'dummy'; G.W = null; UI.town(train ? null : 'items'); };
+  G.leaveRun = () => { if (!G.W) return; G.W.over = { win: false, left: true }; G.paused = false; const t = G.run.totals; t.items.push(...G.W.itemsFound); G.save(); G.W = null; UI.town('items'); };
 
   G.pause = (on) => {
     if (!G.W) return;
@@ -278,7 +260,6 @@
     if (W.hitstop > 0) { W.hitstop -= dt; return; }
     W.t += dt;
     G.updatePlayer(W, dt, input);
-    G.updateAllies(W, dt);
     G.updateMonsters(W, dt);
     G.updateShared(W, dt);
     G.updateFloor(W, dt);

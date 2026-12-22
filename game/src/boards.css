@@ -46,13 +46,6 @@ input[type=search] { width: 100%; font-size: 16px; background: rgba(12,4,18,.55)
 .gb-gem[hidden], .gb-rune[hidden], .gb-foot[hidden] { display: none; }
 .gb-foot { display: flex; gap: 12px; align-items: center; background: #4a2258; border-radius: 16px; padding: 12px; margin-top: 8px; flex: none; } .gb-foot .tx { flex: 1; } .gb-foot canvas { flex: none; } .gb-foot b { color: var(--cream); font-size: 17px; } .gb-foot small { display: block; } .gb-foot p { font-size: 15px; line-height: 1.45; margin: 3px 0; max-height: 4.4em; overflow: auto; } .gb-foot button { min-height: 46px; flex: none; }
 
-.gb-sets { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; } .gb-sets .ninja { display: inline-flex; gap: 6px; align-items: center; background: #1c1030; color: #e4d2ff; border: 2px solid #9a6cff; font-weight: 700; } .gb-sets .ninja.on { background: #8a5cf6; color: #fff; }
-.tags, .rxs { display: flex; flex-wrap: wrap; gap: 6px; } .tags span { background: rgba(154,108,255,.24); color: #ecdfff; border-radius: 99px; padding: 2px 11px; font-size: 14px; }
-.rxs span { display: inline-flex; align-items: center; gap: 2px; background: rgba(12,4,18,.42); border-radius: 99px; padding: 3px 11px 3px 4px; font-size: 14px; color: #cdb9d6; } .rxs span b { margin-left: 5px; font-weight: 600; } .rxs span.on { background: rgba(255,214,90,.2); color: #ffeeb0; } .rxs .rxi { vertical-align: 0; }
-.gb-kits { display: grid; gap: 12px; } .gb-kit { background: rgba(255,240,214,.07); border-radius: 18px; padding: 14px 16px; display: grid; gap: 9px; } .gb-kit.on { background: rgba(154,108,255,.26); }
-.gb-kit .kh { display: flex; gap: 4px 10px; align-items: baseline; flex-wrap: wrap; } .gb-kit .kh b { font: 400 22px/1.2 Chonburi, Sarabun, serif; color: var(--cream); } .gb-kit .fit { background: #2f8f5a; color: #eafff0; border-radius: 99px; padding: 1px 10px; font-size: 13px; font-weight: 700; } .gb-kit .fit.mid { background: #8a6420; color: #fff3d0; } .gb-kit .fit.low { background: #54435f; color: #e0d0ea; }
-.gb-kit .kg { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; } .gb-kit .kg span { display: grid; justify-items: center; gap: 3px; text-align: center; } .gb-kit .kg small { font-size: 12px; line-height: 1.2; } .gb-kit .kg .far { opacity: .42; }
-.gb-kit > .gold { min-height: 44px; } .gb-try { width: 100%; margin-top: 14px; min-height: 46px; background: #8a5cf6; border: 0; color: #fff; font-weight: 700; } .gb-undo { width: 100%; margin-top: 8px; min-height: 44px; background: none; border: 1.5px solid rgba(255,226,170,.5); color: var(--cream); }
 @media (max-width: 860px) and (min-height: 521px) {
   .gb { grid-template-columns: minmax(0, 1fr); gap: 12px; } .gb-left { position: static; } .gb-board { width: min(100%, 520px); } .gb-dps b { font-size: 24px; }
   .gb-side { margin: 0 -4px; } .gb.picking .gb-side { position: fixed; z-index: 12; left: 0; right: 0; bottom: 0; margin: 0; height: 66dvh; border-radius: 24px 24px 0 0; background: #2a1236; padding: 14px 14px max(12px, env(safe-area-inset-bottom)); box-shadow: 0 -14px 40px rgba(0,0,0,.55); }
@@ -74,7 +67,7 @@ input[type=search] { width: 100%; font-size: 16px; background: rgba(12,4,18,.55)
 }
 
 /* stained-glass tree */
-#town[data-tab=tree] .hdr, #town[data-tab=tree] .tabs { position: relative; z-index: 3; } #town[data-tab=tree] .panel { pointer-events: none; } #town[data-tab=tree] .tabs { pointer-events: none; } #town[data-tab=tree] .panel button, #town[data-tab=tree] .panel input, .tv-cv, .tv-card, #town[data-tab=tree] .tabs button { pointer-events: auto; }
+#town[data-tab=tree] .hdr, #town[data-tab=tree] .tabs { position: relative; z-index: 3; } #town[data-tab=tree] .panel { pointer-events: none; } #town[data-tab=tree] .panel button, #town[data-tab=tree] .panel input, .tv-cv, .tv-card, #town[data-tab=tree] .tabs { pointer-events: auto; }
 #town[data-tab=tree] .hdr { text-shadow: 0 1px 4px #14061c; } #town[data-tab=tree] .panel { min-height: 0; height: 100%; } #town[data-tab=tree] .tbody { flex: 1; min-height: 0; }
 .tv { position: absolute; inset: 0; overflow: hidden; } .tv-cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; } .tv-cv:active { cursor: grabbing; }
 .tv::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 190px; background: linear-gradient(rgba(20,8,28,.9), rgba(20,8,28,.62) 55%, rgba(20,8,28,0)); pointer-events: none; }

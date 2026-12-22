@@ -1,5 +1,5 @@
-// ===================================================================== 7f. all gems: form, element, its own thing and numbers
-const [Fi,Ic,Bo,Po,Li,Da,St,Wi,Ea,Bl,Wa]=[0,1,2,3,4,5,6,7,8,9,10],UP=PI/2,DN=-PI/2,GEM={};
+// ===================================================================== 7f. all 230 gems: form, element, its own thing and numbers
+const [Fi,Ic,Bo,Po,Li,Da,St,Wi,Ea,Bl]=[0,1,2,3,4,5,6,7,8,9],UP=PI/2,DN=-PI/2,GEM={};
 const g=(id,form,el,p={},o={})=>GEM[id]={form,el,p,o};
 // starter and swordsman
 g('001','slash',St,{sw:'v',z:1.12,heavy:1});                  g('002','dash',Wi,{star:'leaf',w:.26});
@@ -141,17 +141,6 @@ g('225','guard',Bl,{st:'blood',boom:1,sign:'drop'});
 g('226','shoot',Wi,{pr:'crescent',z:.01,wave:1.0,m:'pierce'},{pose:'swing',T:.6});g('227','field',Wi,{me:1,whirl:1,nospike:1,r:2.1,pr:'leaf',pn:7});
 g('228','flurry',Wi,{n:8,pr:'leaf'},{gap:.06});               g('229','dash',Wi,{twin:1,w:.36,star:'swirl'});
 g('230','aura',Wi,{pr:'swirl',st:'dance',op:'leaf'});
-// ninja (design/ninja): two of each school
-g('231','shoot',Wa,{pr:'orb',z:.82,m:'pierce',tw:.46,spiral:1},{T:.7});g('232','guard',Ea,{st:'stone'},{T:1.6});
-g('233','spin',Wi,{n:3,r:2.35,pr:'boot',pn:2,ps:.42,rows:[[1.0,1,.46,.02],[1.55,.85,.22,-.08],[.6,.9,.16,.1]]},{T:.95,shake:.05});g('234','fist',Ea,{pr:'fist',z:1.75,orbs:0},{c:.24,T:.8,shake:.1,stop:.09});
-g('235','trap',Da,{pr:'eye',cage:1,eye:'eye',h:.9,sn:10,lean:.2},{T:1.9,shake:.03});g('236','curse',Da,{pr:'ofuda',pe:4,py:1.75,pz:.66,pa:-.12,st:'chain'},{T:1.6});
-g('237','nova',Da,{at:1,pr:'mask',pz:1.0,r:2.4,h:2.3,sn:18},{T:.95,shake:.12,stop:.08});g('238','flurry',Da,{n:4},{gap:.13,T:1.05});
-g('239','slash',Bo,{sw:'dh',z:1.22},{gap:.09,T:.5});g('240','flurry',Da,{n:8,pr:'crescent',fin:1},{big:1,gap:.1,T:1.8});
-// elemental reactions (game/src/51_status.js)
-g('r01','nova',Fi,{at:1,pr:'swirl',pz:1.2,r:2.3,h:2.4,sn:18},{c:.06,T:.62});g('r02','bolts',Bo,{n:1,at:[0]},{c:.05,T:.5});
-g('r03','nova',Ic,{at:1,r:1.15,h:2.3,sn:10,lean:.35},{c:.05,T:.95});g('r04','nova',Ea,{at:1,r:1.45,h:1.35,sn:12},{c:.05,T:.7});
-g('r05','trap',Wi,{pr:'leaf',cage:1,h:1.25,sn:11},{c:.02,T:1.45,wait:.1});g('r06','field',Ic,{puffs:Ic,nospike:1,r:2.1,pd:20,pdk:0},{hs0:1,T:1.5});
-g('r07','nova',Fi,{at:1,r:1.05,h:1.0,sn:9,lean:.2},{c:.05,T:.8});                                                              // the flames of lava
 // who holds what
 const WP={'นักธนู':'bow','เรนเจอร์':'bow','นักล่าหมาป่า':'bow','มือปืน':'gun','อัศวิน':'sword','พาลาดิน':'sword','อัศวินมังกร':'spear','พระ':'staff','บิชอป':'staff','นักพรต':'fist','โจร':'dagger','นักฆ่า':'dagger','นินจา':'dagger','จอมเวท':'staff','อาร์คเมจ':'staff','จอมเวทไฟ':'staff','จอมเวทน้ำแข็ง':'staff','วอร์ล็อกตะเกียง':'lamp','ผู้จุดตะเกียง':'lamp','ผู้เลี้ยงดวงไฟ':'lamp','นักดาบ':'katana','นักเดินทาง':'katana','ซามูไร · Moonblade':'katana','ซามูไรเลือด · Crimson Ronin':'katana','ซามูไรลม · Tempest Ronin':'katana','เบอร์เซิร์กเกอร์':'axe','ยมทูต':'scythe','นักเชิดหุ่น':'fist','นักกวี':'lute'};
 for(const d of DATA){const q=GEM[d.id];if(!q)throw new Error('no effect for '+d.id);q.w=q.o.w||WP[d.cls];if(q.form==='shoot'&&/arrow|leaf|star4|fang/.test(q.p.pr||''))q.w='bow';if(q.p.gun)q.w='gun';if(q.form==='sig')q.w='glaive';if(q.form==='fist')q.w='fist';if(q.form==='roar')q.w=q.w||'fist'}

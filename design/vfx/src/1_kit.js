@@ -1,6 +1,6 @@
 // ===================================================================== 7b. element kit: the same few verbs, spoken ten ways
 const W0=pack(255,255,255);
-const G_=[-7,17,16,22,-2,1,14,-1,24,20,21],KD=[[1,1,0],[2,2,0],[3,3,0],[4,7,7],[5,5,0],[6,6,8],[0,0,8],[9,9,0],[8,8,8],[7,7,10],[7,7,4]];
+const G_=[-7,17,16,22,-2,1,14,-1,24,20],KD=[[1,1,0],[2,2,0],[3,3,0],[4,7,7],[5,5,0],[6,6,8],[0,0,8],[9,9,0],[8,8,8],[7,7,10]];
 function spray(el,x,y,n,a0,a1,v0,v1,z=.2,life=.3,o){for(let i=0;i<n;i++){const a=rr(a0,a1),v=v0+(v1-v0)*pow(R(),1.5),k=KD[el][floor(R()*3)];emit(k,el,x+cos(a)*.15,y+sin(a)*.15,cos(a)*v,sin(a)*v,big(z*.28,z),rr(life*.55,life*1.15),Object.assign({dr:3,g:G_[el],vr:rr(-13,13)},o))}}
 const inflow=(el,x,y,dt,rate,r=1.5,z=.11)=>every('in'+el,dt,rate,()=>{const a=rr(0,TAU),q=rr(.5,1)*r;emit(KD[el][0],el,x+cos(a)*q,max(.04,y+sin(a)*q*.8),-cos(a)*q*6,-sin(a)*q*4.8,big(z*.35,z),.16,{dr:.8,vr:rr(-8,8)})});
 const ink=(el,core=.34,mid=.74,al=1,er=0)=>{const e=EL[el];el===DARK?pen(VOID,e.M,0,mid*.86,al,er):pen(e.M,e.E,core,mid,al,er)};
@@ -19,7 +19,6 @@ function spike(el,x,y,a,h,w,er=0,sd=0,bend=0){if(h<.02||er>1.02)return;const e=E
  else if(el===PHYS){pen(e.M,e.E,.0,.76,1,er);fan(...Q(.55,0),[Q(0,-w*.5),Q(.7,-w*.55),Q(1,0),Q(.62,w*.45),Q(0,w*.35)]);pen(W0,W0,0,2,1,er);strip([[...Q(.06,-w*.2),w*.05],[...Q(.66,-w*.26),w*.1],[...Q(.96,0),0]])}
  else if(el===WIND){const p=[];for(let i=0;i<=16;i++){const u=i/16,k=max(0,u-.6)/.4,r=h*.17*(1-k*.55),b=(sd%2?1:-1),t=u<.6?[u/.6*.78,sin(u*4)*w*.4*b]:[.78+sin(k*5.2)*r/h,b*(1-cos(k*5.2))*r+sin(2.4)*w*.4*b];p.push([...Q(t[0],t[1]+bend*h*u),w*.36*pow(sin(PI*min(1,u*.9+.08)),.7)])}ink(WIND,.4,.76,1,er);strip(p)}
  else if(el===EARTH){pen(e.E,e.E,0,2,1,er);fan(...Q(.4,0),[Q(-.05,-w*.8),Q(.55,-w*.72),Q(.95,-w*.22),Q(1.03,w*.12),Q(.6,w*.74),Q(-.05,w*.82)]);pen(e.X,e.X,0,2,1,er);fan(...Q(.42,.1*w),[Q(0,-w*.62),Q(.54,-w*.54),Q(.92,-w*.1),Q(.58,w*.56),Q(0,w*.64)]);pen(e.M,e.M,0,2,1,er);tri(Q(0,-w*.05),Q(.55,w*.12),Q(0,w*.62));tri(Q(0,w*.62),Q(.55,w*.12),Q(.58,w*.56));tri(Q(.55,w*.12),Q(.92,-w*.1),Q(.58,w*.56))}
- else if(el===WATER){pen(e.M,e.E,0,.74,1,er);strip([[...Q(-.05,0),w*1.2],[...Q(.2,bend*.05*h+wb*w*.22),w*.84],[...Q(.46,bend*.28*h-wb*w*.22),w*.46],[...Q(.7,bend*.58*h),w*.62],[...Q(.88,bend*.88*h),w*.5],[...Q(1.02,bend*h),0]]);pen(e.W,e.W,0,2,.95,er);strip([[...Q(.05,-w*.32),w*.1],[...Q(.42,bend*.24*h-w*.16),w*.15],[...Q(.84,bend*.8*h-w*.14),0]])}
  else{ink(BLOOD,.22,.7,1,er);strip([[...Q(-.03,0),w*1.05],[...Q(.3,bend*.05*h+w*.35),w*.72],[...Q(.62,bend*.4*h+w*.42),w*.42],[...Q(.86,bend*.8*h),w*.2],[...Q(1,bend*h-w*.3),0]])}}
 
 // blade: the body of a cut along any path. at(u,k) = [x, y, outward angle], u 0 tail .. 1 head
@@ -35,7 +34,6 @@ function blade(el,at,w,f,sd=0,o={}){const e=EL[el],n=o.n||24,er=gone(f),sg=o.sg|
  else if(el===POISON){pen(e.M,e.E,0,.68,1,er);body(1,0,0);pen(e.X,e.X,0,2,.9,er);body(.28,.75,0);pen(e.W,e.W,0,2,1,er);body(.13,-.8,0);teeth(7,(u,h,p,i)=>spike(POISON,p[0],p[1]-w*.4*pr(u),-PI/2+(h-.5)*.3,w*(.9+2.1*h)*(.5+f*.9)*pr(u),w*.17*(.6+h),er,i))}
  else if(el===LIGHT){pen(e.M,e.E,.44,.76,1,er);body(.82,0,-.4);teeth(11,(u,h,p,i)=>{ink(LIGHT,.4,.74,1,er);const a=p[2]+sg*.38,l=w*(1.1+2.7*(i%2?h:h*.4))*pow(pr(u),.5);strip([[p[0],p[1],w*.16],[p[0]+cos(a)*l*.35,p[1]+sin(a)*l*.35,w*.2],[p[0]+cos(a)*l,p[1]+sin(a)*l,0]])});pen(e.W,e.E,.6,.8,1,er);body(.12,-1.5,0)}
  else if(el===EARTH){const m=o.m||11;for(let i=0;i<m;i++){const u=(i+.6)/m,p=at(u,(H1(i+sd)-.5)*w*.5),z=w*(.55+.75*H1(i*3+sd))*pow(pr(u),.6);spike(EARTH,p[0]-cos(p[2])*z*.6,p[1]-sin(p[2])*z*.6-f*f*.8,p[2]+sg*(.5+.5*H1(i)),z*1.8,z*.55,er,i)}ink(EARTH,.4,.75,.95,er);body(.16,-1.2,0)}
- else if(el===WATER){pen(e.M,e.E,0,.74,1,er);body(1,0,-.3);pen(e.X,e.X,0,2,.8,er);body(.26,.6,0);pen(e.W,e.W,0,2,1,er);body(.17,-.92,0);body(.07,-.35,0);teeth(9,(u,h,p,i)=>{const a=p[2]+sg*.55,l=w*(.6+1.5*h)*(1+f);spike(WATER,p[0],p[1],a,l,w*.26*(.5+h),er,i,sg*.25);if(h>.4){const d=l*1.4+f*.4,x=p[0]+cos(a)*d,y=p[1]+sin(a)*d-f*f*.6;pen(e.W,e.M,.3,.7,1,er);fan(x,y,ell(x,y,w*.13*h,w*.13*h,9))}})}
  else if(el===BLOOD){ink(BLOOD,.24,.72,1,er);body(1,0,-.4);pen(e.D,e.D,0,2,.8,er);body(.2,.72,0);teeth(8,(u,h,p,i)=>{const a=p[2]+sg*.7,l=w*(.8+1.6*h)*(1+f);spike(BLOOD,p[0],p[1],a,l,w*.3*(.5+h),er,i,sg*.2);if(h>.35){ink(BLOOD,.25,.7,1,er);const d=l*1.35+f*.3,x=p[0]+cos(a)*d,y=p[1]+sin(a)*d-f*f*.5,z=w*.26*h;strip([[x-cos(a)*z*2.4,y-sin(a)*z*2.4,0],[x-cos(a)*z*.4,y-sin(a)*z*.4,z*.7],[x+cos(a)*z*.6,y+sin(a)*z*.6,z*.62],[x+cos(a)*z*1.1,y+sin(a)*z*1.1,0]])}})}
  else{pen(e.M,e.E,.46,.78,1,er);body(.86,0,-.55);pen(W0,W0,0,2,1,er);body(.13,-1.15,0);ink(PHYS,.5,.8,.95,er*1.1);body(.09,1.5,0);body(.05,2.3,0)}}
 // a swing = a blade on an arc. a0 -> a1 in radians, sq flattens it, tilt turns it
@@ -49,11 +47,10 @@ function puff(el,x,y,r,er=0,sd=0,dark=0){const e=EL[el];if(er>1||r<.02)return;P.
 
 // impact: what a hit looks like, by element. k runs 0..1
 function impact(el,x,y,r,k,sd=0,front=true){if(k<0||k>=1)return;const e=EL[el],g=oE(min(1,k*1.5)),er=gone(inv(.25,1,k));
- if(!front){if([ICE,EARTH,DARK,BLOOD,POISON,FIRE,WATER].includes(el))for(let i=0;i<7;i++){const a=i/7*TAU+H1(i+sd)*.6;spike(el,x+cos(a)*r*.08,y+sin(a)*r*.08,a,r*(.62+.6*H1(i*2+sd))*g,r*.115*(1+H1(i)),er,i+sd,(H1(i+3)-.5)*.3)}return}
+ if(!front){if([ICE,EARTH,DARK,BLOOD,POISON,FIRE].includes(el))for(let i=0;i<7;i++){const a=i/7*TAU+H1(i+sd)*.6;spike(el,x+cos(a)*r*.08,y+sin(a)*r*.08,a,r*(.62+.6*H1(i*2+sd))*g,r*.115*(1+H1(i)),er,i+sd,(H1(i+3)-.5)*.3)}return}
  if(el===DARK){for(let i=0;i<8;i++){const a=i/8*TAU+H1(i+sd)*.5,l=r*(.5+.55*H1(i+sd))*g;pen(e.M,e.E,.5,.8,1,er);line(x+cos(a)*l*.3,y+sin(a)*l*.3,x+cos(a)*l*1.25,y+sin(a)*l*1.25,0,0,r*.045*(1-k))}burst(DARK,x,y,r*.62,k,6,1,sd);if(r>1.6)shock(DARK,x,y,r*g,.07*r,1,k)}
  else if(el===BOLT){for(let i=0;i<7;i++){const a=i/7*TAU+H1(i+sd),l=r*(.6+.6*H1(i*3+sd))*g;ink(BOLT,.42,.74,1,er);strip(zig(x,y,x+cos(a)*l,y+sin(a)*l,5,.14*r,i+sd+floor(T0*28)).map((q,j)=>[q[0],q[1],r*.065*(1-j/5.5)]))}burst(BOLT,x,y,r*.7,k,8,1,sd)}
  else if(el===LIGHT){pen(e.M,e.E,.45,.76,1,er);for(let i=0;i<4;i++){const a=i*PI/2,l=r*(i%2?1.25:.95)*g;line(x-cos(a)*.02,y-sin(a)*.02,x+cos(a)*l,y+sin(a)*l,r*.09*(1-k),0,r*.055*(1-k))}burst(LIGHT,x,y,r*.6,k,8,1,sd);for(let i=0;i<4;i++){const a=i*PI/2+PI/4,l=r*.72*g;ink(LIGHT,.4,.74,1,er);line(x+cos(a)*l*.6,y+sin(a)*l*.6,x+cos(a)*l*1.25,y+sin(a)*l*1.25,0,0,r*.05*(1-k))}}
- else if(el===WATER){const m=11;for(let i=0;i<m;i++){const a=-.35+i/(m-1)*(PI+.7),h=H1(i*3+sd),L=r*(.62+.75*h)*g;spike(WATER,x+cos(a)*r*.16,y-r*.12+sin(a)*r*.12,a,L,r*.15*(.7+.6*h),er,i+sd,-cos(a)*(.25+.5*k));if(i%2===0){const d=L*(1.15+.5*k),q=r*.075*(1-k*.6)*(.6+h),X=x+cos(a)*d,Y=y-r*.12+sin(a)*d-k*k*r*.55;pen(e.W,e.M,.3,.72,1,er);fan(X,Y,ell(X,Y,q,q*1.15,10))}}pen(e.W,e.M,.5,.8,1,er);strip(Array.from({length:26},(_,i)=>{const a=i/26*TAU;return[x+cos(a)*r*.95*g,y-r*.35+sin(a)*r*.26*g,r*.055*(1-k)]}),0,true)}
  else if(el===WIND){for(let i=0;i<4;i++){const a=i/4*TAU+.5+k*1.2;spike(WIND,x+cos(a)*r*.12,y+sin(a)*r*.12,a,r*1.05*g,r*.13,er,i+sd)}burst(WIND,x,y,r*.55,k,6,1,sd)}
  else if(el===PHYS){burst(PHYS,x,y,r,k,7,1,sd);const a=.7+H1(sd)*1.2;pen(W0,e.E,.6,.82,1,er);for(const s of[a,a+PI/2+.2])line(x-cos(s)*r*g,y-sin(s)*r*g,x+cos(s)*r*g,y+sin(s)*r*g,0,0,r*.045*(1-k));if(r>1.35)shock(PHYS,x,y,r*.82*g,.05*r,1,k)}
  else{burst(el,x,y,r*(el===FIRE?.95:.72),k,el===ICE?6:7,1,sd);if(el===ICE)shock(el,x,y,r*1.0*g,.06*r,1,k);else if(el!==POISON){for(let i=0;i<9;i++){const a=i/9*TAU+H1(i+sd)*.5,l=r*(.75+.5*H1(i*2+sd))*g,z=r*.07*(1-k)*(.6+H1(i));ink(el,.36,.74,1,er);line(x+cos(a)*l*.72,y+sin(a)*l*.72,x+cos(a)*l*1.15,y+sin(a)*l*1.15,0,0,z)}}else for(let i=0;i<5;i++){const a=i*1.3+sd,l=r*(.7+.5*H1(i+sd))*g;ink(POISON,.2,.7,1,er);fan(x+cos(a)*l,y+sin(a)*l,ell(x+cos(a)*l,y+sin(a)*l,r*.10*(1-k),r*.10*(1-k),10))}}}
@@ -62,13 +59,13 @@ function erupt(el,x,r,k,f,front,o={}){if(k<=0||f>=1)return;const n=o.n||15,H=o.h
  }
 // decal: what the element leaves on the ground
 function decal(el,x,r,k,f,sd=0){if(k<=0||f>=1)return;const e=EL[el],g=oE(cl(k)),er=gone(f);P.sd=sd%7;const R0=r*g,sh=(q,fn,m=40)=>Array.from({length:m},(_,i)=>{const a=i/m*TAU,l=fn(a,i);return[x+cos(a)*R0*q*l,-.03+sin(a)*R0*q*l*.19]});
- if(el===POISON||el===BLOOD||el===WATER){const fn=a=>1+.10*sin(a*3+1+sd)+.08*sin(a*7+2.3)+.03*sin(a*4+T0*9);pen(e.E,e.D,0,.9,1,er);fan(x,-.03,sh(1.05,fn));pen(e.M,e.E,0,.86,1,er);fan(x,-.03,sh(.9,fn));pen(e.X,e.X,0,2,.85,er);fan(x+R0*.12,-.05,sh(.5,a=>1+.12*sin(a*4+sd)))}
+ if(el===POISON||el===BLOOD){const fn=a=>1+.10*sin(a*3+1+sd)+.08*sin(a*7+2.3)+.03*sin(a*4+T0*9);pen(e.E,e.D,0,.9,1,er);fan(x,-.03,sh(1.05,fn));pen(e.M,e.E,0,.86,1,er);fan(x,-.03,sh(.9,fn));pen(e.X,e.X,0,2,.85,er);fan(x+R0*.12,-.05,sh(.5,a=>1+.12*sin(a*4+sd)))}
  else if(el===EARTH||el===PHYS||el===DARK||el===FIRE){for(let i=0;i<9;i++){const a=i/9*TAU+H1(i+sd)*.5,l=R0*(.6+.55*H1(i*3+sd)),p=zig(x+cos(a)*.1,-.03,x+cos(a)*l,-.03+sin(a)*l*.19,5,.05,i+sd).map((q,j)=>[q[0],q[1],(el===EARTH?.075:.05)*(1-j/5)*(.4+.6*abs(cos(a)))]);el===EARTH?pen(VOID,e.M,0,.55,1,er):pen(e.M,e.E,.35,.7,1,er);strip(p)}}
  else if(el===BOLT)for(let i=0;i<7;i++){const a=i/7*TAU+.4,l=R0*(.7+.4*H1(i+sd));ink(BOLT,.4,.74,1,er);strip(zig(x,-.02,x+cos(a)*l,-.03+sin(a)*l*.24,7,.10,i*9+floor(T0*18)).map((q,j)=>[q[0],q[1],.085*(1-j/7.5)]))}
  else if(el===ICE){pen(e.M,e.E,0,.82,.9,er);fan(x,-.03,sh(1,(a,i)=>(i%2?.62:1)*(.75+.45*H1(i+sd)),22))}
  else{ink(el,.42,.76,1,er);strip(sh(1,()=>1).map(p=>[p[0],p[1],.05]),0,true);strip(sh(.8,()=>1).map(p=>[p[0],p[1],.022]),0,true)}}
 // seal: our own magic circles, one geometry per element, drawn as it is cast
-const SN=[3,6,5,4,8,7,4,3,4,5,6],SS=[1,1,2,1,3,3,1,1,1,2,2];
+const SN=[3,6,5,4,8,7,4,3,4,5],SS=[1,1,2,1,3,3,1,1,1,2];
 function seal(el,x,y,r,k,er=0,o={}){if(k<=0||er>1)return;const fy=o.fy||.2,fx=o.fx||1,rt=(o.rot==null?T0*.7:o.rot),n=SN[el],half=o.half,w=(o.w||1)*r*.034,e=EL[el],pt=(a,q)=>[x+cos(a)*r*q*fx,y+sin(a)*r*q*fy],ok=a=>half==null||(sin(a)<0)===half;
  const ring=(q,wd,fr)=>{const m=ceil(48*cl(fr));let run=[];for(let i=0;i<=m;i++){const a=i/48*TAU+PI*.02,ps=pt(a,q);if(!ok(a-.001)){if(run.length>1)strip(run);run=[];continue}run.push([ps[0],ps[1],wd*(fy<.5?.45+.55*abs(cos(a)):1)])}if(run.length>1)strip(run)};
  el===DARK?pen(e.M,e.E,.4,.74,1,er):ink(el,.42,.74,1,er);P.sd=1;ring(1,w*1.25,k*1.3);ring(.86,w*.5,k*1.2-.1);ring(.36,w*.7,k*1.4-.4);const g=inv(.35,1,k);if(g<=0)return;

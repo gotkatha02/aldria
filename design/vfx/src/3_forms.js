@@ -120,7 +120,6 @@ D_('flurry',{tm:{c:.2,T:1.12,stop:.08,shake:.07,pose:'swing',melee:2.1,vanish:1}
  tick(t,dt){gIn(t,dt);if(t>K.c)once('v',()=>spray(el,SX(),1.2,16,0,TAU,2,8,.2,.3));onHits(t,(i,l)=>spray(el,TX(),1.4,l?30:8,0,TAU,4,14,l?.28:.16,.32))},
  draw(t,front){gather(el,t,front);each(t,(a,i,l)=>{const an=i*2.399+.4,f=inv(.02,l?.26:.16,a),k=inv(-.045,0,a);if(k<=0||f>=1)return;const s=cos(an)>0?1:-1;if(!front){const X=TX()+cos(an)*2.2,Y=.05+max(0,sin(an))*1.7;ghost(X-(X-TX())*oC(k)*.35,Y,el,.75,gone(f*1.1),-s,i%2?'swing':'thrust')}else{const L=2.3,c=cos(an+.35),n=sin(an+.35);cut(el,TX()+c*L,1.45+n*L*.75,TX()-c*L,1.45-n*L*.75,l?.32:.2,k,f,i,s)}});
   each(t,(a,i,l)=>impact(el,TX(),1.45,l?2.0:.8,inv(0,l?.2:.1,a),i,front));if(p.pr)for(let i=0;i<14;i++){const u=inv(K.c+.02*i*.6,K.T-.02,t),a=i*2.4+t*3;if(u>0&&u<1&&(sin(a)>0)!==front)prop(p.pr,TX()+cos(a)*(.6+1.8*u),1.4+sin(a)*.8+(.5-u)*1.6,a*2+t*4,.17+.16*H1(i),el,1,gone(inv(.6,1,u)))}
-  if(p.fin&&front){const a=t-K.h;for(const s of[-1,1])cut(el,TX()-3.5,1.55+s*1.9,TX()+3.5,1.55-s*1.9,.52,inv(-.05,0,a),inv(.06,.44,a),s+3,s);vring(el,TX(),1.55,3.3,inv(0,.36,a),.16);const u=inv(-.02,.05,a);if(u>0)prop('moon',TX(),4.1,0,1.25*oB(u),el,1,gone(inv(.12,.5,a)))}
   if(!front)decal(el,TX(),2.2,inv(K.h,K.h+.1,t),Kf(t))},
  lit:t=>L_(t,{I:1.5,r:2.8})}}});
 // a jump that ends in the ground

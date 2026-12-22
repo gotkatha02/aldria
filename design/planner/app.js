@@ -173,7 +173,6 @@
     if (g.cooldown_s) parts.push(`คูลดาวน์ ${g.cooldown_s} วิ`);
     if (g.sp_cost) parts.push(`SP ${g.sp_cost.L1}→${g.sp_cost.L20}`);
     if (g.reserve) parts.push(`จอง SP ${g.reserve}%`);
-    if (g.school) parts.push(g.chakra_reserve ? `จองจักระ ${g.chakra_reserve}` : g.chakra ? `จักระ ${g.chakra}` : 'ไม่เสียจักระ');
     if (g.damage) parts.push(`${g.damage.L1}→${g.damage.L20}% ${g.power} ${g.damage.kind}`);
     for (const f of g.effects) parts.push(`${f.label} ${f.L1}→${f.L20}`);
     return parts.map(esc).join(' · ') + `<br>${esc(g.desc)}${g.special.length ? ' · ' + g.special.map(esc).join(' · ') : ''}`;
@@ -238,32 +237,12 @@
   // ------------------------------------------------------------ passive tree
   const svg = $('tree');
   const nodeEl = new Map(), edgeEl = [];
-  const TREE_W = 2 * (Math.max(...D.tree.nodes.map(n => Math.hypot(n.x, n.y))) + 1.2);      // the whole tree with its labels
-  let vb = { x: -TREE_W / 2, y: -TREE_W / 2, w: TREE_W, h: TREE_W };
+  let vb = { x: -11.8, y: -11.8, w: 23.6, h: 23.6 };
   let selNode = null, searchHits = new Set();
 
   function buildTree() {
     const NS = 'http://www.w3.org/2000/svg';
     const ge = document.createElementNS(NS, 'g'), gn = document.createElementNS(NS, 'g'), gt = document.createElementNS(NS, 'g');
-    const defs = document.createElementNS(NS, 'defs'), two = new Map();
-    const fillOf = n => {                                   // a node that belongs to two sins is half and half
-      if (!n.sector2) return SIN_COL[n.sector];
-      const id = 'two' + n.sector + n.sector2;
-      if (!two.has(id)) {
-        two.set(id, 'half' + two.size);
-        const g = document.createElementNS(NS, 'linearGradient');
-        g.id = two.get(id);
-        const r = Math.hypot(n.x, n.y), dx = -n.y / r / 2, dy = n.x / r / 2;          // each colour on its own sin's side
-        g.setAttribute('x1', 0.5 - dx); g.setAttribute('y1', 0.5 - dy); g.setAttribute('x2', 0.5 + dx); g.setAttribute('y2', 0.5 + dy);
-        for (const [at, sin] of [[0, n.sector], [0.5, n.sector], [0.5, n.sector2], [1, n.sector2]]) {
-          const st = document.createElementNS(NS, 'stop');
-          st.setAttribute('offset', at); st.setAttribute('stop-color', SIN_COL[sin]);
-          g.appendChild(st);
-        }
-        defs.appendChild(g);
-      }
-      return `url(#${two.get(id)})`;
-    };
     for (const [a, b] of D.tree.edges) {
       const A = E.NODE.get(a), B = E.NODE.get(b);
       const l = document.createElementNS(NS, 'line');
@@ -281,28 +260,28 @@
         el = document.createElementNS(NS, 'circle');
         el.setAttribute('cx', n.x); el.setAttribute('cy', n.y); el.setAttribute('r', r);
       }
-      el.setAttribute('fill', fillOf(n));
+      el.setAttribute('fill', SIN_COL[n.sector]);
       el.dataset.id = n.id;
       const t = document.createElementNS(NS, 'title');
       t.textContent = n.name;
       el.appendChild(t);
       gn.appendChild(el); nodeEl.set(n.id, el);
-      if (n.kind === 'start') {                               // the sin's name at the rim, in line with its start
-        const len = Math.hypot(n.x, n.y), at = TREE_W / 2 - 0.75;
+      if (n.kind === 'keystone') {
+        const len = Math.hypot(n.x, n.y) || 1;
         const tx = document.createElementNS(NS, 'text');
-        tx.setAttribute('x', n.x / len * at); tx.setAttribute('y', n.y / len * at + 0.15);
+        tx.setAttribute('x', n.x + n.x / len * 0.95); tx.setAttribute('y', n.y + n.y / len * 0.95 + 0.15);
         tx.textContent = n.sector;
         gt.appendChild(tx);
       }
     }
-    svg.append(defs, ge, gn, gt);
+    svg.append(ge, gn, gt);
   }
 
   function setVB() { svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`); }
   function fitTree() {
     const r = svg.getBoundingClientRect();
     const aspect = r.width && r.height ? r.width / r.height : 1;
-    const size = TREE_W;
+    const size = 23.6;
     if (aspect >= 1) { vb.h = size; vb.w = size * aspect; } else { vb.w = size; vb.h = size / aspect; }
     vb.x = -vb.w / 2; vb.y = -vb.h / 2 - 0.4;
     setVB();
@@ -315,7 +294,7 @@
   }
   function zoomAt(f, cx, cy) {
     const p = cx == null ? { x: vb.x + vb.w / 2, y: vb.y + vb.h / 2 } : svgPoint(cx, cy);
-    const nw = Math.max(3, Math.min(TREE_W * 1.7, vb.w * f));
+    const nw = Math.max(3, Math.min(40, vb.w * f));
     const k = nw / vb.w;
     vb.x = p.x - (p.x - vb.x) * k; vb.y = p.y - (p.y - vb.y) * k; vb.w = nw; vb.h *= k;
     setVB();
@@ -357,7 +336,7 @@
       const p = E.pathTo(selNode, have);
       btn = p ? `<button type="button" data-act="tadd">เพิ่ม (+${p.length} แต้ม)</button>` : '';
     }
-    box.innerHTML = `<div><b style="color:${SIN_COL[n.sector]}">${esc(n.name)}</b> <span class="dim">· ${esc(NODE_KIND[n.kind])} · ฝั่ง${esc(n.sector + (n.sector2 ? 'กับ' + n.sector2 : ''))}</span><br>${esc(n.text)}</div>${btn}`;
+    box.innerHTML = `<div><b style="color:${SIN_COL[n.sector]}">${esc(n.name)}</b> <span class="dim">· ${esc(NODE_KIND[n.kind])} · ฝั่ง${esc(n.sector)}</span><br>${esc(n.text)}</div>${btn}`;
   }
 
   function treeAdd(id) {

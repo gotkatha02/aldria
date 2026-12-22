@@ -51,21 +51,14 @@ def tree_tables():
         L.append('| ตำแหน่ง | โหนดเด่น | ผล |')
         L.append('|---|---|---|')
         by_slot = {n['slot']: n for n in nodes if n['sector'] == sin and n['slot']}
-        for slot in ('A1', 'A2', 'B1', 'B2', 'B3', 'C1', 'C2', 'D1', 'D2', 'D3', 'E1', 'E2', 'F1', 'F2', 'F3', 'R1', 'R2'):
+        for slot in ('A1', 'A2', 'B1', 'B2', 'B3', 'C1', 'C2', 'D1', 'D2', 'D3'):
             n = by_slot[slot]
             L.append(f"| {slot} | {n['name']} | {n['text']} |")
-        for slot, where in (('K', 'คีย์สโตนวงใน'), ('K2', 'คีย์สโตนขอบนอก')):
-            k = by_slot[slot]
-            L.append(f"| {where} | **{k['name']}** | {k['text']} |")
+        k = by_slot['K']
+        L.append(f"| คีย์สโตน | **{k['name']}** | {k['text']} |")
         L.append('')
         L.append('โหนดเล็กของบาปนี้วนเป็น: ' + ', '.join(SMALL[x][0] for x in sec['small']))
         L.append('')
-    L.append('### ระหว่างบาป: วงป้องกันและคีย์สโตนคู่\n')
-    L.append('| ระหว่าง | วงป้องกัน | ผล | คีย์สโตนคู่ | ผล |')
-    L.append('|---|---|---|---|---|')
-    for sin in SECTORS:
-        g, x = (next(n for n in nodes if n['sector'] == sin and n['slot'] == slot) for slot in ('G', 'X'))
-        L.append(f"| {sin} กับ{g['sector2']} | {g['name']} | {g['text']} | **{x['name']}** | {x['text']} |")
     return '\n'.join(L)
 
 

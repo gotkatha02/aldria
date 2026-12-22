@@ -530,7 +530,7 @@
     14
    ],
    "hp_mult": 0.502,
-   "dmg_mult": 0.221,
+   "dmg_mult": 0.258,
    "melee": true,
    "interval": 1.2,
    "speed": 1.15,
@@ -538,7 +538,7 @@
     6,
     10
    ],
-   "dungeon_scale": 0.353,
+   "dungeon_scale": 0.413,
    "dungeon_hp_scale": 1.0,
    "data_hp_ratio": 0.24,
    "data_atk_ratio": 0.52,
@@ -567,13 +567,13 @@
    "at": [
     {
      "level": 1,
-     "hp": 114,
-     "basic_hit": 0.8,
+     "hp": 110,
+     "basic_hit": 1.0,
      "skills": {}
     },
     {
      "level": 14,
-     "hp": 214,
+     "hp": 217,
      "basic_hit": 3.1,
      "skills": {}
     }
@@ -596,7 +596,7 @@
     14
    ],
    "hp_mult": 1.506,
-   "dmg_mult": 0.41,
+   "dmg_mult": 0.48,
    "melee": true,
    "interval": 2.0,
    "speed": 0.75,
@@ -604,7 +604,7 @@
     1,
     2
    ],
-   "dungeon_scale": 0.353,
+   "dungeon_scale": 0.413,
    "dungeon_hp_scale": 1.0,
    "data_hp_ratio": 0.4,
    "data_atk_ratio": 0.58,
@@ -633,18 +633,18 @@
    "at": [
     {
      "level": 1,
-     "hp": 343,
-     "basic_hit": 1.6,
+     "hp": 331,
+     "basic_hit": 1.8,
      "skills": {
-      "slam": 3.1
+      "slam": 3.6
      }
     },
     {
      "level": 14,
-     "hp": 642,
+     "hp": 652,
      "basic_hit": 5.8,
      "skills": {
-      "slam": 11.7
+      "slam": 11.6
      }
     }
    ]
@@ -666,7 +666,7 @@
     14
    ],
    "hp_mult": 0.586,
-   "dmg_mult": 0.284,
+   "dmg_mult": 0.332,
    "melee": true,
    "interval": 1.4,
    "speed": 1.25,
@@ -674,7 +674,7 @@
     3,
     5
    ],
-   "dungeon_scale": 0.353,
+   "dungeon_scale": 0.413,
    "dungeon_hp_scale": 1.0,
    "data_hp_ratio": 0.58,
    "data_atk_ratio": 0.73,
@@ -703,18 +703,18 @@
    "at": [
     {
      "level": 1,
-     "hp": 134,
-     "basic_hit": 1.1,
+     "hp": 129,
+     "basic_hit": 1.3,
      "skills": {
-      "swoop": 1.9
+      "swoop": 2.3
      }
     },
     {
      "level": 14,
-     "hp": 250,
+     "hp": 254,
      "basic_hit": 4.0,
      "skills": {
-      "swoop": 7.3
+      "swoop": 7.2
      }
     }
    ]
@@ -735,14 +735,14 @@
     9,
     9
    ],
-   "hp_mult": 0.853,
-   "dmg_mult": 0.956,
+   "hp_mult": 0.88,
+   "dmg_mult": 0.934,
    "melee": true,
    "interval": 1.4,
    "speed": 0.95,
    "pack": null,
-   "dungeon_scale": 0.478,
-   "dungeon_hp_scale": 0.853,
+   "dungeon_scale": 0.467,
+   "dungeon_hp_scale": 0.88,
    "data_hp_ratio": 1.11,
    "data_atk_ratio": 1.0,
    "takes_from_element": {
@@ -783,10 +783,10 @@
    "at": [
     {
      "level": 9,
-     "hp": 3485,
-     "basic_hit": 8.7,
+     "hp": 3575,
+     "basic_hit": 8.3,
      "skills": {
-      "curse": 8.7
+      "curse": 8.3
      }
     }
    ]
@@ -807,14 +807,14 @@
     13,
     13
    ],
-   "hp_mult": 0.967,
-   "dmg_mult": 2.095,
+   "hp_mult": 1.036,
+   "dmg_mult": 2.197,
    "melee": true,
    "interval": 1.5,
    "speed": 0.95,
    "pack": null,
-   "dungeon_scale": 0.838,
-   "dungeon_hp_scale": 0.967,
+   "dungeon_scale": 0.879,
+   "dungeon_hp_scale": 1.036,
    "data_hp_ratio": 1.0,
    "data_atk_ratio": 1.0,
    "takes_from_element": {
@@ -867,11 +867,11 @@
    "at": [
     {
      "level": 13,
-     "hp": 5411,
-     "basic_hit": 27.5,
+     "hp": 5952,
+     "basic_hit": 25.1,
      "skills": {
-      "whirl": 16.5,
-      "curse": 27.5
+      "whirl": 15.0,
+      "curse": 25.1
      }
     }
    ]
@@ -892,14 +892,14 @@
     14,
     14
    ],
-   "hp_mult": 0.791,
-   "dmg_mult": 1.076,
+   "hp_mult": 0.818,
+   "dmg_mult": 1.147,
    "melee": true,
    "interval": 2.2,
    "speed": 0.75,
    "pack": null,
-   "dungeon_scale": 0.312,
-   "dungeon_hp_scale": 0.609,
+   "dungeon_scale": 0.332,
+   "dungeon_hp_scale": 0.629,
    "data_hp_ratio": 1.0,
    "data_atk_ratio": 1.0,
    "takes_from_element": {
@@ -956,12 +956,12 @@
    "at": [
     {
      "level": 14,
-     "hp": 17697,
-     "basic_hit": 15.3,
+     "hp": 18530,
+     "basic_hit": 13.8,
      "skills": {
-      "boss:หาวง่วง": 53.5,
-      "boss:เหวี่ยงเก้าอี้โยก": 61.2,
-      "boss:ยิงลูกซองนอนอยู่": 30.6
+      "boss:หาวง่วง": 48.4,
+      "boss:เหวี่ยงเก้าอี้โยก": 55.3,
+      "boss:ยิงลูกซองนอนอยู่": 27.6
      }
     }
    ]
@@ -983,7 +983,7 @@
     28
    ],
    "hp_mult": 0.595,
-   "dmg_mult": 0.299,
+   "dmg_mult": 0.292,
    "melee": true,
    "interval": 1.2,
    "speed": 1.15,
@@ -991,7 +991,7 @@
     6,
     10
    ],
-   "dungeon_scale": 0.442,
+   "dungeon_scale": 0.432,
    "dungeon_hp_scale": 1.0,
    "data_hp_ratio": 0.98,
    "data_atk_ratio": 0.93,
@@ -1018,14 +1018,14 @@
    "at": [
     {
      "level": 15,
-     "hp": 322,
-     "basic_hit": 4.5,
+     "hp": 334,
+     "basic_hit": 3.7,
      "skills": {}
     },
     {
      "level": 28,
-     "hp": 1037,
-     "basic_hit": 10.5,
+     "hp": 1084,
+     "basic_hit": 9.3,
      "skills": {}
     }
    ]
@@ -1047,7 +1047,7 @@
     28
    ],
    "hp_mult": 1.712,
-   "dmg_mult": 0.563,
+   "dmg_mult": 0.551,
    "melee": true,
    "interval": 2.0,
    "speed": 0.75,
@@ -1055,7 +1055,7 @@
     1,
     2
    ],
-   "dungeon_scale": 0.442,
+   "dungeon_scale": 0.432,
    "dungeon_hp_scale": 1.0,
    "data_hp_ratio": 0.9,
    "data_atk_ratio": 0.96,
@@ -1084,18 +1084,18 @@
    "at": [
     {
      "level": 15,
-     "hp": 928,
-     "basic_hit": 8.4,
+     "hp": 962,
+     "basic_hit": 7.0,
      "skills": {
-      "burrow": 21.1
+      "burrow": 17.5
      }
     },
     {
      "level": 28,
-     "hp": 2984,
-     "basic_hit": 19.8,
+     "hp": 3119,
+     "basic_hit": 17.6,
      "skills": {
-      "burrow": 49.6
+      "burrow": 44.1
      }
     }
    ]
@@ -1117,7 +1117,7 @@
     28
    ],
    "hp_mult": 0.603,
-   "dmg_mult": 0.378,
+   "dmg_mult": 0.37,
    "melee": false,
    "interval": 2.0,
    "speed": 0.85,
@@ -1125,7 +1125,7 @@
     2,
     3
    ],
-   "dungeon_scale": 0.442,
+   "dungeon_scale": 0.432,
    "dungeon_hp_scale": 1.0,
    "data_hp_ratio": 0.74,
    "data_atk_ratio": 0.9,
@@ -1152,18 +1152,18 @@
    "at": [
     {
      "level": 15,
-     "hp": 327,
-     "basic_hit": 5.7,
+     "hp": 339,
+     "basic_hit": 4.7,
      "skills": {
-      "spores": 3.4
+      "spores": 2.8
      }
     },
     {
      "level": 28,
-     "hp": 1051,
-     "basic_hit": 13.3,
+     "hp": 1099,
+     "basic_hit": 11.8,
      "skills": {
-      "spores": 8.0
+      "spores": 7.1
      }
     }
    ]
@@ -1184,14 +1184,14 @@
     23,
     23
    ],
-   "hp_mult": 0.778,
-   "dmg_mult": 0.742,
+   "hp_mult": 0.784,
+   "dmg_mult": 0.694,
    "melee": false,
    "interval": 1.4,
    "speed": 0.9,
    "pack": null,
-   "dungeon_scale": 0.436,
-   "dungeon_hp_scale": 0.864,
+   "dungeon_scale": 0.408,
+   "dungeon_hp_scale": 0.871,
    "data_hp_ratio": 0.74,
    "data_atk_ratio": 0.61,
    "takes_from_element": {
@@ -1230,10 +1230,10 @@
    "at": [
     {
      "level": 23,
-     "hp": 9122,
-     "basic_hit": 19.5,
+     "hp": 9515,
+     "basic_hit": 16.1,
      "skills": {
-      "poison_pool": 9.7
+      "poison_pool": 8.0
      }
     }
    ]
@@ -1254,14 +1254,14 @@
     27,
     27
    ],
-   "hp_mult": 1.09,
-   "dmg_mult": 1.567,
+   "hp_mult": 1.083,
+   "dmg_mult": 1.56,
    "melee": false,
    "interval": 1.5,
    "speed": 0.85,
    "pack": null,
-   "dungeon_scale": 0.66,
-   "dungeon_hp_scale": 1.282,
+   "dungeon_scale": 0.657,
+   "dungeon_hp_scale": 1.274,
    "data_hp_ratio": 1.0,
    "data_atk_ratio": 1.0,
    "takes_from_element": {
@@ -1313,11 +1313,11 @@
    "at": [
     {
      "level": 27,
-     "hp": 25559,
-     "basic_hit": 53.6,
+     "hp": 26875,
+     "basic_hit": 48.3,
      "skills": {
-      "spores": 32.1,
-      "poison_pool": 26.8
+      "spores": 29.0,
+      "poison_pool": 24.1
      }
     }
    ]
@@ -1338,14 +1338,14 @@
     28,
     28
    ],
-   "hp_mult": 0.893,
-   "dmg_mult": 1.883,
+   "hp_mult": 0.857,
+   "dmg_mult": 1.565,
    "melee": true,
    "interval": 2.2,
    "speed": 0.75,
    "pack": null,
-   "dungeon_scale": 0.546,
-   "dungeon_hp_scale": 0.687,
+   "dungeon_scale": 0.454,
+   "dungeon_hp_scale": 0.66,
    "data_hp_ratio": 1.0,
    "data_atk_ratio": 1.0,
    "takes_from_element": {
@@ -1402,12 +1402,12 @@
    "at": [
     {
      "level": 28,
-     "hp": 81878,
-     "basic_hit": 66.4,
+     "hp": 81698,
+     "basic_hit": 50.1,
      "skills": {
-      "boss:พุ่งตะกละ": 265.5,
-      "boss:อาเจียนพิษ": 132.7,
-      "boss:ทุบหน้าดิน": 199.1
+      "boss:พุ่งตะกละ": 200.2,
+      "boss:อาเจียนพิษ": 100.1,
+      "boss:ทุบหน้าดิน": 150.2
      }
     }
    ]
@@ -1429,7 +1429,7 @@
     42
    ],
    "hp_mult": 0.418,
-   "dmg_mult": 0.612,
+   "dmg_mult": 0.556,
    "melee": true,
    "interval": 2.0,
    "speed": 1.2,
@@ -1437,7 +1437,7 @@
     3,
     6
    ],
-   "dungeon_scale": 1.03,
+   "dungeon_scale": 0.936,
    "dungeon_hp_scale": 1.0,
    "data_hp_ratio": 0.6,
    "data_atk_ratio": 0.98,
@@ -1466,18 +1466,18 @@
    "at": [
     {
      "level": 29,
-     "hp": 904,
-     "basic_hit": 22.2,
+     "hp": 941,
+     "basic_hit": 18.3,
      "skills": {
-      "bomb": 66.7
+      "bomb": 54.8
      }
     },
     {
      "level": 42,
-     "hp": 1980,
-     "basic_hit": 36.0,
+     "hp": 1955,
+     "basic_hit": 26.1,
      "skills": {
-      "bomb": 107.9
+      "bomb": 78.2
      }
     }
    ]
@@ -1499,7 +1499,7 @@
     42
    ],
    "hp_mult": 0.908,
-   "dmg_mult": 0.922,
+   "dmg_mult": 0.838,
    "melee": true,
    "interval": 1.6,
    "speed": 0.95,
@@ -1507,7 +1507,7 @@
     3,
     5
    ],
-   "dungeon_scale": 1.03,
+   "dungeon_scale": 0.936,
    "dungeon_hp_scale": 1.0,
    "data_hp_ratio": 0.82,
    "data_atk_ratio": 0.7,
@@ -1532,18 +1532,18 @@
    "at": [
     {
      "level": 29,
-     "hp": 1963,
-     "basic_hit": 33.5,
+     "hp": 2045,
+     "basic_hit": 27.5,
      "skills": {
-      "burrow": 83.7
+      "burrow": 68.9
      }
     },
     {
      "level": 42,
-     "hp": 4300,
-     "basic_hit": 54.2,
+     "hp": 4247,
+     "basic_hit": 39.3,
      "skills": {
-      "burrow": 135.4
+      "burrow": 98.2
      }
     }
    ]
@@ -1565,7 +1565,7 @@
     42
    ],
    "hp_mult": 0.677,
-   "dmg_mult": 0.918,
+   "dmg_mult": 0.835,
    "melee": false,
    "interval": 2.0,
    "speed": 0.85,
@@ -1573,7 +1573,7 @@
     2,
     3
    ],
-   "dungeon_scale": 1.03,
+   "dungeon_scale": 0.936,
    "dungeon_hp_scale": 1.0,
    "data_hp_ratio": 0.94,
    "data_atk_ratio": 0.98,
@@ -1600,18 +1600,18 @@
    "at": [
     {
      "level": 29,
-     "hp": 1464,
-     "basic_hit": 33.3,
+     "hp": 1525,
+     "basic_hit": 27.4,
      "skills": {
-      "poison_pool": 16.7
+      "poison_pool": 13.7
      }
     },
     {
      "level": 42,
-     "hp": 3206,
-     "basic_hit": 53.9,
+     "hp": 3166,
+     "basic_hit": 39.1,
      "skills": {
-      "poison_pool": 27.0
+      "poison_pool": 19.6
      }
     }
    ]
@@ -1632,14 +1632,14 @@
     37,
     37
    ],
-   "hp_mult": 1.048,
-   "dmg_mult": 1.918,
+   "hp_mult": 1.026,
+   "dmg_mult": 1.611,
    "melee": true,
    "interval": 1.75,
    "speed": 0.75,
    "pack": null,
-   "dungeon_scale": 0.834,
-   "dungeon_hp_scale": 0.806,
+   "dungeon_scale": 0.7,
+   "dungeon_hp_scale": 0.789,
    "data_hp_ratio": 1.51,
    "data_atk_ratio": 1.15,
    "takes_from_element": {},
@@ -1674,11 +1674,11 @@
    "at": [
     {
      "level": 37,
-     "hp": 45450,
-     "basic_hit": 94.9,
+     "hp": 45329,
+     "basic_hit": 68.4,
      "skills": {
-      "shield": 218.3,
-      "charge": 237.3
+      "shield": 157.3,
+      "charge": 171.0
      }
     }
    ]
@@ -1699,14 +1699,14 @@
     41,
     41
    ],
-   "hp_mult": 1.241,
-   "dmg_mult": 2.002,
+   "hp_mult": 1.244,
+   "dmg_mult": 2.086,
    "melee": false,
    "interval": 1.5,
    "speed": 0.9,
    "pack": null,
-   "dungeon_scale": 0.942,
-   "dungeon_hp_scale": 1.379,
+   "dungeon_scale": 0.982,
+   "dungeon_hp_scale": 1.382,
    "data_hp_ratio": 1.0,
    "data_atk_ratio": 1.0,
    "takes_from_element": {
@@ -1760,11 +1760,11 @@
    "at": [
     {
      "level": 41,
-     "hp": 75000,
-     "basic_hit": 115.2,
+     "hp": 75299,
+     "basic_hit": 95.8,
      "skills": {
-      "bomb": 345.5,
-      "slam": 230.3
+      "bomb": 287.3,
+      "slam": 191.5
      }
     }
    ]
@@ -1785,14 +1785,14 @@
     42,
     42
    ],
-   "hp_mult": 0.993,
-   "dmg_mult": 1.406,
+   "hp_mult": 1.021,
+   "dmg_mult": 1.357,
    "melee": false,
    "interval": 1.8,
    "speed": 0.95,
    "pack": null,
-   "dungeon_scale": 0.469,
-   "dungeon_hp_scale": 0.993,
+   "dungeon_scale": 0.452,
+   "dungeon_hp_scale": 1.021,
    "data_hp_ratio": 1.0,
    "data_atk_ratio": 1.0,
    "takes_from_element": {
@@ -1849,12 +1849,12 @@
    "at": [
     {
      "level": 42,
-     "hp": 247443,
-     "basic_hit": 82.6,
+     "hp": 249869,
+     "basic_hit": 63.6,
      "skills": {
-      "boss:รัวปืนสองมือ": 330.4,
-      "boss:ระเบิดไดนาไมต์": 330.4,
-      "boss:กระโดดทับ": 289.1
+      "boss:รัวปืนสองมือ": 254.3,
+      "boss:ระเบิดไดนาไมต์": 254.3,
+      "boss:กระโดดทับ": 222.5
      }
     }
    ]
@@ -1876,7 +1876,7 @@
     56
    ],
    "hp_mult": 0.52,
-   "dmg_mult": 0.332,
+   "dmg_mult": 0.381,
    "melee": true,
    "interval": 1.2,
    "speed": 1.15,
@@ -1884,7 +1884,7 @@
     6,
     10
    ],
-   "dungeon_scale": 0.485,
+   "dungeon_scale": 0.557,
    "dungeon_hp_scale": 1.0,
    "data_hp_ratio": 0.75,
    "data_atk_ratio": 0.95,
@@ -1912,18 +1912,18 @@
    "at": [
     {
      "level": 43,
-     "hp": 2463,
-     "basic_hit": 20.4,
+     "hp": 2432,
+     "basic_hit": 18.6,
      "skills": {
-      "wave": 44.8
+      "wave": 41.0
      }
     },
     {
      "level": 56,
-     "hp": 5561,
-     "basic_hit": 33.8,
+     "hp": 5223,
+     "basic_hit": 35.4,
      "skills": {
-      "wave": 74.4
+      "wave": 77.9
      }
     }
    ]
@@ -1945,7 +1945,7 @@
     56
    ],
    "hp_mult": 0.999,
-   "dmg_mult": 0.485,
+   "dmg_mult": 0.557,
    "melee": true,
    "interval": 1.6,
    "speed": 0.95,
@@ -1953,7 +1953,7 @@
     3,
     5
    ],
-   "dungeon_scale": 0.485,
+   "dungeon_scale": 0.557,
    "dungeon_hp_scale": 1.0,
    "data_hp_ratio": 1.0,
    "data_atk_ratio": 1.0,
@@ -1981,18 +1981,18 @@
    "at": [
     {
      "level": 43,
-     "hp": 4731,
-     "basic_hit": 29.8,
+     "hp": 4672,
+     "basic_hit": 27.2,
      "skills": {
-      "wave": 65.5
+      "wave": 59.9
      }
     },
     {
      "level": 56,
-     "hp": 10684,
-     "basic_hit": 49.4,
+     "hp": 10035,
+     "basic_hit": 51.8,
      "skills": {
-      "wave": 108.7
+      "wave": 114.0
      }
     }
    ]
@@ -2014,7 +2014,7 @@
     56
    ],
    "hp_mult": 0.586,
-   "dmg_mult": 0.437,
+   "dmg_mult": 0.501,
    "melee": false,
    "interval": 2.0,
    "speed": 0.85,
@@ -2022,7 +2022,7 @@
     2,
     3
    ],
-   "dungeon_scale": 0.485,
+   "dungeon_scale": 0.557,
    "dungeon_hp_scale": 1.0,
    "data_hp_ratio": 0.68,
    "data_atk_ratio": 1.0,
@@ -2050,18 +2050,18 @@
    "at": [
     {
      "level": 43,
-     "hp": 2775,
-     "basic_hit": 26.8,
+     "hp": 2741,
+     "basic_hit": 24.5,
      "skills": {
-      "hollow": 75.1
+      "hollow": 68.6
      }
     },
     {
      "level": 56,
-     "hp": 6267,
-     "basic_hit": 44.5,
+     "hp": 5886,
+     "basic_hit": 46.6,
      "skills": {
-      "hollow": 124.7
+      "hollow": 130.4
      }
     }
    ]
@@ -2082,14 +2082,14 @@
     51,
     51
    ],
-   "hp_mult": 1.068,
-   "dmg_mult": 1.474,
+   "hp_mult": 1.175,
+   "dmg_mult": 1.176,
    "melee": false,
    "interval": 1.4,
    "speed": 0.85,
    "pack": null,
-   "dungeon_scale": 0.776,
-   "dungeon_hp_scale": 1.256,
+   "dungeon_scale": 0.619,
+   "dungeon_hp_scale": 1.383,
    "data_hp_ratio": 0.6,
    "data_atk_ratio": 0.87,
    "takes_from_element": {
@@ -2126,11 +2126,11 @@
    "at": [
     {
      "level": 51,
-     "hp": 115988,
-     "basic_hit": 131.7,
+     "hp": 120237,
+     "basic_hit": 88.7,
      "skills": {
-      "curse": 131.7,
-      "thread": 197.6
+      "curse": 88.7,
+      "thread": 133.1
      }
     }
    ]
@@ -2151,14 +2151,14 @@
     55,
     55
    ],
-   "hp_mult": 1.192,
-   "dmg_mult": 2.908,
+   "hp_mult": 1.224,
+   "dmg_mult": 2.824,
    "melee": true,
    "interval": 1.5,
    "speed": 0.95,
    "pack": null,
-   "dungeon_scale": 1.163,
-   "dungeon_hp_scale": 1.192,
+   "dungeon_scale": 1.13,
+   "dungeon_hp_scale": 1.224,
    "data_hp_ratio": 1.0,
    "data_atk_ratio": 1.0,
    "takes_from_element": {
@@ -2211,12 +2211,12 @@
    "at": [
     {
      "level": 55,
-     "hp": 199583,
-     "basic_hit": 294.7,
+     "hp": 194084,
+     "basic_hit": 251.0,
      "skills": {
-      "charge": 736.8,
-      "wave": 648.4,
-      "jump": 589.5
+      "charge": 627.4,
+      "wave": 552.2,
+      "jump": 502.0
      }
     }
    ]
@@ -2237,14 +2237,14 @@
     56,
     56
    ],
-   "hp_mult": 0.943,
-   "dmg_mult": 1.938,
+   "hp_mult": 0.979,
+   "dmg_mult": 1.792,
    "melee": true,
    "interval": 2.0,
    "speed": 0.85,
    "pack": null,
-   "dungeon_scale": 0.68,
-   "dungeon_hp_scale": 1.109,
+   "dungeon_scale": 0.629,
+   "dungeon_hp_scale": 1.152,
    "data_hp_ratio": 1.0,
    "data_atk_ratio": 1.0,
    "takes_from_element": {
@@ -2300,12 +2300,12 @@
    "at": [
     {
      "level": 56,
-     "hp": 606661,
-     "basic_hit": 197.5,
+     "hp": 589402,
+     "basic_hit": 166.6,
      "skills": {
-      "boss:เพลงเสน่ห์": 987.5,
-      "boss:คลื่นหมอก": 493.8,
-      "boss:ไฟจิ้งจอก": 395.0
+      "boss:เพลงเสน่ห์": 833.2,
+      "boss:คลื่นหมอก": 416.6,
+      "boss:ไฟจิ้งจอก": 333.3
      }
     }
    ]
@@ -2327,7 +2327,7 @@
     70
    ],
    "hp_mult": 0.418,
-   "dmg_mult": 1.126,
+   "dmg_mult": 1.087,
    "melee": true,
    "interval": 2.0,
    "speed": 1.2,
@@ -2335,7 +2335,7 @@
     3,
     6
    ],
-   "dungeon_scale": 1.921,
+   "dungeon_scale": 1.854,
    "dungeon_hp_scale": 1.0,
    "data_hp_ratio": 0.5,
    "data_atk_ratio": 0.95,
@@ -2358,18 +2358,18 @@
    "at": [
     {
      "level": 57,
-     "hp": 6534,
-     "basic_hit": 120.0,
+     "hp": 6036,
+     "basic_hit": 102.8,
      "skills": {
-      "bomb": 359.9
+      "bomb": 308.4
      }
     },
     {
      "level": 70,
-     "hp": 21084,
-     "basic_hit": 198.2,
+     "hp": 18731,
+     "basic_hit": 180.6,
      "skills": {
-      "bomb": 594.5
+      "bomb": 541.7
      }
     }
    ]
@@ -2391,7 +2391,7 @@
     70
    ],
    "hp_mult": 0.937,
-   "dmg_mult": 1.931,
+   "dmg_mult": 1.864,
    "melee": true,
    "interval": 1.6,
    "speed": 0.95,
@@ -2399,7 +2399,7 @@
     3,
     5
    ],
-   "dungeon_scale": 1.921,
+   "dungeon_scale": 1.854,
    "dungeon_hp_scale": 1.0,
    "data_hp_ratio": 0.88,
    "data_atk_ratio": 1.01,
@@ -2422,18 +2422,18 @@
    "at": [
     {
      "level": 57,
-     "hp": 14646,
-     "basic_hit": 205.8,
+     "hp": 13529,
+     "basic_hit": 176.3,
      "skills": {
-      "thread": 308.6
+      "thread": 264.4
      }
     },
     {
      "level": 70,
-     "hp": 47263,
-     "basic_hit": 339.8,
+     "hp": 41987,
+     "basic_hit": 309.7,
      "skills": {
-      "thread": 509.8
+      "thread": 464.5
      }
     }
    ]
@@ -2455,7 +2455,7 @@
     70
    ],
    "hp_mult": 0.753,
-   "dmg_mult": 1.031,
+   "dmg_mult": 0.995,
    "melee": false,
    "interval": 2.0,
    "speed": 0.9,
@@ -2463,7 +2463,7 @@
     1,
     2
    ],
-   "dungeon_scale": 1.921,
+   "dungeon_scale": 1.854,
    "dungeon_hp_scale": 1.0,
    "data_hp_ratio": 0.64,
    "data_atk_ratio": 0.6,
@@ -2486,14 +2486,14 @@
    "at": [
     {
      "level": 57,
-     "hp": 11770,
-     "basic_hit": 109.9,
+     "hp": 10873,
+     "basic_hit": 94.1,
      "skills": {}
     },
     {
      "level": 70,
-     "hp": 37982,
-     "basic_hit": 181.5,
+     "hp": 33742,
+     "basic_hit": 165.3,
      "skills": {}
     }
    ]
@@ -2514,14 +2514,14 @@
     65,
     65
    ],
-   "hp_mult": 1.236,
-   "dmg_mult": 1.537,
+   "hp_mult": 1.261,
+   "dmg_mult": 1.706,
    "melee": true,
    "interval": 1.4,
    "speed": 0.95,
    "pack": null,
-   "dungeon_scale": 0.768,
-   "dungeon_hp_scale": 1.236,
+   "dungeon_scale": 0.853,
+   "dungeon_hp_scale": 1.261,
    "data_hp_ratio": 1.0,
    "data_atk_ratio": 1.0,
    "takes_from_element": {},
@@ -2543,10 +2543,10 @@
    "at": [
     {
      "level": 65,
-     "hp": 391945,
-     "basic_hit": 244.7,
+     "hp": 352785,
+     "basic_hit": 231.9,
      "skills": {
-      "hollow": 685.2
+      "hollow": 649.2
      }
     }
    ]
@@ -2567,14 +2567,14 @@
     69,
     69
    ],
-   "hp_mult": 1.376,
-   "dmg_mult": 2.821,
+   "hp_mult": 1.437,
+   "dmg_mult": 2.706,
    "melee": false,
    "interval": 1.5,
    "speed": 0.85,
    "pack": null,
-   "dungeon_scale": 1.188,
-   "dungeon_hp_scale": 1.619,
+   "dungeon_scale": 1.139,
+   "dungeon_hp_scale": 1.69,
    "data_hp_ratio": 1.0,
    "data_atk_ratio": 1.0,
    "takes_from_element": {
@@ -2627,11 +2627,11 @@
    "at": [
     {
      "level": 69,
-     "hp": 675952,
-     "basic_hit": 455.5,
+     "hp": 627044,
+     "basic_hit": 408.4,
      "skills": {
-      "ink": 227.8,
-      "thread": 683.3
+      "ink": 204.2,
+      "thread": 612.7
      }
     }
    ]
@@ -2652,14 +2652,14 @@
     70,
     70
    ],
-   "hp_mult": 1.11,
-   "dmg_mult": 2.662,
+   "hp_mult": 1.154,
+   "dmg_mult": 2.626,
    "melee": true,
    "interval": 2.2,
    "speed": 0.95,
    "pack": null,
-   "dungeon_scale": 0.887,
-   "dungeon_hp_scale": 1.11,
+   "dungeon_scale": 0.875,
+   "dungeon_hp_scale": 1.154,
    "data_hp_ratio": 1.0,
    "data_atk_ratio": 1.0,
    "takes_from_element": {
@@ -2715,12 +2715,12 @@
    "at": [
     {
      "level": 70,
-     "hp": 3362218,
-     "basic_hit": 468.5,
+     "hp": 3075295,
+     "basic_hit": 436.3,
      "skills": {
-      "boss:ร้อยเส้นด้าย": 1874.0,
-      "boss:ด้ายตรึง": 937.0,
-      "boss:ลอกสกิล": 1874.0
+      "boss:ร้อยเส้นด้าย": 1745.0,
+      "boss:ด้ายตรึง": 872.5,
+      "boss:ลอกสกิล": 1745.0
      }
     }
    ]
@@ -2742,7 +2742,7 @@
     84
    ],
    "hp_mult": 0.52,
-   "dmg_mult": 0.832,
+   "dmg_mult": 0.732,
    "melee": true,
    "interval": 1.2,
    "speed": 1.15,
@@ -2750,7 +2750,7 @@
     6,
     10
    ],
-   "dungeon_scale": 1.329,
+   "dungeon_scale": 1.17,
    "dungeon_hp_scale": 1.0,
    "data_hp_ratio": 0.75,
    "data_atk_ratio": 0.78,
@@ -2779,14 +2779,14 @@
    "at": [
     {
      "level": 71,
-     "hp": 27502,
-     "basic_hit": 148.5,
+     "hp": 23819,
+     "basic_hit": 123.4,
      "skills": {}
     },
     {
      "level": 84,
-     "hp": 44050,
-     "basic_hit": 191.2,
+     "hp": 36715,
+     "basic_hit": 171.4,
      "skills": {}
     }
    ]
@@ -2808,7 +2808,7 @@
     84
    ],
    "hp_mult": 0.586,
-   "dmg_mult": 1.07,
+   "dmg_mult": 0.942,
    "melee": false,
    "interval": 2.0,
    "speed": 0.85,
@@ -2816,7 +2816,7 @@
     2,
     3
    ],
-   "dungeon_scale": 1.329,
+   "dungeon_scale": 1.17,
    "dungeon_hp_scale": 1.0,
    "data_hp_ratio": 0.62,
    "data_atk_ratio": 0.78,
@@ -2858,20 +2858,20 @@
    "at": [
     {
      "level": 71,
-     "hp": 30992,
-     "basic_hit": 191.0,
+     "hp": 26842,
+     "basic_hit": 158.8,
      "skills": {
-      "fire_trail": 76.4,
-      "fan": 229.1
+      "fire_trail": 63.5,
+      "fan": 190.5
      }
     },
     {
      "level": 84,
-     "hp": 49641,
-     "basic_hit": 245.8,
+     "hp": 41375,
+     "basic_hit": 220.6,
      "skills": {
-      "fire_trail": 98.3,
-      "fan": 295.0
+      "fire_trail": 88.2,
+      "fan": 264.7
      }
     }
    ]
@@ -2893,7 +2893,7 @@
     84
    ],
    "hp_mult": 1.703,
-   "dmg_mult": 1.693,
+   "dmg_mult": 1.49,
    "melee": true,
    "interval": 2.0,
    "speed": 0.75,
@@ -2901,7 +2901,7 @@
     1,
     2
    ],
-   "dungeon_scale": 1.329,
+   "dungeon_scale": 1.17,
    "dungeon_hp_scale": 1.0,
    "data_hp_ratio": 0.9,
    "data_atk_ratio": 0.96,
@@ -2930,18 +2930,18 @@
    "at": [
     {
      "level": 71,
-     "hp": 90068,
-     "basic_hit": 302.1,
+     "hp": 78006,
+     "basic_hit": 251.2,
      "skills": {
-      "burrow": 755.3
+      "burrow": 627.9
      }
     },
     {
      "level": 84,
-     "hp": 144263,
-     "basic_hit": 389.0,
+     "hp": 120240,
+     "basic_hit": 348.9,
      "skills": {
-      "burrow": 972.4
+      "burrow": 872.2
      }
     }
    ]
@@ -2962,14 +2962,14 @@
     79,
     79
    ],
-   "hp_mult": 1.517,
-   "dmg_mult": 1.93,
+   "hp_mult": 1.579,
+   "dmg_mult": 1.942,
    "melee": true,
    "interval": 1.75,
    "speed": 0.75,
    "pack": null,
-   "dungeon_scale": 0.839,
-   "dungeon_hp_scale": 1.167,
+   "dungeon_scale": 0.844,
+   "dungeon_hp_scale": 1.214,
    "data_hp_ratio": 1.23,
    "data_atk_ratio": 1.04,
    "takes_from_element": {
@@ -3010,11 +3010,11 @@
    "at": [
     {
      "level": 79,
-     "hp": 1242236,
-     "basic_hit": 410.4,
+     "hp": 1103858,
+     "basic_hit": 409.0,
      "skills": {
-      "shield": 943.9,
-      "slam": 820.8
+      "shield": 940.6,
+      "slam": 817.9
      }
     }
    ]
@@ -3035,14 +3035,14 @@
     83,
     83
    ],
-   "hp_mult": 1.433,
-   "dmg_mult": 3.765,
+   "hp_mult": 1.485,
+   "dmg_mult": 3.486,
    "melee": true,
    "interval": 1.5,
    "speed": 0.95,
    "pack": null,
-   "dungeon_scale": 1.506,
-   "dungeon_hp_scale": 1.433,
+   "dungeon_scale": 1.395,
+   "dungeon_hp_scale": 1.485,
    "data_hp_ratio": 1.0,
    "data_atk_ratio": 1.0,
    "takes_from_element": {
@@ -3096,12 +3096,12 @@
    "at": [
     {
      "level": 83,
-     "hp": 2182955,
-     "basic_hit": 848.5,
+     "hp": 1847444,
+     "basic_hit": 799.2,
      "skills": {
-      "charge": 2121.4,
-      "fire_trail": 339.4,
-      "slam": 1697.1
+      "charge": 1998.1,
+      "fire_trail": 319.7,
+      "slam": 1598.5
      }
     }
    ]
@@ -3122,14 +3122,14 @@
     84,
     84
    ],
-   "hp_mult": 1.141,
-   "dmg_mult": 2.607,
+   "hp_mult": 1.174,
+   "dmg_mult": 2.417,
    "melee": true,
    "interval": 2.0,
    "speed": 0.75,
    "pack": null,
-   "dungeon_scale": 0.756,
-   "dungeon_hp_scale": 0.877,
+   "dungeon_scale": 0.701,
+   "dungeon_hp_scale": 0.903,
    "data_hp_ratio": 1.0,
    "data_atk_ratio": 1.0,
    "takes_from_element": {
@@ -3186,12 +3186,12 @@
    "at": [
     {
      "level": 84,
-     "hp": 6764141,
-     "basic_hit": 599.0,
+     "hp": 5761360,
+     "basic_hit": 565.9,
      "skills": {
-      "boss:พุ่งขวิดลาวา": 2395.8,
-      "boss:ลมหายใจลาวา": 9955.9,
-      "boss:กระทืบภูเขาไฟ": 1796.9
+      "boss:พุ่งขวิดลาวา": 2263.7,
+      "boss:ลมหายใจลาวา": 10146.2,
+      "boss:กระทืบภูเขาไฟ": 1697.8
      }
     }
    ]
@@ -3213,7 +3213,7 @@
     99
    ],
    "hp_mult": 0.418,
-   "dmg_mult": 0.953,
+   "dmg_mult": 0.873,
    "melee": true,
    "interval": 2.0,
    "speed": 1.2,
@@ -3221,7 +3221,7 @@
     3,
     6
    ],
-   "dungeon_scale": 1.717,
+   "dungeon_scale": 1.572,
    "dungeon_hp_scale": 1.0,
    "data_hp_ratio": 0.41,
    "data_atk_ratio": 0.86,
@@ -3250,18 +3250,18 @@
    "at": [
     {
      "level": 85,
-     "hp": 41361,
-     "basic_hit": 221.5,
+     "hp": 34566,
+     "basic_hit": 206.9,
      "skills": {
-      "bomb": 664.6
+      "bomb": 620.8
      }
     },
     {
      "level": 99,
-     "hp": 68929,
-     "basic_hit": 339.9,
+     "hp": 58887,
+     "basic_hit": 259.8,
      "skills": {
-      "bomb": 1019.6
+      "bomb": 779.4
      }
     }
    ]
@@ -3283,7 +3283,7 @@
     99
    ],
    "hp_mult": 0.837,
-   "dmg_mult": 1.794,
+   "dmg_mult": 1.643,
    "melee": true,
    "interval": 1.6,
    "speed": 0.95,
@@ -3291,7 +3291,7 @@
     3,
     5
    ],
-   "dungeon_scale": 1.717,
+   "dungeon_scale": 1.572,
    "dungeon_hp_scale": 1.0,
    "data_hp_ratio": 0.58,
    "data_atk_ratio": 1.09,
@@ -3319,18 +3319,18 @@
    "at": [
     {
      "level": 85,
-     "hp": 82820,
-     "basic_hit": 417.0,
+     "hp": 69215,
+     "basic_hit": 389.5,
      "skills": {
-      "hollow": 1167.6
+      "hollow": 1090.5
      }
     },
     {
      "level": 99,
-     "hp": 138022,
-     "basic_hit": 639.8,
+     "hp": 117916,
+     "basic_hit": 488.9,
      "skills": {
-      "hollow": 1791.5
+      "hollow": 1369.0
      }
     }
    ]
@@ -3352,7 +3352,7 @@
     99
    ],
    "hp_mult": 0.586,
-   "dmg_mult": 1.43,
+   "dmg_mult": 1.309,
    "melee": false,
    "interval": 2.0,
    "speed": 0.85,
@@ -3360,7 +3360,7 @@
     2,
     3
    ],
-   "dungeon_scale": 1.717,
+   "dungeon_scale": 1.572,
    "dungeon_hp_scale": 1.0,
    "data_hp_ratio": 0.69,
    "data_atk_ratio": 0.86,
@@ -3392,18 +3392,18 @@
    "at": [
     {
      "level": 85,
-     "hp": 57984,
-     "basic_hit": 332.4,
+     "hp": 48459,
+     "basic_hit": 310.3,
      "skills": {
-      "meteor": 664.8
+      "meteor": 620.6
      }
     },
     {
      "level": 99,
-     "hp": 96632,
-     "basic_hit": 510.0,
+     "hp": 82555,
+     "basic_hit": 389.5,
      "skills": {
-      "meteor": 1020.0
+      "meteor": 779.1
      }
     }
    ]
@@ -3424,14 +3424,14 @@
     93,
     93
    ],
-   "hp_mult": 1.279,
-   "dmg_mult": 3.144,
+   "hp_mult": 1.377,
+   "dmg_mult": 3.147,
    "melee": true,
    "interval": 1.75,
    "speed": 0.75,
    "pack": null,
-   "dungeon_scale": 1.367,
-   "dungeon_hp_scale": 0.984,
+   "dungeon_scale": 1.368,
+   "dungeon_hp_scale": 1.06,
    "data_hp_ratio": 0.72,
    "data_atk_ratio": 0.82,
    "takes_from_element": {
@@ -3475,11 +3475,11 @@
    "at": [
     {
      "level": 93,
-     "hp": 2014245,
-     "basic_hit": 978.9,
+     "hp": 1799608,
+     "basic_hit": 871.2,
      "skills": {
-      "shield": 2251.5,
-      "meteor": 1957.8
+      "shield": 2003.7,
+      "meteor": 1742.4
      }
     }
    ]
@@ -3500,14 +3500,14 @@
     98,
     98
    ],
-   "hp_mult": 1.578,
-   "dmg_mult": 2.821,
+   "hp_mult": 1.686,
+   "dmg_mult": 2.656,
    "melee": false,
    "interval": 1.5,
    "speed": 0.85,
    "pack": null,
-   "dungeon_scale": 1.188,
-   "dungeon_hp_scale": 1.856,
+   "dungeon_scale": 1.118,
+   "dungeon_hp_scale": 1.984,
    "data_hp_ratio": 1.0,
    "data_atk_ratio": 1.0,
    "takes_from_element": {
@@ -3564,11 +3564,11 @@
    "at": [
     {
      "level": 98,
-     "hp": 4476014,
-     "basic_hit": 996.2,
+     "hp": 4082578,
+     "basic_hit": 782.5,
      "skills": {
-      "meteor": 1992.5,
-      "curse": 996.2
+      "meteor": 1564.9,
+      "curse": 782.5
      }
     }
    ]
@@ -3589,14 +3589,14 @@
     99,
     99
    ],
-   "hp_mult": 1.289,
-   "dmg_mult": 3.019,
+   "hp_mult": 1.354,
+   "dmg_mult": 2.704,
    "melee": true,
    "interval": 2.0,
    "speed": 0.75,
    "pack": null,
-   "dungeon_scale": 0.875,
-   "dungeon_hp_scale": 0.992,
+   "dungeon_scale": 0.784,
+   "dungeon_hp_scale": 1.042,
    "data_hp_ratio": 1.0,
    "data_atk_ratio": 1.0,
    "takes_from_element": {
@@ -3656,12 +3656,12 @@
    "at": [
     {
      "level": 99,
-     "hp": 14839558,
-     "basic_hit": 1076.7,
+     "hp": 13282644,
+     "basic_hit": 804.7,
      "skills": {
-      "boss:ดาวที่ร่วงหล่น": 15454.6,
-      "boss:ฟันแสงกากบาท": 3768.5,
-      "boss:ดาวตก": 2691.8
+      "boss:ดาวที่ร่วงหล่น": 12895.1,
+      "boss:ฟันแสงกากบาท": 2816.3,
+      "boss:ดาวตก": 2011.6
      }
     }
    ]
@@ -4315,10 +4315,10 @@
   {
    "lv": 1,
    "hp": {
-    "normal": 228,
-    "elite": 2740,
-    "miniboss": 3218,
-    "boss": 12068
+    "normal": 220,
+    "elite": 2643,
+    "miniboss": 3099,
+    "boss": 11621
    },
    "damage_unit": 3.8,
    "typical_player": {
@@ -4335,10 +4335,10 @@
   {
    "lv": 2,
    "hp": {
-    "normal": 237,
-    "elite": 2841,
-    "miniboss": 3335,
-    "boss": 12506
+    "normal": 228,
+    "elite": 2741,
+    "miniboss": 3212,
+    "boss": 12044
    },
    "damage_unit": 4.4,
    "typical_player": {
@@ -4355,10 +4355,10 @@
   {
    "lv": 3,
    "hp": {
-    "normal": 245,
-    "elite": 2946,
-    "miniboss": 3458,
-    "boss": 12967
+    "normal": 236,
+    "elite": 2828,
+    "miniboss": 3315,
+    "boss": 12430
    },
    "damage_unit": 5.1,
    "typical_player": {
@@ -4375,10 +4375,10 @@
   {
    "lv": 4,
    "hp": {
-    "normal": 261,
-    "elite": 3129,
-    "miniboss": 3668,
-    "boss": 13755
+    "normal": 253,
+    "elite": 3039,
+    "miniboss": 3560,
+    "boss": 13351
    },
    "damage_unit": 5.7,
    "typical_player": {
@@ -4395,10 +4395,10 @@
   {
    "lv": 5,
    "hp": {
-    "normal": 279,
-    "elite": 3346,
-    "miniboss": 3916,
-    "boss": 14684
+    "normal": 270,
+    "elite": 3240,
+    "miniboss": 3789,
+    "boss": 14210
    },
    "damage_unit": 6.4,
    "typical_player": {
@@ -4415,10 +4415,10 @@
   {
    "lv": 6,
    "hp": {
-    "normal": 288,
-    "elite": 3458,
-    "miniboss": 4045,
-    "boss": 15170
+    "normal": 280,
+    "elite": 3359,
+    "miniboss": 3928,
+    "boss": 14731
    },
    "damage_unit": 7.0,
    "typical_player": {
@@ -4435,10 +4435,10 @@
   {
    "lv": 7,
    "hp": {
-    "normal": 311,
-    "elite": 3728,
-    "miniboss": 4346,
-    "boss": 16297
+    "normal": 306,
+    "elite": 3670,
+    "miniboss": 4288,
+    "boss": 16080
    },
    "damage_unit": 7.6,
    "typical_player": {
@@ -4455,10 +4455,10 @@
   {
    "lv": 8,
    "hp": {
-    "normal": 324,
-    "elite": 3886,
-    "miniboss": 4534,
-    "boss": 17003
+    "normal": 318,
+    "elite": 3822,
+    "miniboss": 4464,
+    "boss": 16740
    },
    "damage_unit": 8.3,
    "typical_player": {
@@ -4475,14 +4475,14 @@
   {
    "lv": 9,
    "hp": {
-    "normal": 340,
-    "elite": 4085,
-    "miniboss": 4776,
-    "boss": 17909
+    "normal": 338,
+    "elite": 4062,
+    "miniboss": 4741,
+    "boss": 17778
    },
-   "damage_unit": 9.1,
+   "damage_unit": 8.9,
    "typical_player": {
-    "max_hp": 263.458,
+    "max_hp": 253.778,
     "def_": 9.5,
     "mdef": 2.125,
     "flee": 0.0,
@@ -4496,13 +4496,13 @@
    "lv": 10,
    "hp": {
     "normal": 367,
-    "elite": 4398,
-    "miniboss": 5143,
-    "boss": 19286
+    "elite": 4404,
+    "miniboss": 5132,
+    "boss": 19244
    },
-   "damage_unit": 10.1,
+   "damage_unit": 9.5,
    "typical_player": {
-    "max_hp": 293.936,
+    "max_hp": 273.136,
     "def_": 9.667,
     "mdef": 2.25,
     "flee": 0.0,
@@ -4515,14 +4515,14 @@
   {
    "lv": 11,
    "hp": {
-    "normal": 381,
-    "elite": 4578,
-    "miniboss": 5360,
-    "boss": 20100
+    "normal": 377,
+    "elite": 4526,
+    "miniboss": 5273,
+    "boss": 19775
    },
-   "damage_unit": 10.8,
+   "damage_unit": 10.1,
    "typical_player": {
-    "max_hp": 314.803,
+    "max_hp": 292.563,
     "def_": 9.833,
     "mdef": 2.375,
     "flee": 0.0,
@@ -4535,14 +4535,14 @@
   {
    "lv": 12,
    "hp": {
-    "normal": 398,
-    "elite": 4782,
-    "miniboss": 5596,
-    "boss": 20983
+    "normal": 394,
+    "elite": 4730,
+    "miniboss": 5510,
+    "boss": 20661
    },
-   "damage_unit": 11.5,
+   "damage_unit": 10.8,
    "typical_player": {
-    "max_hp": 335.739,
+    "max_hp": 312.059,
     "def_": 10.0,
     "mdef": 2.5,
     "flee": 0.0,
@@ -4555,14 +4555,14 @@
   {
    "lv": 13,
    "hp": {
-    "normal": 398,
-    "elite": 4782,
-    "miniboss": 5596,
-    "boss": 20983
+    "normal": 411,
+    "elite": 4936,
+    "miniboss": 5745,
+    "boss": 21545
    },
-   "damage_unit": 13.1,
+   "damage_unit": 11.4,
    "typical_player": {
-    "max_hp": 369.304,
+    "max_hp": 331.624,
     "def_": 10.167,
     "mdef": 2.625,
     "flee": 0.0,
@@ -4575,17 +4575,17 @@
   {
    "lv": 14,
    "hp": {
-    "normal": 426,
-    "elite": 5111,
-    "miniboss": 5966,
-    "boss": 22373
+    "normal": 433,
+    "elite": 5194,
+    "miniboss": 6041,
+    "boss": 22653
    },
-   "damage_unit": 14.2,
+   "damage_unit": 12.1,
    "typical_player": {
-    "max_hp": 391.098,
+    "max_hp": 351.258,
     "def_": 10.333,
     "mdef": 2.75,
-    "flee": 3.0,
+    "flee": 13.0,
     "dr": 0.0,
     "res": 0.0,
     "leech_hps": 0.0,
@@ -4595,17 +4595,17 @@
   {
    "lv": 15,
    "hp": {
-    "normal": 542,
-    "elite": 6501,
-    "miniboss": 7607,
-    "boss": 28528
+    "normal": 562,
+    "elite": 6744,
+    "miniboss": 7858,
+    "boss": 29468
    },
-   "damage_unit": 15.0,
+   "damage_unit": 12.7,
    "typical_player": {
-    "max_hp": 412.962,
+    "max_hp": 370.963,
     "def_": 10.5,
     "mdef": 2.875,
-    "flee": 3.0,
+    "flee": 13.0,
     "dr": 0.0,
     "res": 0.0,
     "leech_hps": 0.0,
@@ -4615,15 +4615,15 @@
   {
    "lv": 16,
    "hp": {
-    "normal": 588,
-    "elite": 7053,
-    "miniboss": 8257,
-    "boss": 30963
+    "normal": 622,
+    "elite": 7468,
+    "miniboss": 8705,
+    "boss": 32644
    },
-   "damage_unit": 18.5,
+   "damage_unit": 13.3,
    "typical_player": {
-    "max_hp": 475.377,
-    "def_": 24.667,
+    "max_hp": 390.737,
+    "def_": 10.667,
     "mdef": 3.0,
     "flee": 13.0,
     "dr": 0.0,
@@ -4635,15 +4635,15 @@
   {
    "lv": 17,
    "hp": {
-    "normal": 606,
-    "elite": 7270,
-    "miniboss": 8509,
-    "boss": 31908
+    "normal": 649,
+    "elite": 7792,
+    "miniboss": 9078,
+    "boss": 34042
    },
-   "damage_unit": 19.3,
+   "damage_unit": 14.0,
    "typical_player": {
-    "max_hp": 499.362,
-    "def_": 24.958,
+    "max_hp": 410.582,
+    "def_": 10.833,
     "mdef": 3.125,
     "flee": 13.0,
     "dr": 0.0,
@@ -4655,16 +4655,16 @@
   {
    "lv": 18,
    "hp": {
-    "normal": 646,
-    "elite": 7756,
-    "miniboss": 9068,
-    "boss": 34004
+    "normal": 696,
+    "elite": 8354,
+    "miniboss": 9714,
+    "boss": 36426
    },
-   "damage_unit": 19.7,
+   "damage_unit": 14.6,
    "typical_player": {
-    "max_hp": 531.499,
-    "def_": 23.25,
-    "mdef": 8.25,
+    "max_hp": 430.499,
+    "def_": 11.0,
+    "mdef": 3.25,
     "flee": 0.0,
     "dr": 0.0,
     "res": 0.0,
@@ -4675,16 +4675,16 @@
   {
    "lv": 19,
    "hp": {
-    "normal": 670,
-    "elite": 8039,
-    "miniboss": 9410,
-    "boss": 35288
+    "normal": 743,
+    "elite": 8915,
+    "miniboss": 10368,
+    "boss": 38879
    },
-   "damage_unit": 20.8,
+   "damage_unit": 15.2,
    "typical_player": {
-    "max_hp": 560.206,
-    "def_": 23.542,
-    "mdef": 8.375,
+    "max_hp": 450.486,
+    "def_": 11.167,
+    "mdef": 3.375,
     "flee": 0.0,
     "dr": 0.0,
     "res": 0.0,
@@ -4695,16 +4695,16 @@
   {
    "lv": 20,
    "hp": {
-    "normal": 730,
-    "elite": 8764,
-    "miniboss": 10256,
-    "boss": 38459
+    "normal": 768,
+    "elite": 9222,
+    "miniboss": 10764,
+    "boss": 40366
    },
-   "damage_unit": 22.1,
+   "damage_unit": 21.0,
    "typical_player": {
-    "max_hp": 593.745,
-    "def_": 23.833,
-    "mdef": 8.5,
+    "max_hp": 514.545,
+    "def_": 26.333,
+    "mdef": 13.5,
     "flee": 0.0,
     "dr": 0.0,
     "res": 0.0,
@@ -4715,16 +4715,16 @@
   {
    "lv": 21,
    "hp": {
-    "normal": 777,
-    "elite": 9326,
-    "miniboss": 10901,
-    "boss": 40878
+    "normal": 801,
+    "elite": 9612,
+    "miniboss": 11228,
+    "boss": 42107
    },
-   "damage_unit": 22.9,
+   "damage_unit": 21.7,
    "typical_player": {
-    "max_hp": 618.916,
-    "def_": 24.125,
-    "mdef": 8.625,
+    "max_hp": 536.476,
+    "def_": 26.625,
+    "mdef": 13.625,
     "flee": 0.0,
     "dr": 0.0,
     "res": 0.0,
@@ -4735,16 +4735,16 @@
   {
    "lv": 22,
    "hp": {
-    "normal": 888,
-    "elite": 10661,
-    "miniboss": 12466,
-    "boss": 46749
+    "normal": 914,
+    "elite": 10965,
+    "miniboss": 12806,
+    "boss": 48022
    },
-   "damage_unit": 24.1,
+   "damage_unit": 22.4,
    "typical_player": {
-    "max_hp": 644.16,
-    "def_": 24.417,
-    "mdef": 8.75,
+    "max_hp": 558.48,
+    "def_": 26.917,
+    "mdef": 13.75,
     "flee": 0.0,
     "dr": 0.0,
     "res": 0.0,
@@ -4755,18 +4755,18 @@
   {
    "lv": 23,
    "hp": {
-    "normal": 977,
-    "elite": 11725,
-    "miniboss": 13712,
-    "boss": 51420
+    "normal": 1011,
+    "elite": 12137,
+    "miniboss": 14171,
+    "boss": 53140
    },
-   "damage_unit": 26.2,
+   "damage_unit": 23.2,
    "typical_player": {
-    "max_hp": 690.533,
-    "def_": 26.708,
-    "mdef": 8.875,
+    "max_hp": 580.556,
+    "def_": 27.208,
+    "mdef": 13.875,
     "flee": 0.0,
-    "dr": 0.04,
+    "dr": 0.0,
     "res": 0.0,
     "leech_hps": 0.0,
     "regen": 0.0
@@ -4775,18 +4775,18 @@
   {
    "lv": 24,
    "hp": {
-    "normal": 1132,
-    "elite": 13584,
-    "miniboss": 15888,
-    "boss": 59578
+    "normal": 1179,
+    "elite": 14144,
+    "miniboss": 16505,
+    "boss": 61896
    },
-   "damage_unit": 27.1,
+   "damage_unit": 23.9,
    "typical_player": {
-    "max_hp": 730.705,
-    "def_": 27.0,
-    "mdef": 9.0,
+    "max_hp": 602.705,
+    "def_": 27.5,
+    "mdef": 14.0,
     "flee": 0.0,
-    "dr": 0.04,
+    "dr": 0.0,
     "res": 0.0,
     "leech_hps": 0.0,
     "regen": 0.0
@@ -4795,18 +4795,18 @@
   {
    "lv": 25,
    "hp": {
-    "normal": 1399,
-    "elite": 16793,
-    "miniboss": 19640,
-    "boss": 73652
+    "normal": 1510,
+    "elite": 18117,
+    "miniboss": 21047,
+    "boss": 78926
    },
-   "damage_unit": 31.2,
+   "damage_unit": 26.8,
    "typical_player": {
-    "max_hp": 778.391,
-    "def_": 34.944,
-    "mdef": 9.125,
-    "flee": 3.0,
-    "dr": 0.04,
+    "max_hp": 645.891,
+    "def_": 37.444,
+    "mdef": 14.125,
+    "flee": 0.0,
+    "dr": 0.0,
     "res": 0.0,
     "leech_hps": 0.0,
     "regen": 0.0
@@ -4815,18 +4815,18 @@
   {
    "lv": 26,
    "hp": {
-    "normal": 1628,
-    "elite": 19540,
-    "miniboss": 22874,
-    "boss": 85779
+    "normal": 1748,
+    "elite": 20982,
+    "miniboss": 24398,
+    "boss": 91494
    },
-   "damage_unit": 32.7,
+   "damage_unit": 29.6,
    "typical_player": {
-    "max_hp": 827.08,
-    "def_": 37.757,
-    "mdef": 13.25,
-    "flee": 3.0,
-    "dr": 0.04,
+    "max_hp": 680.395,
+    "def_": 43.507,
+    "mdef": 14.25,
+    "flee": 0.0,
+    "dr": 0.0,
     "res": 0.0,
     "leech_hps": 0.0,
     "regen": 0.0
@@ -4835,18 +4835,18 @@
   {
    "lv": 27,
    "hp": {
-    "normal": 1670,
-    "elite": 20037,
-    "miniboss": 23449,
-    "boss": 87932
+    "normal": 1778,
+    "elite": 21337,
+    "miniboss": 24815,
+    "boss": 93055
    },
-   "damage_unit": 34.2,
+   "damage_unit": 31.0,
    "typical_player": {
-    "max_hp": 892.685,
-    "def_": 38.196,
-    "mdef": 13.375,
-    "flee": 3.0,
-    "dr": 0.04,
+    "max_hp": 715.731,
+    "def_": 47.473,
+    "mdef": 14.375,
+    "flee": 0.0,
+    "dr": 0.0,
     "res": 0.0,
     "leech_hps": 0.0,
     "regen": 0.0
@@ -4855,18 +4855,18 @@
   {
    "lv": 28,
    "hp": {
-    "normal": 1743,
-    "elite": 20913,
-    "miniboss": 24450,
-    "boss": 91689
+    "normal": 1822,
+    "elite": 21861,
+    "miniboss": 25421,
+    "boss": 95330
    },
-   "damage_unit": 35.2,
+   "damage_unit": 32.0,
    "typical_player": {
-    "max_hp": 921.161,
-    "def_": 38.636,
-    "mdef": 13.5,
-    "flee": 3.0,
-    "dr": 0.04,
+    "max_hp": 751.651,
+    "def_": 47.667,
+    "mdef": 14.5,
+    "flee": 0.0,
+    "dr": 0.0,
     "res": 0.0,
     "leech_hps": 0.0,
     "regen": 0.0
@@ -4875,18 +4875,18 @@
   {
    "lv": 29,
    "hp": {
-    "normal": 2162,
-    "elite": 25946,
-    "miniboss": 30338,
-    "boss": 113766
+    "normal": 2252,
+    "elite": 27030,
+    "miniboss": 31461,
+    "boss": 117978
    },
-   "damage_unit": 36.3,
+   "damage_unit": 32.9,
    "typical_player": {
-    "max_hp": 963.41,
-    "def_": 39.077,
-    "mdef": 13.625,
-    "flee": 3.0,
-    "dr": 0.04,
+    "max_hp": 775.29,
+    "def_": 47.833,
+    "mdef": 14.625,
+    "flee": 0.0,
+    "dr": 0.0,
     "res": 0.0,
     "leech_hps": 0.0,
     "regen": 0.0
@@ -4895,18 +4895,18 @@
   {
    "lv": 30,
    "hp": {
-    "normal": 2337,
-    "elite": 28046,
-    "miniboss": 32819,
-    "boss": 123071
+    "normal": 2450,
+    "elite": 29401,
+    "miniboss": 34206,
+    "boss": 128273
    },
-   "damage_unit": 38.4,
+   "damage_unit": 34.2,
    "typical_player": {
-    "max_hp": 997.228,
-    "def_": 39.519,
-    "mdef": 13.75,
-    "flee": 3.0,
-    "dr": 0.02,
+    "max_hp": 811.443,
+    "def_": 48.0,
+    "mdef": 18.75,
+    "flee": 0.0,
+    "dr": 0.0,
     "res": 0.0,
     "leech_hps": 0.0,
     "regen": 0.0
@@ -4915,18 +4915,18 @@
   {
    "lv": 31,
    "hp": {
-    "normal": 2409,
-    "elite": 28904,
-    "miniboss": 33836,
-    "boss": 126885
+    "normal": 2512,
+    "elite": 30150,
+    "miniboss": 35082,
+    "boss": 131559
    },
-   "damage_unit": 39.5,
+   "damage_unit": 35.6,
    "typical_player": {
-    "max_hp": 1028.083,
-    "def_": 39.961,
-    "mdef": 13.875,
-    "flee": 3.0,
-    "dr": 0.02,
+    "max_hp": 835.668,
+    "def_": 48.167,
+    "mdef": 18.875,
+    "flee": 0.0,
+    "dr": 0.0,
     "res": 0.0,
     "leech_hps": 0.0,
     "regen": 0.0
@@ -4935,18 +4935,18 @@
   {
    "lv": 32,
    "hp": {
-    "normal": 2517,
-    "elite": 30206,
-    "miniboss": 35362,
-    "boss": 132609
+    "normal": 2596,
+    "elite": 31154,
+    "miniboss": 36236,
+    "boss": 135885
    },
-   "damage_unit": 41.5,
+   "damage_unit": 37.0,
    "typical_player": {
-    "max_hp": 1065.678,
-    "def_": 42.905,
-    "mdef": 14.0,
-    "flee": 3.0,
-    "dr": 0.02,
+    "max_hp": 891.772,
+    "def_": 48.333,
+    "mdef": 19.0,
+    "flee": 0.0,
+    "dr": 0.0,
     "res": 0.0,
     "leech_hps": 0.0,
     "regen": 0.0
@@ -4955,58 +4955,58 @@
   {
    "lv": 33,
    "hp": {
-    "normal": 2562,
-    "elite": 30745,
-    "miniboss": 36005,
-    "boss": 135017
+    "normal": 2663,
+    "elite": 31955,
+    "miniboss": 37183,
+    "boss": 139436
    },
-   "damage_unit": 42.8,
+   "damage_unit": 38.6,
    "typical_player": {
-    "max_hp": 1108.922,
-    "def_": 43.349,
-    "mdef": 14.125,
-    "flee": 3.0,
-    "dr": 0.02,
+    "max_hp": 935.114,
+    "def_": 48.5,
+    "mdef": 23.125,
+    "flee": 0.0,
+    "dr": 0.0,
     "res": 0.0,
-    "leech_hps": 0.0,
+    "leech_hps": 0.001,
     "regen": 0.0
    }
   },
   {
    "lv": 34,
    "hp": {
-    "normal": 2688,
-    "elite": 32262,
-    "miniboss": 37717,
-    "boss": 141439
+    "normal": 2805,
+    "elite": 33666,
+    "miniboss": 39142,
+    "boss": 146782
    },
-   "damage_unit": 43.9,
+   "damage_unit": 39.5,
    "typical_player": {
-    "max_hp": 1139.161,
-    "def_": 43.794,
-    "mdef": 14.25,
-    "flee": 3.0,
-    "dr": 0.02,
+    "max_hp": 962.172,
+    "def_": 48.667,
+    "mdef": 23.25,
+    "flee": 0.0,
+    "dr": 0.0,
     "res": 0.0,
-    "leech_hps": 0.0,
+    "leech_hps": 0.001,
     "regen": 0.0
    }
   },
   {
    "lv": 35,
    "hp": {
-    "normal": 3371,
-    "elite": 40458,
-    "miniboss": 47363,
-    "boss": 177610
+    "normal": 3480,
+    "elite": 41761,
+    "miniboss": 48583,
+    "boss": 182188
    },
-   "damage_unit": 45.0,
+   "damage_unit": 40.4,
    "typical_player": {
-    "max_hp": 1169.516,
-    "def_": 44.24,
-    "mdef": 14.375,
-    "flee": 3.0,
-    "dr": 0.02,
+    "max_hp": 989.344,
+    "def_": 48.833,
+    "mdef": 23.375,
+    "flee": 0.0,
+    "dr": 0.0,
     "res": 0.0,
     "leech_hps": 0.0,
     "regen": 0.0
@@ -5015,238 +5015,238 @@
   {
    "lv": 36,
    "hp": {
-    "normal": 3463,
-    "elite": 41552,
-    "miniboss": 48628,
-    "boss": 182357
+    "normal": 3598,
+    "elite": 43176,
+    "miniboss": 50210,
+    "boss": 188287
    },
-   "damage_unit": 48.3,
+   "damage_unit": 41.5,
    "typical_player": {
-    "max_hp": 1242.312,
-    "def_": 46.188,
-    "mdef": 19.5,
-    "flee": 3.0,
-    "dr": 0.04,
+    "max_hp": 1005.712,
+    "def_": 46.844,
+    "mdef": 23.5,
+    "flee": 0.0,
+    "dr": 0.0,
     "res": 0.0,
-    "leech_hps": 0.0,
+    "leech_hps": 0.002,
     "regen": 0.0
    }
   },
   {
    "lv": 37,
    "hp": {
-    "normal": 3614,
-    "elite": 43368,
-    "miniboss": 50754,
-    "boss": 190327
+    "normal": 3682,
+    "elite": 44180,
+    "miniboss": 51381,
+    "boss": 192678
    },
-   "damage_unit": 49.5,
+   "damage_unit": 42.4,
    "typical_player": {
-    "max_hp": 1275.297,
-    "def_": 46.635,
-    "mdef": 19.625,
-    "flee": 3.0,
-    "dr": 0.04,
+    "max_hp": 1032.847,
+    "def_": 47.151,
+    "mdef": 23.625,
+    "flee": 0.0,
+    "dr": 0.0,
     "res": 0.0,
-    "leech_hps": 0.0,
+    "leech_hps": 0.002,
     "regen": 0.0
    }
   },
   {
    "lv": 38,
    "hp": {
-    "normal": 3785,
-    "elite": 45425,
-    "miniboss": 53041,
-    "boss": 198903
+    "normal": 3777,
+    "elite": 45325,
+    "miniboss": 52718,
+    "boss": 197693
    },
-   "damage_unit": 50.6,
+   "damage_unit": 43.4,
    "typical_player": {
-    "max_hp": 1308.398,
-    "def_": 47.084,
-    "mdef": 19.75,
-    "flee": 3.0,
-    "dr": 0.04,
+    "max_hp": 1060.098,
+    "def_": 47.459,
+    "mdef": 23.75,
+    "flee": 0.0,
+    "dr": 0.0,
     "res": 0.0,
-    "leech_hps": 0.0,
+    "leech_hps": 0.002,
     "regen": 0.0
    }
   },
   {
    "lv": 39,
    "hp": {
-    "normal": 3952,
-    "elite": 47429,
-    "miniboss": 55366,
-    "boss": 207623
+    "normal": 3920,
+    "elite": 47038,
+    "miniboss": 54695,
+    "boss": 205105
    },
-   "damage_unit": 51.8,
+   "damage_unit": 44.3,
    "typical_player": {
-    "max_hp": 1341.617,
-    "def_": 47.534,
-    "mdef": 19.875,
-    "flee": 3.0,
-    "dr": 0.04,
+    "max_hp": 1087.467,
+    "def_": 47.767,
+    "mdef": 23.875,
+    "flee": 0.0,
+    "dr": 0.0,
     "res": 0.0,
-    "leech_hps": 0.0,
+    "leech_hps": 0.002,
     "regen": 0.0
    }
   },
   {
    "lv": 40,
    "hp": {
-    "normal": 4205,
-    "elite": 50461,
-    "miniboss": 58981,
-    "boss": 221179
+    "normal": 4147,
+    "elite": 49761,
+    "miniboss": 57870,
+    "boss": 217014
    },
-   "damage_unit": 55.7,
+   "damage_unit": 45.8,
    "typical_player": {
-    "max_hp": 1378.953,
-    "def_": 46.485,
-    "mdef": 20.0,
-    "flee": 3.0,
-    "dr": 0.04,
+    "max_hp": 1138.943,
+    "def_": 48.076,
+    "mdef": 25.0,
+    "flee": 0.0,
+    "dr": 0.06,
     "res": 0.0,
-    "leech_hps": 0.0,
+    "leech_hps": 0.002,
     "regen": 0.0
    }
   },
   {
    "lv": 41,
    "hp": {
-    "normal": 4307,
-    "elite": 51690,
-    "miniboss": 60435,
-    "boss": 226629
+    "normal": 4336,
+    "elite": 52036,
+    "miniboss": 60530,
+    "boss": 226987
    },
-   "damage_unit": 57.5,
+   "damage_unit": 45.9,
    "typical_player": {
-    "max_hp": 1428.858,
-    "def_": 46.936,
-    "mdef": 20.125,
-    "flee": 3.0,
-    "dr": 0.04,
+    "max_hp": 1145.592,
+    "def_": 48.385,
+    "mdef": 25.125,
+    "flee": 0.0,
+    "dr": 0.06,
     "res": 0.0,
-    "leech_hps": 0.0,
+    "leech_hps": 0.002,
     "regen": 0.0
    }
   },
   {
    "lv": 42,
    "hp": {
-    "normal": 4736,
-    "elite": 56830,
-    "miniboss": 66450,
-    "boss": 249187
+    "normal": 4677,
+    "elite": 56119,
+    "miniboss": 65261,
+    "boss": 244730
    },
-   "damage_unit": 58.8,
+   "damage_unit": 46.9,
    "typical_player": {
-    "max_hp": 1462.881,
-    "def_": 47.388,
-    "mdef": 20.25,
-    "flee": 3.0,
-    "dr": 0.04,
+    "max_hp": 1207.901,
+    "def_": 48.694,
+    "mdef": 25.25,
+    "flee": 0.0,
+    "dr": 0.06,
     "res": 0.0,
-    "leech_hps": 0.001,
+    "leech_hps": 0.002,
     "regen": 0.0
    }
   },
   {
    "lv": 43,
    "hp": {
-    "normal": 4736,
-    "elite": 56830,
-    "miniboss": 74687,
-    "boss": 280076
+    "normal": 4677,
+    "elite": 56119,
+    "miniboss": 72481,
+    "boss": 271803
    },
-   "damage_unit": 61.4,
+   "damage_unit": 48.9,
    "typical_player": {
-    "max_hp": 1531.184,
-    "def_": 47.842,
-    "mdef": 26.875,
-    "flee": 3.0,
-    "dr": 0.04,
+    "max_hp": 1274.984,
+    "def_": 49.004,
+    "mdef": 26.375,
+    "flee": 0.0,
+    "dr": 0.06,
     "res": 0.0,
-    "leech_hps": 0.001,
+    "leech_hps": 0.002,
     "regen": 0.0
    }
   },
   {
    "lv": 44,
    "hp": {
-    "normal": 4856,
-    "elite": 58269,
-    "miniboss": 77820,
-    "boss": 291825
+    "normal": 4742,
+    "elite": 56901,
+    "miniboss": 75379,
+    "boss": 282671
    },
-   "damage_unit": 62.6,
+   "damage_unit": 50.4,
    "typical_player": {
-    "max_hp": 1590.447,
-    "def_": 48.296,
-    "mdef": 27.0,
-    "flee": 3.0,
-    "dr": 0.04,
+    "max_hp": 1256.607,
+    "def_": 49.315,
+    "mdef": 26.5,
+    "flee": 0.0,
+    "dr": 0.06,
     "res": 0.0,
-    "leech_hps": 0.001,
+    "leech_hps": 0.002,
     "regen": 0.0
    }
   },
   {
    "lv": 45,
    "hp": {
-    "normal": 5428,
-    "elite": 65135,
-    "miniboss": 87127,
-    "boss": 326727
+    "normal": 5266,
+    "elite": 63189,
+    "miniboss": 83656,
+    "boss": 313709
    },
-   "damage_unit": 75.9,
+   "damage_unit": 60.6,
    "typical_player": {
-    "max_hp": 1669.323,
-    "def_": 48.751,
-    "mdef": 27.125,
-    "flee": 3.0,
-    "dr": 0.16,
+    "max_hp": 1294.219,
+    "def_": 49.625,
+    "mdef": 26.625,
+    "flee": 0.0,
+    "dr": 0.18,
     "res": 0.0,
-    "leech_hps": 0.001,
+    "leech_hps": 0.002,
     "regen": 0.0
    }
   },
   {
    "lv": 46,
    "hp": {
-    "normal": 5883,
-    "elite": 70597,
-    "miniboss": 94460,
-    "boss": 354227
+    "normal": 5638,
+    "elite": 67662,
+    "miniboss": 89592,
+    "boss": 335970
    },
-   "damage_unit": 78.2,
+   "damage_unit": 62.0,
    "typical_player": {
-    "max_hp": 1723.14,
-    "def_": 49.207,
-    "mdef": 27.25,
-    "flee": 3.0,
-    "dr": 0.16,
+    "max_hp": 1327.773,
+    "def_": 49.937,
+    "mdef": 26.75,
+    "flee": 0.0,
+    "dr": 0.18,
     "res": 0.0,
-    "leech_hps": 0.001,
+    "leech_hps": 0.002,
     "regen": 0.0
    }
   },
   {
    "lv": 47,
    "hp": {
-    "normal": 6149,
-    "elite": 73785,
-    "miniboss": 98776,
-    "boss": 370411
+    "normal": 5912,
+    "elite": 70949,
+    "miniboss": 93986,
+    "boss": 352447
    },
-   "damage_unit": 79.8,
+   "damage_unit": 64.3,
    "typical_player": {
-    "max_hp": 1757.659,
-    "def_": 49.664,
-    "mdef": 27.375,
-    "flee": 3.0,
-    "dr": 0.16,
+    "max_hp": 1380.149,
+    "def_": 50.249,
+    "mdef": 26.875,
+    "flee": 0.0,
+    "dr": 0.18,
     "res": 0.0,
     "leech_hps": 0.002,
     "regen": 0.0
@@ -5255,18 +5255,18 @@
   {
    "lv": 48,
    "hp": {
-    "normal": 6637,
-    "elite": 79638,
-    "miniboss": 106328,
-    "boss": 398728
+    "normal": 6265,
+    "elite": 75181,
+    "miniboss": 99492,
+    "boss": 373096
    },
-   "damage_unit": 81.3,
+   "damage_unit": 66.5,
    "typical_player": {
-    "max_hp": 1800.914,
-    "def_": 50.121,
-    "mdef": 27.5,
-    "flee": 3.0,
-    "dr": 0.16,
+    "max_hp": 1428.826,
+    "def_": 50.561,
+    "mdef": 27.0,
+    "flee": 0.0,
+    "dr": 0.18,
     "res": 0.0,
     "leech_hps": 0.002,
     "regen": 0.0
@@ -5275,18 +5275,18 @@
   {
    "lv": 49,
    "hp": {
-    "normal": 7208,
-    "elite": 86493,
-    "miniboss": 115704,
-    "boss": 433891
+    "normal": 6783,
+    "elite": 81396,
+    "miniboss": 107948,
+    "boss": 404806
    },
-   "damage_unit": 83.7,
+   "damage_unit": 70.3,
    "typical_player": {
-    "max_hp": 1857.941,
-    "def_": 50.58,
-    "mdef": 27.625,
-    "flee": 3.0,
-    "dr": 0.16,
+    "max_hp": 1459.106,
+    "def_": 51.167,
+    "mdef": 27.125,
+    "flee": 0.0,
+    "dr": 0.18,
     "res": 0.0,
     "leech_hps": 0.002,
     "regen": 0.0
@@ -5295,1001 +5295,1001 @@
   {
    "lv": 50,
    "hp": {
-    "normal": 7904,
-    "elite": 94846,
-    "miniboss": 126813,
-    "boss": 475551
+    "normal": 7477,
+    "elite": 89727,
+    "miniboss": 119039,
+    "boss": 446397
    },
-   "damage_unit": 86.8,
+   "damage_unit": 73.5,
    "typical_player": {
-    "max_hp": 1894.592,
-    "def_": 51.04,
-    "mdef": 27.75,
-    "flee": 3.0,
-    "dr": 0.16,
+    "max_hp": 1533.608,
+    "def_": 51.333,
+    "mdef": 26.25,
+    "flee": 0.0,
+    "dr": 0.18,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.0
+    "leech_hps": 0.006,
+    "regen": 0.004
    }
   },
   {
    "lv": 51,
    "hp": {
-    "normal": 9050,
-    "elite": 108603,
-    "miniboss": 145238,
-    "boss": 544642
+    "normal": 8527,
+    "elite": 102329,
+    "miniboss": 135852,
+    "boss": 509447
    },
-   "damage_unit": 89.4,
+   "damage_unit": 75.4,
    "typical_player": {
-    "max_hp": 1968.947,
-    "def_": 53.5,
-    "mdef": 31.875,
-    "flee": 3.0,
-    "dr": 0.16,
+    "max_hp": 1559.954,
+    "def_": 56.5,
+    "mdef": 30.375,
+    "flee": 0.0,
+    "dr": 0.18,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.0
+    "leech_hps": 0.006,
+    "regen": 0.004
    }
   },
   {
    "lv": 52,
    "hp": {
-    "normal": 9356,
-    "elite": 112277,
-    "miniboss": 150043,
-    "boss": 562659
+    "normal": 8865,
+    "elite": 106380,
+    "miniboss": 141415,
+    "boss": 530307
    },
-   "damage_unit": 90.9,
+   "damage_unit": 80.5,
    "typical_player": {
-    "max_hp": 2028.653,
-    "def_": 55.461,
-    "mdef": 32.0,
-    "flee": 3.0,
-    "dr": 0.16,
+    "max_hp": 1647.204,
+    "def_": 56.667,
+    "mdef": 30.5,
+    "flee": 0.0,
+    "dr": 0.18,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.0
+    "leech_hps": 0.006,
+    "regen": 0.004
    }
   },
   {
    "lv": 53,
    "hp": {
-    "normal": 9548,
-    "elite": 114579,
-    "miniboss": 153186,
-    "boss": 574447
+    "normal": 8924,
+    "elite": 107092,
+    "miniboss": 142308,
+    "boss": 533655
    },
-   "damage_unit": 98.1,
+   "damage_unit": 84.1,
    "typical_player": {
-    "max_hp": 2117.885,
-    "def_": 59.924,
-    "mdef": 32.125,
-    "flee": 3.0,
-    "dr": 0.17,
+    "max_hp": 1721.049,
+    "def_": 60.628,
+    "mdef": 37.625,
+    "flee": 0.0,
+    "dr": 0.21,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.0
+    "leech_hps": 0.006,
+    "regen": 0.004
    }
   },
   {
    "lv": 54,
    "hp": {
-    "normal": 9878,
-    "elite": 118533,
-    "miniboss": 158516,
-    "boss": 594434
+    "normal": 9339,
+    "elite": 112067,
+    "miniboss": 149263,
+    "boss": 559735
    },
-   "damage_unit": 99.7,
+   "damage_unit": 85.9,
    "typical_player": {
-    "max_hp": 2156.442,
-    "def_": 60.387,
-    "mdef": 32.25,
-    "flee": 3.0,
-    "dr": 0.17,
+    "max_hp": 1759.638,
+    "def_": 60.943,
+    "mdef": 37.75,
+    "flee": 0.0,
+    "dr": 0.21,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.0
+    "leech_hps": 0.006,
+    "regen": 0.004
    }
   },
   {
    "lv": 55,
    "hp": {
-    "normal": 10425,
-    "elite": 125095,
-    "miniboss": 167435,
-    "boss": 627883
+    "normal": 9921,
+    "elite": 119050,
+    "miniboss": 158565,
+    "boss": 594620
    },
-   "damage_unit": 101.4,
+   "damage_unit": 88.9,
    "typical_player": {
-    "max_hp": 2195.125,
-    "def_": 60.851,
-    "mdef": 32.375,
-    "flee": 3.0,
-    "dr": 0.17,
+    "max_hp": 1825.284,
+    "def_": 61.259,
+    "mdef": 37.875,
+    "flee": 0.0,
+    "dr": 0.21,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.0
+    "leech_hps": 0.006,
+    "regen": 0.004
    }
   },
   {
    "lv": 56,
    "hp": {
-    "normal": 10695,
-    "elite": 128335,
-    "miniboss": 171555,
-    "boss": 643331
+    "normal": 10045,
+    "elite": 120538,
+    "miniboss": 160545,
+    "boss": 602045
    },
-   "damage_unit": 101.9,
+   "damage_unit": 93.0,
    "typical_player": {
-    "max_hp": 2245.735,
-    "def_": 57.315,
-    "mdef": 32.5,
-    "flee": 3.0,
-    "dr": 0.17,
+    "max_hp": 1886.695,
+    "def_": 65.815,
+    "mdef": 38.0,
+    "flee": 0.0,
+    "dr": 0.24,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.002
+    "leech_hps": 0.006,
+    "regen": 0.004
    }
   },
   {
    "lv": 57,
    "hp": {
-    "normal": 15631,
-    "elite": 187576,
-    "miniboss": 250847,
-    "boss": 940675
+    "normal": 14439,
+    "elite": 173263,
+    "miniboss": 230873,
+    "boss": 865773
    },
-   "damage_unit": 106.6,
+   "damage_unit": 94.6,
    "typical_player": {
-    "max_hp": 2286.462,
-    "def_": 65.281,
-    "mdef": 32.625,
-    "flee": 3.0,
-    "dr": 0.17,
+    "max_hp": 1921.482,
+    "def_": 66.281,
+    "mdef": 38.125,
+    "flee": 0.0,
+    "dr": 0.24,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.002
+    "leech_hps": 0.006,
+    "regen": 0.004
    }
   },
   {
    "lv": 58,
    "hp": {
-    "normal": 16197,
-    "elite": 194363,
-    "miniboss": 260015,
-    "boss": 975055
+    "normal": 15087,
+    "elite": 181045,
+    "miniboss": 240804,
+    "boss": 903016
    },
-   "damage_unit": 108.3,
+   "damage_unit": 97.5,
    "typical_player": {
-    "max_hp": 2379.605,
-    "def_": 65.748,
-    "mdef": 32.75,
-    "flee": 3.0,
-    "dr": 0.17,
+    "max_hp": 2040.697,
+    "def_": 66.748,
+    "mdef": 38.25,
+    "flee": 0.0,
+    "dr": 0.24,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.002
+    "leech_hps": 0.006,
+    "regen": 0.004
    }
   },
   {
    "lv": 59,
    "hp": {
-    "normal": 16989,
-    "elite": 203863,
-    "miniboss": 272774,
-    "boss": 1022904
+    "normal": 15910,
+    "elite": 190916,
+    "miniboss": 254131,
+    "boss": 952990
    },
-   "damage_unit": 110.0,
+   "damage_unit": 99.0,
    "typical_player": {
-    "max_hp": 2419.788,
-    "def_": 66.215,
-    "mdef": 32.875,
-    "flee": 3.0,
-    "dr": 0.17,
+    "max_hp": 2077.09,
+    "def_": 67.215,
+    "mdef": 38.375,
+    "flee": 0.0,
+    "dr": 0.24,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.002
+    "leech_hps": 0.006,
+    "regen": 0.004
    }
   },
   {
    "lv": 60,
    "hp": {
-    "normal": 22576,
-    "elite": 270917,
-    "miniboss": 361622,
-    "boss": 1356083
+    "normal": 20479,
+    "elite": 245744,
+    "miniboss": 326706,
+    "boss": 1225149
    },
-   "damage_unit": 129.3,
+   "damage_unit": 123.1,
    "typical_player": {
-    "max_hp": 2612.41,
-    "def_": 76.526,
-    "mdef": 42.842,
-    "flee": 3.0,
-    "dr": 0.208,
+    "max_hp": 2276.01,
+    "def_": 82.684,
+    "mdef": 48.342,
+    "flee": 0.0,
+    "dr": 0.278,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.007
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 61,
    "hp": {
-    "normal": 23412,
-    "elite": 280940,
-    "miniboss": 374906,
-    "boss": 1405898
+    "normal": 21058,
+    "elite": 252701,
+    "miniboss": 335965,
+    "boss": 1259870
    },
-   "damage_unit": 131.4,
+   "damage_unit": 125.1,
    "typical_player": {
-    "max_hp": 2656.799,
-    "def_": 77.147,
-    "mdef": 43.118,
-    "flee": 3.0,
-    "dr": 0.208,
+    "max_hp": 2315.179,
+    "def_": 83.153,
+    "mdef": 48.618,
+    "flee": 0.0,
+    "dr": 0.278,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.007
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 62,
    "hp": {
-    "normal": 24239,
-    "elite": 290864,
-    "miniboss": 388310,
-    "boss": 1456162
+    "normal": 21691,
+    "elite": 260291,
+    "miniboss": 346251,
+    "boss": 1298442
    },
-   "damage_unit": 133.5,
+   "damage_unit": 128.5,
    "typical_player": {
-    "max_hp": 2701.318,
-    "def_": 77.769,
-    "mdef": 43.395,
-    "flee": 3.0,
-    "dr": 0.209,
+    "max_hp": 2354.478,
+    "def_": 83.624,
+    "mdef": 48.895,
+    "flee": 0.0,
+    "dr": 0.279,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.007
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 63,
    "hp": {
-    "normal": 24727,
-    "elite": 296720,
-    "miniboss": 396138,
-    "boss": 1485517
+    "normal": 21895,
+    "elite": 262742,
+    "miniboss": 349553,
+    "boss": 1310824
    },
-   "damage_unit": 153.3,
+   "damage_unit": 131.9,
    "typical_player": {
-    "max_hp": 2812.03,
-    "def_": 88.267,
-    "mdef": 47.172,
-    "flee": 3.0,
-    "dr": 0.209,
+    "max_hp": 2393.906,
+    "def_": 84.095,
+    "mdef": 49.172,
+    "flee": 0.0,
+    "dr": 0.279,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.007
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 64,
    "hp": {
-    "normal": 25809,
-    "elite": 309711,
-    "miniboss": 413323,
-    "boss": 1549962
+    "normal": 22683,
+    "elite": 272192,
+    "miniboss": 361807,
+    "boss": 1356776
    },
-   "damage_unit": 155.5,
+   "damage_unit": 133.9,
    "typical_player": {
-    "max_hp": 2856.102,
-    "def_": 89.017,
-    "mdef": 47.45,
-    "flee": 3.0,
-    "dr": 0.21,
+    "max_hp": 2433.464,
+    "def_": 84.567,
+    "mdef": 49.45,
+    "flee": 0.0,
+    "dr": 0.28,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.007
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 65,
    "hp": {
-    "normal": 26426,
-    "elite": 317108,
-    "miniboss": 423201,
-    "boss": 1587004
+    "normal": 23314,
+    "elite": 279766,
+    "miniboss": 371948,
+    "boss": 1394806
    },
-   "damage_unit": 159.2,
+   "damage_unit": 135.9,
    "typical_player": {
-    "max_hp": 2923.153,
-    "def_": 89.768,
-    "mdef": 47.728,
-    "flee": 3.0,
-    "dr": 0.211,
+    "max_hp": 2473.153,
+    "def_": 85.04,
+    "mdef": 49.728,
+    "flee": 0.0,
+    "dr": 0.281,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.007
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 66,
    "hp": {
-    "normal": 27249,
-    "elite": 326988,
-    "miniboss": 436438,
-    "boss": 1636644
+    "normal": 25189,
+    "elite": 302267,
+    "miniboss": 400544,
+    "boss": 1502042
    },
-   "damage_unit": 161.5,
+   "damage_unit": 143.7,
    "typical_player": {
-    "max_hp": 2969.453,
-    "def_": 90.52,
-    "mdef": 48.007,
-    "flee": 3.0,
-    "dr": 0.211,
+    "max_hp": 2595.393,
+    "def_": 85.513,
+    "mdef": 50.007,
+    "flee": 0.0,
+    "dr": 0.281,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.007
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 67,
    "hp": {
-    "normal": 27866,
-    "elite": 334394,
-    "miniboss": 446306,
-    "boss": 1673646
+    "normal": 25610,
+    "elite": 307323,
+    "miniboss": 407285,
+    "boss": 1527318
    },
-   "damage_unit": 161.5,
+   "damage_unit": 147.3,
    "typical_player": {
-    "max_hp": 3009.455,
-    "def_": 82.488,
-    "mdef": 48.286,
-    "flee": 3.0,
-    "dr": 0.212,
+    "max_hp": 2662.235,
+    "def_": 85.988,
+    "mdef": 50.286,
+    "flee": 0.0,
+    "dr": 0.282,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.007
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 68,
    "hp": {
-    "normal": 28965,
-    "elite": 347581,
-    "miniboss": 462893,
-    "boss": 1735849
+    "normal": 26362,
+    "elite": 316350,
+    "miniboss": 419202,
+    "boss": 1572009
    },
-   "damage_unit": 161.5,
+   "damage_unit": 150.9,
    "typical_player": {
-    "max_hp": 3055.929,
-    "def_": 82.964,
-    "mdef": 48.565,
-    "flee": 3.0,
-    "dr": 0.212,
+    "max_hp": 2729.929,
+    "def_": 86.464,
+    "mdef": 50.565,
+    "flee": 0.0,
+    "dr": 0.282,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.007
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 69,
    "hp": {
-    "normal": 30667,
-    "elite": 367999,
-    "miniboss": 491244,
-    "boss": 1842164
+    "normal": 27467,
+    "elite": 329600,
+    "miniboss": 436356,
+    "boss": 1636334
    },
-   "damage_unit": 161.5,
+   "damage_unit": 150.9,
    "typical_player": {
-    "max_hp": 3102.536,
-    "def_": 83.44,
-    "mdef": 48.845,
-    "flee": 3.0,
-    "dr": 0.213,
+    "max_hp": 2798.476,
+    "def_": 86.94,
+    "mdef": 50.845,
+    "flee": 0.0,
+    "dr": 0.283,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.007
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 70,
    "hp": {
-    "normal": 50441,
-    "elite": 605287,
-    "miniboss": 807740,
-    "boss": 3029025
+    "normal": 44810,
+    "elite": 537724,
+    "miniboss": 710640,
+    "boss": 2664900
    },
-   "damage_unit": 176.0,
+   "damage_unit": 166.1,
    "typical_player": {
-    "max_hp": 3303.376,
-    "def_": 82.793,
-    "mdef": 49.125,
-    "flee": 3.0,
-    "dr": 0.253,
+    "max_hp": 2921.476,
+    "def_": 87.418,
+    "mdef": 51.125,
+    "flee": 0.0,
+    "dr": 0.323,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.007
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 71,
    "hp": {
-    "normal": 52888,
-    "elite": 634651,
-    "miniboss": 987185,
-    "boss": 3701943
+    "normal": 45805,
+    "elite": 549656,
+    "miniboss": 844501,
+    "boss": 3166877
    },
-   "damage_unit": 178.5,
+   "damage_unit": 168.6,
    "typical_player": {
-    "max_hp": 3352.32,
-    "def_": 83.427,
-    "mdef": 49.406,
-    "flee": 3.0,
-    "dr": 0.254,
+    "max_hp": 2992.45,
+    "def_": 87.896,
+    "mdef": 51.406,
+    "flee": 0.0,
+    "dr": 0.324,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.007
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 72,
    "hp": {
-    "normal": 54676,
-    "elite": 656115,
-    "miniboss": 1018287,
-    "boss": 3818577
+    "normal": 47558,
+    "elite": 570699,
+    "miniboss": 877519,
+    "boss": 3290697
    },
-   "damage_unit": 180.9,
+   "damage_unit": 171.0,
    "typical_player": {
-    "max_hp": 3401.398,
-    "def_": 84.062,
-    "mdef": 49.688,
-    "flee": 3.0,
-    "dr": 0.254,
+    "max_hp": 3036.758,
+    "def_": 88.375,
+    "mdef": 51.688,
+    "flee": 0.0,
+    "dr": 0.324,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.007
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 73,
    "hp": {
-    "normal": 55701,
-    "elite": 668410,
-    "miniboss": 1037478,
-    "boss": 3890544
+    "normal": 48125,
+    "elite": 577498,
+    "miniboss": 887736,
+    "boss": 3329011
    },
-   "damage_unit": 197.1,
+   "damage_unit": 175.1,
    "typical_player": {
-    "max_hp": 3519.576,
-    "def_": 95.824,
-    "mdef": 49.969,
-    "flee": 3.0,
-    "dr": 0.255,
+    "max_hp": 3109.081,
+    "def_": 88.855,
+    "mdef": 51.969,
+    "flee": 0.0,
+    "dr": 0.325,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.007
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 74,
    "hp": {
-    "normal": 58161,
-    "elite": 697934,
-    "miniboss": 1083876,
-    "boss": 4064535
+    "normal": 50523,
+    "elite": 606281,
+    "miniboss": 932496,
+    "boss": 3496860
    },
-   "damage_unit": 199.7,
+   "damage_unit": 193.8,
    "typical_player": {
-    "max_hp": 3568.223,
-    "def_": 96.587,
-    "mdef": 50.251,
-    "flee": 13.0,
-    "dr": 0.276,
+    "max_hp": 3196.38,
+    "def_": 92.335,
+    "mdef": 52.251,
+    "flee": 0.0,
+    "dr": 0.326,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.007
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 75,
    "hp": {
-    "normal": 60351,
-    "elite": 724209,
-    "miniboss": 1126233,
-    "boss": 4223374
+    "normal": 52538,
+    "elite": 630458,
+    "miniboss": 970030,
+    "boss": 3637613
    },
-   "damage_unit": 202.3,
+   "damage_unit": 198.2,
    "typical_player": {
-    "max_hp": 3624.156,
-    "def_": 97.352,
-    "mdef": 50.534,
-    "flee": 13.0,
-    "dr": 0.276,
+    "max_hp": 3270.594,
+    "def_": 92.659,
+    "mdef": 52.534,
+    "flee": 0.0,
+    "dr": 0.326,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.007
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 76,
    "hp": {
-    "normal": 61302,
-    "elite": 735623,
-    "miniboss": 1144348,
-    "boss": 4291306
+    "normal": 53145,
+    "elite": 637739,
+    "miniboss": 981141,
+    "boss": 3679279
    },
-   "damage_unit": 211.7,
+   "damage_unit": 203.9,
    "typical_player": {
-    "max_hp": 3707.665,
-    "def_": 101.618,
+    "max_hp": 3345.665,
+    "def_": 96.984,
     "mdef": 52.817,
-    "flee": 13.0,
-    "dr": 0.277,
+    "flee": 0.0,
+    "dr": 0.327,
     "res": 0.0,
-    "leech_hps": 0.002,
+    "leech_hps": 0.006,
     "regen": 0.009
    }
   },
   {
    "lv": 77,
    "hp": {
-    "normal": 63875,
-    "elite": 766497,
-    "miniboss": 1191109,
-    "boss": 4466660
+    "normal": 54029,
+    "elite": 648351,
+    "miniboss": 997564,
+    "boss": 3740864
    },
-   "damage_unit": 211.7,
+   "damage_unit": 207.0,
    "typical_player": {
-    "max_hp": 3758.773,
-    "def_": 102.26,
+    "max_hp": 3465.573,
+    "def_": 97.309,
     "mdef": 53.1,
-    "flee": 13.0,
-    "dr": 0.277,
+    "flee": 0.0,
+    "dr": 0.327,
     "res": 0.0,
-    "leech_hps": 0.002,
+    "leech_hps": 0.006,
     "regen": 0.009
    }
   },
   {
    "lv": 78,
    "hp": {
-    "normal": 66103,
-    "elite": 793231,
-    "miniboss": 1236485,
-    "boss": 4636820
+    "normal": 56011,
+    "elite": 672134,
+    "miniboss": 1034836,
+    "boss": 3880634
    },
-   "damage_unit": 211.7,
+   "damage_unit": 207.0,
    "typical_player": {
-    "max_hp": 3810.018,
-    "def_": 102.903,
+    "max_hp": 3467.209,
+    "def_": 97.634,
     "mdef": 53.384,
-    "flee": 13.0,
-    "dr": 0.278,
+    "flee": 0.0,
+    "dr": 0.328,
     "res": 0.0,
-    "leech_hps": 0.002,
+    "leech_hps": 0.006,
     "regen": 0.009
    }
   },
   {
    "lv": 79,
    "hp": {
-    "normal": 68240,
-    "elite": 818877,
-    "miniboss": 1277977,
-    "boss": 4792415
+    "normal": 58257,
+    "elite": 699087,
+    "miniboss": 1077542,
+    "boss": 4040782
    },
-   "damage_unit": 212.6,
+   "damage_unit": 210.6,
    "typical_player": {
-    "max_hp": 3883.931,
-    "def_": 103.548,
+    "max_hp": 3561.001,
+    "def_": 97.96,
     "mdef": 53.669,
-    "flee": 13.0,
-    "dr": 0.278,
+    "flee": 0.0,
+    "dr": 0.328,
     "res": 0.0,
-    "leech_hps": 0.002,
+    "leech_hps": 0.006,
     "regen": 0.009
    }
   },
   {
    "lv": 80,
    "hp": {
-    "normal": 73004,
-    "elite": 876043,
-    "miniboss": 1365774,
-    "boss": 5121652
+    "normal": 61268,
+    "elite": 735215,
+    "miniboss": 1133433,
+    "boss": 4250375
    },
    "damage_unit": 215.2,
    "typical_player": {
-    "max_hp": 3966.122,
-    "def_": 104.194,
+    "max_hp": 3654.522,
+    "def_": 98.287,
     "mdef": 53.954,
-    "flee": 13.0,
-    "dr": 0.289,
+    "flee": 0.0,
+    "dr": 0.329,
     "res": 0.0,
-    "leech_hps": 0.002,
+    "leech_hps": 0.006,
     "regen": 0.009
    }
   },
   {
    "lv": 81,
    "hp": {
-    "normal": 76115,
-    "elite": 913381,
-    "miniboss": 1423010,
-    "boss": 5336286
+    "normal": 64281,
+    "elite": 771373,
+    "miniboss": 1192263,
+    "boss": 4470986
    },
-   "damage_unit": 217.8,
+   "damage_unit": 219.9,
    "typical_player": {
-    "max_hp": 4018.412,
-    "def_": 104.842,
+    "max_hp": 3718.502,
+    "def_": 98.614,
     "mdef": 54.239,
-    "flee": 13.0,
-    "dr": 0.29,
+    "flee": 0.0,
+    "dr": 0.33,
     "res": 0.0,
-    "leech_hps": 0.002,
+    "leech_hps": 0.006,
     "regen": 0.009
    }
   },
   {
    "lv": 82,
    "hp": {
-    "normal": 79061,
-    "elite": 948729,
-    "miniboss": 1479412,
-    "boss": 5547796
+    "normal": 66100,
+    "elite": 793200,
+    "miniboss": 1225555,
+    "boss": 4595831
    },
-   "damage_unit": 220.5,
+   "damage_unit": 224.7,
    "typical_player": {
-    "max_hp": 4101.962,
-    "def_": 105.49,
+    "max_hp": 3798.542,
+    "def_": 98.941,
     "mdef": 54.525,
-    "flee": 13.0,
-    "dr": 0.29,
+    "flee": 0.0,
+    "dr": 0.33,
     "res": 0.0,
-    "leech_hps": 0.002,
+    "leech_hps": 0.006,
     "regen": 0.009
    }
   },
   {
    "lv": 83,
    "hp": {
-    "normal": 81644,
-    "elite": 979730,
-    "miniboss": 1523346,
-    "boss": 5712548
+    "normal": 67077,
+    "elite": 804921,
+    "miniboss": 1244070,
+    "boss": 4665264
    },
-   "damage_unit": 225.4,
+   "damage_unit": 229.3,
    "typical_player": {
-    "max_hp": 4186.372,
-    "def_": 106.14,
+    "max_hp": 3879.442,
+    "def_": 99.269,
     "mdef": 54.811,
-    "flee": 13.0,
-    "dr": 0.291,
+    "flee": 0.0,
+    "dr": 0.331,
     "res": 0.0,
-    "leech_hps": 0.002,
+    "leech_hps": 0.006,
     "regen": 0.009
    }
   },
   {
    "lv": 84,
    "hp": {
-    "normal": 84711,
-    "elite": 1016537,
-    "miniboss": 1580868,
-    "boss": 5928257
+    "normal": 70605,
+    "elite": 847264,
+    "miniboss": 1308656,
+    "boss": 4907462
    },
-   "damage_unit": 229.8,
+   "damage_unit": 234.1,
    "typical_player": {
-    "max_hp": 4271.643,
-    "def_": 106.792,
+    "max_hp": 3961.203,
+    "def_": 99.597,
     "mdef": 55.097,
-    "flee": 13.0,
-    "dr": 0.291,
+    "flee": 0.0,
+    "dr": 0.331,
     "res": 0.0,
-    "leech_hps": 0.002,
+    "leech_hps": 0.006,
     "regen": 0.009
    }
   },
   {
    "lv": 85,
    "hp": {
-    "normal": 98949,
-    "elite": 1187386,
-    "miniboss": 1842160,
-    "boss": 6908101
+    "normal": 82694,
+    "elite": 992328,
+    "miniboss": 1536187,
+    "boss": 5760701
    },
-   "damage_unit": 232.4,
+   "damage_unit": 237.1,
    "typical_player": {
-    "max_hp": 4325.574,
-    "def_": 107.445,
+    "max_hp": 4011.624,
+    "def_": 99.926,
     "mdef": 55.384,
-    "flee": 13.0,
-    "dr": 0.292,
+    "flee": 0.0,
+    "dr": 0.332,
     "res": 0.0,
-    "leech_hps": 0.002,
+    "leech_hps": 0.006,
     "regen": 0.009
    }
   },
   {
    "lv": 86,
    "hp": {
-    "normal": 100585,
-    "elite": 1207026,
-    "miniboss": 1872396,
-    "boss": 7021487
+    "normal": 84318,
+    "elite": 1011822,
+    "miniboss": 1566470,
+    "boss": 5874262
    },
-   "damage_unit": 240.2,
+   "damage_unit": 240.0,
    "typical_player": {
-    "max_hp": 4412.207,
-    "def_": 108.099,
+    "max_hp": 4062.187,
+    "def_": 100.255,
     "mdef": 55.672,
-    "flee": 13.0,
-    "dr": 0.323,
+    "flee": 0.0,
+    "dr": 0.333,
     "res": 0.0,
-    "leech_hps": 0.002,
+    "leech_hps": 0.006,
     "regen": 0.009
    }
   },
   {
    "lv": 87,
    "hp": {
-    "normal": 105262,
-    "elite": 1263147,
-    "miniboss": 1956305,
-    "boss": 7336144
+    "normal": 88006,
+    "elite": 1056076,
+    "miniboss": 1632685,
+    "boss": 6122568
    },
-   "damage_unit": 244.9,
+   "damage_unit": 244.5,
    "typical_player": {
-    "max_hp": 4466.782,
-    "def_": 108.754,
+    "max_hp": 4211.652,
+    "def_": 100.585,
     "mdef": 55.96,
-    "flee": 13.0,
-    "dr": 0.323,
+    "flee": 0.0,
+    "dr": 0.333,
     "res": 0.0,
-    "leech_hps": 0.002,
+    "leech_hps": 0.006,
     "regen": 0.009
    }
   },
   {
    "lv": 88,
    "hp": {
-    "normal": 107792,
-    "elite": 1293503,
-    "miniboss": 2004546,
-    "boss": 7517046
+    "normal": 90617,
+    "elite": 1087402,
+    "miniboss": 1681936,
+    "boss": 6307259
    },
-   "damage_unit": 249.6,
+   "damage_unit": 247.4,
    "typical_player": {
-    "max_hp": 4513.18,
-    "def_": 109.411,
+    "max_hp": 4263.58,
+    "def_": 100.915,
     "mdef": 56.248,
-    "flee": 13.0,
-    "dr": 0.324,
+    "flee": 0.0,
+    "dr": 0.334,
     "res": 0.0,
-    "leech_hps": 0.002,
+    "leech_hps": 0.006,
     "regen": 0.009
    }
   },
   {
    "lv": 89,
    "hp": {
-    "normal": 114398,
-    "elite": 1372771,
-    "miniboss": 2127970,
-    "boss": 7979888
+    "normal": 97381,
+    "elite": 1168572,
+    "miniboss": 1804910,
+    "boss": 6768412
    },
-   "damage_unit": 254.3,
+   "damage_unit": 250.3,
    "typical_player": {
-    "max_hp": 4593.18,
-    "def_": 110.069,
+    "max_hp": 4315.65,
+    "def_": 101.245,
     "mdef": 56.537,
-    "flee": 13.0,
-    "dr": 0.324,
+    "flee": 0.0,
+    "dr": 0.334,
     "res": 0.0,
-    "leech_hps": 0.002,
+    "leech_hps": 0.006,
     "regen": 0.009
    }
   },
   {
    "lv": 90,
    "hp": {
-    "normal": 120873,
-    "elite": 1450477,
-    "miniboss": 2246199,
-    "boss": 8423248
+    "normal": 102473,
+    "elite": 1229677,
+    "miniboss": 1899236,
+    "boss": 7122135
    },
-   "damage_unit": 275.5,
+   "damage_unit": 259.1,
    "typical_player": {
-    "max_hp": 4724.865,
-    "def_": 110.729,
+    "max_hp": 4367.865,
+    "def_": 109.153,
     "mdef": 56.826,
-    "flee": 13.0,
-    "dr": 0.325,
+    "flee": 10.0,
+    "dr": 0.335,
     "res": 0.0,
-    "leech_hps": 0.002,
+    "leech_hps": 0.006,
     "regen": 0.009
    }
   },
   {
    "lv": 91,
    "hp": {
-    "normal": 124883,
-    "elite": 1498596,
-    "miniboss": 2321235,
-    "boss": 8704632
+    "normal": 104607,
+    "elite": 1255288,
+    "miniboss": 1938732,
+    "boss": 7270246
    },
-   "damage_unit": 280.7,
+   "damage_unit": 262.1,
    "typical_player": {
-    "max_hp": 4884.083,
-    "def_": 111.39,
+    "max_hp": 4420.223,
+    "def_": 109.649,
     "mdef": 57.116,
-    "flee": 13.0,
-    "dr": 0.325,
+    "flee": 10.0,
+    "dr": 0.335,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.01
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 92,
    "hp": {
-    "normal": 128493,
-    "elite": 1541911,
-    "miniboss": 2389042,
-    "boss": 8958908
+    "normal": 107178,
+    "elite": 1286142,
+    "miniboss": 1987480,
+    "boss": 7453050
    },
-   "damage_unit": 283.9,
+   "damage_unit": 269.6,
    "typical_player": {
-    "max_hp": 4941.447,
-    "def_": 112.052,
+    "max_hp": 4472.726,
+    "def_": 118.052,
     "mdef": 57.406,
-    "flee": 13.0,
-    "dr": 0.326,
+    "flee": 10.0,
+    "dr": 0.336,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.01
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 93,
    "hp": {
-    "normal": 131238,
-    "elite": 1574859,
-    "miniboss": 2438324,
-    "boss": 9143713
+    "normal": 108909,
+    "elite": 1306905,
+    "miniboss": 2020270,
+    "boss": 7576011
    },
-   "damage_unit": 311.4,
+   "damage_unit": 276.8,
    "typical_player": {
-    "max_hp": 5086.655,
-    "def_": 118.769,
+    "max_hp": 4595.535,
+    "def_": 118.716,
     "mdef": 57.697,
-    "flee": 13.0,
+    "flee": 10.0,
     "dr": 0.337,
     "res": 0.0,
-    "leech_hps": 0.002,
-    "regen": 0.01
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 94,
    "hp": {
-    "normal": 133667,
-    "elite": 1604001,
-    "miniboss": 2488425,
-    "boss": 9331593
+    "normal": 111593,
+    "elite": 1339111,
+    "miniboss": 2069825,
+    "boss": 7761845
    },
-   "damage_unit": 319.1,
+   "damage_unit": 279.9,
    "typical_player": {
-    "max_hp": 5216.089,
-    "def_": 119.393,
+    "max_hp": 4649.049,
+    "def_": 119.381,
     "mdef": 57.988,
-    "flee": 13.0,
+    "flee": 10.0,
     "dr": 0.337,
     "res": 0.0,
-    "leech_hps": 0.003,
-    "regen": 0.01
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 95,
    "hp": {
-    "normal": 138493,
-    "elite": 1661917,
-    "miniboss": 2579145,
-    "boss": 9671793
+    "normal": 118144,
+    "elite": 1417726,
+    "miniboss": 2194321,
+    "boss": 8228702
    },
-   "damage_unit": 335.7,
+   "damage_unit": 282.9,
    "typical_player": {
-    "max_hp": 5275.509,
-    "def_": 135.922,
+    "max_hp": 4702.709,
+    "def_": 120.047,
     "mdef": 58.279,
-    "flee": 13.0,
+    "flee": 10.0,
     "dr": 0.338,
     "res": 0.0,
-    "leech_hps": 0.003,
-    "regen": 0.01
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 96,
    "hp": {
-    "normal": 140377,
-    "elite": 1684529,
-    "miniboss": 2614357,
-    "boss": 9803840
+    "normal": 120065,
+    "elite": 1440775,
+    "miniboss": 2230808,
+    "boss": 8365530
    },
-   "damage_unit": 343.9,
+   "damage_unit": 286.0,
    "typical_player": {
-    "max_hp": 5407.396,
-    "def_": 136.714,
+    "max_hp": 4756.516,
+    "def_": 120.714,
     "mdef": 58.571,
-    "flee": 13.0,
+    "flee": 10.0,
     "dr": 0.338,
     "res": 0.0,
-    "leech_hps": 0.003,
-    "regen": 0.011
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 97,
    "hp": {
-    "normal": 151674,
-    "elite": 1820091,
-    "miniboss": 2824767,
-    "boss": 10592877
+    "normal": 129716,
+    "elite": 1556589,
+    "miniboss": 2410123,
+    "boss": 9037962
    },
-   "damage_unit": 349.7,
+   "damage_unit": 291.6,
    "typical_player": {
-    "max_hp": 5466.82,
-    "def_": 141.935,
+    "max_hp": 4809.46,
+    "def_": 123.31,
     "mdef": 58.839,
-    "flee": 13.0,
+    "flee": 10.0,
     "dr": 0.339,
     "res": 0.0,
-    "leech_hps": 0.003,
-    "regen": 0.011
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 98,
    "hp": {
-    "normal": 152304,
-    "elite": 1827649,
-    "miniboss": 2836511,
-    "boss": 10636915
+    "normal": 130324,
+    "elite": 1563890,
+    "miniboss": 2421458,
+    "boss": 9080468
    },
-   "damage_unit": 353.2,
+   "damage_unit": 294.6,
    "typical_player": {
-    "max_hp": 5526.355,
-    "def_": 142.655,
+    "max_hp": 4862.515,
+    "def_": 123.905,
     "mdef": 59.107,
-    "flee": 13.0,
+    "flee": 10.0,
     "dr": 0.339,
     "res": 0.0,
-    "leech_hps": 0.003,
-    "regen": 0.011
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   },
   {
    "lv": 99,
    "hp": {
-    "normal": 164901,
-    "elite": 1978812,
-    "miniboss": 3069989,
-    "boss": 11512458
+    "normal": 140879,
+    "elite": 1690549,
+    "miniboss": 2615981,
+    "boss": 9809929
    },
-   "damage_unit": 356.6,
+   "damage_unit": 297.6,
    "typical_player": {
-    "max_hp": 5586.0,
-    "def_": 143.375,
+    "max_hp": 4915.68,
+    "def_": 124.5,
     "mdef": 59.375,
-    "flee": 13.0,
+    "flee": 10.0,
     "dr": 0.34,
     "res": 0.0,
-    "leech_hps": 0.003,
-    "regen": 0.011
+    "leech_hps": 0.006,
+    "regen": 0.009
    }
   }
  ]
