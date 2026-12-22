@@ -12,12 +12,12 @@
       const legs = () => { for (const i of [0, 1].sort((u, v) => this.pr(P.rl[u][2])[2] - this.pr(P.rl[v][2])[2] + (this.pr(P.rl[u][1])[2] - this.pr(P.rl[v][1])[2]) * 0.3)) this.leg(i, P); }, low = () => { for (const h of held) if (h.d < 1) put(h.w); }, high = () => { for (const h of held) if (h.d >= 1) put(h.w); };
       const arms = [0, 1].map(i => ({ i, d: (this.pr(P.ra[i][0])[2] + this.pr(P.ra[i][2])[2]) * 0.6 - mid * 1.2 })), rear = arms.filter(q => q.d < -1), front = arms.filter(q => q.d >= -1), on = kit && kit.worn || {}, more = kit && kit.extra, wear = (what, side) => kit.wear(g, P, ca, sa, S, what, side), hair = () => { this.turnTo(tw).mane(P); this.turnTo(0); };
       if (on.top) {                          // เสื้อของระบบเดิม (suit.js)  ไม่ได้ใส่กางเกง = ขาและชายเสื้อวาดเอง
-        const all = on.bottom ? 'all' : 'top', grip = held.some(h => h.d >= 1) ? front.map(q => q.i) : []; if (!back) { sling(); if (!on.bottom) wear(all, 1); hair(); } hips(false); if (!on.bottom) legs(); low(); if (!on.bottom) this.body(P, 'low'); wear(all, back || on.bottom ? 0 : 2); hips(true); if (back) sling(); this.top(P, tw, S, kit, true); high(); if (!back && grip.length) kit.hands(g, P, ca, sa, S, grip); g.restore(); return this;
+        const all = on.bottom ? 'all' : 'top', grip = held.some(h => h.d >= 1) ? front.map(q => q.i).filter(i => i || !on.shield) : []; if (!back) { sling(); if (!on.bottom) wear(all, 1); hair(); } hips(false); if (!on.bottom) legs(); low(); if (!on.bottom) this.body(P, 'low'); wear(all, back || on.bottom ? 0 : 2); hips(true); if (back) sling(); this.top(P, tw, S, kit, true); high(); if (!back && grip.length) kit.hands(g, P, ca, sa, S, grip); g.restore(); return this;
       }
-      if (!back) { sling(); if (more) wear('more', 1); this.turnTo(tw).behind(P); hair(); }
+      if (!back) sling(); if (more) wear('more', 1); if (!back) { this.turnTo(tw).behind(P); hair(); }
       hips(false); if (on.bottom) wear('bottom', 0); else legs();
       for (const q of rear) this.arm(q.i, P); low(); this.body(P, on.bottom ? 'high' : ''); hips(true);
-      if (back) { for (const q of front) this.arm(q.i, P); this.turnTo(tw).behind(P); this.turnTo(0); sling(); if (more) wear('more', 0); }
+      if (back) { for (const q of front) this.arm(q.i, P); this.turnTo(tw).behind(P); this.turnTo(0); sling(); if (more) wear('more', 2); }
       this.top(P, tw, S, kit); high(); if (!back) { for (const q of front) this.arm(q.i, P); if (more) wear('more', 2); } g.restore(); return this;
     }
 

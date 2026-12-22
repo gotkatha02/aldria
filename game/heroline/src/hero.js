@@ -52,7 +52,7 @@
       return this.fetch(id, () => L.blend(H, m.P, L.poseOf(H, this, c, (i + 0.5) / N, this.armed), t * t * (3 - 2 * t)), y, k, 0);
     }
     fetch(id, pose, yaw, k, shut) {
-      let e = kept.get(id); if (e) { stats.hit++; kept.delete(id); kept.set(id, e); return e; } const P = pose(), b = this.span(P, yaw), w = Math.ceil((b[2] - b[0]) * k), h = Math.ceil((b[3] - b[1]) * k), cv = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = cv.getContext('2d'); g.translate(-b[0] * k, -b[1] * k); g.scale(k, k); this.pup.shut = shut; this.pup.paint(g, P, yaw, k, this.kit);
+      if (this.light && this.light.color) id += '|' + this.light.color + (this.light.amount || ''); let e = kept.get(id); if (e) { stats.hit++; kept.delete(id); kept.set(id, e); return e; } const P = pose(), b = this.span(P, yaw), w = Math.ceil((b[2] - b[0]) * k), h = Math.ceil((b[3] - b[1]) * k), cv = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = cv.getContext('2d'); g.translate(-b[0] * k, -b[1] * k); g.scale(k, k); this.pup.shut = shut; this.pup.paint(g, P, yaw, k, this.kit); const l = this.light; if (l && l.color) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = l.amount === undefined ? 0.09 : l.amount; g.fillStyle = l.color; g.fillRect(0, 0, w, h); }      // แสงของดันย้อมตัว
       e = { cv, x: b[0] * k, y: b[1] * k, n: w * h * 4 }; kept.set(id, e); bytes += e.n; stats.made++; while (bytes > ROOM && kept.size > 40) { const [q, o] = kept.entries().next().value; kept.delete(q); bytes -= o.n; } return e;
     }
     // กรอบที่ภาพใช้ (หน่วยของตัว)
