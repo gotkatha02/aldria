@@ -5,9 +5,9 @@
   const M = root.AldriaMinions, FD = M.field, TAU = Math.PI * 2, { cos, sin, hypot, atan2, min, max } = Math;
   // n ตัว  every วินาทีต่อการตีของหนึ่งตัว  how: bite วิ่งกัด, shoot ยิง, near เข้าใกล้แล้วยิง, swoop โฉบ, blade ดาบพุ่ง, still ปักอยู่กับที่, doll หุ่น
   const KIND = {
-    'ไวเวิร์นคู่ใจ': { n: 1, every: 1.2, how: 'shoot', r: 84, col: '#ff8a2e', y: 74, big: 1.5 }, 'เรียกวิญญาณ': { n: 6, every: 1.8, how: 'shoot', r: 82, orbit: 0.55, col: '#b58cff', y: 52 },
+    'ไวเวิร์นคู่ใจ': { n: 1, every: 1.2, how: 'shoot', r: 84, col: '#ff8a2e', y: 74, big: 1.5 }, 'เรียกวิญญาณ': { n: 6, every: 1.8, how: 'shoot', r: 104, orbit: 0.55, col: '#b58cff', y: 52 },
     'ภูตตะเกียง': { n: 1, every: 1, how: 'near', r: 72, keep: 130, speed: 250, col: '#ffb04a', y: 46 }, 'เรียกหมาป่า': { n: 2, every: 1, how: 'bite', r: 78, speed: 350 }, 'หมาป่าเงา': { n: 2, every: 0.9, how: 'bite', r: 92, speed: 370, mute: true },
-    'เหยี่ยวโฉบล่า': { n: 1, every: 1.5, how: 'swoop', r: 96, orbit: 1.5 }, 'จันทร์พันดาบ': { n: 6, every: 3, how: 'blade', r: 66, orbit: 1.7 }, 'ดาบเวทลอย': { n: 4, every: 1.4, how: 'blade', r: 60, orbit: 1.1 },
+    'เหยี่ยวโฉบล่า': { n: 1, every: 1.5, how: 'swoop', r: 96, orbit: 1.5 }, 'จันทร์พันดาบ': { n: 6, every: 3, how: 'blade', r: 74, orbit: -1.3 }, 'ดาบเวทลอย': { n: 4, every: 1.4, how: 'blade', r: 104, orbit: 0.9 },
     'สร้างหุ่นรบ': { n: 1, every: 1, how: 'doll', r: 96, speed: 215 }, 'ปักคบเพลิง': { n: 3, every: 1.3, how: 'still', r: 110, col: '#ff8a2e', y: 62 },
   };
   const NEAR = 490, FAR = 640, ENVY = 'ริษยา', canDraw = () => typeof document !== 'undefined' && !!(root.document && root.document.createElement('canvas').getContext('2d'));

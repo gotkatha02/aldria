@@ -73,7 +73,7 @@
     } });
 
   // ------------------------------------------------------------ เรียกวิญญาณ: ดวงวิญญาณหางหยดน้ำ มือเล็ก หน้ากากยิ้ม
-  def('เรียกวิญญาณ', { w: 22, h: 46, sizeK: 0.82, fly: 40, gait: 'float', idle: 1.4, walk: 0.9, melee: 'spit', meleeColor: '#c9a8ff', die: 'fade', alpha: 0.86, bits: '#eadfff', shade: 0.7,
+  def('เรียกวิญญาณ', { w: 22, h: 46, sizeK: 0.68, fly: 40, gait: 'float', idle: 1.4, walk: 0.9, melee: 'spit', meleeColor: '#c9a8ff', die: 'fade', alpha: 0.86, bits: '#eadfff', shade: 0.7,
     draw(p, P, v) {
       const a = P.step * TAU, w = sin(a) * 4, b = '#efe6ff', far = '#bda6ea';
       p.cel(`M-20 -26Q-20 -47 1 -48Q22 -46 20 -26Q19 -12 7 -8Q-4 -4 ${-12 + w} 4Q${-20 + w} 9 ${-28 + w * 1.6} 4Q-17 1 -16 -8Q-20 -14 -20 -26Z`, b, { dark: far });
