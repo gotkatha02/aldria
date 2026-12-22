@@ -1,6 +1,17 @@
 // body.js — ตัว ขา แขน และชุดของอัศวินเจ็ดบาป   ชิ้นไหนใส่แบบไหนอยู่ใน sins.js
 (function (root) {
   const L = root.AldriaHeroLine, { sin, cos, PI, rad, clamp, lerp, tone, ink, ramp, mix } = L.M, CREAM = '#f6ead2';
+  // ชายผ้าคลุมของชุด: z(มุม) = ยาวลงมาอีกเท่าไร  m = จำนวนจีบ  band = ความหนาแถบขอบ (0 = ไม่มี)
+  const wrap = (a, d) => (((a / rad + 720) / d) % 1 + 1) % 1, peak = (a, d) => 1 - Math.abs(wrap(a, d) - 0.5) * 2, HEM = {
+    plain: { z: null }, wave: { z: a => 2.6 * sin(a * 9), m: 9, n: 36 }, torn: { z: a => 2.6 * Math.sign(sin(a * 13)) * Math.abs(sin(a * 13)) - 1.6 * peak(a, 61), n: 40 }, saw: { z: a => 7.4 * peak(a, 21) - 4, n: 48, band: 3 }, drip: { z: a => 9 * Math.pow(Math.max(0, sin(a * 8.5)), 1.6) * (0.55 + 0.45 * sin(a * 3 + 1)) - 2.4, n: 54, band: 0 },
+    leaf: { z: a => 6.6 * Math.pow(peak(a, 24), 0.7) - 3.4, n: 49, band: 2.8 }, tail: { z: a => 9.5 * Math.pow(Math.abs(a / rad - 180) / 84, 1.5) - 4.5, n: 34 }, flame: { z: a => 8.6 * Math.pow(wrap(a, 27), 1.7) - 3.6, n: 50, band: 3.4 }, petal: { z: a => 4.6 * Math.sqrt(Math.max(0, sin(wrap(a, 28) * PI))) - 2.4, n: 48, band: 3 }, block: { z: a => wrap(a, 24) < 0.5 ? 3.2 : -1.6, n: 56, band: 3 }
+  };
+  // ลายปักกลางหลัง: B = ชุดสีขอบ
+  const MARK = {
+    star: (p, B, l) => p.star(9, B[2], l, 3.4).star(4.2, B[4], l, 0), ring: (p, B, l) => p.ell(0, 0, 8, 8, null, 7, l).ell(0, 0, 8, 8, null, 3.6, B[2]).ell(0, 0, 2.6, 2.6, B[3], 2.6, l), gem: (p, B, l) => p.fill('M0 -10L7 0L0 11L-7 0Z', B[2], 4, l).fill('M0 -10L0 11L-7 0Z', B[1], 0).fill('M-1 -6L3 0L0 3Z', B[4], 0),
+    flame: (p, B, l) => p.fill('M0 -12Q2 -5 6 -2Q10 4 5 9Q2 12 -1 12Q-8 11 -7 3Q-6 -1 -3 -3Q0 -6 0 -12Z', B[2], 4, l).fill('M0 -2Q4 3 2 8Q-1 11 -3 7Q-4 3 0 -2Z', B[4], 0), drop: (p, B, l) => p.fill('M0 -11Q8 0 7 4Q6 11 0 11Q-6 11 -7 4Q-8 0 0 -11Z', B[2], 4, l).fill('M-3 2Q-3 7 1 8Q-5 8 -3 2Z', B[4], 0),
+    leaf: (p, B, l) => p.fill('M0 -12Q9 -4 7 4Q5 10 0 12Q-5 10 -7 4Q-9 -4 0 -12Z', B[2], 4, l).line('M0 -8L0 13M0 0L4 -4M0 5L4 1M0 0L-4 -4M0 5L-4 1', 1.6, B[0]), gear: (p, B, l) => { const d = new Path2D(); for (let i = 0; i < 32; i++) { const a = i / 32 * PI * 2, r = i % 4 < 2 ? 10 : 7.4; d[i ? 'lineTo' : 'moveTo'](cos(a) * r, sin(a) * r); } d.closePath(); p.fill(d, B[2], 4, l).ell(0, 0, 3.4, 3.4, B[0], 0); }, moon: (p, B, l) => p.fill('M3 -10A11 11 0 1 0 3 10A12.5 12.5 0 0 1 3 -10Z', B[2], 4, l), bolt: (p, B, l) => p.fill('M3 -12L-6 1L-1 1L-4 12L7 -2L1 -2Z', B[2], 4, l), note: (p, B, l) => p.line('M3 7L3 -9L9 -6', 5, l).line('M3 7L3 -9L9 -6', 2.6, B[2]).ell(-0.6, 7, 4.6, 3.6, B[2], 3.6, l), cross: (p, B, l) => p.fill('M-3 -11L3 -11L3 -4L9 -4L9 2L3 2L3 12L-3 12L-3 2L-9 2L-9 -4L-3 -4Z', B[2], 4, l), eye: (p, B, l) => p.fill('M-10 0Q0 -9 10 0Q0 9 -10 0Z', B[2], 4, l).ell(0, 0, 3.4, 4.4, B[0], 0).ell(-1, -1.4, 1.2, 1.4, B[4], 0)
+  };
   class Body extends L.Pen {
     // วาดทั้งตัวที่ 0,0 = เท้า   yaw 0 = หันหน้าเข้าหาจอ ถึง PI = หันหลัง   S = พิกเซลจริงต่อหน่วย (ใช้กับอาวุธ)
     paint(g, P, yaw, S, kit) {
@@ -115,9 +126,36 @@
     }
 
     // ---------------- ของข้างหลัง
+    // ผ้าคลุมหนึ่งผืน (ผ้าคลุมประจำตัวและผ้าคลุมของชุดใช้ตัวเดียวกัน)
+    cloth(P, prof, o) { const [mx, mz] = P.cape, sit = P.sit ? 0.45 : 1, low = y => -45 + (y + 45) * (y > -45 ? sit : 1), run = -mz, n = prof.length - 1, m = o.m || 7, f1 = a => cos(a * m + 0.4), z = o.zig; return this.lathe(prof.map(q => [low(q[0]), q[1], q[2], q[3]]), o.A || this.C, o.l || this.lc, Object.assign({ from: 96, to: 264, n: 24, wave: (a, j) => [1 + (j ? 0.022 * j * f1(a) : 0), (j > n - 1 ? 1.6 * f1(a) - run * 0.55 + (z ? z(a) : 0) : j === n - 1 ? -run * 0.2 : 0)], move: j => { const q = j / n; return [mx * q * q * 1.6 + P.sway * q * q, mz * q * q * 1.9]; }, fold: m, inner: tone(this.o.c2, -0.3), lw: 3.3 }, o.q)); }
+    // ผ้าคลุมของชุดในระบบเดิม   W = { c สีผ้า, t สีขอบ, hem แบบชาย, y ชายอยู่สูงแค่ไหน (-45 เอว 0 พื้น), w กว้างกี่เท่า, mark ลายกลางหลัง }   ชายแบบต่างๆ อยู่ที่ HEM
+    cloakBox(P, W) { const b = [1e3, 1e3, -1e3, -1e3], [mx, mz] = P.cape, k = W.w || 1, y1 = W.y === undefined ? -18 : W.y, s = P.sit ? 0.45 : 1; for (const f of [96, 120, 150, 180, 210, 240, 264]) for (const [y, x, z, d, q] of [[-71, 17, 12, -1, 0], [lerp(-71, y1, 0.63), 31, 22, -4, 0.45], [y1, 36 * k, 26, -6.4, 1]]) { const a = f * rad, p = this.pt(x * sin(a) + (mx * 1.6 + P.sway) * q, -45 + (y + 45) * (y > -45 ? s : 1) + mz * 0.55 * q, z * cos(a) + d + mz * 1.9 * q); b[0] = Math.min(b[0], p[0] - 5); b[1] = Math.min(b[1], p[1] - 6); b[2] = Math.max(b[2], p[0] + 5); b[3] = Math.max(b[3], p[1] + 14); } return b; }
+    cloak(P, W) {
+      const A = ramp(W.c), l = ink(W.c, 0.62), B = ramp(W.t), lb = ink(W.t, 0.62), k = W.w || 1, y1 = W.y === undefined ? -18 : W.y, mid = lerp(-71, y1, 0.3), knee = lerp(-71, y1, 0.63), H = HEM[W.hem] || HEM.plain, h = i => 1 + (k - 1) * i; this.cloth(P, [[-71, 17, 12, -1], [mid, 23 * h(0.4), 17.4, -2], [knee, 28.5 * h(0.8), 21, -4], [y1, 35 * k, 25.4, -6.4]], { A, l, zig: H.z, m: H.m || 7, q: { n: H.n || 30, inner: tone(W.c, -0.44) } });
+      if (W.pat) this.weft(W.pat, W.p2 || W.t, H); if (H.band !== 0) { this.band(3, H.band || 3.6, B[2], lb, 0.1, false); if (W.t2) this.band(3, 1.5, W.t2, null, 0.2); } if (W.mark && this.ca < 0.1) { const q = this.P[15], n = this.N[15], g = this.g; if (n[1] > 0.15) { g.save(); g.translate(lerp(q[1][0], q[2][0], 0.5), lerp(q[1][1], q[2][1], 0.5)); g.scale(clamp(n[1] * 1.08, 0.25, 1) * 0.92, 0.9); (MARK[W.mark] || MARK.star)(this, B, lb); g.restore(); } } return this;
+    }
+    // ลายบนผ้าคลุมผืนล่าสุด   at(u, v) = จุดบนผืน u รอบตัว 0-1  v จากคอ 0 ถึงชาย 1  คืน [x, y, หันหาจอแค่ไหน]
+    weft(kind, c, H) {
+      const { P, N, g } = this, n = P.length - 1, at = (u, v) => { const x = clamp(u, 0, 0.9999) * n, i = Math.floor(x), f = x - i, y = clamp(v, 0, 0.9999) * 3, j = Math.floor(y), e = y - j, a = P[i], b = P[i + 1], q = k => lerp(lerp(a[j][k], b[j][k], f), lerp(a[j + 1][k], b[j + 1][k], f), e); return [q(0), q(1), lerp(N[i][1], N[i + 1][1], f)]; }, l = ink(c, 0.62), B = ramp(c); void H;
+      const each = (rows, cols, v0, v1, fn, half) => { for (let r = 0; r < rows; r++) for (let k = 0; k < cols + (half && r % 2 ? 1 : 0); k++) { const q = at((k + (half && r % 2 ? 0 : 0.5)) / cols, lerp(v0, v1, rows > 1 ? r / (rows - 1) : 0.5)); if (q[2] < 0.12) continue; g.save(); g.translate(q[0], q[1]); g.scale(clamp(q[2] * 1.12, 0.25, 1), 1); fn(r, k); g.restore(); } };
+      const run = (pts, w, a) => { let d = null; const go = new Path2D(); for (const [u, v] of pts) { const q = at(u, v); if (q[2] < 0.05) { d = null; continue; } go[d ? 'lineTo' : 'moveTo'](q[0], q[1]); d = 1; } g.save(); g.globalAlpha *= a || 1; this.line(go, w, c); g.restore(); }, steps = (k, f) => Array.from({ length: k + 1 }, (_, i) => f(i / k));
+      const hem = f => { const up = [], dn = []; let on = false; const flush = () => { if (up.length > 1) { const d = new Path2D(); up.concat(dn.reverse()).forEach((q, i) => d[i ? 'lineTo' : 'moveTo'](q[0], q[1])); d.closePath(); g.fillStyle = c; g.fill(d); } up.length = dn.length = 0; on = false; }; for (let i = 0; i <= 72; i++) { const u = i / 72, a = at(u, f(u)), b = at(u, 1); if (a[2] < 0.03) { flush(); continue; } on = true; up.push(a); dn.push(b); } void on; flush(); };
+      if (kind === 'star') each(4, 6, 0.2, 0.86, (r, k) => this.star((r + k) % 3 ? 2.9 : 4.4, c, l, (r + k) % 3 ? 0 : 2), 1);
+      else if (kind === 'dot') each(5, 7, 0.16, 0.86, () => this.ell(0, 0, 1.9, 1.9, c, 0), 1);
+      else if (kind === 'rain') each(5, 7, 0.16, 0.86, () => this.fill('M0 -4Q2.2 0 1.6 1.6Q0 3.4 -1.6 1.6Q-2.2 0 0 -4Z', c, 0), 1);
+      else if (kind === 'flower') each(4, 5, 0.2, 0.84, (r, k) => { for (let i = 0; i < 5; i++) { const a = i * 1.2566 + k; this.ell(cos(a) * 2.5, sin(a) * 2.5, 2, 2, B[(r + k) % 2 ? 2 : 3], 0); } this.ell(0, 0, 1.4, 1.4, B[4], 0); }, 1);
+      else if (kind === 'diamond') each(4, 5, 0.22, 0.86, () => this.fill('M0 -5.4L3.6 0L0 5.4L-3.6 0Z', c, 0).fill('M0 -5.4L0 5.4L-3.6 0Z', B[1], 0), 1);
+      else if (kind === 'eye') each(3, 4, 0.26, 0.8, () => this.fill('M-6.4 0Q0 -6 6.4 0Q0 6 -6.4 0Z', '#efe9d5', 3, l).ell(0, 0, 2.9, 3.5, c, 0).ell(0, 0, 1.2, 2.4, '#1e2925', 0).ell(-1, -1.4, 0.8, 0.9, '#fff', 0), 1);
+      else if (kind === 'patch') each(3, 4, 0.24, 0.84, (r, k) => this.fill(['M-6 -2Q-3 -7 3 -5Q8 -2 5 3Q0 7 -5 4Q-8 1 -6 -2Z', 'M-4 -4Q2 -7 5 -2Q7 4 0 5Q-7 4 -4 -4Z'][(r + k) % 2], c, 2.6, l).fill('M-3 -2Q0 -5 3 -3Q1 -1 -3 -2Z', B[3], 0), 1);
+      else if (kind === 'waffle') { for (let i = -4; i <= 10; i++) { run(steps(8, v => [(i + v * 4) / 10, 0.05 + v * 0.93]), 1.7, 0.8); run(steps(8, v => [(i + 4 - v * 4) / 10, 0.05 + v * 0.93]), 1.7, 0.8); } }
+      else if (kind === 'check') { for (let i = 1; i < 8; i++) run(steps(6, v => [i / 8, v]), 3, 0.55); for (const v of [0.22, 0.42, 0.62, 0.82]) run(steps(24, u => [u, v]), 3, 0.55); }
+      else if (kind === 'stripe') for (let i = 1; i < 10; i += 2) run(steps(6, v => [i / 10, v]), 4.2, 0.9);
+      else if (kind === 'band') for (const v of [0.3, 0.52, 0.74]) run(steps(24, u => [u, v]), 4.4, 0.95);
+      else if (kind === 'scale' || kind === 'feather') for (let r = 0; r < 7; r++) for (let k = -1; k < 9; k++) { const u0 = (k + (r % 2) / 2) / 8, v0 = 0.1 + r * 0.115; run(kind === 'scale' ? steps(6, x => [u0 + x / 8, v0 + 0.1 * sin(x * PI)]) : [[u0, v0], [u0 + 1 / 16, v0 + 0.12], [u0 + 1 / 8, v0]], 1.6, 0.85); }
+      else if (kind === 'flame') hem(u => 0.8 - 0.2 * Math.pow((u * 9) % 1, 1.6)); else if (kind === 'wave') hem(u => 0.76 + 0.07 * sin(u * 44)); else if (kind === 'peak') hem(u => 0.84 - 0.16 * (1 - Math.abs((u * 9) % 1 - 0.5) * 2)); return this;
+    }
     behind(P) {
-      const { C, D, G, T, S, W, lc, ld, lg, lt, ls, lw } = this, k = this.o.back, [mx, mz] = P.cape, g = this.g, sit = P.sit ? 0.45 : 1, low = y => -45 + (y + 45) * (y > -45 ? sit : 1), run = -mz;
-      const cloth = (prof, o) => { const n = prof.length - 1, m = o.m || 7, f1 = a => cos(a * m + 0.4), z = o.zig; this.lathe(prof.map(q => [low(q[0]), q[1], q[2], q[3]]), o.A || C, o.l || lc, Object.assign({ from: 96, to: 264, n: 24, wave: (a, j) => [1 + (j ? 0.022 * j * f1(a) : 0), (j > n - 1 ? 1.6 * f1(a) - run * 0.55 + (z ? z(a) : 0) : j === n - 1 ? -run * 0.2 : 0)], move: j => { const q = j / n; return [mx * q * q * 1.6 + P.sway * q * q, mz * q * q * 1.9]; }, fold: m, inner: tone(this.o.c2, -0.3), lw: 3.3 }, o.q)); };
+      const { C, D, G, T, S, W, lc, ld, lg, lt, ls, lw } = this, k = this.o.back, [, mz] = P.cape, g = this.g, sit = P.sit ? 0.45 : 1, low = y => -45 + (y + 45) * (y > -45 ? sit : 1), run = -mz, cloth = (prof, o) => this.cloth(P, prof, o);
       const folds = A => { const P0 = this.P1 = this.P; void P0; }; void folds;
       if (k === 'torn' || k === 'royal') {
         const N3 = k === 'royal' ? [[-71, 17, 11.5, -1], [-56, 23, 17, -2], [-37, 28.5, 20.5, -4], [-11, 36, 26, -7]] : [[-71, 17, 11.5, -1], [-56, 23, 17, -2], [-37, 28.5, 20.5, -4], [-16, 35, 25, -6]], keep = this.P; cloth(N3, { zig: k === 'torn' ? a => 2.4 * Math.sign(sin(a * 13)) * Math.abs(sin(a * 13)) : null }); if (k === 'royal') this.band(3, 7, W[2], lw, 0.1).band(3, 2, W[1], null, 0.05); else this.band(3, 3.2, G[2], lg, 0.09); this.emblem(k); this.P = keep;
