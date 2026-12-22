@@ -4,8 +4,9 @@ and fight simulation as the 14 sample builds (design/build/tools/sim_builds.py),
 gear: runes, passive tree, ascendancy and items by greedy choice, 60 s against one boss and against a pack.
 
 Writes design/ninja/kits.json (one preset per kit and sin, the planner's preset format) and fails when a kit's best
-sin leaves the +-25% band of the sample builds. This is the sheet only: it knows nothing of elemental reactions, of
-clones that sweep and draw attacks, or of chakra. The narrow check is game/tools/sim_fight.js --sins (real fights).
+sin scores outside BAND against the sample builds. This is the sheet only: ninja skills are held back by their chakra as
+in a fight, but elemental reactions and clones that sweep and draw attacks (up to a quarter of a kit's damage) are not in
+it, so the floor is lower than the ceiling. The narrow check is game/tools/sim_fight.js --sins (real fights).
 
 usage (repo root):  python3 design/ninja/tools/build_ninja.py
 """
@@ -22,6 +23,7 @@ import sim_builds as SBD  # noqa: E402
 
 RULES = json.load(open(os.path.join(NINJA, 'ninja.json'), encoding='utf-8'))
 WEAPON = 'ดาบ'            # the playable heroes swing a one-handed sword
+BAND = (0.70, 1.25)
 
 # chakra is the heart of a ninja kit: the keystone and the rune that pay skills with HP instead stay out of reach
 # (a player can still take them by hand)
@@ -29,20 +31,6 @@ NO_BLOOD = {i for i, n in enumerate(SBD.NODES) if any(m[0] == 'blood_pact' for m
 for _u in range(len(SBD.ADJ)):
     SBD.ADJ[_u] = [v for v in SBD.ADJ[_u] if v not in NO_BLOOD]
 SBD.AVOID_RUNES = set(SBD.AVOID_RUNES) | {'รูนเลือด'}
-
-
-# the game pays with chakra (ninja.json, game/src/53_support.js), not with SP, so the choice of runes and nodes must
-# not worry about SP; whether a kit can afford its skills is measured in real fights (game/tools/sim_fight.js)
-_mods = SBD.make_mods
-
-
-def make_mods(*a, **k):
-    M = _mods(*a, **k)
-    M.blood = True             # only switches the SP costs of the simulation off
-    return M
-
-
-SBD.make_mods = make_mods
 
 
 def kit_gems(k):
@@ -79,7 +67,7 @@ def main():
     for k in RULES['kits']:
         mine = sorted((r for r in rows if r['kit'] == k['key']), key=lambda r: -r['score'])
         print(f"{k['name']:12s} " + ' | '.join(f"{r['sin']} {r['score']:.2f} ({r['st']:.0f}/{r['pk']:.0f})" for r in mine))
-        if abs(mine[0]['score'] - 1) > 0.25:
+        if not BAND[0] <= mine[0]['score'] <= BAND[1]:
             fail.append(f"{k['name']} {mine[0]['score']}")
     json.dump({'version': 1, 'about': 'Ninja kits as full builds on every sin (design/ninja/tools/build_ninja.py). st / pk: single target '
                'and pack DPS in multiples of the main skill, score: clear score against the 14 sample builds (1 = average).',
@@ -87,7 +75,7 @@ def main():
               open(os.path.join(NINJA, 'kits.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print('sample builds mean', round(ms, 1), round(mpk, 1), '| scores of the 14:', ' '.join(str(b['clear_score']) for b in sample))
     if fail:
-        print('FAIL outside +-25%:', fail)
+        print('FAIL outside', BAND, fail)
         sys.exit(1)
     print('all checks passed')
 

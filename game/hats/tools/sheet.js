@@ -1,0 +1,12 @@
+// ภาพรวมหมวกเป็น PNG ไม่ต้องใช้เบราว์เซอร์: node game/hats/tools/sheet.js ไฟล์.png [ผม] [มุมองศา] [เริ่ม] [จำนวน] [คอลัมน์] [ขนาดช่อง]
+const fs = require('fs'), zlib = require('zlib'), A = require('../src'), G = globalThis.AldriaGear, H = globalThis.AldriaHeroes, [, , out, hair, deg, from, count, cols, cell] = process.argv;
+const N = A.names.slice(+from || 0, (+from || 0) + (+count || 999)), Q = +cell || 190, W = (+cols || 8), rows = Math.ceil(N.length / W), px = Buffer.alloc(W * Q * rows * Q * 4), sin = { spiky: 'ตะกละ', part: 'เกียจคร้าน', knot: 'โทสะ', long: 'ราคะ', pony: 'โลภ', bob: 'ริษยา' }[hair] || 'โทสะ';
+for (let i = 0; i < px.length; i += 4) { px[i] = 216; px[i + 1] = 207; px[i + 2] = 186; px[i + 3] = 255; }
+const h = H.create({ sin, weapon: 'ดาบ' }); h.face((+deg || 60) * Math.PI / 180, true); h.play('idle', { blend: 0 }); h.update(0.4);
+N.forEach((n, i) => {
+  G.wear(h, { helmet: 'หมวก/' + n }); const M = h.build(h.pose(), true), P = new H.Model(); for (let j = 0; j < M.n; j++) if (M.b[j * 32 + 23] !== 5) P.b.set(M.b.subarray(j * 32, j * 32 + 32), P.n++ * 32);
+  const k = Q / 54, r = H.raster(P, h.pal, k, [0, 0, 0, 0]), X = (i % W) * Q, Y = Math.floor(i / W) * Q; for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) { const o = (y * r.w + x) * 4, a = r.data[o + 3] / 255; if (!a) continue; const u = Math.round(Q * 0.5 + r.x + x), v = Math.round(Q * 0.86 + 54.5 * k + r.y + y); if (u < 0 || v < 0 || u >= Q || v >= Q) continue; const t = ((Y + v) * W * Q + X + u) * 4; for (let c = 0; c < 3; c++) px[t + c] = px[t + c] * (1 - a) + r.data[o + c] * a; }
+});
+const crc = b => { let c = -1; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = c >>> 1 ^ (c & 1 ? 0xedb88320 : 0); } return (c ^ -1) >>> 0; }, chunk = (t, d) => { const l = Buffer.alloc(4), q = Buffer.concat([Buffer.from(t), d]), c = Buffer.alloc(4); l.writeUInt32BE(d.length); c.writeUInt32BE(crc(q)); return Buffer.concat([l, q, c]); };
+const ih = Buffer.alloc(13); ih.writeUInt32BE(W * Q, 0); ih.writeUInt32BE(rows * Q, 4); ih[8] = 8; ih[9] = 6; const raw = Buffer.alloc((W * Q * 4 + 1) * rows * Q); for (let y = 0; y < rows * Q; y++) px.copy(raw, y * (W * Q * 4 + 1) + 1, y * W * Q * 4, (y + 1) * W * Q * 4);
+fs.writeFileSync(out || 'hats.png', Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ih), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))])); console.log(out, N.length, 'ใบ', N.map((n, i) => (i + 1) + ' ' + n).join(' | '));

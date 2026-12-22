@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ตู้เสื้อผ้า Aldria</title>
+<meta name="claude:search" content="หน้าทดลองตู้เสื้อผ้าของเกม Aldria ล่ามอนเก็บชิ้นส่วน ทำชุดจากมอน 14 ชุด สลับหน้าตาไอเท็ม และย้อมสี 24 สี เห็นบนอัศวินที่หมุนได้ คล้ายหน้า transmog">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#fff7e6;color:#2b1d24;font:16px/1.45 "Noto Sans Thai","Sarabun","Leelawadee UI",Thonburi,sans-serif}
+body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#hunt{display:flex;gap:8px;align-items:center;padding:7px 10px;background:#2b1d24;color:#fff7e6}#hunt select{flex:1;min-width:0;max-width:320px}#hunt select,#hunt button{font:inherit;font-weight:600;min-height:44px;border:0;border-radius:12px;padding:4px 12px;background:#fffdf6;color:#2b1d24}#hunt button{background:#ffd24a;white-space:nowrap;cursor:pointer}#hunt button.sub{background:#fffdf6}#hunt :focus-visible{outline:3px solid #7fbaf2;outline-offset:2px}
+#ui{flex:1;min-height:0}#got{margin:0;padding:0 12px 7px;background:#2b1d24;color:#fff7e6;font-size:15px;line-height:1.35;min-height:0}#got:empty{display:none}
+@media(max-height:460px){#hunt{padding:3px 10px}#hunt select{max-width:220px}#got{position:absolute;left:470px;right:10px;top:4px;padding:0;font-size:14px;max-height:42px;overflow:hidden}}
+</style></head><body>
+<div id="hunt"><select id="dun" aria-label="ดันที่จะไปล่า"></select><button id="go">ล่า 1 รอบ</button><button id="new" class="sub">เริ่มใหม่</button></div><p id="got" role="status"></p><div id="ui"></div>
+<!--SCRIPTS-->
+<script>
+// ตัวอย่างการต่อเข้าเกม: เหตุการณ์ -> AldriaWardrobe -> หน้าจอ
+const sys = AldriaItems.create(AldriaItemsData, AldriaItemsConfig), W = AldriaWardrobe.create(sys), D = sys.D, $ = i => document.getElementById(i), KEY = 'aldria-wardrobe-demo', SIN = 'โทสะ'; let S, ui, tm = 0;
+const keep = () => { try { localStorage.setItem(KEY, sys.save(S)); } catch (e) { /* ไม่มีที่เก็บก็เล่นต่อได้ */ } };
+function start() { S = sys.newGame('demo' + Date.now(), { weapon: 'ดาบ', lv: 14 }); for (const s of [sys.SLOT.h, sys.SLOT.t, sys.SLOT.b, sys.SLOT.s, sys.SLOT.w, sys.SLOT.a]) sys.equip(S, sys.put(S, sys.makeItem(sys.rngOf(S), { slot: s, type: s === sys.SLOT.w ? 'ดาบ' : [sys.SLOT.h, sys.SLOT.s].includes(s) ? null : 'เกราะหนัก', lv: 14, rar: 1 })).id); S.gold = 3000; W.open(S); }
+function boot() { if (ui) ui.destroy(); ui = AldriaWardrobeUI.mount($('ui'), { sys, S, wardrobe: W, hero: { sin: SIN, weapon: S.player.weapon }, onChange: keep }); window.DEMO = { S, ui, W, sys }; }
+function hunt(no) {      // หนึ่งรอบ: กวาดราว 7 ใน 10 ของดัน มินิบอส บอส แล้วจบดัน
+  const dun = D.dungeons[no - 1], sin = dun.sin, parts = {}, news = [], add = r => { for (const k in r.parts) parts[k] = (parts[k] || 0) + r.parts[k]; news.push(...r.news); }; sys.setPlayer(S, { lv: Math.max(S.player.lv, dun.lv[1]) }); let n = 0;
+  for (const m of D.monsters.filter(q => q.dungeon === no)) { const c = m.kind === 'normal' ? Math.round(W.PARTS[m.name][0] * 0.7) : m.kind === 'elite' ? 5 : 1; for (let i = 0; i < c; i++) add(W.onKill(S, { name: m.name, kind: m.kind, sin })); const r = sys.kill(S, { kind: m.kind, level: m.level[1], sin, difficulty: 'ปกติ' }, c); n += r.items.length; news.push(...W.onLoot(S, r).news); }
+  news.push(...W.onClear(S, { sin, hero: SIN, difficulty: 'ปกติ' }).news); const d = news.filter(q => q.kind === 'dye').length, l = news.filter(q => q.kind === 'look').length; $('got').textContent = 'ได้ ' + Object.keys(parts).map(k => W.PARTS[k][1] + ' ' + parts[k]).join(' · ') + (l ? ' · หน้าตาใหม่ ' + l : '') + (d ? ' · สีใหม่ ' + d : ''); clearTimeout(tm); tm = setTimeout(() => { $('got').textContent = ''; }, 9000); keep(); ui.refresh();
+}
+for (const d of D.dungeons) $('dun').add(new Option('ดัน ' + d.no + ' ' + d.name, d.no)); $('go').onclick = () => hunt(+$('dun').value); $('new').onclick = () => { start(); keep(); $('got').textContent = ''; boot(); };
+try { S = sys.load(localStorage.getItem(KEY)); W.open(S); } catch (e) { start(); } boot();
+</script></body></html>
