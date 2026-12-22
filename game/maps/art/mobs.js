@@ -67,8 +67,7 @@
   def('คาร์ดินัลเซเวริน ผู้ตัดสินแก้ว', 52, 144, fig({ robe: true, body: '#a5305a', trim: '#f2d06b', head: face('#ecd2bf', p => { p.path('M-10 -19l9 3M5 -16l9 -3', null, 3.5).path('M-3 -6l11 0', null, 3).path('M-19 -28L-14 -62L1 -78L16 -62L20 -28Q0 -20 -19 -28Z', '#fff3e0').path('M1 -72L1 -30M-9 -50L12 -50', null, 5, '#e6b93c'); }), front: p => p.path('M27 6L27 -92', null, 8).path('M27 6L27 -92', null, 3.5, '#e6b93c').path('M27 -124L42 -102L27 -82L12 -102Z', '#9fe8ff').path('M27 -124L27 -82L12 -102Z', '#e0f8ff', 0) }));
   def('ราชสีห์อัศวินดาวตก', 74, 146, p => { p.path('M-46 -78Q-78 -40 -60 2L-20 -4Z', '#5a3f94'); p.path('M-32 -2l2 -34l26 0l2 34zM6 -2l0 -34l28 0l2 34z', '#7a7f9e').path('M-40 -28L-44 -84Q0 -100 44 -84L40 -28Q0 -14 -40 -28Z', '#d5d8ec').path('M0 -80l6 14l15 2l-11 10l3 15l-13 -8l-13 8l3 -15l-11 -10l15 -2z', '#ffd34e', 3.5); p.path('M-42 -84Q-62 -70 -56 -40', null, 17).path('M-42 -84Q-62 -70 -56 -40', null, 10, '#aeb2cc'); for (let i = 0; i < 12; i++) p.at(2, -108, 1, q => q.path('M-12 -24Q-8 -46 2 -46Q10 -44 12 -24Z', i % 2 ? '#d9772e' : '#b8592a', 3.5), i / 12 * 6.283); p.dot(2, -108, 27, '#f0b95c').ell(9, -98, 13, 10, '#fff0d0', 3).ell(12, -103, 5, 3.5, A.LINE, 0); glow(p, 5, -113, 10, '#5a3f94', 1.1); angry(p, 5, -120, 10); p.path('M-20 -130L-16 -152L-4 -138L4 -158L12 -138L24 -150L24 -128Q2 -138 -20 -130Z', '#ffd34e').path('M42 -84Q62 -74 60 -50', null, 17).path('M42 -84Q62 -74 60 -50', null, 10, '#aeb2cc'); blade(p, 62, -46, 90, 0.2, '#ffe9a5'); });
 
-  class Mobs {
-    constructor(scale) { this.scale = scale; this.c = new Map(); }
+  class Mobs extends A.Memo {
     size(kind) { return { normal: 0.78, elite: 1.2, miniboss: 1.5, boss: 2.5 }[kind] || 1; }
     // ขนาดและคุณสมบัติของตัวนี้ (พิกเซลโลก): r รัศมีเงา, top ความสูง, hw ครึ่งความกว้าง, fly ลอยสูง
     get(name, kind) {
@@ -77,10 +76,10 @@
     }
     // ภาพหนึ่งจังหวะ: face 1 ขวา -1 ซ้าย, phase -2..2 (ยุบ-ยืด), gold = ตัวทอง
     frame(name, kind, face, phase, gold) {
-      const id = name + '|' + kind + '|' + face + '|' + phase + (gold ? '|g' : ''); let s = this.c.get(id); if (s) return s; const real = IMG[name], d = M[name], k = this.size(kind), b = phase / 2, fx = face * (1 - b * 0.022), fy = 1 + b * 0.03;
+      const id = name + '|' + kind + '|' + face + '|' + phase + (gold ? '|g' : ''); return this.take(id, () => { const real = IMG[name], d = M[name], k = this.size(kind), b = phase / 2, fx = face * (1 - b * 0.022), fy = 1 + b * 0.03;
       const box = real ? [-real.ax, -real.ay, real.w - real.ax, real.h - real.ay] : [-(d.w + 30) * k, -(d.h + 38) * k, (d.w + 30) * k, 22 * k], hw = Math.max(-box[0], box[2]) * 1.03;
-      s = A.bake(this.scale, [-hw, box[1] * 1.04, hw, box[3]], g => { g.scale(fx, fy); if (real) g.drawImage(real.img, -real.ax, -real.ay, real.w, real.h); else { g.scale(k, k); const p = new A.Pen(g); p.lw = 4 / Math.sqrt(Math.max(1, k * 0.8)); d.draw(p); }
-        if (gold) { g.globalCompositeOperation = 'source-atop'; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(255,196,38,.62)'; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.globalCompositeOperation = 'source-over'; } }); this.c.set(id, s); return s;
+      return A.bake(this.scale, [-hw, box[1] * 1.04, hw, box[3]], g => { g.scale(fx, fy); if (real) g.drawImage(real.img, -real.ax, -real.ay, real.w, real.h); else { g.scale(k, k); const p = new A.Pen(g); p.lw = 4 / Math.sqrt(Math.max(1, k * 0.8)); d.draw(p); }
+        if (gold) { g.globalCompositeOperation = 'source-atop'; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(255,196,38,.62)'; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.globalCompositeOperation = 'source-over'; } }); });
     }
   }
 

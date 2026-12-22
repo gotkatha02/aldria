@@ -11,16 +11,15 @@
   const SPOT_ART = { dungeon: 'gate' };      // จุดในเมืองที่มีภาพของตัวเอง ที่เหลือภาพคือสิ่งก่อสร้างกับคน
 
   class MapRenderer {
-    constructor(canvas) { this.cv = canvas; this.g = canvas.getContext('2d', { alpha: false }); this.pen = new A.Pen(this.g); this.dark = mk(1, 1); this.dg = this.dark.getContext('2d'); this.time = 0; this.cam = { x: 0, y: 0 }; this.glows = {}; this.marks = new Map(); this.dpr = 1; this.zoom = 1; this.quality = 0; this.auto = true; this.avg = 1 / 60; this.hold = 0; this.bad = {}; }
+    constructor(canvas) { this.cv = canvas; this.g = canvas.getContext('2d', { alpha: false }); this.pen = new A.Pen(this.g); this.dark = mk(1, 1); this.dg = this.dark.getContext('2d'); this.time = 0; this.cam = { x: 0, y: 0 }; this.glows = {}; this.marks = new Map(); this.dpr = 1; this.zoom = 1; this.quality = 1; this.auto = true; this.avg = 1 / 60; this.hold = 0; this.bad = {}; }
 
     // ---------- ขนาดจอและระดับภาพ ----------
-    // ระดับ 0 = สดทั้งจอ, 1 = แผ่นอบ, 2 ขึ้นไป = แผ่นอบและลดความละเอียด
+    // ระดับ 0 = สดทั้งจอ, 1 = แผ่นอบ (เริ่มที่นี่), 2 ขึ้นไป = แผ่นอบและลดความละเอียด
     levels() { const b = Math.min(this.pr || 1, this.w * this.h > 1.2e6 ? 1.5 : 2), L = [[b, true], [b, false]]; for (const d of [b * 0.75, Math.min(1, b * 0.6), 0.8, 0.65]) if (d < L[L.length - 1][0] - 0.05) L.push([d, false]); return L; }
     resize(w, h, dpr) {
       this.w = w; this.h = h; this.pr = dpr; const L = this.levels(), q = Math.min(this.quality, L.length - 1), [d, live] = L[q], boss = this.map && this.map.floor === 'boss' ? C.BOSS_ZOOM : 1, zoom = Math.max(0.42, Math.min(1.5, Math.max(Math.min(w, h) / C.VIEW_MIN, Math.max(w, h) / C.VIEW_MAX) * boss));
       this.cv.width = Math.round(w * d); this.cv.height = Math.round(h * d); this.dark.width = Math.ceil(this.cv.width / 4); this.dark.height = Math.ceil(this.cv.height / 4); this.dpr = d;
-      const s = Math.max(1, Math.round(zoom * d * CHUNK)) / CHUNK, same = s === this.s && live === this.live; this.s = s; this.zoom = s / d; this.live = live; if (same) return;      // ปัดให้แผ่นพื้นลงพิกเซลพอดี ภาพจึงคมและไม่มีรอยต่อ
-      this.mobs = new A.Mobs(s); this.marks.clear(); if (this.map) this.reset();
+      const s = Math.max(1, Math.round(zoom * d * CHUNK)) / CHUNK, same = s === this.s && live === this.live; if (s !== this.s) { this.mobs = new A.Mobs(s, this.mobs); this.marks.clear(); } this.s = s; this.zoom = s / d; this.live = live; if (!same && this.map) this.reset(true);      // ปัดให้แผ่นพื้นลงพิกเซลพอดี ภาพจึงคมและไม่มีรอยต่อ
     }
     // เลือกระดับเอง: ช้ากว่า 33 fps นาน 0.8 วิ ลดหนึ่งระดับ (ช้ามากลดสอง), เร็วกว่า 52 fps นาน 5 วิ ลองเพิ่ม (ระดับที่เคยไม่ไหวรอ 1 นาที)   เฟรมที่เพิ่งอบแผ่นไม่นับ
     pace(dt) {
@@ -28,10 +27,19 @@
       if (this.avg > 0.030) { if (this.hold > 0.8 && this.quality < n - 1) { this.bad[this.quality] = this.time; this.setQuality(Math.min(n - 1, this.quality + (this.avg > 0.055 ? 2 : 1))); } } else if (this.avg > 0.019) this.hold = Math.min(this.hold, 1); else if (this.hold > 5 && this.quality > 0 && !(this.time - this.bad[this.quality - 1] < 60)) this.setQuality(this.quality - 1);
     }
     setQuality(q) { this.quality = Math.max(0, q); this.hold = 0; this.avg = 1 / 45; if (this.w) this.resize(this.w, this.h, this.pr); }
-    reset() { this.sprites = new A.Sprites(this.map.dungeon, this.s); this.chunks = new Map(); this.floors = new Map(); this.cellSp = []; this.cellSo = []; }
+    // keep = แค่เปลี่ยนขนาดหรือระดับภาพ: เก็บของเดิมไว้ย่อขยายใช้ต่อ เปลี่ยนแล้วจึงไม่ค้าง
+    reset(keep) {
+      const S = keep && this.sprites, k = S ? this.s / S.scale : 0; this.fill = true; this.cellSp = []; this.cellSo = []; if (k === 1) return;
+      this.old = k ? { k, chunks: this.chunks, floors: this.floors } : null; this.sprites = new A.Sprites(this.map.dungeon, this.s, S); this.chunks = new Map(); this.floors = new Map(); this.gone = new Set();
+    }
+    // ห้องลับเปิดหรือเสาพัง = ของนิ่งเปลี่ยน อบใหม่เฉพาะแผ่นรอบจุดนั้น
+    changed() {
+      const { map, gone } = this, far = (u, v) => { const x = (u - v) * K, y = (u + v) * HK; for (const M of [this.chunks, this.old ? this.old.chunks : this.chunks]) for (const [id, c] of M) if (c.x0 < x + 260 && c.x0 + CHUNK > x - 260 && c.y0 < y + 120 && c.y0 + CHUNK > y - 420) M.delete(id); this.cellSp = []; this.cellSo = []; this.fill = true; };
+      for (const r of map.secrets) if (r.open && !gone.has(r)) { gone.add(r); for (const c of r.door) far(c % map.w + 0.5, Math.floor(c / map.w) + 0.5); } for (const o of map.objects) if (o.broken && !gone.has(o)) { gone.add(o); far(o.u + o.size / 2, o.v + o.size / 2); }
+    }
 
     setMap(map, fog) {
-      this.map = map; this.fog = fog; this.set = A.lookSet ? A.lookSet(A.ART[map.dungeon], map.look || []) : A.ART[map.dungeon]; if (this.w) this.resize(this.w, this.h, this.pr); this.reset(); const { w, h, cells } = map, n = w * h; this.fade = new Float32Array(n).fill(1); this.objFade = map.objects.map(() => 1); this.fading = new Set(); this.ents = new Map(); this.state = this.stamp();
+      this.map = map; this.fog = fog; this.set = A.lookSet ? A.lookSet(A.ART[map.dungeon], map.look || []) : A.ART[map.dungeon]; if (this.w) this.resize(this.w, this.h, this.pr); this.reset(); const { w, h, cells } = map, n = w * h; this.fade = new Float32Array(n).fill(1); this.objFade = map.objects.map(() => 1); this.fading = new Set(); this.ents = new Map();
       this.fogCv = mk(w, h); this.fogG = this.fogCv.getContext('2d'); this.fogImg = this.fogG.createImageData(w, h); this.fogA = new Float32Array(n).fill(255); this.fogV = -1; this.fogBusy = true; const c = parseInt(this.set.fog.slice(1), 16); for (let i = 0; i < n; i++) { const d = this.fogImg.data; d[i * 4] = c >> 16; d[i * 4 + 1] = c >> 8 & 255; d[i * 4 + 2] = c & 255; d[i * 4 + 3] = 255; }
       // ของนิ่งลงถังตามช่องเพื่อค้นเร็ว   จุด คน และมอนเปลี่ยนได้ตลอด จึงวาดสด
       this.bin = new Map(); this.big = []; const put = e => { e.cell = Math.min(h - 1, Math.floor(e.v)) * w + Math.min(w - 1, Math.floor(e.u)); e.key = e.u + e.v; e.x = (e.u - e.v) * K; e.y = (e.u + e.v) * HK; const k = (Math.floor(e.v) >> 3) * 1000 + (Math.floor(e.u) >> 3); if (!this.bin.has(k)) this.bin.set(k, []); this.bin.get(k).push(e); };
@@ -41,8 +49,6 @@
       this.occ = new Uint8Array(n); for (let c = 0; c < n; c++) { const t = cells[c]; if (t !== T.WALL && t !== T.THICK && t !== T.FENCE && t !== T.SECRET) continue; const u = c % w, v = (c / w) | 0; for (let j = 0; j <= REACH; j++) for (let i = 0; i <= REACH; i++) if (Math.abs(i - j) <= 3 && u >= i && v >= j) this.occ[(v - j) * w + u - i] = 1; }
       this.cam.set = false;
     }
-    // ห้องลับเปิดหรือเสาพัง = ของนิ่งเปลี่ยน ต้องอบแผ่นใหม่
-    stamp() { let n = 0; for (const r of this.map.secrets) if (r.open) n++; for (const o of this.map.objects) if (o.broken) n += 100; return n; }
 
     // ---------- ของนิ่ง ----------
     cellSprite(c, u, v, solid) {
@@ -69,19 +75,20 @@
     }
 
     // ---------- แผ่นพื้น ----------
-    // full = รวมของนิ่ง   คืน null ถ้าเฟรมนี้อบครบโควตาแล้ว
-    plate(cx, cy, full) {
-      const M = full ? this.chunks : this.floors, id = cx + ',' + cy; let c = M.get(id); if (c) { M.delete(id); M.set(id, c); return c; } if (this.budget-- <= 0) return null;
-      this.baked = 1; c = this.floor(cx, cy); if (full) this.furnish(c, cx, cy); M.set(id, c); const cap = full || this.live ? this.cap : 8; while (M.size > cap) M.delete(M.keys().next().value); return c;
-    }
-    furnish(c, cx, cy) {
-      const g = c.cv.getContext('2d', { alpha: false }), { s } = this, V = { x0: cx * CHUNK, y0: cy * CHUNK, x1: (cx + 1) * CHUNK, y1: (cy + 1) * CHUNK }, ox = -cx * CHUNK * s, oy = -cy * CHUNK * s; g.setTransform(1, 0, 0, 1, 0, 0);
+    // full = รวมของนิ่ง (พื้นเปล่า + ของนิ่ง)   คืน null ถ้าเฟรมนี้อบครบโควตาแล้ว
+    have(name, id) { const c = this[name].get(id), o = !c && this.old && this.old[name].get(id); if (!o) return c; const S = Math.round(CHUNK * this.s), cv = mk(S, S); cv.getContext('2d', { alpha: false }).drawImage(o.cv, 0, 0, S, S); return this.store(name, id, Object.assign({}, o, { cv, soft: this.old.k > 1 })); }
+    // เกินจำนวนแล้วทิ้งแผ่นที่ไกลจอที่สุด
+    store(name, id, c) { const M = this[name], cap = name === 'chunks' || this.live ? this.cap : 12, far = c => Math.max(Math.abs(c.x0 + CHUNK / 2 - this.cam.x), Math.abs(c.y0 + CHUNK / 2 - this.cam.y)); M.set(id, c); this.baked = 1; while (M.size > cap) { let w = null, d = -1; for (const [k, q] of M) if (k !== id && far(q) > d) { d = far(q); w = k; } M.delete(w); } return c; }
+    plate(cx, cy, full) { const name = full ? 'chunks' : 'floors', id = cx + ',' + cy; return this.have(name, id) || (this.budget-- <= 0 ? null : this.make(name, id, cx, cy)); }
+    make(name, id, cx, cy) { return this.store(name, id, name === 'floors' ? this.floor(cx, cy) : this.furnish(this.have('floors', id) || this.make('floors', id, cx, cy), cx, cy)); }
+    furnish(f, cx, cy) {
+      const { s } = this, cv = mk(f.cv.width, f.cv.height), g = cv.getContext('2d', { alpha: false }), c = Object.assign({}, f, { cv }); g.drawImage(f.cv, 0, 0); const V = { x0: cx * CHUNK, y0: cy * CHUNK, x1: (cx + 1) * CHUNK, y1: (cy + 1) * CHUNK }, ox = -cx * CHUNK * s, oy = -cy * CHUNK * s; g.setTransform(1, 0, 0, 1, 0, 0);
       const L = this.statics(V, true).sort(byKey); for (const e of L) this.stick(g, e.sp, e, ox, oy);
       g.setTransform(s, 0, 0, s, ox, oy); this.shine(g, c.lamps, 1); if (this.set.tint) { g.fillStyle = this.set.tint; g.fillRect(V.x0, V.y0, CHUNK, CHUNK); }
-      c.waves = c.waves.filter(q => ![[1, 1], [2, 2], [1, 2], [2, 1]].some(([a, b]) => { const t = this.map.cells[(q[4] + b) * this.map.w + q[3] + a]; return t === T.WALL || t === T.THICK; }));      // คลื่นใต้กำแพงไม่ต้องวาด
+      c.waves = c.waves.filter(q => ![[1, 1], [2, 2], [1, 2], [2, 1]].some(([a, b]) => { const t = this.map.cells[(q[4] + b) * this.map.w + q[3] + a]; return t === T.WALL || t === T.THICK; })); return c;      // คลื่นใต้กำแพงไม่ต้องวาด
     }
     floor(cx, cy) {
-      const { map, set, s } = this, { w, h, cells, kind } = map, S = Math.round(CHUNK * s), cv = mk(S, S), g = cv.getContext('2d', { alpha: false }), X = cx * CHUNK, Y = cy * CHUNK, p = new A.Pen(g), out = { cv, lights: [], waves: [] }; g.fillStyle = set.fog; g.fillRect(0, 0, S, S); g.scale(s, s); g.translate(-X, -Y);
+      const { map, set, s } = this, { w, h, cells, kind } = map, S = Math.round(CHUNK * s), cv = mk(S, S), g = cv.getContext('2d', { alpha: false }), X = cx * CHUNK, Y = cy * CHUNK, p = new A.Pen(g), out = { cv, x0: X, y0: Y, lights: [], waves: [] }; g.fillStyle = set.fog; g.fillRect(0, 0, S, S); g.scale(s, s); g.translate(-X, -Y);
       const L = [], lo = Math.floor((Y - 70) / HK), hi = Math.ceil((Y + CHUNK + 60) / HK), l2 = Math.floor((X - 80) / K), h3 = Math.ceil((X + CHUNK + 80) / K);
       for (let a = lo; a <= hi; a++) for (let d = l2; d <= h3; d++) { if ((a + d) & 1) continue; const u = (a + d) / 2, v = (a - d) / 2; if (u >= 0 && v >= 0 && u < w && v < h) L.push([u, v, v * w + u, (u - v) * K, (u + v + 1) * HK]); }
       const dia = (x, y, e) => { g.beginPath(); g.moveTo(x, y - HK - e); g.lineTo(x + K + e * 2, y); g.lineTo(x, y + HK + e); g.lineTo(x - K - e * 2, y); g.closePath(); }, ok = t => isWalk(t) || (map.safe && t === T.PILLAR), liq = set.liquid, inb = (u, v) => u >= 0 && v >= 0 && u < w && v < h;
@@ -203,8 +210,8 @@
     // o = { x, y, player: (ctx, sx, sy, scale) => ..., dt, real: เวลาจริงต่อเฟรม (ถ้า dt ถูกตัดเพดาน), target: {x,y} จุดที่แตะ, size: ตัวผู้เล่นใหญ่กี่เท่า,
     //       mob: (ctx, mon, sx, sy, scale, born) => ... วาดมอนเอง (คืน false = ใช้ภาพเดิม), things: [{ x, y, z, w, h, floor, draw(ctx, sx, sy, scale) }] ของที่เกมอยากให้เรียงหน้าหลังด้วย }
     draw(o) {
-      this.pace(o.real || o.dt); const { map, g, s, set } = this, dt = o.dt; this.time += dt; const W = this.cv.width, H = this.cv.height, py = o.y * C.Y_SCALE, f = this.cam.set ? 1 - Math.exp(-dt * 9) : 1; this.cam.x += (o.x - this.cam.x) * f; this.cam.y += (py - 30 - this.cam.y) * f; this.cam.set = true; const st = this.stamp(); if (st !== this.state) { this.state = st; this.reset(); }
-      const ox = this.ox = Math.round(W / 2 - this.cam.x * s), oy = this.oy = Math.round(H / 2 - this.cam.y * s), V = this.view = { x0: -ox / s, y0: -oy / s, x1: (W - ox) / s, y1: (H - oy) / s }, fresh = !this.chunks.size && !this.floors.size; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = set.fog; g.fillRect(0, 0, W, H);
+      this.pace(o.real || o.dt); const { map, g, s, set } = this, dt = o.dt; this.time += dt; const W = this.cv.width, H = this.cv.height, py = o.y * C.Y_SCALE, f = this.cam.set ? 1 - Math.exp(-dt * 9) : 1; this.cam.x += (o.x - this.cam.x) * f; this.cam.y += (py - 30 - this.cam.y) * f; this.cam.set = true; this.changed();
+      const ox = this.ox = Math.round(W / 2 - this.cam.x * s), oy = this.oy = Math.round(H / 2 - this.cam.y * s), V = this.view = { x0: -ox / s, y0: -oy / s, x1: (W - ox) / s, y1: (H - oy) / s }, fresh = this.fill; this.fill = false; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = set.fog; g.fillRect(0, 0, W, H);
       this.cap = Math.max(16, Math.ceil((V.x1 - V.x0) / CHUNK + 2) * Math.ceil((V.y1 - V.y0) / CHUNK + 2)); this.budget = fresh ? 99 : 1; const base = this.plates(V, !this.live), left = this.budget; this.ripples(base); this.world((g, p) => this.rings(p));
       this.lights = []; for (const c of base) for (const l of c.lights) this.lights.push(l); const still = this.lights.length; this.labels = []; const E = this.collect(o); this.near = this.binned(V, []); const B = this.veil(dt);
       if (this.live) { const L = this.statics(V).concat(E).sort(byKey); for (const e of L) this.put(e, o); }
@@ -218,8 +225,12 @@
       for (const [x, y, t, c, z] of this.labels) { const l = this.label(t, c, z); g.drawImage(l.img, Math.round(x * s) + ox - l.X, Math.round(y * s) + oy - l.Y); }
       if (left > 0 && !fresh && !o.busy) this.ahead(V);
     }
-    // อบแผ่นรอบจอล่วงหน้าทีละแผ่น เดินไปถึงแล้วจะได้ไม่กระตุก
-    ahead(V) { if ((this.tick = (this.tick || 0) + 1) % 4) return; const M = this.live ? this.floors : this.chunks, x0 = Math.floor(V.x0 / CHUNK) - 1, x1 = Math.floor(V.x1 / CHUNK) + 1, y0 = Math.floor(V.y0 / CHUNK) - 1, y1 = Math.floor(V.y1 / CHUNK) + 1; this.cap = Math.max(this.cap, (x1 - x0 + 1) * (y1 - y0 + 1) + 2); for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) if (!M.has(cx + ',' + cy)) { this.budget = 1; this.plate(cx, cy, !this.live); return; } }
+    // งานล่วงหน้า ทุก 4 เฟรมทำอย่างเดียว: ภาพที่ขยายมาวาดใหม่ให้คม หรืออบแผ่นรอบจอ (พื้นก่อน ของนิ่งรอบหน้า) เดินไปถึงแล้วจะได้ไม่กระตุก
+    ahead(V) {
+      if ((this.tick = (this.tick || 0) + 1) % 4) return; if (this.sprites.sharpen() || this.mobs.sharpen()) { this.baked = 1; return; }
+      const name = this.live ? 'floors' : 'chunks', x0 = Math.floor(V.x0 / CHUNK) - 1, x1 = Math.floor(V.x1 / CHUNK) + 1, y0 = Math.floor(V.y0 / CHUNK) - 1, y1 = Math.floor(V.y1 / CHUNK) + 1; this.cap = Math.max(this.cap, (x1 - x0 + 1) * (y1 - y0 + 1) + 2);
+      const L = []; for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) L.push([cx, cy, cx + ',' + cy]); const M = this[name], q = L.find(q => !M.has(q[2])) || L.find(q => M.get(q[2]).soft); if (!q || (!M.has(q[2]) && this.have(name, q[2]))) return; const f = this.have('floors', q[2]); this.make(!this.live && f && !f.soft ? name : 'floors', q[2], q[0], q[1]);
+    }
 
     // แผ่นมืด: แสงรอบตัว + หมอก + ส่วนที่ยังไม่สำรวจ วาดที่ความละเอียด 1/4 แล้วขยาย
     hole(g, x, y, r, a) { const c = this.holeCv || (this.holeCv = (() => { const c = mk(128, 128), g = c.getContext('2d'), e = g.createRadialGradient(64, 64, 0, 64, 64, 64); e.addColorStop(0, 'rgba(0,0,0,1)'); e.addColorStop(0.42, 'rgba(0,0,0,.86)'); e.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = e; g.fillRect(0, 0, 128, 128); return c; })()); g.globalAlpha = a; g.drawImage(c, x - r, y - r * 0.62, r * 2, r * 1.24); g.globalAlpha = 1; }

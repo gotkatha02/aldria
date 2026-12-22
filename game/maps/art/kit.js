@@ -56,18 +56,24 @@
     let cols = null; if (cv.width > 150 * scale) { cols = []; for (let k = 0; k < 24; k++) { let a = h, b = 0; for (let x = x0 + Math.floor(k * cv.width / 24), e = x0 + Math.floor((k + 1) * cv.width / 24); x < e; x += 3) { let y = y0; while (y < a && !D[y * w + x]) y++; if (y < a) a = y; y = y1; while (y > b && !D[(y - 1) * w + x]) y--; if (y > b) b = y; } cols.push([(a - y0) / scale, (b - y0) / scale]); } }
     return Object.assign({ img: cv, X, Y, cols, l: X / scale, r: (cv.width - X) / scale, up: Y / scale, dn: (cv.height - Y) / scale, ax: -box[0], ay: -box[1], w: box[2] - box[0], h: box[3] - box[1] }, more);
   }
-  class Sprites {
-    constructor(d, scale) { this.d = d; this.set = ART[d]; this.scale = scale; this.c = new Map(); }
+  // คลังภาพที่จำไว้   เปลี่ยนขนาด (old = คลังเดิม): ใช้ภาพเดิมย่อขยายไปก่อน เกมจะได้ไม่ค้างรอวาดใหม่ แล้วเรียก sharpen() วาดให้คมทีละชิ้น
+  class Memo {
+    constructor(scale, old) { this.scale = scale; this.c = new Map(); this.old = old && old.c; this.k = old ? scale / old.scale : 1; this.soft = []; }
+    take(id, make) { let s = this.c.get(id); if (s) return s; const o = this.old && this.old.get(id); if (o && o.img) { s = stretch(o, this.k); if (this.k > 1) this.soft.push([s, make]); } else s = make(); this.c.set(id, s); return s; }
+    sharpen() { const q = this.soft.pop(); if (q) Object.assign(q[0], q[1]()); return !!q; }
+  }
+  // จุดยึดลงพิกเซลพอดีเหมือนเดิม
+  function stretch(o, k) { const X = Math.ceil(o.X * k), Y = Math.ceil(o.Y * k), cv = document.createElement('canvas'), w = o.img.width, h = o.img.height; cv.width = Math.max(1, X + Math.ceil((w - o.X) * k)); cv.height = Math.max(1, Y + Math.ceil((h - o.Y) * k)); cv.getContext('2d').drawImage(o.img, X - o.X * k, Y - o.Y * k, w * k, h * k); return Object.assign({}, o, { img: cv, X, Y }); }
+  class Sprites extends Memo {
+    constructor(d, scale, old) { super(scale, old); this.d = d; this.set = ART[d]; }
     // key = ชื่อภาพ, n = แบบที่เท่าไร, m = รูปแบบการต่อ (กำแพง รั้ว) หรือสถานะ (จุด), solid = ไม่เอาเงา
     get(key, n, m, solid) {
       const im = IMAGES[this.d]; let real = im && (im[key + ':' + m] || im[key]), def = null; if (real) { n = Array.isArray(real) ? n % real.length : 0; if (Array.isArray(real)) real = real[n]; } else { def = this.set.sprites[key] || COMMON[key]; if (!def) return null; n = def.n ? n % def.n : 0; }
-      const id = key + '|' + n + '|' + (m || 0) + (solid ? '|s' : ''); let s = this.c.get(id); if (s) return s;
-      if (real) s = bake(this.scale, [-real.ax, -real.ay, real.w - real.ax, real.h - real.ay], g => g.drawImage(real.img, -real.ax, -real.ay, real.w, real.h), { light: real.light });
-      else s = bake(this.scale, def.box, g => { const p = new Pen(g, A.mulberry32(A.hash(key, n, this.d))); p.solid = solid; def.draw(p, m || 0, n); }, { light: def.light, sway: def.sway, live: def.live });
-      this.c.set(id, s); return s;
+      return this.take(key + '|' + n + '|' + (m || 0) + (solid ? '|s' : ''), () => real ? bake(this.scale, [-real.ax, -real.ay, real.w - real.ax, real.h - real.ay], g => g.drawImage(real.img, -real.ax, -real.ay, real.w, real.h), { light: real.light })
+        : bake(this.scale, def.box, g => { const p = new Pen(g, A.mulberry32(A.hash(key, n, this.d))); p.solid = solid; def.draw(p, m || 0, n); }, { light: def.light, sway: def.sway, live: def.live }));
     }
   }
   const COMMON = {};
   const common = o => Object.assign(COMMON, o);
-  Object.assign(A, { Pen, iso, wall, face, bricks, bake, ART, IMAGES, artSet, useImages, Sprites, COMMON, common, LINE });
+  Object.assign(A, { Pen, iso, wall, face, bricks, bake, stretch, ART, IMAGES, artSet, useImages, Memo, Sprites, COMMON, common, LINE });
 })(typeof self !== 'undefined' ? self : this);
