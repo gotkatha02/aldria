@@ -21,10 +21,10 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}button[ari
 #panel h2{margin:0 0 6px;font-size:15px;font-weight:500;color:#e8cfae}#panel section{margin-bottom:14px}#dgs{display:grid;gap:7px}#dgs button{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;text-align:left;padding:4px 10px 4px 6px}#dgs i{width:28px;height:28px;border-radius:50%;border:3px solid var(--ink)}#dgs small{font-size:13px;opacity:.75}
 .row{display:flex;gap:7px;flex-wrap:wrap}.row>*{flex:1}#seed{width:100%;min-height:44px;font-size:16px;padding:6px 12px;border:3px solid var(--ink);border-radius:14px;background:#fffaf0;flex:2;user-select:text;-webkit-user-select:text}#go{flex:1}#fls button{padding:6px 4px;white-space:nowrap}#fls button:last-child{flex:2}#info{margin:0;font-size:14px;color:#e8cfae;font-variant-numeric:tabular-nums}
 .kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.kinds button{padding:4px 3px 6px;font-size:13.5px;line-height:1.2;display:grid;justify-items:center;gap:2px;align-content:end}.kinds canvas{width:58px;height:62px}#looks{display:flex;flex-wrap:wrap;gap:7px}#looks button{padding:4px 12px;font-size:15px}
-#toast{position:fixed;left:50%;bottom:calc(150px + var(--sb));transform:translate(-50%,16px);padding:8px 18px;border:3px solid var(--ink);border-radius:16px;background:var(--paper);color:var(--ink);font-weight:500;opacity:0;transition:.25s;pointer-events:none;z-index:6;max-width:calc(100% - 32px);text-align:center}#toast.on{opacity:1;transform:translate(-50%,0)}@media(max-height:480px){#toast{bottom:calc(84px + var(--sb))}}
+#toast{position:fixed;left:50%;bottom:calc(150px + var(--sb));transform:translate(-50%,16px);padding:8px 18px;border:3px solid var(--ink);border-radius:16px;background:var(--paper);color:var(--ink);font-weight:500;opacity:0;transition:.25s;pointer-events:none;z-index:6;width:max-content;max-width:calc(100% - 32px);text-align:center}#toast.on{opacity:1;transform:translate(-50%,0)}@media(max-height:480px){#toast{bottom:calc(84px + var(--sb))}}
 #joy{position:fixed;left:calc(20px + var(--sl));bottom:calc(24px + var(--sb));width:132px;height:132px;border-radius:50%;background:rgba(33,22,31,.42);border:3px solid rgba(255,241,210,.55);z-index:3;touch-action:none;display:none}#joy i{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:var(--paper);border:3px solid var(--ink)}@media(hover:none),(pointer:coarse){#joy{display:block}#keys{display:none}}#joy.on{display:block}
 #keys{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);margin:0;font-size:14px;z-index:3;pointer-events:none;white-space:nowrap}@media(max-width:900px){#keys{display:none}}
-#hp{position:fixed;left:50%;bottom:calc(16px + var(--sb));transform:translateX(-50%);width:170px;height:18px;border:3px solid var(--ink);border-radius:9px;background:#4a2a35;overflow:hidden;z-index:3;pointer-events:none}#hp u{display:block;height:100%;background:#e2503f}@media(min-width:901px){#hp{bottom:44px}}
+#hp{position:fixed;left:50%;bottom:calc(16px + var(--sb));transform:translateX(-50%);width:170px;height:18px;border:3px solid var(--ink);border-radius:9px;background:#4a2a35;overflow:hidden;z-index:3;pointer-events:none}#hp u{display:block;height:100%;background:#e2503f}@media(min-width:901px){#hp{bottom:44px}}@media(max-width:560px){#hp{left:calc(12px + var(--sl));top:calc(94px + var(--st));bottom:auto;transform:none;width:132px}#quest{top:calc(138px + var(--st))}#buffs{top:calc(236px + var(--st))}}
 #acts{position:fixed;right:calc(14px + var(--sr));bottom:calc(20px + var(--sb));display:grid;gap:10px;justify-items:end;z-index:3}#acts .row{justify-content:flex-end}#acts .row>*{flex:none}#use{display:none;background:var(--sun);font-size:18px;min-height:56px;max-width:min(330px,calc(100vw - 190px));line-height:1.25}#use.on{display:block}#use[data-locked]{background:#cfc6d6}#dodge{width:72px;height:72px;border-radius:50%;padding:0}
 #talk{position:fixed;left:50%;bottom:calc(24px + var(--sb));transform:translateX(-50%);width:min(560px,calc(100% - 24px));padding:14px 18px 16px;border:3px solid var(--ink);border-radius:20px;background:var(--night);box-shadow:0 6px 0 rgba(20,10,20,.7);z-index:7;display:none}#talk.on{display:block}#talk h3{margin:0;font-size:20px;font-weight:600;color:var(--sun)}#talk p{margin:2px 0 12px}#talk small{color:#cbb8d8;font-size:14px}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#1a1020;z-index:9;font-size:20px}
@@ -512,6 +512,7 @@ const WOLF = {"skeleton":{"skeleton":{"hash":"rigkit","spine":"4.1.24","x":-500,
       duel: { name: 'ท้าดวล', goal: 'ล้มอีลิทโดยไม่ออกจากวงไฟ', time: 45, r: 380, out: 2.5, mods: 1, win: { iron: 1 } },
       wager: { name: 'แท่นเดิมพัน', goal: 'เดินไปเลือกเดิมพันหนึ่งอย่าง', time: 25, hold: 0.7, gap: 190, blood: 0.35, bloodWin: { bless: 2 }, foes: 2, foeTime: 60, foesWin: { star: 1 }, luckWin: { iron: 1 }, luckFoes: 16, luckTime: 30, luckLose: { wood: 1 } },
     },
+    HIT_BIG: 0.12,         // อีลิท มินิบอส บอส โดนแรงระเบิดของศาลและเหตุการณ์แค่ 12% ของที่มอนทั่วไปโดน ไม่อย่างนั้นยืนให้ลูกน้องระเบิดก็ชนะ
     SPAWN: { WAIT: 0.6, NEAR: 230, FAR: 520, GAP: 46 },      // มอนจากเหตุการณ์: โผล่กี่วินาทีก่อนขยับ เกิดห่างผู้เล่นเท่าไร (ระยะเดิน)
 
     // --- หน้าตาดันฝันร้าย: generate({ look: [...] }) เปลี่ยนแค่ภาพ ผังและมอนเท่าเดิม (ภาพอยู่ใน art/looks.js) ---
@@ -1404,7 +1405,7 @@ const WOLF = {"skeleton":{"skeleton":{"hash":"rigkit","spine":"4.1.24","x":-500,
 (function (root) {
   const node = typeof module !== 'undefined' && module.exports;
   const C = node ? require('./config.js') : root.AldriaMaps, G = node ? require('./grid.js') : root.AldriaMaps, L = node ? require('./layouts.js') : root.AldriaMaps, TOWN = node ? require('./town.js') : root.AldriaMaps, DATA = node ? require('./data.js').DATA : root.AldriaMaps.DATA;
-  const { CONFIG, T, isWalk, toWorld, toGrid, K } = C, { hash, mulberry32, Ctx } = G, SPOTS = () => node ? require('./spots.js') : root.AldriaMaps;      // spots.js ใช้ clear() ของไฟล์นี้ จึงเรียกตอนใช้
+  const { CONFIG, T, isWalk, toWorld, toGrid, K } = C, { hash, mulberry32, Ctx } = G;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
   function normMods(m) {
@@ -1570,7 +1571,13 @@ const WOLF = {"skeleton":{"skeleton":{"hash":"rigkit","spine":"4.1.24","x":-500,
     for (const r of map.secrets) add('chest', r.v * w + r.u, { secret: true, room: r.id });
     const ends = x.shuffle(map.nodes.filter(n => n.n === 1).map(n => n.c)), any = x.shuffle(map.nodes.map(n => n.c)), rc = x.shuffle(map.rooms.filter(r => !r.secret).map(r => r.v * w + r.u));
     for (const [type, pools] of [['chest', [ends, rc, any]], ['shrine', [rc, any]], ['event', [rc, any]]]) { let n = x.ri(CONFIG.SPOTS[type][0], CONFIG.SPOTS[type][1]); for (const p of pools) for (const c of p) { if (!n) break; if (okAt(c)) { add(type, c); n--; } } }
-    SPOTS().nameSpots(map); map.props = props(x, map); return map;
+    nameSpots(map); map.props = props(x, map); return map;
+  }
+
+  // ชนิดของจุดบนแมพ สุ่มแยกจากผัง เพื่อให้ seed เดิมได้ผังและมอนเดิม   ศาลและเหตุการณ์ไม่ซ้ำในชั้นเดียวกัน
+  function nameSpots(map) {
+    const TABLE = { chest: CONFIG.CHESTS, shrine: CONFIG.SHRINES, event: CONFIG.EVENTS }, rng = mulberry32(hash('kinds', map.seed, map.dungeon, map.floor)), bag = { shrine: [], event: [] }, weigh = W => { let x = rng() * Object.values(W).reduce((a, b) => a + b, 0); for (const k in W) if ((x -= W[k]) < 0) return k; return Object.keys(W)[0]; }, W = {}; for (const k in CONFIG.CHESTS) W[k] = CONFIG.CHESTS[k].weight;
+    for (const s of map.spots) { if (s.type === 'chest') s.kind = weigh(s.secret ? CONFIG.SECRET_CHEST : W); else { const B = bag[s.type]; if (!B.length) B.push(...Object.keys(TABLE[s.type])); s.kind = B.splice(Math.floor(rng() * B.length), 1)[0]; } s.name = TABLE[s.type][s.kind].name; }
   }
 
   // ตรวจว่าแมพเล่นได้จริง คืน '' ถ้าผ่าน
@@ -1714,7 +1721,7 @@ const WOLF = {"skeleton":{"skeleton":{"hash":"rigkit","spine":"4.1.24","x":-500,
     spawn: [],    // มอนที่ต้องเกิด รูปแบบเดียวกับ map.monsters (ใส่ใน map.monsters ให้แล้ว) wait = อีกกี่วิจึงขยับ, hp = HP คูณกี่เท่า, gold = ตัวทอง
     gone: [],     // มอนที่หายไปเฉยๆ ไม่ได้ของไม่ได้ XP
     buffs: [],    // บัฟที่ติดอยู่ตอนนี้ { key, name, text, left, total, set }
-    hits: [],     // แรงระเบิดที่ต้องลงดาเมจ { team: 'mob' | 'player' | 'all', x, y, r, pct } pct = สัดส่วนของ HP สูงสุดของคนโดน
+    hits: [],     // แรงระเบิดที่ต้องลงดาเมจในวง { x, y, r, mob, big, player } = สัดส่วนของ HP สูงสุดที่มอนทั่วไป อีลิทขึ้นไป และผู้เล่นเสีย
     pull: [],     // ดูดศัตรูในวงเข้าหาจุด { x, y, r, speed }
     allies: [],   // วิญญาณที่ลุกมาช่วย { name, level, x, y, dur }
     drops: [],    // ของที่ตก { x, y, rolls: { normal, elite, miniboss }, level, difficulty, sin } สุ่มด้วย rollDrop ของระบบไอเท็ม
@@ -1774,6 +1781,7 @@ const WOLF = {"skeleton":{"skeleton":{"hash":"rigkit","spine":"4.1.24","x":-500,
       return spots.slice(0, kinds.length).map((q, i) => { const k = kinds[i], m = Object.assign({ id: this.nextId++, name: k.name, kind: 'normal', role: k.role, level: this.map.level, x: q.x, y: q.y, group: -1, wait: SP.WAIT }, more); run.mine.set(m.id, m); this.map.monsters.push(m); out.spawn.push(m); return m; });
     }
     elite(run, q, out, extra) { const E = this.map.elite, pool = DATA.eliteMods.slice(), mods = []; for (let i = 0; i < DATA.difficulties[this.map.difficulty].eliteMods + (extra || 0) && pool.length; i++) mods.push(pool.splice(Math.floor(run.rng() * pool.length), 1)[0]); return this.spawn(run, [E], [q], out, { kind: 'elite', mods })[0]; }
+    boom(q, r, mob, player, out) { out.hits.push({ x: q.x, y: q.y, r, mob, big: mob * CONFIG.HIT_BIG, player: player || 0 }); }
     // ยืนในวงต่อเนื่องจนครบ sec วินาที (ออกแล้วค่อยๆ ลด) คืน true เมื่อครบ
     hold(o, p, r, sec, dt) { o.f = Math.max(0, Math.min(1, (o.f || 0) + (dist(o, p) <= r ? dt : -dt) / sec)); return o.f >= 1; }
   }
@@ -1790,7 +1798,7 @@ const WOLF = {"skeleton":{"skeleton":{"hash":"rigkit","spine":"4.1.24","x":-500,
     shrine: {
       start(s, r, d, p, out) { r.wait = []; r.used = 0; r.next = 0.4; if (r.spot) { r.spot.state = 'done'; out.ended.push({ id: r.spot.id, type: 'shrine', kind: r.kind, win: true, grade: 3 }); r.spot = null; } out.buffs.push(s.buff(r)); out.say.push(d.name); },
       tick(s, r, d, p, out, dt, dead) {
-        if (r.kind === 'blast') { for (const m of dead) r.wait.push({ x: m.x, y: m.y, t: d.delay }); for (const b of r.wait) if ((b.t -= dt) <= 0) out.hits.push({ team: 'mob', x: b.x, y: b.y, r: d.r, pct: d.pct }); r.wait = r.wait.filter(b => b.t > 0); }
+        if (r.kind === 'blast') { for (const m of dead) r.wait.push({ x: m.x, y: m.y, t: d.delay }); for (const b of r.wait) if ((b.t -= dt) <= 0) s.boom(b, d.r, d.pct, 0, out); r.wait = r.wait.filter(b => b.t > 0); }
         if (r.kind === 'pull' && (r.next -= dt) <= 0) { r.next = d.every; out.pull.push({ x: p.x, y: p.y, r: d.r, speed: d.speed }); }
         if (r.kind === 'raise') { r.wait = r.wait.filter(t => t > r.t); for (const m of dead) if (m.kind === 'normal' && r.wait.length < d.max) { r.wait.push(r.t + d.live); out.allies.push({ name: m.name, level: m.level, x: m.x, y: m.y, dur: d.live }); } }
         if (r.kind === 'frenzy') r.left = Math.min(d.cap, d.most - r.t, r.left + dead.length * d.perKill); if (r.left <= 0) s.runs.splice(s.runs.indexOf(r), 1);
@@ -1845,7 +1853,7 @@ const WOLF = {"skeleton":{"skeleton":{"hash":"rigkit","spine":"4.1.24","x":-500,
         r.left = r.total = Math.max(12, Math.ceil(len / CONFIG.PLAYER_SPEED * d.slack + pick.length * d.hold + 3)); r.need = pick.length; r.dark = d.dark; r.things = pick.map(q => ({ sprite: 'lantern', x: q.x, y: q.y, m: 0, f: 0 })); r.marks = r.things.map(q => ({ kind: 'reach', x: q.x, y: q.y, r: REACH, f: 0, color: '#ffc45e' })); for (const q of pick) s.spawn(r, s.roster(r, d.pack), s.places(r, q.x, q.y, 70, 260, d.pack, { far: p }), out); out.say.push('แสงดับหมดแล้ว รีบจุดตะเกียง');
       },
       tick(s, r, d, p, out, dt) {
-        r.things.forEach((q, i) => { const k = r.marks[i]; if (q.m || !s.hold(k, p, REACH, d.hold, dt)) return; q.m = 1; r.n++; k.kind = 'glow'; k.r = d.r; out.hits.push({ team: 'mob', x: q.x, y: q.y, r: d.r, pct: d.pct }); });
+        r.things.forEach((q, i) => { const k = r.marks[i]; if (q.m || !s.hold(k, p, REACH, d.hold, dt)) return; q.m = 1; r.n++; k.kind = 'glow'; k.r = d.r; s.boom(q, d.r, d.pct, 0, out); });
         const left = r.things.filter(q => !q.m); r.aim = near(left, p); r.dark = d.dark + (1 - d.dark) * r.n / r.need; if (!left.length) s.end(r, out, true, d.win, { flee: false, say: 'สว่างแล้ว' }); else if (r.left <= 0) s.end(r, out, false, null, { say: 'ความมืดกลืนไปหมด' });
       },
     },
@@ -1854,7 +1862,7 @@ const WOLF = {"skeleton":{"skeleton":{"hash":"rigkit","spine":"4.1.24","x":-500,
       start(s, r, d, p, out) { r.next = 0.3; r.need = d.grades[0]; r.fall = []; out.say.push('ดาวกำลังตก!'); },
       tick(s, r, d, p, out, dt) {
         if ((r.next -= dt) <= 0 && r.left > d.stay * 0.5) { r.next = d.every; const q = s.places(r, (p.x + r.x) / 2, (p.y + r.y) / 2, 40, d.near, 1)[0]; if (q) r.fall.push({ sprite: 'meteor', x: q.x, y: q.y, z: 900, t: 0, down: false }); }
-        for (const q of r.fall) { q.t += dt; if (!q.down) { q.z = Math.max(0, 900 * (1 - q.t / d.fall)); if (q.t >= d.fall) { q.down = true; q.t = 0; q.z = 0; q.sprite = 'shard'; out.hits.push({ team: 'all', x: q.x, y: q.y, r: d.r, pct: d.hurt, mob: d.pct }); } } else if (dist(q, p) < 60) { q.got = true; r.n++; } }
+        for (const q of r.fall) { q.t += dt; if (!q.down) { q.z = Math.max(0, 900 * (1 - q.t / d.fall)); if (q.t >= d.fall) { q.down = true; q.t = 0; q.z = 0; q.sprite = 'shard'; s.boom(q, d.r, d.pct, d.hurt, out); } } else if (dist(q, p) < 60) { q.got = true; r.n++; } }
         r.fall = r.fall.filter(q => !q.got && !(q.down && q.t > d.stay)); r.things = r.fall; r.marks = r.fall.filter(q => !q.down).map(q => ({ kind: 'warn', x: q.x, y: q.y, r: d.r, f: q.t / d.fall })); r.aim = near(r.fall.filter(q => q.down), p);
         const g = gradeOf(d, r.n); r.need = d.grades[Math.min(g, d.grades.length - 1)]; if (r.left <= 0) s.end(r, out, g > 0, d.prize[g - 1], { grade: g, say: g ? `เก็บได้ ${r.n} ชิ้น ระดับ ${g}` : 'ดาวดับหมดแล้ว' });
       },
@@ -1867,7 +1875,7 @@ const WOLF = {"skeleton":{"skeleton":{"hash":"rigkit","spine":"4.1.24","x":-500,
     // ---------- แท่นเดิมพัน: เลือกด้วยการเดินไปยืน ----------
     wager: {
       DEALS: [['blood', 'เดิมพันเลือด', '#ff5a6a'], ['foes', 'เดิมพันศัตรู', '#ffb03c'], ['luck', 'เดิมพันดวง', '#b07bff']],
-      start(s, r, d, p, out) { const L = s.places(r, r.x, r.y, d.gap * 0.6, d.gap * 1.8, 40, { gap: 40, r: 30 }), used = []; this.DEALS.forEach(([key, label, color], i) => { const a = (0.75 + i / 3), tx = r.x + G.cosT(a) * d.gap, ty = r.y + G.sinT(a) * d.gap, q = L.filter(z => used.every(o => dist(o, z) >= REACH * 1.3)).sort((m, n) => dist(m, { x: tx, y: ty }) - dist(n, { x: tx, y: ty }))[0]; if (!q) return; used.push(q); r.things.push({ sprite: 'deal', n: i, x: q.x, y: q.y, m: 0, key, label }); r.marks.push({ kind: 'reach', x: q.x, y: q.y, r: 62, f: 0, color }); }); out.say.push('เลือกได้อย่างเดียว'); },
+      start(s, r, d, p, out) { const L = s.places(r, r.x, r.y, d.gap * 0.6, d.gap * 1.8, 40, { gap: 40, r: 30, far: p }), used = []; this.DEALS.forEach(([key, label, color], i) => { const a = 0.25 + i / 3, tx = r.x + G.cosT(a) * d.gap, ty = r.y + G.sinT(a) * d.gap, q = L.filter(z => used.every(o => dist(o, z) >= REACH * 1.3)).sort((m, n) => dist(m, { x: tx, y: ty }) - dist(n, { x: tx, y: ty }))[0]; if (!q) return; used.push(q); r.things.push({ sprite: 'deal', n: i, x: q.x, y: q.y, m: 0, key, label }); r.marks.push({ kind: 'reach', x: q.x, y: q.y, r: 62, f: 0, color }); }); out.say.push('เลือกได้อย่างเดียว'); },
       tick(s, r, d, p, out, dt) {
         if (!r.deal) { r.aim = near(r.things, p); r.things.forEach((q, i) => { if (!r.deal && s.hold(r.marks[i], p, 62, d.hold, dt)) this.take(s, r, d, p, out, q); }); if (!r.deal && r.left <= 0) s.end(r, out, false, null, { say: 'แท่นหลับไปแล้ว' }); return; }
         r.n += r.killed; r.aim = null; if (!r.mine.size) s.end(r, out, true, r.deal === 'foes' ? d.foesWin : d.luckLose, { say: r.deal === 'foes' ? 'เดิมพันสำเร็จ' : 'รอดมาได้' }); else if (r.left <= 0) s.end(r, out, false, null, { say: 'แพ้เดิมพัน' });
@@ -1882,12 +1890,7 @@ const WOLF = {"skeleton":{"skeleton":{"hash":"rigkit","spine":"4.1.24","x":-500,
     },
   };
 
-  // ชนิดของจุดบนแมพ สุ่มแยกจากผัง เพื่อให้ seed เดิมได้ผังและมอนเดิม   ศาลและเหตุการณ์ไม่ซ้ำในชั้นเดียวกัน
-  function nameSpots(map) {
-    const rng = G.mulberry32(G.hash('kinds', map.seed, map.dungeon, map.floor)), bag = { shrine: [], event: [] }, weigh = W => { let x = rng() * Object.values(W).reduce((a, b) => a + b, 0); for (const k in W) if ((x -= W[k]) < 0) return k; return Object.keys(W)[0]; }, W = {}; for (const k in CONFIG.CHESTS) W[k] = CONFIG.CHESTS[k].weight;
-    for (const s of map.spots) { if (s.type === 'chest') s.kind = weigh(s.secret ? CONFIG.SECRET_CHEST : W); else { const B = bag[s.type]; if (!B.length) B.push(...Object.keys(TABLE[s.type])); s.kind = B.splice(Math.floor(rng() * B.length), 1)[0]; } s.name = TABLE[s.type][s.kind].name; }
-  }
-  const api = { Spots, nameSpots }; if (node) module.exports = api; else root.AldriaMaps = Object.assign(root.AldriaMaps || {}, api);
+  const api = { Spots }; if (node) module.exports = api; else root.AldriaMaps = Object.assign(root.AldriaMaps || {}, api);
 })(typeof self !== 'undefined' ? self : this);
 
 </script>
@@ -2763,15 +2766,15 @@ const WOLF = {"skeleton":{"skeleton":{"hash":"rigkit","spine":"4.1.24","x":-500,
     collect(o) {
       const { map, view: V } = this, { seen } = this.fog, L = [], add = (e, see) => { if (hit(e, V) && (see || seen[e.cell])) L.push(e); };
       for (const m of map.monsters) { if (m.dead) { if (this.ents.has(m)) this.ents.delete(m); continue; } if (Math.abs(m.x - o.x) > 1500 || Math.abs(m.y - o.y) > 2400) continue; const sp = this.mobs.get(m.name, m.kind); if (!sp) continue; const e = this.entity(m, () => ({ t: 'mob', m, ph: (m.id * 0.37) % 6.28, face: h2(m.group, m.id, 5) < 0.5 ? -1 : 1 })); this.at(e, m.x, m.y); e.sp = sp;
-        const near = Math.abs(o.x - m.x) + Math.abs(o.y - m.y) < 600, face = m.face || (near ? (o.x > m.x ? 1 : -1) : e.face), f = e.f = this.mobs.frame(m.name, m.kind, face, Math.round(Math.sin(this.time * 2.6 + e.ph) * 2), m.gold); e.fly = sp.fly ? sp.fly + Math.sin(this.time * 2 + e.ph) * 6 : 0; e.l = Math.max(f.l, sp.r); e.r = Math.max(f.r, sp.r); e.up = f.up + e.fly; e.dn = Math.max(f.dn, sp.r * 0.45); add(e); }
-      for (const q of map.spots) { const name = SPOT_ART[q.type] || (map.safe ? null : q.type + '_' + q.kind); if (!name) continue; const n = q.dungeon || 0, m = map.safe ? (q.locked ? 0 : 1) : q.state === 'done' ? 2 : q.state ? 1 : 0, sp = this.sprites.get(name, n, m); if (!sp) continue; const e = this.entity(q, () => this.at({ t: 'spot', q, ph: q.id * 1.7 }, q.x, q.y)); e.sp = sp; e.solid = [name, n, m]; this.fit(e, sp); add(e); }
+        const near = Math.abs(o.x - m.x) + Math.abs(o.y - m.y) < 600, face = m.face || (near ? (o.x > m.x ? 1 : -1) : e.face), f = e.f = this.mobs.frame(m.name, m.kind, face, Math.round(Math.sin(this.time * 2.6 + e.ph) * 2), m.gold); e.fly = sp.fly ? sp.fly + Math.sin(this.time * 2 + e.ph) * 6 : 0; const z = o.mob ? 1.5 : 1; e.l = Math.max(f.l, sp.r) * z; e.r = Math.max(f.r, sp.r) * z; e.up = f.up * z + e.fly; e.dn = Math.max(f.dn, sp.r * 0.45) * z; add(e); }
+      for (const q of map.spots) { const name = SPOT_ART[q.type] || (map.safe ? null : q.type + '_' + q.kind); if (!name) continue; const n = q.dungeon || 0, m = map.safe ? (q.locked ? 0 : 1) : q.state === 'done' ? 2 : q.state ? 1 : 0, sp = this.sprites.get(name, n, m) || this.sprites.get(q.type === 'chest' ? 'chest' : q.type + '_spot', n, m); if (!sp) continue; const e = this.entity(q, () => this.at({ t: 'spot', q, ph: q.id * 1.7 }, q.x, q.y)); e.sp = sp; e.solid = [name, n, m]; this.fit(e, sp); add(e); }
       for (const q of map.npcs || []) { const sp = this.sprites.get('npc_' + q.role, 0, 0); if (!sp) continue; const e = this.entity(q, () => this.at({ t: 'npc', q, ph: q.id * 2.1 }, q.x, q.y)); e.sp = sp; this.fit(e, sp); add(e); }
       for (const q of map.objects) { const sp = !q.broken && this.sprites.get(q.type, q.n || 0, q.size); if (!sp || !sp.live) continue; const e = this.entity(q, () => { const e = this.at({ t: 'live', q }, ...Object.values(A.toWorld(q.u + q.size / 2, q.v + q.size / 2))); e.key += 0.01; return e; }); e.sp = sp; this.fit(e, sp); e.up += 130; add(e); }
       for (const q of map.dummies || []) { const sp = this.sprites.get('dummy', 0, q.big ? 1 : 0); if (!sp) continue; const e = this.entity(q, () => this.at({ t: 'npc', still: true, q }, q.x, q.y)); e.sp = sp; this.fit(e, sp); add(e); }
       for (const r of map.runs || []) { for (const q of r.things) { const sp = this.sprites.get(q.sprite, q.n || 0, q.m || 0); if (!sp) continue; const e = this.at({ t: 'thing', q, sp }, q.x, q.y); this.fit(e, sp); e.up += q.z || 0; add(e, true); }
         for (const k of r.marks) if (k.kind === 'ring') for (let i = 0; i < 30; i++) { const a = i / 30 * 6.2832, x = k.x + Math.cos(a) * k.r, y = k.y + Math.sin(a) * k.r; if (!A.walkable(map, x, y)) continue; const sp = this.sprites.get('fire', (i + Math.floor(this.time * 9)) % 4, 0); if (sp) { const e = this.at({ t: 'thing', q: {}, sp }, x, y); this.fit(e, sp); add(e, true); } } }
       for (const q of o.things || []) { const e = this.at({ t: 'call', q, floor: q.floor, l: (q.w || 120) / 2, r: (q.w || 120) / 2, up: (q.h || 160) + (q.z || 0), dn: 16 }, q.x, q.y); add(e); }
-      const z = o.size || 1, me = this.at({ t: 'player', l: 72 * z, r: 72 * z, up: 156 * z, dn: 16 }, o.x, o.y); this.me = me; L.push(me); return L.sort(byKey);
+      const z = o.size || 1, me = this.at({ t: 'player', l: 180 * z, r: 180 * z, up: 240 * z, dn: 50 * z }, o.x, o.y); this.me = me; L.push(me); return L.sort(byKey);
     }
     // วาดหนึ่งตัว (ของนิ่งหรือตัวที่ขยับ)
     put(e, o) {
@@ -2903,7 +2906,7 @@ const WOLF = {"skeleton":{"skeleton":{"hash":"rigkit","spine":"4.1.24","x":-500,
     // ---- ผลจาก start / tick / done ----
     apply(out, p) {
       for (const m of out.spawn) this.awake.add(m); for (const m of out.gone) { this.awake.delete(m); this.pop(m.x, m.y, '#cbb8e6'); } this.buffs = out.buffs; this.goals.clear(); for (const g of out.goals) this.goals.set(g.id, g);
-      for (const h of out.hits) { this.fx.push({ k: 'boom', x: h.x, y: h.y, r: h.r, t: 0, d: 0.42, c: h.team === 'mob' ? '#ff9a3c' : '#ff6ad0' }); if (h.team !== 'mob' && hyp(p.x - h.x, p.y - h.y) < h.r + 10 && !this.dash) this.hurt(h.pct * 100); for (const m of this.awake) if (hyp(m.x - h.x, m.y - h.y) < h.r + 16) this.strike(m, (h.mob || h.pct) * this.life(m), true); }
+      for (const h of out.hits) { this.fx.push({ k: 'boom', x: h.x, y: h.y, r: h.r, t: 0, d: 0.42, c: h.player ? '#ff6ad0' : '#ff9a3c' }); if (h.player && hyp(p.x - h.x, p.y - h.y) < h.r + 10 && !this.dash) this.hurt(h.player * 100); for (const m of this.awake) if (hyp(m.x - h.x, m.y - h.y) < h.r + 16) this.strike(m, (m.kind === 'normal' ? h.mob : h.big) * this.life(m), true); }
       for (const q of out.pull) { this.fx.push({ k: 'pull', x: q.x, y: q.y, r: q.r, t: 0, d: 0.5, c: '#b07bff' }); for (const m of this.awake) { const d = hyp(m.x - q.x, m.y - q.y); if (d < q.r && d > 50) m.drag = { x: (q.x - m.x) / d * q.speed, y: (q.y - m.y) / d * q.speed, t: Math.min(0.5, (d - 46) / q.speed) }; } }
       for (const a of out.allies) this.allies.push({ name: a.name, x: a.x, y: a.y, left: a.dur, atk: 0.4 }); for (const d of out.drops) this.ui.loot(d); for (const c of out.cost) if (c.hp) this.hurt(this.hp * c.hp, true); for (const s of out.say) this.ui.say(s);
     }
@@ -2989,7 +2992,7 @@ const WOLF = {"skeleton":{"skeleton":{"hash":"rigkit","spine":"4.1.24","x":-500,
   // ---- ใช้จุด: ร้าน ประตู หีบ ศาล เหตุการณ์ ----
   // วางจุดแบบที่เลือกไว้ข้างผู้เล่นแล้วเริ่มเลย (อยู่ในเมืองหรือห้องบอส = พาไปดัน 1 ก่อน)
   function tryKind(type, kind) {
-    if (town() || map.floor === 'boss') go({ d: typeof st.d === 'number' ? st.d : 1, f: 1 }); if (S.runs.some(r => r.type !== 'shrine')) F.apply(S.done(), me); if (type === 'event' && map.spots.every(s => !s.test)) { const r = map.rooms.filter(q => !q.secret).sort((a, b) => b.r - a.r)[0], q = A.toWorld(r.u + 0.5, r.v + 0.5); warp(q.x, q.y); }      // เหตุการณ์ต้องการที่โล่ง
+    if (town() || map.floor === 'boss') go({ d: typeof st.d === 'number' ? st.d : 1, f: 1 }); if (type === 'event' && S.runs.some(r => r.type !== 'shrine')) F.apply(S.done(), me); if (type === 'event' && map.spots.every(s => !s.test)) { const r = map.rooms.filter(q => !q.secret).sort((a, b) => b.r - a.r)[0], q = A.toWorld(r.u + 0.5, r.v + 0.5); warp(q.x, q.y); }      // เหตุการณ์ต้องการที่โล่ง
     const q = S.places({ rng: Math.random }, me.x, me.y, 80, 190, 1, { r: 34 })[0] || me, g = A.toGrid(q.x, q.y), s = { id: map.spots.length, type, kind, name: TABLE[type][kind].name, x: q.x, y: q.y, u: g.u, v: g.v, test: true }; map.spots = map.spots.filter(z => !z.test).concat(s); setTimeout(() => { if (map.spots.includes(s)) F.apply(S.start(s, me), me); }, type === 'chest' ? 500 : 900);
   }
   const PAGE = { smithy: 'หน้าคราฟต์: ย่อย ตีบวก เปลี่ยนค่า หลอมรวม สลักพลัง', stash: 'หน้ากระเป๋าและไอเท็ม', gems: 'หน้าผังเจมและรูน', tree: 'หน้าต้นไม้แพสซีฟและแขนงบาป', shop: 'หน้าร้านเลือกประเภท และแลกตราบอส', training: 'เริ่มซ้อมกับหุ่น' };

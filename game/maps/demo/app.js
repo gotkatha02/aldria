@@ -36,7 +36,7 @@
   // ---- ใช้จุด: ร้าน ประตู หีบ ศาล เหตุการณ์ ----
   // วางจุดแบบที่เลือกไว้ข้างผู้เล่นแล้วเริ่มเลย (อยู่ในเมืองหรือห้องบอส = พาไปดัน 1 ก่อน)
   function tryKind(type, kind) {
-    if (town() || map.floor === 'boss') go({ d: typeof st.d === 'number' ? st.d : 1, f: 1 }); if (S.runs.some(r => r.type !== 'shrine')) F.apply(S.done(), me); if (type === 'event' && map.spots.every(s => !s.test)) { const r = map.rooms.filter(q => !q.secret).sort((a, b) => b.r - a.r)[0], q = A.toWorld(r.u + 0.5, r.v + 0.5); warp(q.x, q.y); }      // เหตุการณ์ต้องการที่โล่ง
+    if (town() || map.floor === 'boss') go({ d: typeof st.d === 'number' ? st.d : 1, f: 1 }); if (type === 'event' && S.runs.some(r => r.type !== 'shrine')) F.apply(S.done(), me); if (type === 'event' && map.spots.every(s => !s.test)) { const r = map.rooms.filter(q => !q.secret).sort((a, b) => b.r - a.r)[0], q = A.toWorld(r.u + 0.5, r.v + 0.5); warp(q.x, q.y); }      // เหตุการณ์ต้องการที่โล่ง
     const q = S.places({ rng: Math.random }, me.x, me.y, 80, 190, 1, { r: 34 })[0] || me, g = A.toGrid(q.x, q.y), s = { id: map.spots.length, type, kind, name: TABLE[type][kind].name, x: q.x, y: q.y, u: g.u, v: g.v, test: true }; map.spots = map.spots.filter(z => !z.test).concat(s); setTimeout(() => { if (map.spots.includes(s)) F.apply(S.start(s, me), me); }, type === 'chest' ? 500 : 900);
   }
   const PAGE = { smithy: 'หน้าคราฟต์: ย่อย ตีบวก เปลี่ยนค่า หลอมรวม สลักพลัง', stash: 'หน้ากระเป๋าและไอเท็ม', gems: 'หน้าผังเจมและรูน', tree: 'หน้าต้นไม้แพสซีฟและแขนงบาป', shop: 'หน้าร้านเลือกประเภท และแลกตราบอส', training: 'เริ่มซ้อมกับหุ่น' };

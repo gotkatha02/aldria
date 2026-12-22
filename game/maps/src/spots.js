@@ -13,7 +13,7 @@
     spawn: [],    // มอนที่ต้องเกิด รูปแบบเดียวกับ map.monsters (ใส่ใน map.monsters ให้แล้ว) wait = อีกกี่วิจึงขยับ, hp = HP คูณกี่เท่า, gold = ตัวทอง
     gone: [],     // มอนที่หายไปเฉยๆ ไม่ได้ของไม่ได้ XP
     buffs: [],    // บัฟที่ติดอยู่ตอนนี้ { key, name, text, left, total, set }
-    hits: [],     // แรงระเบิดที่ต้องลงดาเมจ { team: 'mob' | 'player' | 'all', x, y, r, pct } pct = สัดส่วนของ HP สูงสุดของคนโดน
+    hits: [],     // แรงระเบิดที่ต้องลงดาเมจในวง { x, y, r, mob, big, player } = สัดส่วนของ HP สูงสุดที่มอนทั่วไป อีลิทขึ้นไป และผู้เล่นเสีย
     pull: [],     // ดูดศัตรูในวงเข้าหาจุด { x, y, r, speed }
     allies: [],   // วิญญาณที่ลุกมาช่วย { name, level, x, y, dur }
     drops: [],    // ของที่ตก { x, y, rolls: { normal, elite, miniboss }, level, difficulty, sin } สุ่มด้วย rollDrop ของระบบไอเท็ม
@@ -73,6 +73,7 @@
       return spots.slice(0, kinds.length).map((q, i) => { const k = kinds[i], m = Object.assign({ id: this.nextId++, name: k.name, kind: 'normal', role: k.role, level: this.map.level, x: q.x, y: q.y, group: -1, wait: SP.WAIT }, more); run.mine.set(m.id, m); this.map.monsters.push(m); out.spawn.push(m); return m; });
     }
     elite(run, q, out, extra) { const E = this.map.elite, pool = DATA.eliteMods.slice(), mods = []; for (let i = 0; i < DATA.difficulties[this.map.difficulty].eliteMods + (extra || 0) && pool.length; i++) mods.push(pool.splice(Math.floor(run.rng() * pool.length), 1)[0]); return this.spawn(run, [E], [q], out, { kind: 'elite', mods })[0]; }
+    boom(q, r, mob, player, out) { out.hits.push({ x: q.x, y: q.y, r, mob, big: mob * CONFIG.HIT_BIG, player: player || 0 }); }
     // ยืนในวงต่อเนื่องจนครบ sec วินาที (ออกแล้วค่อยๆ ลด) คืน true เมื่อครบ
     hold(o, p, r, sec, dt) { o.f = Math.max(0, Math.min(1, (o.f || 0) + (dist(o, p) <= r ? dt : -dt) / sec)); return o.f >= 1; }
   }
@@ -89,7 +90,7 @@
     shrine: {
       start(s, r, d, p, out) { r.wait = []; r.used = 0; r.next = 0.4; if (r.spot) { r.spot.state = 'done'; out.ended.push({ id: r.spot.id, type: 'shrine', kind: r.kind, win: true, grade: 3 }); r.spot = null; } out.buffs.push(s.buff(r)); out.say.push(d.name); },
       tick(s, r, d, p, out, dt, dead) {
-        if (r.kind === 'blast') { for (const m of dead) r.wait.push({ x: m.x, y: m.y, t: d.delay }); for (const b of r.wait) if ((b.t -= dt) <= 0) out.hits.push({ team: 'mob', x: b.x, y: b.y, r: d.r, pct: d.pct }); r.wait = r.wait.filter(b => b.t > 0); }
+        if (r.kind === 'blast') { for (const m of dead) r.wait.push({ x: m.x, y: m.y, t: d.delay }); for (const b of r.wait) if ((b.t -= dt) <= 0) s.boom(b, d.r, d.pct, 0, out); r.wait = r.wait.filter(b => b.t > 0); }
         if (r.kind === 'pull' && (r.next -= dt) <= 0) { r.next = d.every; out.pull.push({ x: p.x, y: p.y, r: d.r, speed: d.speed }); }
         if (r.kind === 'raise') { r.wait = r.wait.filter(t => t > r.t); for (const m of dead) if (m.kind === 'normal' && r.wait.length < d.max) { r.wait.push(r.t + d.live); out.allies.push({ name: m.name, level: m.level, x: m.x, y: m.y, dur: d.live }); } }
         if (r.kind === 'frenzy') r.left = Math.min(d.cap, d.most - r.t, r.left + dead.length * d.perKill); if (r.left <= 0) s.runs.splice(s.runs.indexOf(r), 1);
@@ -144,7 +145,7 @@
         r.left = r.total = Math.max(12, Math.ceil(len / CONFIG.PLAYER_SPEED * d.slack + pick.length * d.hold + 3)); r.need = pick.length; r.dark = d.dark; r.things = pick.map(q => ({ sprite: 'lantern', x: q.x, y: q.y, m: 0, f: 0 })); r.marks = r.things.map(q => ({ kind: 'reach', x: q.x, y: q.y, r: REACH, f: 0, color: '#ffc45e' })); for (const q of pick) s.spawn(r, s.roster(r, d.pack), s.places(r, q.x, q.y, 70, 260, d.pack, { far: p }), out); out.say.push('แสงดับหมดแล้ว รีบจุดตะเกียง');
       },
       tick(s, r, d, p, out, dt) {
-        r.things.forEach((q, i) => { const k = r.marks[i]; if (q.m || !s.hold(k, p, REACH, d.hold, dt)) return; q.m = 1; r.n++; k.kind = 'glow'; k.r = d.r; out.hits.push({ team: 'mob', x: q.x, y: q.y, r: d.r, pct: d.pct }); });
+        r.things.forEach((q, i) => { const k = r.marks[i]; if (q.m || !s.hold(k, p, REACH, d.hold, dt)) return; q.m = 1; r.n++; k.kind = 'glow'; k.r = d.r; s.boom(q, d.r, d.pct, 0, out); });
         const left = r.things.filter(q => !q.m); r.aim = near(left, p); r.dark = d.dark + (1 - d.dark) * r.n / r.need; if (!left.length) s.end(r, out, true, d.win, { flee: false, say: 'สว่างแล้ว' }); else if (r.left <= 0) s.end(r, out, false, null, { say: 'ความมืดกลืนไปหมด' });
       },
     },
@@ -153,7 +154,7 @@
       start(s, r, d, p, out) { r.next = 0.3; r.need = d.grades[0]; r.fall = []; out.say.push('ดาวกำลังตก!'); },
       tick(s, r, d, p, out, dt) {
         if ((r.next -= dt) <= 0 && r.left > d.stay * 0.5) { r.next = d.every; const q = s.places(r, (p.x + r.x) / 2, (p.y + r.y) / 2, 40, d.near, 1)[0]; if (q) r.fall.push({ sprite: 'meteor', x: q.x, y: q.y, z: 900, t: 0, down: false }); }
-        for (const q of r.fall) { q.t += dt; if (!q.down) { q.z = Math.max(0, 900 * (1 - q.t / d.fall)); if (q.t >= d.fall) { q.down = true; q.t = 0; q.z = 0; q.sprite = 'shard'; out.hits.push({ team: 'all', x: q.x, y: q.y, r: d.r, pct: d.hurt, mob: d.pct }); } } else if (dist(q, p) < 60) { q.got = true; r.n++; } }
+        for (const q of r.fall) { q.t += dt; if (!q.down) { q.z = Math.max(0, 900 * (1 - q.t / d.fall)); if (q.t >= d.fall) { q.down = true; q.t = 0; q.z = 0; q.sprite = 'shard'; s.boom(q, d.r, d.pct, d.hurt, out); } } else if (dist(q, p) < 60) { q.got = true; r.n++; } }
         r.fall = r.fall.filter(q => !q.got && !(q.down && q.t > d.stay)); r.things = r.fall; r.marks = r.fall.filter(q => !q.down).map(q => ({ kind: 'warn', x: q.x, y: q.y, r: d.r, f: q.t / d.fall })); r.aim = near(r.fall.filter(q => q.down), p);
         const g = gradeOf(d, r.n); r.need = d.grades[Math.min(g, d.grades.length - 1)]; if (r.left <= 0) s.end(r, out, g > 0, d.prize[g - 1], { grade: g, say: g ? `เก็บได้ ${r.n} ชิ้น ระดับ ${g}` : 'ดาวดับหมดแล้ว' });
       },
@@ -166,7 +167,7 @@
     // ---------- แท่นเดิมพัน: เลือกด้วยการเดินไปยืน ----------
     wager: {
       DEALS: [['blood', 'เดิมพันเลือด', '#ff5a6a'], ['foes', 'เดิมพันศัตรู', '#ffb03c'], ['luck', 'เดิมพันดวง', '#b07bff']],
-      start(s, r, d, p, out) { const L = s.places(r, r.x, r.y, d.gap * 0.6, d.gap * 1.8, 40, { gap: 40, r: 30 }), used = []; this.DEALS.forEach(([key, label, color], i) => { const a = (0.75 + i / 3), tx = r.x + G.cosT(a) * d.gap, ty = r.y + G.sinT(a) * d.gap, q = L.filter(z => used.every(o => dist(o, z) >= REACH * 1.3)).sort((m, n) => dist(m, { x: tx, y: ty }) - dist(n, { x: tx, y: ty }))[0]; if (!q) return; used.push(q); r.things.push({ sprite: 'deal', n: i, x: q.x, y: q.y, m: 0, key, label }); r.marks.push({ kind: 'reach', x: q.x, y: q.y, r: 62, f: 0, color }); }); out.say.push('เลือกได้อย่างเดียว'); },
+      start(s, r, d, p, out) { const L = s.places(r, r.x, r.y, d.gap * 0.6, d.gap * 1.8, 40, { gap: 40, r: 30, far: p }), used = []; this.DEALS.forEach(([key, label, color], i) => { const a = 0.25 + i / 3, tx = r.x + G.cosT(a) * d.gap, ty = r.y + G.sinT(a) * d.gap, q = L.filter(z => used.every(o => dist(o, z) >= REACH * 1.3)).sort((m, n) => dist(m, { x: tx, y: ty }) - dist(n, { x: tx, y: ty }))[0]; if (!q) return; used.push(q); r.things.push({ sprite: 'deal', n: i, x: q.x, y: q.y, m: 0, key, label }); r.marks.push({ kind: 'reach', x: q.x, y: q.y, r: 62, f: 0, color }); }); out.say.push('เลือกได้อย่างเดียว'); },
       tick(s, r, d, p, out, dt) {
         if (!r.deal) { r.aim = near(r.things, p); r.things.forEach((q, i) => { if (!r.deal && s.hold(r.marks[i], p, 62, d.hold, dt)) this.take(s, r, d, p, out, q); }); if (!r.deal && r.left <= 0) s.end(r, out, false, null, { say: 'แท่นหลับไปแล้ว' }); return; }
         r.n += r.killed; r.aim = null; if (!r.mine.size) s.end(r, out, true, r.deal === 'foes' ? d.foesWin : d.luckLose, { say: r.deal === 'foes' ? 'เดิมพันสำเร็จ' : 'รอดมาได้' }); else if (r.left <= 0) s.end(r, out, false, null, { say: 'แพ้เดิมพัน' });
@@ -181,10 +182,5 @@
     },
   };
 
-  // ชนิดของจุดบนแมพ สุ่มแยกจากผัง เพื่อให้ seed เดิมได้ผังและมอนเดิม   ศาลและเหตุการณ์ไม่ซ้ำในชั้นเดียวกัน
-  function nameSpots(map) {
-    const rng = G.mulberry32(G.hash('kinds', map.seed, map.dungeon, map.floor)), bag = { shrine: [], event: [] }, weigh = W => { let x = rng() * Object.values(W).reduce((a, b) => a + b, 0); for (const k in W) if ((x -= W[k]) < 0) return k; return Object.keys(W)[0]; }, W = {}; for (const k in CONFIG.CHESTS) W[k] = CONFIG.CHESTS[k].weight;
-    for (const s of map.spots) { if (s.type === 'chest') s.kind = weigh(s.secret ? CONFIG.SECRET_CHEST : W); else { const B = bag[s.type]; if (!B.length) B.push(...Object.keys(TABLE[s.type])); s.kind = B.splice(Math.floor(rng() * B.length), 1)[0]; } s.name = TABLE[s.type][s.kind].name; }
-  }
-  const api = { Spots, nameSpots }; if (node) module.exports = api; else root.AldriaMaps = Object.assign(root.AldriaMaps || {}, api);
+  const api = { Spots }; if (node) module.exports = api; else root.AldriaMaps = Object.assign(root.AldriaMaps || {}, api);
 })(typeof self !== 'undefined' ? self : this);

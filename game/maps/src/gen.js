@@ -4,7 +4,7 @@
 (function (root) {
   const node = typeof module !== 'undefined' && module.exports;
   const C = node ? require('./config.js') : root.AldriaMaps, G = node ? require('./grid.js') : root.AldriaMaps, L = node ? require('./layouts.js') : root.AldriaMaps, TOWN = node ? require('./town.js') : root.AldriaMaps, DATA = node ? require('./data.js').DATA : root.AldriaMaps.DATA;
-  const { CONFIG, T, isWalk, toWorld, toGrid, K } = C, { hash, mulberry32, Ctx } = G, SPOTS = () => node ? require('./spots.js') : root.AldriaMaps;      // spots.js ใช้ clear() ของไฟล์นี้ จึงเรียกตอนใช้
+  const { CONFIG, T, isWalk, toWorld, toGrid, K } = C, { hash, mulberry32, Ctx } = G;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
   function normMods(m) {
@@ -170,7 +170,13 @@
     for (const r of map.secrets) add('chest', r.v * w + r.u, { secret: true, room: r.id });
     const ends = x.shuffle(map.nodes.filter(n => n.n === 1).map(n => n.c)), any = x.shuffle(map.nodes.map(n => n.c)), rc = x.shuffle(map.rooms.filter(r => !r.secret).map(r => r.v * w + r.u));
     for (const [type, pools] of [['chest', [ends, rc, any]], ['shrine', [rc, any]], ['event', [rc, any]]]) { let n = x.ri(CONFIG.SPOTS[type][0], CONFIG.SPOTS[type][1]); for (const p of pools) for (const c of p) { if (!n) break; if (okAt(c)) { add(type, c); n--; } } }
-    SPOTS().nameSpots(map); map.props = props(x, map); return map;
+    nameSpots(map); map.props = props(x, map); return map;
+  }
+
+  // ชนิดของจุดบนแมพ สุ่มแยกจากผัง เพื่อให้ seed เดิมได้ผังและมอนเดิม   ศาลและเหตุการณ์ไม่ซ้ำในชั้นเดียวกัน
+  function nameSpots(map) {
+    const TABLE = { chest: CONFIG.CHESTS, shrine: CONFIG.SHRINES, event: CONFIG.EVENTS }, rng = mulberry32(hash('kinds', map.seed, map.dungeon, map.floor)), bag = { shrine: [], event: [] }, weigh = W => { let x = rng() * Object.values(W).reduce((a, b) => a + b, 0); for (const k in W) if ((x -= W[k]) < 0) return k; return Object.keys(W)[0]; }, W = {}; for (const k in CONFIG.CHESTS) W[k] = CONFIG.CHESTS[k].weight;
+    for (const s of map.spots) { if (s.type === 'chest') s.kind = weigh(s.secret ? CONFIG.SECRET_CHEST : W); else { const B = bag[s.type]; if (!B.length) B.push(...Object.keys(TABLE[s.type])); s.kind = B.splice(Math.floor(rng() * B.length), 1)[0]; } s.name = TABLE[s.type][s.kind].name; }
   }
 
   // ตรวจว่าแมพเล่นได้จริง คืน '' ถ้าผ่าน

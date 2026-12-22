@@ -9,7 +9,7 @@
     // ---- ผลจาก start / tick / done ----
     apply(out, p) {
       for (const m of out.spawn) this.awake.add(m); for (const m of out.gone) { this.awake.delete(m); this.pop(m.x, m.y, '#cbb8e6'); } this.buffs = out.buffs; this.goals.clear(); for (const g of out.goals) this.goals.set(g.id, g);
-      for (const h of out.hits) { this.fx.push({ k: 'boom', x: h.x, y: h.y, r: h.r, t: 0, d: 0.42, c: h.team === 'mob' ? '#ff9a3c' : '#ff6ad0' }); if (h.team !== 'mob' && hyp(p.x - h.x, p.y - h.y) < h.r + 10 && !this.dash) this.hurt(h.pct * 100); for (const m of this.awake) if (hyp(m.x - h.x, m.y - h.y) < h.r + 16) this.strike(m, (h.mob || h.pct) * this.life(m), true); }
+      for (const h of out.hits) { this.fx.push({ k: 'boom', x: h.x, y: h.y, r: h.r, t: 0, d: 0.42, c: h.player ? '#ff6ad0' : '#ff9a3c' }); if (h.player && hyp(p.x - h.x, p.y - h.y) < h.r + 10 && !this.dash) this.hurt(h.player * 100); for (const m of this.awake) if (hyp(m.x - h.x, m.y - h.y) < h.r + 16) this.strike(m, (m.kind === 'normal' ? h.mob : h.big) * this.life(m), true); }
       for (const q of out.pull) { this.fx.push({ k: 'pull', x: q.x, y: q.y, r: q.r, t: 0, d: 0.5, c: '#b07bff' }); for (const m of this.awake) { const d = hyp(m.x - q.x, m.y - q.y); if (d < q.r && d > 50) m.drag = { x: (q.x - m.x) / d * q.speed, y: (q.y - m.y) / d * q.speed, t: Math.min(0.5, (d - 46) / q.speed) }; } }
       for (const a of out.allies) this.allies.push({ name: a.name, x: a.x, y: a.y, left: a.dur, atk: 0.4 }); for (const d of out.drops) this.ui.loot(d); for (const c of out.cost) if (c.hp) this.hurt(this.hp * c.hp, true); for (const s of out.say) this.ui.say(s);
     }
