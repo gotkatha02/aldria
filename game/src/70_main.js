@@ -76,7 +76,7 @@
     let f = 0; G.W = null; UI.show('play'); UI.blank(); G.song('d' + no); return Promise.all([G.playScene('gate:' + no, { progress: () => f }), G.loadMobs(no, G.stageR ? G.stageR.s : 1.2, q => { f = q * (G.thrift ? 0.3 : 0.98); }).then(() => (G.thrift ? G.bakeRest(4000, q => { f = 0.3 + q * 0.3; }) : 0)).then(() => (G.thrift && G.stageR ? G.keepAhead(G.heroFigure(), G.stageR.s, 4500, q => { f = 0.6 + q * 0.38; }) : 0)).then(() => { f = 1; })]).then(() => go());
   };
   G.startDummy = () => travel('ลานซ้อม', '', async prog => {
-    await G.loadMobs(1, G.stageR ? G.stageR.s : 1.2, prog); const run = G.run = Object.assign(newRun(1, 0), { floor: 0, dif: { hp: 1, dmg: 1 } }); place(G.makeDummyWorld(run)); banner('ลานซ้อม', 'หุ่นไม่ตายและไม่ตีกลับ ดูดาเมจจริงมุมซ้ายบน');
+    await G.loadMobs(1, G.stageR ? G.stageR.s : 1.2, prog); const run = G.run = Object.assign(newRun(1, 0), { floor: 0, dif: { hp: 1, dmg: 1 } }); place(G.makeDummyWorld(run)); banner('ลานซ้อม', 'หุ่นไม่ตายและไม่ตีกลับ ดูดาเมจจริงที่แผงด้านบน');
   });
   G.startPit = P => travel('หลุมดาวตก ระดับ ' + P, 'ฆ่าให้เต็มแถบใน 15 นาที แล้วปราบผู้เฝ้าหลุม', async () => { const run = G.run = Object.assign(newRun(1, 0), { pit: P, dif: G.pitDif(P) }); G.pl.stats.runs++; G.song('pit'); await pitFloor(run); });
   // the end of the story, once: after the seventh boss

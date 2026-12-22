@@ -1,7 +1,7 @@
 #!/usr/bin/env python3.12
 # webkit.py — เล่นเกมใน WebKit (เครื่องยนต์เดียวกับ Safari) แทน iPhone จริง: เริ่มเกม คุย เปิดทุกหน้า สู้ เข้าร้าน ปิดแล้วเปิดใหม่
 #   apt install gir1.2-webkit2-4.1 python3-gi-cairo xvfb     xvfb-run -a python3.12 game/qa/78/tools/webkit.py เกม.html โฟลเดอร์ภาพ [กว้าง สูง]
-import gi, sys, os, time
+import gi, sys, os, time, tempfile
 gi.require_version('Gtk', '3.0'); gi.require_version('WebKit2', '4.1'); gi.require_foreign('cairo')
 from gi.repository import Gtk, WebKit2, GLib
 GAME, OUT = os.path.abspath(sys.argv[1]), sys.argv[2]; w, h = (int(x) for x in (sys.argv[3:5] or (844, 390))); os.makedirs(OUT, exist_ok=True); T0 = time.time()
@@ -11,7 +11,7 @@ for (const k of ['error', 'warn']) { const f = console[k]; console[k] = (...a) =
 const mm = window.matchMedia.bind(window); window.matchMedia = q => /pointer: *coarse|hover: *none/.test(q) ? Object.assign(Object.create(EventTarget.prototype), { matches: true, media: q, addEventListener() {}, addListener() {} }) : mm(q); try { Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 }); } catch (e) {}
 window.__w = ms => new Promise(r => setTimeout(r, ms)); window.__till = async (f, s) => { const t = Date.now(); while (Date.now() - t < s * 1000) { try { if (f()) return true; } catch (e) {} await __w(150); } return false; };
 window.__tap = re => { const b = [...document.querySelectorAll('button')].find(b => b.offsetParent && !b.disabled && new RegExp(re).test(b.textContent)); if (b) b.click(); return !!b; };
-window.__play = () => !!(window.G && G.W && G.W.world && G.UI.cur === 'play' && !G.paused);"""
+window.__play = () => !!(window.G && G.W && G.W.world && G.UI.cur === 'play' && !G.paused); setInterval(() => window.__tap('เล่นแนวตั้งไปก่อน'), 700);"""
 page = lambda p: (p, f"__tap('^{p}'); await __w(2600); return true;", "__tap('กลับไปเดิน') || document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await __w(500); return __till(__play, 8);")
 STEPS = [
   ('หน้าแรก', "return __till(() => window.G && G.UI && [...document.querySelectorAll('button')].some(b => /เริ่มเกม|ตัวใหม่/.test(b.textContent)), 60);", None),
@@ -28,7 +28,8 @@ STEPS = [
 ]
 S = WebKit2.Settings(); S.set_enable_webaudio(True); S.set_enable_write_console_messages_to_stdout(False); S.set_allow_file_access_from_file_urls(True); S.set_property('media-playback-requires-user-gesture', False)
 M = WebKit2.UserContentManager(); M.add_script(WebKit2.UserScript.new(PRE, WebKit2.UserContentInjectedFrames.ALL_FRAMES, WebKit2.UserScriptInjectionTime.START, None, None))
-v = WebKit2.WebView(settings=S, user_content_manager=M); W = Gtk.OffscreenWindow(); W.set_default_size(w, h); W.add(v); W.show_all(); bad = 0
+tmp = tempfile.mkdtemp(); C = WebKit2.WebContext.new_with_website_data_manager(WebKit2.WebsiteDataManager(base_data_directory=tmp, base_cache_directory=tmp))      # เซฟของรอบนี้เท่านั้น
+v = WebKit2.WebView(web_context=C, settings=S, user_content_manager=M); W = Gtk.OffscreenWindow(); W.set_default_size(w, h); W.add(v); W.show_all(); bad = 0
 def js(code, then):
     def done(o, r):
         try: x = v.call_async_javascript_function_finish(r).to_string()
