@@ -581,7 +581,7 @@
         set: s ? { name: s.name, two: s.two, three: s.three[t], tier: TIER[t] } : null };
     }
 
-    return { D, C, SLOTS, SET_SLOTS, SLOT: { w: W, h: H, t: T, b: B, a: A, s: O }, TYPES, LINES, TIER, rngOf, tierAt, affixPool, powerPool, typesFor, usesShield,
+    return { D, C, HATS, SLOTS, SET_SLOTS, SLOT: { w: W, h: H, t: T, b: B, a: A, s: O }, TYPES, LINES, TIER, rngOf, tierAt, affixPool, powerPool, typesFor, usesShield,
       makeItem, checkItem, affixFull: full, affixValue, affixText, itemQuality, baseStats, describe,
       newGame, setPlayer, put, save, load, rollDrop, collect, kill, monsterOf,
       costs, missing, find, salvage, salvageBelow, setAuto, setLock, upgrade, reroll, rerollPick, fuse, imprintable, imprint, shop, exchange,

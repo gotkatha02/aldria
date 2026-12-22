@@ -69,7 +69,9 @@
     const owns = (w, slot, set) => SETS[set] && SETS[set].costume ? !!w.costumes[set] : !!(w.looks[slot] && w.looks[slot][set]);
     // เสื้อกับกางเกงของแต่ละดันดรอปแยก 4 สายเกราะ ชื่อ "ดัน/สาย" ช่องอื่นใช้ชื่อดันเฉยๆ  คืนเลขดันของของที่ดรอปได้จริง, 0 = ไม่ใช่ของดรอป, -1 = ไม่มีทางดรอปในช่องนี้
     const lineOf = n => { const i = n.indexOf('/'); return i > 0 ? AREA.indexOf(n.slice(0, i)) + 1 : 0; }, CUT = slot => slot === 'top' || slot === 'bottom';
-    const dropNo = (slot, n) => { const l = lineOf(n), a = AREA.indexOf(n) + 1; if (l) return CUT(slot) ? l : -1; return a && CUT(slot) && Object.keys(SETS).some(m => lineOf(m) === a) ? -1 : a; };
+    // หมวกดรอปมีหน้าตาของตัวเองทุกชื่อ ("หมวก/ชื่อ") แต่ละดันมีคนละใบ  หมวกประจำดันแบบเดิมจึงไม่ดรอปแล้ว
+    const hatNo = n => n.startsWith('หมวก/') ? (sys.HATS || []).findIndex(l => l.includes(n.slice(5))) + 1 : 0, named = Object.keys(SETS).some(n => hatNo(n));
+    const dropNo = (slot, n) => { if (slot === 'helmet' && named && (hatNo(n) || AREA.includes(n))) return hatNo(n) || -1; const l = lineOf(n), a = AREA.indexOf(n) + 1; if (l) return CUT(slot) ? l : -1; return a && CUT(slot) && Object.keys(SETS).some(m => lineOf(m) === a) ? -1 : a; };
     // หน้าตาทั้งหมดของช่องนี้ { set, from: drop boss craft costume other, no: ดัน, have, how }
     function looks(S, slot) {
       const w = view(S), out = []; for (const n of Object.keys(SETS)) { if (!known(slot, n)) continue; const P = SETS[n], a = dropNo(slot, n); if (a < 0) continue; const b = DUN.find(d => bossSet(d.sin) === n), have = owns(w, slot, n); let from = 'other', no = P.d || 0, how = 'เก็บชิ้นนี้ให้ได้สักครั้ง';
