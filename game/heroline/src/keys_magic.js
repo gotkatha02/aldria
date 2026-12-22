@@ -39,8 +39,10 @@
   const since = i => { const n = i.P.clip, h = i.h; if (!/combo|cast/.test(n)) return -1; const t = i.P.u * h.natural(n); let o = -1; for (const e of h.hitTimes(n)) if (t >= e.t - 0.004) o = t - e.t + 0.004; return o; };
   // ยันต์กระดาษในมือว่าง
   const charm = (g, x, y, s, rot, c, n, k) => { g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s); g.lineJoin = 'round'; const P = new Path2D(); P.moveTo(-2.7, -6.4); P.lineTo(2.7, -6.4); P.lineTo(2.7, 5.2); P.lineTo(1.3, 6.6); P.lineTo(0, 5.4); P.lineTo(-1.3, 6.6); P.lineTo(-2.7, 5.2); P.closePath(); g.lineWidth = 2; g.strokeStyle = '#5a2c2c'; g.stroke(P); g.fillStyle = mix('#f7ecd2', '#ffffff', k); g.fill(P); g.fillStyle = mix(c, '#b8302c', 0.35); g.fillRect(-2.7, -5.2, 5.4, 1.3); g.restore(); rune(g, x + sin(rot) * -0.6 * s, y + 0.7 * s, 1.7 * s, n, mix(c, '#8a1c28', 0.45), fade('#f7ecd2', 0), 1); };
-  // เส้นทางมือว่างช่วง back ที่ผ่านมา (0-1 ของท่า) เป็นจุดบนจอ เก่าไปใหม่   ribbon = วาดเป็นริบบิ้นแสงเรียวปลาย
-  const trace = (i, back, n) => { const h = i.h, c = h.clip, o = [], f = h.w.main === 'l' ? 1 : 0; for (let j = n; j >= 0; j--) { const u = i.P.u - back * j / n; if (u < 0 && !c.loop) continue; const P = j ? L.poseOf(i.H, h, c, (u + 1) % 1, true) : i.P; o.push(h.pup.pr(P.ra[f][2])); } return o; };
+  // ตัวโน้ต: เดี่ยวหรือคู่ มีเส้นขอบ
+  const note = (g, x, y, s, rot, c, line, two, a) => { if (a <= 0.02) return; g.save(); g.globalAlpha = a; g.translate(x, y); g.rotate(rot); g.scale(s, s); g.lineCap = g.lineJoin = 'round'; const d = () => { g.beginPath(); for (const e of two ? [-2.6, 2.6] : [0]) { g.moveTo(e + 1.7, 0); g.lineTo(e + 1.7, -7.4 - (e > 0 ? 0.8 : 0)); } if (two) { g.moveTo(-0.9, -7.4); g.lineTo(4.3, -8.2); } else g.quadraticCurveTo(4.4, -6.4, 3.9, -3.6); }; const b = k => { for (const e of two ? [-2.6, 2.6] : [0]) { g.beginPath(); g.ellipse(e, 0.2, 2.1 + k, 1.6 + k, -0.35, 0, 7); g.fill(); } }; d(); g.lineWidth = 3.4; g.strokeStyle = g.fillStyle = line; g.stroke(); b(1.1); d(); g.lineWidth = 1.5; g.strokeStyle = g.fillStyle = c; g.stroke(); b(0); g.restore(); };
+  // เส้นทางมือว่าง (main = มือที่ถือ) ช่วง back ที่ผ่านมา (0-1 ของท่า) เป็นจุดบนจอ เก่าไปใหม่   ribbon = วาดเป็นริบบิ้นแสงเรียวปลาย
+  const trace = (i, back, n, main) => { const h = i.h, c = h.clip, o = [], f = h.w.main === 'l' ? main ? 0 : 1 : main ? 1 : 0; for (let j = n; j >= 0; j--) { const u = i.P.u - back * j / n; if (u < 0 && !c.loop) continue; const P = j ? L.poseOf(i.H, h, c, (u + 1) % 1, true) : i.P; o.push(h.pup.pr(P.ra[f][2])); } return o; };
   const ribbon = (g, q, w, c, dy) => { const m = q.length - 1; if (m < 2) return; const S = [], at = j => q[clamp(j, 0, m)]; for (let j = 0; j < m; j++) { const [A, B, C, D] = [at(j - 1), at(j), at(j + 1), at(j + 2)]; for (let k = 0; k < 3; k++) { const t = k / 3; S.push([0, 1].map(e => 0.5 * (2 * B[e] + (C[e] - A[e]) * t + (2 * A[e] - 5 * B[e] + 4 * C[e] - D[e]) * t * t + (3 * B[e] - A[e] - 3 * C[e] + D[e]) * t * t * t))); } } S.push(q[m]); const n = S.length - 1; g.lineCap = 'round'; for (const [k, e] of [[2.2, mix(c, INK, 0.5)], [0, pale(c, 0.8)]]) for (let j = 0; j < n; j++) { const t = (j + 1) / n; g.lineWidth = 0.4 + w * t + k; g.strokeStyle = fade(e, 0.35 + 0.65 * t); g.beginPath(); g.moveTo(S[j][0], S[j][1] + (dy || 0)); g.lineTo(S[j + 1][0], S[j + 1][1] + (dy || 0)); g.stroke(); } };
   // หมุนอาวุธรอบด้ามให้ด้านสวยหันหาคนดูทุกทิศ (ทิศที่ชี้ไม่เปลี่ยน)   n = แกนที่เป็นหน้า 0 = f 1 = e   a = มุมที่ตัวหันอยู่
   const toward = (w, a, n) => { const V = V3, d = V.col(w.ax, 2), eye = [sin(a), cos(a), 0.36], q = V.sub(eye, V.mul(d, V.dot(eye, d))); if (V.len(q) < 0.12) return; const u = V.unit(q); w.ax = n ? V.cols(V.cross(u, d), u, d) : V.cols(u, V.cross(d, u), d); };
@@ -54,7 +56,7 @@
   const lit = i => clamp((i.w.st.lit || 0) / 2, 0, 1.4);
   // ภาพหนึ่งเฟรมเผื่อที่รอบปลายอาวุธไว้ 24 หน่วย  อาวุธหัวใหญ่หรือแสงใหญ่กว่านั้นขอที่เป็น r หน่วย (ปลายอาวุธยังเป็นจุดเดิม)   d = ทิศอาวุธ len = ปลาย
   const V3 = root.AldriaHeroes.V3, pad = (st, d, len, size, r) => { const V = V3, t = V.mul(d, len), k = Math.max(0, r - 24) / 1.3, e = V.mul(t, size * L.BIG), o = [[0, 0, k], [0, 0, -k]]; for (let j = 0; j < 8; j++) o.push([k * cos(j * PI / 4), k * sin(j * PI / 4), 0]); return Object.assign({}, st, { whip: o.map(q => V.add(e, q)).concat([t]) }); };
-  const room = (p, i, len, r) => { if (i.armed || /combo|cast|channel|ready/.test(i.name)) p.st = pad(p.st, V3.col(V3.mq(p.q), 2), len, i.h.w.kit.size, r); };
+  const room = (p, i, len, r) => { if (i.armed || /combo|cast|channel|ready/.test(i.name)) p.st = Object.assign(pad(p.st, V3.col(V3.mq(p.q), 2), len, i.h.w.kit.size, r), { own: i.h.own ? 1 : 0 }); };      // own = ถือชิ้นที่มีทรงของตัวเอง
 
   // ==== คทา: จอมเวทสง่า คทาเฉียงข้างตัว ลูกแก้วเหนือไหล่ มืออีกข้างร่ายนำ
   K.scepter = { size: 1.04,
@@ -90,8 +92,8 @@
       { t: 0.6, R: [94, 28, 26], D: [138, 67], L: [-50, 14, 25], feet: 'wide', lean: -2, z: -7, tw: -12, st: { lit: 2.4 }, cape: 50 }],
     hold: { a: [-2, 34], f: [44, 18], D: [150, 54, 0], s: 0.14, b: 4 },
     // มือว่างวนร่ายช้าๆ ตอนตั้งท่าและค้างร่าย
-    pose(p, i) { if (/ready|channel/.test(i.name)) { const w = i.u * TAU, k = i.name === 'channel' ? 3.2 : 1.6; p.v[34] += k * sin(w); p.v[36] += k * cos(w); } room(p, i, 33, /cast|channel|combo3/.test(i.name) ? 48 : 38); if (i.h.own) p.st = Object.assign({}, p.st, { own: 1 }); },
-    rest(w) { w.st = pad(w.st, V3.col(w.ax, 2), 33, 1.04, 38); },
+    pose(p, i) { if (/ready|channel/.test(i.name)) { const w = i.u * TAU, k = i.name === 'channel' ? 3.2 : 1.6; p.v[34] += k * sin(w); p.v[36] += k * cos(w); } room(p, i, 33, /cast|channel|combo3/.test(i.name) ? 48 : 38); },
+    rest(w, i) { w.st = Object.assign(pad(w.st, V3.col(w.ax, 2), 33, 1.04, 38), { own: i.h.own ? 1 : 0 }); },
     over(P, w, a) { toward(w, a, w.st.own ? 1 : 0); return 0; },      // หัวคทาหันหน้าหาคนดู: ทรงตามชื่อหน้าอยู่แกน e ทรงพื้นอยู่แกน f
     under(g, i) {
       const n = i.P.clip, k = lit(i), c = tint(i), p = i.on(34), w = i.P.u * TAU; bloom(g, p, 14 + 6 * k + 0.8 * sin(w), c, 0.55 + 0.35 * k);
@@ -296,5 +298,66 @@
       const n = i.P.clip, u = i.P.u, c = tint(i), p = i.on(15), s = since(i), T = s < 0 ? -1 : s / (n === 'combo3' || n === 'cast' ? 0.34 : 0.2); if (T >= 0 && T < 1) wave(g, p, 13, n === 'combo3' || n === 'cast' ? 38 : 30, T, c);
       if (n === 'channel') for (const d of [0, 0.5]) wave(g, p, 13, 34, (u * 2 + d) % 1, c); if (n === 'ready' && u < 0.5) { g.globalAlpha = 0.65; wave(g, p, 17, 28, u / 0.5, c); g.globalAlpha = 1; } if (n === 'cast' && u > 0.72) wave(g, p, 13, 34, (u - 0.72) / 0.3, c);
       const h = palm(i); if (!/ready|channel|cast/.test(n) || h[2] < mid(i) - 2 && Math.abs(h[0]) < 24) return; const k = n === 'ready' ? 0 : n === 'channel' ? 1 : step(0.4, 0.54, u); if (k) bloom(g, [h[0], h[1] - 11], 13 * k, c, 0.75); charm(g, h[0], h[1] - 8 - 4 * k, 1 + 0.35 * k, 0.12 * sin(u * TAU) + 0.1, c, 3, k);
+    } };
+
+  // ==== เครื่องดนตรี: ร็อกสตาร์ สะพายเฉียงหน้าท้อง คอชี้เฉียงขึ้นออกนอกตัว มือดีดขยับข้ามสายจริงทุกท่า ตัวเครื่องไม่ขยับตามมือ
+  // st: sm = มือดีดอยู่บน(-1)ล่าง(1)ของสาย   su = ยกมือดีดขึ้นฟ้า 0-1   lh = มือซ้ายจับคอที่ระยะเท่าไร   gk = 1 จับที่คอแล้วใช้ตัวเครื่องฟาด
+  const LUTE = { r: [24, -40, 14], d: [-72, 30] };
+  K.lute = { size: 1.06,
+    ready: [
+      { t: 0.2, R: [24, -40, 14], D: [-60, 30], L: [-70, 0, 20], lean: 1, z: -5, yaw: 10, tw: 0 },
+      { t: 0.2, R: [24, -38, 14], D: [-60, 33], L: [-70, 0, 20], lean: -1, z: -4, yaw: 10, tw: 0 },
+      { t: 0.2, R: [24, -42, 14], D: [-60, 27], L: [-70, 0, 20], lean: 3, z: -6.2, yaw: 10, tw: 0 }],
+    moves: [
+      [ // ริฟฟ์สองที: โยกตัวกดคอลงตามจังหวะดีด
+        { t: 0.08, R: [26, -36, 14], D: [-60, 44], L: [-70, 0, 20], lean: -5, z: -3.4, yaw: 12, tw: -6, st: { sm: -1.3, su: 0.12, lh: 17 } },
+        { t: 0.05, R: [22, -42, 14.6], D: [-58, 18], L: [-70, 0, 20], lean: 13, z: -9, yaw: 6, tw: 6, fx: 'note', st: { sm: 1.2, su: 0, lh: 19, lit: 1.4 }, cape: 30 },
+        { t: 0.08, R: [26, -36, 14], D: [-62, 42], L: [-70, 0, 20], lean: -3, z: -4, yaw: 12, tw: -6, st: { sm: -1.3, su: 0.12, lh: 21, lit: 0.8 } },
+        { t: 0.05, R: [22, -43, 14.8], D: [-56, 14], L: [-70, 0, 20], lean: 16, z: -10, yaw: 4, tw: 8, fx: 'note', st: { sm: 1.2, su: 0, lh: 22, lit: 1.6 }, cape: 34 },
+        { t: 0.12, R: [24, -40, 14], D: [-60, 28], L: [-70, 0, 20], lean: 3, z: -5.6, yaw: 10, tw: 0, st: { sm: 0.4, su: 0, lh: 20, lit: 0.4 } }],
+      [ // กังหันลม: ชูแขนดีดขึ้นสุด แล้วหวดลงข้ามสาย
+        { t: 0.1, R: [28, -34, 14], D: [-62, 46], L: [-70, 0, 20], lean: -13, z: -4, yaw: 14, tw: -10, st: { sm: -1, su: 1, lh: 16 }, cape: 26 },
+        { t: 0.05, R: [20, -44, 15], D: [-56, 16], L: [-70, 0, 20], feet: 'wide', lean: 17, z: -12, yaw: 4, tw: 8, fx: 'wave', st: { sm: 1.6, su: 0, lh: 19, lit: 2 }, cape: 48 },
+        { t: 0.09, R: [20, -44, 15], D: [-56, 14], L: [-70, 0, 20], feet: 'wide', lean: 18, z: -12.6, yaw: 4, tw: 8, st: { sm: 2.2, su: 0, lh: 19, lit: 1.6 }, cape: 44 },
+        { t: 0.12, R: [24, -40, 14], D: [-60, 28], L: [-70, 0, 20], lean: 3, z: -6, yaw: 10, tw: 0, st: { sm: 0, su: 0, lh: 19, lit: 0.6 } }],
+      [ // จับคอ เหวี่ยงตัวเครื่องข้ามหัวแล้วฟาดลงพื้น
+        { t: 0.14, R: [40, 26, 18], D: [10, -44], L: 7, lean: -8, z: -4, y: -1, yaw: -10, tw: -20, st: { gk: 1, sm: 0, su: 0 }, cape: 24 },
+        { t: 0.12, R: [22, 64, 20], D: [0, -78], L: 7, feet: 'air', lean: -14, z: -2, air: 13, yaw: -6, tw: -14, st: { gk: 1 }, cape: 54 },
+        { t: 0.05, R: [10, 24, 20], D: [0, -160], L: 7, feet: 'air', lean: 14, z: -5, air: 7, yaw: -4, tw: 4, s: 1, st: { gk: 1, lit: 1 } },
+        { t: 0.07, R: [4, -26, 20.4], D: [0, -204], L: 7, feet: 'lungeR', lean: 28, z: -13, y: 4, yaw: -4, tw: 10, s: 1, fx: 'chord', st: { gk: 1, lit: 2.4 }, cape: 60 },
+        { t: 0.2, R: [4, -30, 20], D: [0, -202], L: 7, feet: 'lungeR', lean: 24, z: -12, y: 4, yaw: -4, tw: 10, st: { gk: 1, lit: 1.6 }, cape: 40 }]],
+    cast: [
+      { t: 0.14, R: [22, -46, 14.6], D: [-56, 6], L: [-70, 0, 20], feet: 'close', lean: 26, z: -14, yaw: 4, tw: 0, st: { sm: -1.4, su: 0.3, lh: 17, lit: 0.4 } },
+      { t: 0.1, R: [26, -34, 14], D: [-72, 36], L: [-70, 0, 20], feet: 'wide', lean: -6, z: -8, yaw: 12, tw: 0, s: 2, st: { sm: -0.6, su: 0.3, lh: 19, lit: 1.2, arch: 0.4 }, cape: 36 },
+      { t: 0.14, R: [28, -30, 14], D: [-77, 43], L: [-70, 0, 20], feet: 'wide', lean: -20, z: -10, y: 3, yaw: 14, tw: 0, fx: 'cast', st: { sm: 1.8, su: 0, lh: 21, lit: 2.4, arch: 1 }, cape: 60 },
+      { t: 0.2, R: [28, -30, 14], D: [-77, 41], L: [-70, 0, 20], feet: 'wide', lean: -18, z: -8.6, y: 3, yaw: 14, tw: -4, st: { sm: 0, su: 1.1, lh: 21, lit: 2.2, arch: 1 }, cape: 46 }],
+    channel: [
+      { t: 0.6, R: [26, -36, 14], D: [-70, 34], L: [-70, 0, 20], feet: 'wide', lean: -6, z: -9.4, y: 1, yaw: 12, tw: 0, st: { lh: 17, lit: 1.6, arch: 0.3 }, cape: 34 },
+      { t: 0.6, R: [26, -32, 14], D: [-75, 40], L: [-70, 0, 20], feet: 'wide', lean: -15, z: -7, y: 1, yaw: 12, tw: 0, st: { lh: 22, lit: 2.2, arch: 0.9 }, cape: 50 }],
+    hold: { p: [5.6, 9.6, -9], D: [-60, 30, 0], b: 3 },
+    pose(p, i) {
+      const n = i.name; if (!i.armed && !/combo|cast|channel|ready/.test(n)) return; const V = V3, s = p.st = Object.assign({}, p.st), w = i.u * TAU, M = V.mq(p.q), d = V.col(M, 2), e = V.col(M, 1), f = V.col(M, 0), A = [p.v[28], p.v[29], p.v[30]], k = L.BIG * K.lute.size, gk = s.gk || 0;
+      if (s.arch) { p.v[7] -= 12 * s.arch; p.v[10] -= 9 * s.arch; }      // แอ่นหลังหงายหน้า
+      const loop = /ready|walk|run/.test(n) ? 1.1 * sin(w * 2) : n === 'channel' ? 1.5 * sin(w * 4) : 0, sm = (s.sm || 0) + loop, su = s.su || 0, lh = s.lh === undefined ? 19 + (n === 'ready' ? 2 * sin(w) : 0) : s.lh;
+      if (gk < 0.99) { const H = V.add(V.add(A, V.mul(e, sm * 3.6)), V.mul(f, 2)), U = [21, -1, 19.5], bow = 4 * clamp(su, 0, 1) * (1 - clamp(su, 0, 1)), Q = H.map((v, j) => lerp(v, U[j], su) + [12, -4, 1][j] * bow), B = V.add(A, V.mul(d, lh * k)); for (let j = 0; j < 3; j++) { p.v[28 + j] = lerp(Q[j], A[j], gk); if (gk < 0.4) p.v[34 + j] = B[j]; } if (gk < 0.4) p.v[40] = 0; s.mv = Q.map((v, j) => (v - A[j]) * (1 - gk)); }
+      p.st = pad(s, gk > 0.5 ? V.mul(d, -1) : d, 34, K.lute.size, /cast|channel|combo/.test(n) ? 46 : 38); p.st.own = i.h.own ? 1 : 0;
+    },
+    // ตัวเครื่องอยู่ที่เดิมแม้มือดีดขยับ   หน้าเครื่องหันออกและเอียงหาคนดู (ทรงตามชื่อหน้าอยู่ +f ทรงพื้นอยู่ -f)  มองจากหลังคอกางออกข้างให้เห็น
+    over(P, w, a) {
+      if (w.far || w.at !== 'hand') return 0; w.far = 1; const V = V3, back = cos(a) < -0.1 && !(w.st.gk > 0.1); if (back) w.ax = V.mm(V.rz(42), w.ax); const d = V.col(w.ax, 2), m = w.st.mv, gk = w.st.gk || 0, c = L.cv(d), b = L.BIG * K.lute.size * 24 * gk; if (m) { const q = L.cv(m); w.o = w.o.map((v, j) => v - q[j]); } if (gk) w.o = w.o.map((v, j) => v - c[j] * b);
+      let N = gk > 0.5 ? [sin(a), cos(a), 0.4] : [0.5 * sin(a), 0.9 + 0.5 * cos(a), 0.3]; N = V.sub(N, V.mul(d, V.dot(N, d))); if (V.len(N) < 0.1) return 0; N = V.unit(N); const x = w.st.own ? N : V.mul(N, -1); w.ax = V.cols(x, V.cross(d, x), d); return 0;
+    },
+    under(g, i) {
+      if (i.w.at !== 'hand') return; if (!(i.w.st.gk > 0.1)) { const a = i.on(6), q = i.h.pup.pr(i.P.ra[0][0]); g.lineCap = 'round'; for (const [x, e] of [[4.4, '#43222c'], [2.4, '#9a6040']]) { g.lineWidth = x; g.strokeStyle = e; g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo((a[0] + q[0]) / 2 + 2, (a[1] + q[1]) / 2 - 2, q[0] - 1, q[1] + 1); g.stroke(); } }      // สายสะพายพาดไหล่ซ้าย
+      const k = lit(i), c = tint(i), p = i.on((i.w.st.gk || 0) > 0.5 ? -8 : 30), q = /cast|combo3/.test(i.P.clip) ? step(0.4, 0.5, i.P.u) * (1 - 0.35 * step(0.6, 1, i.P.u)) : 0.7; bloom(g, p, 10 + 6 * k, c, 0.4 + 0.5 * k); if (k > 0.5) burst(g, p, 7, 11 + 14 * k * Math.max(0.3, q), 12, i.P.u * 1.4, fade(pale(c, 0.8), 0.9), 1.1);
+    },
+    draw(g, i) {
+      if (i.w.at !== 'hand') return; const n = i.P.clip, u = i.P.u, k = lit(i), c = tint(i), ln = mix(c, INK, 0.62), gk = i.w.st.gk || 0, P2 = i.h.pup;
+      // กังหันลม: ริบบิ้นตามมือที่หวดลง
+      if (n === 'combo2' && u > 0.28 && u < 0.62) { const t0 = Math.max(0.28, u - 0.26); const j = P2.pr(i.P.ra[1][0]); ribbon(g, trace(i, u - t0, 16, 1).map(q => [j[0] + (q[0] - j[0]) * 1.5, j[1] + (q[1] - j[1]) * 1.25]), 6 * (1 - step(0.46, 0.62, u)) + 0.3, c, 0); }
+      // ตัวโน้ตลอยออกจากปลายคอ ห่างหน้าเสมอ
+      const o = i.on(gk > 0.5 ? -6 : 26), hd = P2.pr([i.P.R.hx + i.P.R.lx, 0, i.P.R.hz + i.P.R.lz])[0], sd = o[0] > hd - 6 ? 1 : -1, x0 = sd * Math.max(sd * o[0], sd * hd + 24), s = since(i), T = s >= 0 ? s / 0.42 : -1, m = /channel|cast/.test(n) && k > 0.5 ? 4 : /ready|channel|cast|walk|run/.test(n) ? 2 : 0;
+      for (let j = 0; j < m; j++) { const t = (u * (n === 'channel' ? 2 : 1) + j / m) % 1; note(g, x0 + sd * (3 + 9 * t + 3.5 * sin(t * 6 + j * 2)), o[1] - 2 - 24 * t, 0.85 + 0.25 * k, 0.25 * sin(t * 7 + j), pale(c, 0.5), ln, j % 2, sin(PI * t) * 1.4); }
+      if (T >= 0 && T < 1 && /combo/.test(n)) for (let j = 0; j < 4; j++) { const a = (j - 2.3) * 0.62, r = 11 + 20 * (1 - (1 - T) * (1 - T)); note(g, x0 + sd * cos(a) * r, o[1] + sin(a) * r, 1.05, 0.25 * (j - 1.5), pale(c, 0.5), ln, j % 2, 1.7 * (1 - T)); }
     } };
 })(typeof self !== 'undefined' ? self : globalThis);
