@@ -66,7 +66,7 @@
   const prongs = (c, r, n) => { for (let i = 0; i < n; i++) { const a = i * TAU / n + Math.PI / n; c.save(); c.rotate(a); c.translate(r * 1.07, 0); c.beginPath(); c.ellipse(0, 0, r * 0.17, r * 0.105, 0, 0, TAU); c.fillStyle = '#ffdf8e'; c.fill(); c.strokeStyle = '#5a2f0c'; c.lineWidth = r * 0.04; c.stroke(); c.restore(); } };
   function capLabel(c, txt, x, y, px, col) { c.font = '600 ' + px + 'px Sarabun, "Noto Sans Thai", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeStyle = 'rgba(24,6,14,.88)'; c.lineWidth = px * 0.36; c.strokeText(txt, x, y); c.fillStyle = col || '#fff0d2'; c.fillText(txt, x, y); }
 
-  const lockText = i => (i >= 5 ? ['ดัน 5', 'Lv 71'] : ['ดัน 3', 'Lv 43']);
+  const lockText = i => (G.world ? [i >= 5 ? 'Lv 71' : 'Lv 43'] : i >= 5 ? ['ดัน 5', 'Lv 71'] : ['ดัน 3', 'Lv 43']);      // in the open world it goes by level alone
   G.lockWhy = i => 'เปิดเมื่อปราบบอสดัน ' + (i >= 5 ? 5 : 3) + ' และเลเวล ' + (i >= 5 ? 71 : 43);
   G.runeLockWhy = k => (k === 1 ? 'เปิดเมื่อปราบบอสดัน 1 และเลเวล 15' : 'เปิดเมื่อปราบบอสดัน 4 และเลเวล 57');
 

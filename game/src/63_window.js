@@ -355,7 +355,7 @@
   function ascPane(pl, box) {
     const un = G.unlocks(pl), max = un.asc / 2, name = pl.asc || G.fullAscList(pl).asc, a = G.D.ascs.find(x => x.name === name), pick = pl.notables || [], seg = el('div', { class: 'tv-asc' });
     for (const b of G.D.ascs.filter(x => x.sin === pl.sin)) seg.append(el('button', { class: b === a ? 'on' : '', onclick: () => { if (b !== a) change(pl, () => { pl.asc = b.name; pl.notables = []; }); } }, b.name));
-    box.append(seg, el('p', { class: 'dim' }, max ? 'เลือกได้ ' + max + ' จาก ' + a.notables.length + ' (เกินแล้วจะแทนอันแรก)' : 'ได้แต้มแขนงบาปเมื่อปราบบอสดัน 2, 4, 6 และ 7'));
+    box.append(seg, el('p', { class: 'dim' }, max ? 'เลือกได้ ' + max + ' จาก ' + a.notables.length + ' (เกินแล้วจะแทนอันแรก)' : G.world ? 'ได้แต้มแขนงบาปที่เลเวล 29, 57, 85 และ 99' : 'ได้แต้มแขนงบาปเมื่อปราบบอสดัน 2, 4, 6 และ 7'));
     const list = el('div', { class: 'gb-runes' });
     for (const nb of a.notables) {
       const on = pick.includes(nb.name), g = nb.gem && G.GEM.get(nb.gem), art = g ? G.gemEl(g, 46) : el('span', { class: 'seal', style: '--gc:' + G.SIN[pl.sin].col }, G.iconEl(nb.kind === 'form' ? 'claw' : G.SIN[pl.sin].ic, '#fff8e4'));
