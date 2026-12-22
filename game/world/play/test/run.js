@@ -64,7 +64,7 @@ test('คนให้บริการ: ยืนข้างตัวด้า
 });
 
 test('คนยืนติดกัน: คนที่มีเครื่องหมายภารกิจได้ปุ่มก่อน', () => {
-  hero(95); const W = X.enter('z15_town', {}), a = W.map.npcs.find(q => q.name === 'แฝดคนพี่'), b = W.map.npcs.find(q => q.name === 'แฝดคนน้อง'); if (!ok(a && b, 'ไม่เจอแฝดดาว')) return; const who = () => { const s = G.spotHere(W); return s && X.whoAt(W, s); }; W.player.x = b.x - 24; W.player.z = b.y + 30; ok(who() === b, 'ไม่มีเครื่องหมาย: คนที่ใกล้กว่า', who() && who().name); a.mark = '?'; ok(who() === a, 'คนพี่มี ? ต้องได้ก่อน', who() && who().name); a.heard = '?'; ok(who() === b, 'ฟังแล้วกลับไปเป็นคนที่ใกล้กว่า'); a.mark = a.heard = '';
+  hero(95); const W = X.enter('z15_town', {}), a = W.map.npcs.find(q => q.name === 'แฝดคนพี่'), b = W.map.npcs.find(q => q.name === 'แฝดคนน้อง'); if (!ok(a && b, 'ไม่เจอแฝดดาว')) return; const who = () => { const s = G.spotHere(W); return s && X.whoAt(W, s); }; W.player.x = b.x * 0.58 + a.x * 0.42; W.player.z = b.y * 0.58 + a.y * 0.42; ok(who() === b, 'ไม่มีเครื่องหมาย: คนที่ใกล้กว่า', who() && who().name); a.mark = '?'; ok(who() === a, 'คนพี่มี ? ต้องได้ก่อน', who() && who().name); a.heard = '?'; ok(who() === b, 'ฟังแล้วกลับไปเป็นคนที่ใกล้กว่า'); a.mark = a.heard = '';
 });
 
 test('จุดที่ต้องไปยืนไม่อยู่ในเขตประตู: เดินไปซื้อของแล้วไม่หลุดออกจากเมือง', () => {
