@@ -38,10 +38,11 @@
   const FLY = 1.6, FLYT = { rise: 0.22, land: 1.3 };                              // วินาที: ออกตัว ลงถึงพื้น
 
   // ---------------- ผังแผนที่ตามรูปจอ: จอตั้งแผนที่สูง จอนอนแผนที่กว้าง โซนจึงไม่เบียดกันทั้งสองแบบ
-  const AREA = 3.1e6, layout = (vw, vh) => { const asp = clamp(Math.round(vw / vh * 20) / 20, 0.45, 2.3), w = Math.round(Math.sqrt(AREA * asp)), h = Math.round(AREA / w), mx = 128, mt = asp > 1.2 ? 185 : 250, mb = asp > 1.2 ? 118 : 190; return { asp, w, h, at: q => [mx + (q[0] - 8) / 83 * (w - mx * 2), mt + (q[1] - 6) / 78 * (h - mt - mb)], id: asp.toFixed(2) }; };
+  const AREA = 3.1e6, layout = (vw, vh) => { const asp = clamp(Math.round(vw / vh * 20) / 20, 0.45, 2.5), w = Math.round(Math.sqrt(AREA * asp)), h = Math.round(AREA / w), mx = 128, mt = asp > 1.2 ? 185 : 250, mb = asp > 1.2 ? 118 : 190; return { asp, w, h, at: q => [mx + (q[0] - 8) / 83 * (w - mx * 2), mt + (q[1] - 6) / 78 * (h - mt - mb)], id: asp.toFixed(2) }; };
   // กล้อง: s = พิกเซลจอต่อหน่วยแผนที่  x y = จุดกลางจอบนแผนที่   ลากเลยขอบได้นิดเดียว
-  const fit = (L, vw, vh) => Math.min(vw / L.w, vh / L.h), ZOOM = 4.2;
-  const hold = (c, L, vw, vh) => { const f = fit(L, vw, vh), s = clamp(c.s, f, f * ZOOM), hw = vw / 2 / s, hh = vh / 2 / s, ax = Math.max(0, hw - L.w / 2), ay = Math.max(0, hh - L.h / 2); return { s, x: ax ? L.w / 2 : clamp(c.x, hw - 40 / s, L.w - hw + 40 / s), y: ay ? L.h / 2 : clamp(c.y, hh - 40 / s, L.h - hh + 40 / s) }; };
+  // I = ขอบจอที่ถูกเมนูบัง { t, r, b, l }   แผนที่ทั้งใบพอดีกับส่วนที่เหลือ
+  const NO = { t: 0, r: 0, b: 0, l: 0 }, fit = (L, vw, vh, I) => { I = I || NO; return Math.min((vw - I.l - I.r) / L.w, (vh - I.t - I.b) / L.h); }, ZOOM = 4.2;
+  const hold = (c, L, vw, vh, I) => { I = I || NO; const f = fit(L, vw, vh, I), s = clamp(c.s, f, f * ZOOM), ex = (I.l - I.r) / 2 / s, ey = (I.t - I.b) / 2 / s, hw = (vw - I.l - I.r) / 2 / s, hh = (vh - I.t - I.b) / 2 / s, k = 24 / s, one = (v, h, w) => h * 2 >= w - 1 ? w / 2 : clamp(v, h - k, w - h + k); return { s, x: one(c.x + ex, hw, L.w) - ex, y: one(c.y + ey, hh, L.h) - ey }; };
   // ซูมโดยให้จุด (px, py) บนจออยู่ที่เดิม
   const zoomAt = (c, k, px, py, vw, vh) => { const wx = c.x + (px - vw / 2) / c.s, wy = c.y + (py - vh / 2) / c.s, s = c.s * k; return { s, x: wx - (px - vw / 2) / s, y: wy - (py - vh / 2) / s }; };
   // โซนที่แตะโดน: ใกล้สุดในวงรี (วงขั้นต่ำ 24 พิกเซลจอ ใหญ่พอสำหรับนิ้ว)
