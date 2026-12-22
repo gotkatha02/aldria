@@ -27,8 +27,10 @@
     top(P, tw, S, kit, bare) {
       const g = this.g;
       g.save(); if (!bare) this.turnTo(tw).collar(P, false); const n = this.neckAt(tw), ly = P.look === undefined ? tw : P.look; this.turnTo(ly); const c1 = this.ca, s1 = this.sa; g.translate(n[0] + s1 * 1.5, n[1] + 84.3 + P.head); if (P.roll) { g.translate(0, -84); g.rotate(clamp((P.roll[0] * c1 + P.roll[1] * s1), -20, 20) * rad); g.translate(0, 84); }
-      const q = Math.abs(s1); if (q > 0.9 && c1 > -0.5) { const y = Math.atan2(s1, c1) - Math.sign(s1) * 0.36 * (q - 0.9) / 0.1; this.ca = cos(y); this.sa = sin(y); } this.hide = kit && kit.hat ? kit.hides : 0; if (kit && kit.top) kit.cap(g, this, S, true); this.head(P); if (kit && kit.top) kit.cap(g, this, S, false); g.restore(); this.turnTo(0);
+      this.face34(); this.hide = kit && kit.hat ? kit.hides : 0; if (kit && kit.top) kit.cap(g, this, S, true); this.head(P); if (kit && kit.top) kit.cap(g, this, S, false); g.restore(); this.turnTo(0);
     }
+    // หน้าด้านข้างหันมาหาจอนิดหนึ่ง ให้เห็นตาทั้งสองข้างเกือบเต็ม
+    face34() { const s1 = this.sa, c1 = this.ca, q = Math.abs(s1); if (q > 0.9 && c1 > -0.5) { const y = Math.atan2(s1, c1) - Math.sign(s1) * 0.36 * (q - 0.9) / 0.1; this.ca = cos(y); this.sa = sin(y); } return this; }
     neckAt(tw) { this.turnTo(tw || 0); return this.pt(0, -76, 0); }
     // ---------------- ขา
     leg(i, P) {

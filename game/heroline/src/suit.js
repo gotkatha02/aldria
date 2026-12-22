@@ -58,6 +58,8 @@
   const calm = P => { const p = P.src; if (!/^(idle|walk|run)$/.test(P.clip)) return p; const v = p.v.slice(); for (const i of [3, 4, 5, 7, 8]) v[i] = 0; return Object.assign({}, p, { v }); };
   // รูปทรงของชุดในท่านี้ พร้อมวาด (คิดครั้งเดียวต่อภาพ)
   function worn(H, h, P, ca, sa) { const was = h.suitOf; if (was && was.P === P && was.ca === ca && was.sa === sa) return was; const p = calm(P), { M, s } = L.doll(H, h, p, 'flat'), W = h.SM || (h.SM = new H.Model()); L.refitShapes(H, M, s, P, h.armed); face(M, L.cam(H, ca, sa)); const a = V.mv(L.cam(H, ca, sa), inv([P.R.hx + P.R.lx * 0.6, -66, P.R.hz + P.R.lz * 0.6])); return h.suitOf = { P, ca, sa, n: M.n, b: M.b.slice(0, M.n * 32), arm: M.arm, M: W, deep: a[1] }; }
+  // กรอบบนจอของรูปทรงใน b (n ชิ้น) ที่ช่องอยู่ใน ok   ขยาย z เท่า เลื่อน dx dy
+  L.edge = (b, n, ok, z, dx, dy, box) => { const put = (o, k, r) => { const x = b[o + k] * z + dx, y = -(b[o + k + 1] * 0.5 + b[o + k + 2] * 0.8660254) * z + dy; r = r * z + 1; if (x - r < box[0]) box[0] = x - r; if (y - r < box[1]) box[1] = y - r; if (x + r > box[2]) box[2] = x + r; if (y + r > box[3]) box[3] = y + r; }; for (let i = 0; i < n; i++) { const o = i * 32; if (!ok(b[o + 23])) continue; if (b[o] === 0) { put(o, 4, b[o + 10]); put(o, 7, b[o + 11]); } else put(o, 28, b[o + 31] - 1); } return box; };
   // มือกับปลายแขนที่กำอาวุธอยู่หน้าตัว วาดทับอาวุธอีกครั้งให้เห็นว่ากำด้ามจริง   who = [0 = มือซ้าย, 1 = มือขวา]
   L.suitHands = (H, h, g, P, ca, sa, S, who) => { const K = worn(H, h, P, ca, sa), M = K.M; M.reset(0); let n = 0; for (let i = 0; i < K.n; i++) if (K.arm[i] && who.includes(K.arm[i] - 1) && K.b[i * 32 + 23] === SLOT.top) { M.b.set(K.b.subarray(i * 32, i * 32 + 32), n * 32); n++; } M.n = n; L.blit(H, h, g, M, 0, 0, S, Z); };
   // วาดเฉพาะช่องใน tags   side: 1 = เฉพาะส่วนที่อยู่หลังตัว (ผ้าคลุม) 2 = ที่เหลือ 0 = ทั้งหมด
@@ -65,6 +67,7 @@
   // ใส่ลง kit ของตัวละคร (เรียกจาก hero.js ทุกครั้งที่เปลี่ยนชุด)   worn = ช่องไหนมีของ  extra = ของติดตัว ดาวโคจร ออร่า
   L.suitKit = (H, h, kit, still) => {
     const G = h.look.gear || {}, A = [].concat(...Object.values(h.layers).map(l => l.adds || [])), has = n => !!G[n] || A.some(a => (a.tag || a.slot) === n); kit.worn = { top: has('top'), bottom: has('bottom'), shield: has('shield') && h.shielded }; kit.suit = kit.worn.top || kit.worn.bottom; kit.extra = kit.worn.shield || A.some(a => !/^(helmet|top|bottom|shield|weapon)$/.test(a.tag || a.slot));
+    kit.room = (P, ca, sa, box) => { still(P); const K = worn(H, h, P, ca, sa); return L.edge(K.b, K.n, t => t > 1 && t < 10 && t !== SLOT.weapon, Z, 0, 0, box); };
     kit.hands = (g, P, ca, sa, S, who) => L.suitHands(H, h, g, P, ca, sa, S, who);
     const MORE = [SLOT.shield, SLOT.accessory, SLOT.plus, SLOT.fx, SLOT.more]; kit.wear = (g, P, ca, sa, S, what, side) => { still(P); return L.suit(H, h, g, P, ca, sa, S, what === 'top' ? [SLOT.top, ...MORE] : what === 'bottom' ? [SLOT.bottom] : what === 'more' ? MORE : [SLOT.top, SLOT.bottom, ...MORE], side); };
   };

@@ -15,7 +15,7 @@
     set(o) {
       o = Object.assign({}, o); delete o.design; if (!this.look) o.design = 'line'; super.set(o); this.w = L.refit(H, this.w); this.lk = L.lookOf(this.look, H.SINS); this.pup = new L.Body(this.lk); const still = P => P.src || (P.src = H.idle(0, { weapon: this.w, sex: this.look.sex }));
       const kit = this.kit = { weapon: (g, w, ca, sa, x, y, S, P) => L.weapon(H, this, g, w, ca, sa, x, y, S, P), reach: w => L.reach(H, this, w), over: (P, w, yaw) => L.over(this.w.kit, P, w, yaw) }; L.suitKit(H, this, kit, still); L.capKit(H, this, kit, still);
-      this.key = JSON.stringify([this.lk, this.look.sex, this.w.id, tag(this.w.kit), this.look.gear]) + Object.values(this.layers).map(tag).join(); this.fresh = true; return this;
+      this.key = JSON.stringify([this.lk, this.look.sex, this.w.id, tag(this.w.kit), this.look.gear]) + Object.values(this.layers).map(tag).join(); this.crowns = null; this.suitOf = null; this.fresh = true; return this;
     }
     // ท่าดิบของคลิป แล้วผ่าน pose() ในคีย์ของอาวุธ (ถ้ามี)  ตัว ชุด อาวุธ วงดาบ และจุดโดนจึงใช้ท่าเดียวกันเสมอ
     tune(p, name, u) { const K = this.w.kit; return K && K.pose ? K.pose(p, { name, u, armed: this.armed, H, h: this, V: H.V3 }) || p : p; }
@@ -56,7 +56,13 @@
       e = { cv, x: b[0] * k, y: b[1] * k, n: w * h * 4 }; kept.set(id, e); bytes += e.n; stats.made++; while (bytes > ROOM && kept.size > 40) { const [q, o] = kept.entries().next().value; kept.delete(q); bytes -= o.n; } return e;
     }
     // กรอบที่ภาพใช้ (หน่วยของตัว)
-    span(P, yaw) { const b = P.lay || P.spin ? [-112, -128, 112, 40] : this.kit.suit ? [-84, -178, 84, 22] : this.kit.hat ? [-62, -176, 62, 15] : P.act || P.sit || P.shut || P.R.drop > 6 ? [-84, -138 + Math.min(0, P.R.drop), 84, 28] : [-58, -136, 58, 18], a = yaw + P.turn, p = this.pup; p.R = Object.assign({ a, ca: Math.cos(a), sa: Math.sin(a) }, P.R); for (const w of P.W || []) { const r = this.kit.reach(w), pts = [r.tip, r.end, w.o]; if (w.st && w.st.whip) for (const q of w.st.whip) { const c = L.cv(q); pts.push([w.o[0] + c[0], w.o[1] + c[1], w.o[2] + c[2]]); } const wide = /gaxe|hammer|scythe|bow|halberd|puppet|star/.test(this.w.id) ? 44 : 24; for (const q of pts) { const s = p.pr(q); b[0] = Math.min(b[0], s[0] - wide); b[1] = Math.min(b[1], s[1] - wide); b[2] = Math.max(b[2], s[0] + wide); b[3] = Math.max(b[3], s[1] + wide); } } return b.map(Math.round); }
+    span(P, yaw) { const K = this.kit, b = P.lay || P.spin ? K.suit || K.top ? [-140, -170, 140, 60] : [-112, -128, 112, 40] : K.suit || K.top ? this.dressed(P, yaw) : P.act || P.sit || P.shut || P.R.drop > 6 ? [-84, -138 + Math.min(0, P.R.drop), 84, 28] : [-58, -136, 58, 18], a = yaw + P.turn, p = this.pup; p.R = Object.assign({ a, ca: Math.cos(a), sa: Math.sin(a) }, P.R); for (const w of P.W || []) { const r = this.kit.reach(w), pts = [r.tip, r.end, w.o]; if (w.st && w.st.whip) for (const q of w.st.whip) { const c = L.cv(q); pts.push([w.o[0] + c[0], w.o[1] + c[1], w.o[2] + c[2]]); } const wide = this.w.id === 'scythe' ? 56 : /gaxe|hammer|bow|halberd|puppet|star/.test(this.w.id) ? 44 : 24; for (const q of pts) { const s = p.pr(q); b[0] = Math.min(b[0], s[0] - wide); b[1] = Math.min(b[1], s[1] - wide); b[2] = Math.max(b[2], s[0] + wide); b[3] = Math.max(b[3], s[1] + wide); } } return b.map(Math.round); }
+
+    // กรอบพอดีของตัวที่ใส่ชุดหรือหมวก: ภาพเล็กลงครึ่งหนึ่ง เก็บได้มากขึ้น ไม่ต้องวาดซ้ำบ่อย
+    dressed(P, yaw) {
+      const K = this.kit, p = this.pup, a = yaw + P.turn, ca = Math.cos(a), sa = Math.sin(a), own = !(K.worn.top && K.worn.bottom), low = P.act || P.sit || P.shut || P.R.drop > 6, b = own ? low ? [-84, -138 + Math.min(0, P.R.drop), 84, 28] : [-58, -136, 58, 18] : [-36, -128 + Math.min(0, P.R.drop), 36, 14]; if (K.suit || K.extra) K.room(P, ca, sa, b);
+      p.R = Object.assign({ a, ca, sa }, P.R); p.turnTo(0); const n = p.neckAt(P.tw || 0); p.turnTo(P.look === undefined ? P.tw || 0 : P.look); const x = n[0] + p.sa * 1.5, y = n[1] + 84.3 + P.head; p.face34(); b[0] = Math.min(b[0], x - 34); b[2] = Math.max(b[2], x + 34); b[1] = Math.min(b[1], y - 134); if (K.top) { const r = P.roll ? 7 : 1, c = K.capRoom(P, p.ca, p.sa, x, y, [1e3, 1e3, -1e3, -1e3]); if (c[0] < 999) { b[0] = Math.min(b[0], c[0] - r); b[1] = Math.min(b[1], c[1] - r); b[2] = Math.max(b[2], c[2] + r); b[3] = Math.max(b[3], c[3] + r); } } return b.map((v, i) => v + (i < 2 ? -5 : 5));
+    }
 
     // ---- วงดาบ: ร้อยปลายอาวุธ 0.13 วินาทีล่าสุด
     mark(sl, s, M, at) { const p = this.out, F = this.frames(p, s, L.FLAT), h = { at, c: this.clip, turn: p.v[15] * PI / 180 }; for (const [n, on, f] of [['a', sl.s, F[0]], ['b', sl.ls, F[1]]]) if (on && f) { const r = L.reach(H, this, { o: L.cv(f.o), ax: f.ax, st: f.st }); h[n] = [r.tip, r.mid]; } this.tr.push(h); }
