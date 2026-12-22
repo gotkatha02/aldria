@@ -69,15 +69,15 @@ const to=o=>{gl.bindFramebuffer(gl.FRAMEBUFFER,o?o.f:null);gl.viewport(0,0,o?o.w
 const quadVao=gl.createVertexArray(),useT=(i,t,loc)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t.t);gl.uniform1i(loc,i)};
 const quad=()=>{gl.bindVertexArray(quadVao);gl.drawArrays(gl.TRIANGLES,0,3)};
 
-let FR=null,GA=1;
+let FR=null,GA=1,AM=null,WANT=1;
 // ===================================================================== 4. geometry: everything is a strip or a fan
-const ST=11,MAXV=48000,F=new Float32Array(MAXV*ST),U=new Uint32Array(F.buffer);let vn=0;
+const ST=11,MAXV=72000,F=new Float32Array(MAXV*ST),U=new Uint32Array(F.buffer);let vn=0;
 const vbo=gl.createBuffer(),vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,F.byteLength,gl.DYNAMIC_DRAW);
 [[2,gl.FLOAT,0],[4,gl.FLOAT,8],[3,gl.FLOAT,24],[4,gl.UNSIGNED_BYTE,36],[4,gl.UNSIGNED_BYTE,40]].forEach(([n,t,o],i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,t,t!==gl.FLOAT,ST*4,o)});
 const P={core:.3,mid:.72,er:0,al:1,add:0,sd:0,m:0,e:0};
 const pen=(m,e,core=.3,mid=.72,al=1,er=0,add=0)=>{if(GH){m=e=GH.m;core=0;mid=2;al=GH.al;er=GH.er}P.m=m;P.e=e;P.core=core;P.mid=mid;P.al=al;P.er=er;P.add=add};
 let MX=null,CL=null,GH=null;
-const vt=(x,y,d)=>{if(vn>=MAXV)return;if(FR){const f=FR,u=f.flat==null?(f.dx?x/f.dx:0):f.flat;y=-(f.sy+f.dy*(u<0?0:u>1.25?1.25:u)-y*f.s)/UN;x=(f.sx+f.dir*x*f.s)/UN}const i=vn++*ST;F[i]=x;F[i+1]=y;F[i+2]=d;F[i+3]=P.core;F[i+4]=P.mid;F[i+5]=P.er;F[i+6]=P.al*GA;F[i+7]=P.add;F[i+8]=P.sd;U[i+9]=P.m;U[i+10]=P.e};
+const vt=(x,y,d)=>{if(vn>=MAXV)return;if(AM){const m=AM;if(m.bk!==WANT)return;const u=x-m.x0,v=CL?(CL.y+(y-CL.y)*1.9)-m.y0:y-m.y0;x=(m.ox+m.ax*u+m.bx*v)/UN;y=-(m.oy+m.ay*u+m.by*v)/UN}else if(FR){const f=FR,u=f.flat==null?(f.dx?x/f.dx:0):f.flat;y=-(f.sy+f.dy*(u<0?0:u>1.25?1.25:u)-y*f.s)/UN;x=(f.sx+f.dir*x*f.s)/UN}const i=vn++*ST;F[i]=x;F[i+1]=y;F[i+2]=d;F[i+3]=P.core;F[i+4]=P.mid;F[i+5]=P.er;F[i+6]=P.al*GA;F[i+7]=P.add;F[i+8]=P.sd;U[i+9]=P.m;U[i+10]=P.e};
 // strip: points [x,y,half-width]; sk moves the bright spine toward one side
 function strip(p,sk=0,closed=false){const n=p.length;if(n<2)return;let a=null;for(let i=0;i<n+(closed?1:0);i++){const k=i%n,c=p[k],u=closed?p[(k+n-1)%n]:p[max(0,k-1)],v=closed?p[(k+1)%n]:p[min(n-1,k+1)];
   let dx=v[0]-u[0],dy=v[1]-u[1];const l=hypot(dx,dy)||1;dx/=l;dy/=l;const w=c[2],b=[c[0]-dy*w,c[1]+dx*w,c[0]-dy*w*sk,c[1]+dx*w*sk,c[0]+dy*w,c[1]-dx*w];
@@ -918,6 +918,106 @@ g('r07','nova',Fi,{at:1,r:1.05,h:1.0,sn:9,lean:.2},{c:.05,T:.8});               
 // who holds what
 const WP={'นักธนู':'bow','เรนเจอร์':'bow','นักล่าหมาป่า':'bow','มือปืน':'gun','อัศวิน':'sword','พาลาดิน':'sword','อัศวินมังกร':'spear','พระ':'staff','บิชอป':'staff','นักพรต':'fist','โจร':'dagger','นักฆ่า':'dagger','นินจา':'dagger','จอมเวท':'staff','อาร์คเมจ':'staff','จอมเวทไฟ':'staff','จอมเวทน้ำแข็ง':'staff','วอร์ล็อกตะเกียง':'lamp','ผู้จุดตะเกียง':'lamp','ผู้เลี้ยงดวงไฟ':'lamp','นักดาบ':'katana','นักเดินทาง':'katana','ซามูไร · Moonblade':'katana','ซามูไรเลือด · Crimson Ronin':'katana','ซามูไรลม · Tempest Ronin':'katana','เบอร์เซิร์กเกอร์':'axe','ยมทูต':'scythe','นักเชิดหุ่น':'fist','นักกวี':'lute'};
 for(const d of DATA){const q=GEM[d.id];if(!q)throw new Error('no effect for '+d.id);q.w=q.o.w||WP[d.cls];if(q.form==='shoot'&&/arrow|leaf|star4|fang/.test(q.p.pr||''))q.w='bow';if(q.p.gun)q.w='gun';if(q.form==='sig')q.w='glaive';if(q.form==='fist')q.w='fist';if(q.form==='roar')q.w=q.w||'fist'}
+// ===================================================================== 7g. aim: the same effects in any direction on a slanted floor (game only)
+// Forms are written on a side-view stage: x runs from the hero to the target, y is height. A cast with opts.angle keeps those
+// numbers and only changes how the stage lands on the screen. A "mode" (AM) is one such landing, an affine map:
+//   h/t  upright picture standing at the hero / at the target: never turns, only flips left and right
+//   a    along the aim: x follows the ground, y opens to the side (shots, beams, cones, dashes)
+//   r    a stiff picture turned to the aim around the target (cuts, thrusts, punches)
+//   v    along the aim with y as true height (lobbed things, chains, cracks in the ground)
+//   x    settled: the pieces inside a finished shape use it as it is
+// The kit's own verbs (spike, prop, impact, seal ...) are wrapped below and pick the right mode by themselves,
+// so the forms and the viewer page stay as they were. Without opts.angle AM is null and nothing here runs.
+let CA=null,FT=true,EF=0,VM=null;                       // CA = the aimed cast being played, FT = drawing its near half
+const ROT=/^(arrow|heavyarrow|bullet|shuriken|bigstar|kunai|knife|sword|katana|spear|axe|scythe|hammer|fang|claw|fist|leaf|feather|petal|crescent|roundshield|chain|swirl|star4|star|iai|gun|firefly)$/;
+const gnd=x=>{const r=CA.rail;if(r){const u=max(0,x)/2,i=min(r.length-2,floor(u)),f=min(1.2,u-i);return[mix(r[i][0],r[i+1][0],f),mix(r[i][1],r[i+1][1],f)]}return[CA.ox+CA.co*x*CA.s,CA.oz+CA.si*x*CA.s]};
+const scr=w=>G.toScreen(CA.W,w[0],w[1]);
+const buck=x=>!FT?0:CA.up&&x>.3?2:1;                    // aiming up the screen: what lies ahead goes behind the hero (layer 'mid')
+const mode=(k,o,ax,ay,bx,by,x0,y0,bk,w)=>({k,ox:o[0],oy:o[1],ax,ay,bx,by,x0,y0,bk,w});
+const at_=(m,x,y)=>[m.ox+m.ax*(x-m.x0)+m.bx*(y-m.y0),m.oy+m.ay*(x-m.x0)+m.by*(y-m.y0)];
+const Mup=(x,k='x')=>{const w=gnd(x);return mode(k,scr(w),CA.dir*CA.s,0,0,-CA.s,x,0,buck(x),w)};
+const Mrg=(k,p,q,x,y,bk,w)=>mode(k,p,CA.al[0]*CA.s*q,CA.al[1]*CA.s*q,CA.pe[0]*CA.s*q,CA.pe[1]*CA.s*q,x,y,bk,w);
+const Max=y=>{const w=gnd(0),f=scr(w),e=scr(gnd(1));return mode('a',[f[0],f[1]-y*CA.s],e[0]-f[0],e[1]-f[1],CA.pe[0]*CA.s,CA.pe[1]*CA.s,0,y,buck(1),w)};
+const Mv=()=>{if(CA.rail){const m=mode('v',[0,0],0,0,0,0,0,0,buck(1),gnd(0));m.rail=1;return m}const w=gnd(0),f=scr(w),e=scr(gnd(1));return mode('v',f,e[0]-f[0],e[1]-f[1],0,-CA.s,0,0,buck(1),w)};
+const pt_=(m,x,y)=>{if(m.rail){const f=scr(gnd(x));return[f[0],f[1]-y*CA.s]}return at_(m,x,y)};
+const Mr=y=>{const x=TX(),w=gnd(x),f=scr(w);return Mrg('r',[f[0],f[1]-y*CA.s],CA.q,x,y,buck(1),w)};
+const inM=(m,f)=>{const a=AM;AM=m;f();AM=a};
+const D_K=()=>AM.k==='a'||AM.k==='r'||AM.k==='v';
+const bb=(x,y,m=AM)=>mode('x',pt_(m,x,y),CA.dir*CA.s,0,0,-CA.s,x,y,D_K()||m!==AM?buck(x):AM.bk,gnd(x));
+const rig=(x,y,m=AM)=>Mrg('x',pt_(m,x,y),1,x,y,buck(x),gnd(x));
+const rigv=(x,y,a,m=AM)=>{const p=pt_(m,x,y),e=pt_(m,x+cos(a)*.05,y+sin(a)*.05);let u=e[0]-p[0],v=e[1]-p[1];const l=hypot(u,v)||1;u*=CA.s/l;v*=CA.s/l;const d=abs(u)<1e-3?CA.dir:sign(u);return mode('x',p,u,v,v*d,-u*d,x,y,buck(x),gnd(x))};
+const X_=()=>AM.k==='x'?AM:Object.assign({},AM,{k:'x'});
+const near=(a,b,e)=>abs(a-b)<e;
+
+// where the weapon is, told in the numbers of the mode in use
+function aimHand(m){const s=CA.s,V0=Mv();CA.hp0=CA.hp0||null;const L=CA.hpL,S={};for(const k of['hand','tip','muz','hd'])S[k]=pt_(V0,L[k][0],L[k][1]);
+ if(CA.from){const o=typeof CA.from==='function'?CA.from():CA.from,b=scr(gnd(L.x)),T=[b[0]+o.x,b[1]+o.y*CA.ky-o.z],h0=[b[0]+CA.al[0]*.2*s,b[1]-1.25*s];S.tip=S.muz=T;S.hand=[mix(h0[0],T[0],.35),mix(h0[1],T[1],.35)]}
+ const det=m.ax*m.by-m.ay*m.bx,inv_=p=>{const u=p[0]-m.ox,v=p[1]-m.oy;return[m.x0+(u*m.by-v*m.bx)/det,m.y0+(v*m.ax-u*m.ay)/det]};
+ const H=Object.assign({},L);if(m.rail||abs(det)<1e-6){H.hand=L.hand;H.tip=L.tip;H.muz=L.muz;if(CA.from){const o=typeof CA.from==='function'?CA.from():CA.from;H.muz=H.tip=[max(0,(o.x*CA.co+o.y*CA.si)/s*2/max(.5,CA.r0)),o.z/s]}return H}
+ for(const k in S)H[k]=inv_(S[k]);const dx=H.tip[0]-H.hand[0],dy=H.tip[1]-H.hand[1],l=hypot(dx,dy)||1;H.d=[dx/l,dy/l];H.len=l;return H}
+
+// the mode a form is played in
+function formMode(){const f=K.form,p=K.p;
+ if(/slash|iai|thrust|fist/.test(f))return Mr(1.42);
+ if(/spin|aura|guard|heal|orbit|counter/.test(f)||p.me&&f==='field'||f==='nova'&&!p.at)return Mup(SX(),'h');
+ if(f==='summon'){const b=K.c+.62,x0=SX()+(p.x0==null?1.9:p.x0);let w=0;if(p.atk==='lunge'){const q=inv(b-.04,b+.12,t),q2=inv(b+.12,b+.4,t);w=q>0?(q<1?iC(q)*.4+q*.6:1-io(q2)):0}return Mup(mix(x0,TX()-.55,w),'h')}
+ if(f==='shoot')return p.arc?Mv():Max(1.45);
+ if(f==='chain'||f==='line')return Mv();
+ if(f==='wall')return p.threads?Max(1.55):Mup(TX(),'t');
+ if(f==='beam')return p.sky?Mup(TX(),'t'):Max(1.5);
+ if(f==='roar')return Max(1.7);
+ if(/return|cone|hook|dash|blink/.test(f))return Max(1.45);
+ if(f==='sig'){const e=K.el;if(e===FIRE)return Mr(1.42);if(e===LIGHT)return Mup(SX(),'h');if(e===ICE&&t<K.h){const m=Max(1.5);AM=m;hp=aimHand(m);const q=SK[ICE].at(t);return Object.assign(rig(q[0],q[1]),{k:'x',a:m})}if(e===POISON&&t<K.h)return Mv();if(e===BOLT&&t<K.h&&FT)return Mup(SX(),'h')}
+ return Mup(TX(),'t')}
+const setMode=()=>{AM=null;AM=formMode();hp=aimHand(AM.a||AM)};
+
+// ---- the wrapped verbs
+const o_={spike,prop,impact,burst,shock,decal,seal,erupt,vring,cut,blade,swing,puff,trail,strip,fan,gather,spray,emit,crystal};
+const flow=el=>el===K.p.life&&(K.form==='slash'||K.form==='summon'||K.form==='field'&&!K.p.me||K.form==='nova'&&K.p.at);
+spike=(el,x,y,a,h,w,er,sd,bend)=>{const go=(m,y1=y,a1=a)=>inM(m,()=>o_.spike(el,x,y1,a1,h,w,er,sd,bend));if(!AM||AM.k==='x')return o_.spike(el,x,y,a,h,w,er,sd,bend);
+ if(flow(el)&&y>.5)return go(rigv(x,y,a,Mv()),y,0);const up=y<.5&&a>.45&&a<2.7;
+ if(D_K()&&up&&K.form==='line'){const e=1-abs(CA.co),m=Mup(x);m.ox+=((sd%4<2?1:-1)*(.25+.4*H1(sd+2)))*e*CA.s;return go(m,y,PI/2+(a-PI/2)*(1-e*.8)+(sd%4<2?-.25:.25)*e)}
+ if(D_K())return up?go(Mup(K.form==='roar'?SX():K.form==='blink'?bx(x):x)):go(rig(x,y));
+ if(up&&EF)return go(X_(),(y+.02)*4.5);if(up&&K.form==='field')return go(X_(),y*3.6);go(X_())};
+prop=(n,x,y,a,s,el,al,er,flip)=>{const go=(m,a1=a)=>inM(m,()=>o_.prop(n,x,y,a1,s,el,al,er,flip));if(!AM||AM.k==='x')return o_.prop(n,x,y,a,s,el,al,er,flip);const f=K.form,rot=ROT.test(n);
+ if(D_K()){if(f==='line'){const m=bb(x,y),e=(1-abs(CA.co))*CA.s;m.ox+=(y>1?.62:-.62)*e;m.oy+=(y>1?.55:0)*e;return go(m)}if(f==='dash'&&n===K.p.pr)return n==='spear'&&near(a,0,.6)?go(rigv(x,y,a,Mv()),0):go(bb(x,y,Mv()));if(f==='roar'&&!near(x,TX(),.01))return go(bb(x,y+(CA.up?.5:0),Mv()));if(f==='blink')return go(Mup(bx(x)));if(AM.k!=='v'&&y>2.6&&f!=='wall')return go(Mup(x));if(f==='shoot'&&n===K.p.fly2&&y>2.6)return go(Mup(x));if(!rot)return go(bb(x,y));return AM.k==='v'&&!SPN[n]&&abs(a)<1.6?go(rigv(x,y,a),0):go(rig(x,y))}
+ if((f==='guard'&&K.p.st==='egis'||f==='counter')&&x-SX()>.6)return go(bb(x,y,Mv()));
+ if(f==='orbit'&&a===-.05)return go(rot?rigv(x,y,0,Mv()):bb(x,y,Mv()),0);
+ if(f==='aura'&&K.p.st==='foe'&&abs(x-TX())<abs(x-SX())-.01)return go(Mup(TX()));
+ if(f==='trap'&&n===K.p.pr||f==='leap'&&t<K.h)return go(bb(x,y,Mv()));
+ if(AM.k==='t'&&near(x,SX()+.2,.02))return go(Mup(SX()));go(X_())};
+// the threads of a wall hit many times, each a little higher; on the floor "higher" is sideways, so keep it inside the fan
+const fold=y=>AM&&K.form==='wall'&&D_K()?.6+(y-.6)%1.9:y;
+impact=(el,x,y,r,k,sd,front)=>{if(k<0||k>=1)return;y=fold(y);const go=m=>inM(m,()=>o_.impact(el,x,y,r,k,sd,front));if(!AM||AM.k==='x')return o_.impact(el,x,y,r,k,sd,front);go(D_K()?bb(x,y):AM.k==='h'?bb(x,y,Mv()):X_())};
+burst=(s,x,y,r,k,n,sq,sd)=>{if(k>=1)return;AM&&D_K()?inM(bb(x,y),()=>o_.burst(s,x,y,r,k,n,sq,sd)):o_.burst(s,x,y,r,k,n,sq,sd)};
+shock=(s,x,y,r,w,flat,k)=>{if(k>=1||r<=0)return;if(!AM)return o_.shock(s,x,y,r,w,flat,k);if(flat<1)return inM(D_K()?Mup(x):X_(),()=>o_.shock(s,x,y,r,w,CA.ky,k));D_K()?inM(bb(x,y),()=>o_.shock(s,x,y,r,w,flat,k)):o_.shock(s,x,y,r,w,flat,k)};
+decal=(el,x,r,k,f,sd)=>{if(k<=0||f>=1)return;if(!AM)return o_.decal(el,x,r,k,f,sd);const m=Object.assign({},D_K()?Mup(x):X_());m.by*=CA.ky/.19;inM(m,()=>o_.decal(el,x,r,k,f,sd))};
+seal=(el,x,y,r,k,er,o)=>{if(!AM)return o_.seal(el,x,y,r,k,er,o);inM(D_K()?Mup(x):X_(),()=>o_.seal(el,x,y,r,k,er,Object.assign({fy:CA.ky},o)))};
+erupt=(el,x,r,k,f,front,o)=>{if(k<=0||f>=1)return;if(!AM)return o_.erupt(el,x,r,k,f,front,o);const e=EF;EF=1;inM(Object.assign({},D_K()?Mup(x):AM,{k:'t'}),()=>o_.erupt(el,x,r,k,f,front,o));EF=e};
+vring=(el,x,y,r,k,w)=>{if(k<=0||k>=1)return;const go=m=>inM(m,()=>o_.vring(el,x,y,r,k,w));if(!AM||AM.k==='x')return o_.vring(el,x,y,r,k,w);if(K.form==='blink')return go(Mup(bx(x)));if(D_K())return go(rig(x,y));
+ if(/guard|counter/.test(K.form)&&x-SX()>.6)return go(rig(x,y,Mv()));if(K.form==='aura'&&near(x,TX(),.01)&&TX()-SX()>.1)return go(Mup(TX()));go(X_())};
+cut=(...a)=>{const d=fold(a[2])-a[2];a[2]+=d;a[4]+=d;AM&&/orbit|blink/.test(K.form)?inM(Mr(1.42),()=>o_.cut(...a)):o_.cut(...a)};
+blade=(el,at,w,f,sd,o)=>{if(AM&&K.form==='shoot'&&D_K()){const c=at(.5,0);return inM(rig(c[0],c[1]),()=>o_.blade(el,at,w,f,sd,o))}o_.blade(el,at,w,f,sd,o)};
+// a level sweep is a circle on the floor, lifted to the waist
+const Mfl=o=>{const w=gnd(o.x),f=scr(w),e=scr(gnd(o.x+1)),q=CA.s/(o.sq||1);return mode('v',[f[0],f[1]-o.y*CA.s],e[0]-f[0],e[1]-f[1],CA.dir*CA.si*q,-CA.dir*CA.co*CA.ky*q,o.x,o.y,buck(1),w)};
+swing=(el,o,t)=>{if(AM&&AM.k==='r'&&(o.sq||1)<.5)return inM(Mfl(o),()=>o_.swing(el,o,t));if(AM&&K.form==='counter'){const p=pt_(Mv(),o.x,o.y);return inM(Mrg('x',p,CA.q,o.x,o.y,buck(1),gnd(0)),()=>o_.swing(el,o,t))}o_.swing(el,o,t)};
+puff=(el,x,y,r,er,sd,dark)=>{if(!AM||AM.k==='x')return o_.puff(el,x,y,r,er,sd,dark);inM(K.form==='blink'?Mup(bx(x)):D_K()?Mup(TX()):X_(),()=>o_.puff(el,x,y,r,er,sd,dark))};
+trail=(el,p,w,er)=>{const f=K.form;if(AM&&AM.k!=='x'&&(f==='curse'||f==='leap'||f==='summon'||f==='orbit'&&p.length!==8))return inM(Mv(),()=>o_.trail(el,p,w,er));o_.trail(el,p,w,er)};
+// along true heights a ribbon keeps its width on the screen: bend the spine first, then give it a body
+strip=(p,sk,cl_)=>{if(AM&&AM.k==='v'){const m=AM,s=CA.s,q=p.map(a=>{const b=pt_(m,a[0],a[1]);return a.length>3?[b[0],b[1],a[2]*s,a[3]]:[b[0],b[1],a[2]*s]});return inM(mode('x',[0,0],1,0,0,1,0,0,m.bk,m.w),()=>o_.strip(q,-(sk||0),cl_))}
+ if(AM&&AM.k==='a'&&K.form==='hook'&&p.length===12)return inM(Mup(TX()),()=>o_.strip(p,sk,cl_));o_.strip(p,sk,cl_)};
+fan=(x,y,p)=>AM&&AM.k==='v'?inM(bb(x,y),()=>o_.fan(x,y,p)):o_.fan(x,y,p);
+crystal=(s,x,y,a,L,w,g,al,er)=>AM&&K.sig&&t>=K.h&&near(x,dum.x-1.85,.001)?inM(Mr(1.5),()=>o_.crystal(s,x,y,a,L,w,g,al,er)):o_.crystal(s,x,y,a,L,w,g,al,er);
+gather=(el,t,front,sz)=>{if(!AM)return o_.gather(el,t,front,sz);if(!front||t>K.c+.02||t<0)return;const h=hp,m=Mup(SX());if(CA.up)m.bk=2;hp=aimHand(m);inM(m,()=>o_.gather(el,t,front,sz));hp=h};
+// the two places a blink touches
+const bx=x=>{const a=hero.from,b=K.p.to?a+K.p.to:TX()+(K.p.soft?0:1.55);const o=K.p.soft||K.p.to||K.p.veil?[a,b]:[a,b,TX()];return o.reduce((m,q)=>abs(x-q)<abs(x-m)?q:m)};
+spray=(el,x,y,...r)=>{if(AM&&AM.k==='h'&&x-SX()>.6&&!(K.form==='summon'&&!near(x,TX(),.2)))return inM(Mv(),()=>o_.spray(el,x,y,...r));if(AM&&D_K()&&K.form==='blink')return inM(Mup(bx(x),'t'),()=>o_.spray(el,x,y,...r));o_.spray(el,x,y,...r)};
+emit=(k,s,x,y,vx,vy,size,life,o)=>{const p=o_.emit(k,s,x,y,vx,vy,size,life,o);if(!p)return p;p.am=null;if(!AM)return p;const m=K.form==='leap'&&t<K.h?Mv():AM.a||AM,s0=CA.s;if(m.k==='h'||m.k==='t'||m.k==='x'){p.am={c:CA,w:m.w,d:[0,0],x0:m.x0,s:s0,dir:CA.dir,bk:m.k==='h'?1:m.bk};return p}
+ const P=pt_(m,x,y),w=gnd(x),f=scr(w),h=m.k==='v'?max(.05,y):max(.05,m.y0-(y-m.y0)*m.by/s0);p.am={c:CA,w,d:[P[0]-f[0],P[1]-f[1]+h*s0],x0:x,s:s0,dir:CA.dir,bk:m.bk};p.y=h;
+ const a=CA.al,e=m.k==='v'?[0,-1]:CA.pe;p.vx=CA.dir*(a[0]*vx+e[0]*vy);p.vy=-(a[1]*vx+e[1]*vy);return p};
+const partMode=p=>{const m=p.am,f=G.toScreen(m.c.W,m.w[0],m.w[1]);return mode('x',[f[0]+m.d[0],f[1]+m.d[1]],m.dir*m.s,0,0,-m.s,m.x0,0,m.bk,m.w)};
+// direction of a cast on the ground, and what follows from it
+function aimAt(c,a){const A=c.aim;A.a=a;A.co=cos(a);A.si=sin(a);const u=A.co,v=A.si*A.ky,l=hypot(u,v)||1;A.al=[u/l,v/l];if(abs(A.co)>.02)A.dir=A.co<0?-1:1;A.pe=[A.dir*A.al[1],-A.dir*A.al[0]];A.q=mix(l,1,.7);A.up=A.si<-.2;c.fr.dir=A.dir}
 // ===================================================================== 8. one clock for all: charge, release, hit-stop, fade
 const PS={swing:[{lean:-.24,hx:-.30,hy:2.0,wa:2.72,cr:.16},{lean:.36,hx:.86,hy:1.02,wa:-.62,cr:.22},{lean:.10,hx:.35,hy:1.98,wa:1.2,cr:.14}],draw:[{lean:.30,hx:-.18,hy:1.12,wa:3.35,cr:.34},{lean:.42,hx:.98,hy:1.55,wa:.35,cr:.30},{lean:.3,hx:.7,hy:1.0,wa:-.5,cr:.3}],
  thrust:[{lean:-.16,hx:-.22,hy:1.42,wa:.06,cr:.2},{lean:.38,hx:1.02,hy:1.42,wa:.0,cr:.26},{lean:.14,hx:.15,hy:1.44,wa:.03,cr:.22}],punch:[{lean:-.2,hx:-.25,hy:1.45,wa:.5,cr:.2},{lean:.36,hx:1.0,hy:1.5,wa:.1,cr:.22},{lean:.2,hx:.45,hy:1.55,wa:.3,cr:.2}],
@@ -938,18 +1038,18 @@ function cast(id){const G0=GEM[id],F0=FM[G0.form],k=Object.assign({c:.2,T:.6,sto
  const support=/aura|guard|heal|orbit|summon/.test(k.form);k.quiet=support&&!k.p.boom||!!k.p.soft;k.hs=Array.from({length:n},(_,i)=>k.c+lead+i*k.gap);if(k.form==='counter')k.hs=[k.c+.13];if(k.form==='field'||k.form==='wall')k.hs=k.hs.map(v=>v+.12);k.h=k.hs[n-1];k.T=k.big?max(2,k.h+.62):max(k.T,k.h+.30);if(k.boomAt!=null)k.boomAt=k.h+k.boomAt;else if(k.p.stick)k.boomAt=k.h;if(k.p.stick&&k.p.boom)k.T=max(k.T,k.boomAt+.4);return k}
 // ===================================================================== game runtime: many casts at once, drawn over the fight
 // Each cast keeps its own clock and its own little stage: the hero stands at local x = 0, the target at dum.x, 1 unit = FR.s pixels.
-const UN=56,VV={w:1280,h:720},casts=[],MAXC=9;let Wcur=null,lvl=1,avgD=0,W2=0,ox0=0;
-function frame(c,W){const [hx,hy]=G.toScreen(W,c.ox,c.oz),[tx,ty]=G.toScreen(W,c.tx,c.tz),f=c.fr;f.sx=hx;f.sy=hy;f.dy=ty-hy;f.dx=c.dx;f.flat=c.flat!=null?c.flat:c.dx<2.7?1:null;return f}
-function enter(c,W){FR=frame(c,W);K=c.K;t=c.t;J=c.J;cur=K.el;hero=c.hero;dum=c.dum;dum2=c.d2;dum3=c.d3;hp=c.hp||{};playing=true;const top=FR.sy/FR.s;V.h=top+2;V.cy=top/2-1;V.w=VV.w/FR.s;V.cx=0}
-function leave(c){c.t=t;c.hp=hp}
+const UN=56,VV={w:1280,h:720},casts=[],MAXC=9;let Wcur=null,lvl=2,avgD=0,W2=0,ox0=0;
+function frame(c,W){if(c.aim){const a=c.aim,[x,y]=G.toScreen(W,c.ox,c.oz);a.W=W;a.ox=c.ox;a.oz=c.oz;c.fr.sx=x;c.fr.sy=y;c.fr.dx=c.dx;c.fr.dy=0;return c.fr}const [hx,hy]=G.toScreen(W,c.ox,c.oz),[tx,ty]=G.toScreen(W,c.tx,c.tz),f=c.fr;f.sx=hx;f.sy=hy;f.dy=ty-hy;f.dx=c.dx;f.flat=c.flat!=null?c.flat:c.dx<2.7?1:null;return f}
+function enter(c,W){FR=frame(c,W);K=c.K;t=c.t;J=c.J;cur=K.el;hero=c.hero;dum=c.dum;dum2=c.d2;dum3=c.d3;hp=c.hp||{};playing=true;const top=FR.sy/FR.s;V.h=top+2;V.cy=top/2-1;V.w=VV.w/FR.s;V.cx=0;AM=null;CA=c.aim||null}
+function leave(c){c.t=t;if(!c.aim)c.hp=hp;AM=null;CA=null}
 function posture(){const sg=K.sig,[A_,B_,C_]=sg?[...POS[K.el],POS[K.el][1]]:PS[K.pose]||PS.cast,P0=POSE.idle,h0=K.hs[0];let q;if(t<K.c)q=mixPose(P0,A_,io(cl(t/(K.c*.75))));else if(t<h0)q=mixPose(A_,B_,oC(inv(K.c,h0,t)));else q=mixPose(B_,P0,io(inv(mix(K.h,K.T,.42),K.T+.1,t)));
- Object.assign(hero,q);hero.x=0;hero.from=0;if(K.fx.mv){const m=K.fx.mv(t);if(m.x!=null)hero.x=m.x;if(m.fl!=null)hero.fl=m.fl}heroPts()}
+ Object.assign(hero,q);hero.x=0;hero.from=0;if(K.fx.mv){const m=K.fx.mv(t);if(m.x!=null)hero.x=m.x;if(m.fl!=null)hero.fl=m.fl}heroPts();if(CA){CA.hpL=hp;setMode()}}
 // effects that stand on the ground around the target; their near half is see-through so monsters stay readable
 const AREA=/nova|field|wall|rain|drop|curse|trap|bolts|leap/,VEIL={field:.5,wall:.55,nova:.72,rain:.75,drop:.78,leap:.75,trap:.72,cone:.75};
 const FOLLOW=/aura|guard|heal|orbit|spin|summon|roar/;
 G.Vfx={ok:true,gems:GEM,
  // o: { x, z, tx, tz, target, main, lead (s until the damage), travel (s a shot needs), iv, dur (s a field lasts), r (px), pts, self, scale }
- cast(W,gem,o){const id=(gem.id||'').slice(-3),spec=GEM[id];if(!spec)return null;if(W!==Wcur)G.Vfx.clear(W);
+ cast(W,gem,o){o=Object.assign({},o);const aimed=o.angle!=null&&isFinite(o.angle);if(aimed&&o.tx==null){o.tx=o.x+cos(o.angle)*(o.range||200);o.tz=o.z+sin(o.angle)*(o.range||200)}const id=(gem.id||'').slice(-3),spec=GEM[id];if(!spec)return null;if(W!==Wcur)G.Vfx.clear(W);
   const k=cast(id);k.p=Object.assign({},k.p);let s=UN*(o.scale||(o.main?.86:1));if(k.form==='nova')k.p.at=o.self?0:1;if(k.form==='field')k.p.me=0;
   if(o.r){const own=(k.p.r||(k.form==='sig'?2.3:2.1))*1.12;s*=cl(o.r/(own*s),.8,1.65)}
   if(o.travel&&k.form==='shoot'){const d=o.travel-k.fly;k.fly=o.travel;k.hs=k.hs.map(v=>v+d);k.h+=d;k.T+=d;if(k.boomAt!=null)k.boomAt+=d}
@@ -959,26 +1059,39 @@ G.Vfx={ok:true,gems:GEM,
    fr:{s,dir,sx:0,sy:0,dx:3,dy:0},flat:FOLLOW.test(k.form)||(k.form==='nova'&&o.self)?0:AREA.test(k.form)?1:null,mn:AREA.test(k.form)?.2:1.35};
   c.t=max(0,k.hs[0]-lead);if(o.main&&o.iv)c.rate=max(1,(k.T-c.t)/(o.iv*1.9));c.dx=max(c.mn,abs(o.tx-o.x)/s);c.dum.x=c.dx;
   if(o.pts&&o.pts.length){const X=o.pts.map(p=>(p[0]-o.x)*dir/s);c.d2.x=X[0];c.d3.x=X[min(1,X.length-1)];c.dum.x=c.dx=X[min(2,X.length-1)];if(abs(c.dx)<.4)c.dx=.4}
+  if(aimed){const p0=G.toScreen(W,0,0),p1=G.toScreen(W,0,100),D=hypot(o.tx-o.x,o.tz-o.z);c.aim={W,s,ox:o.x,oz:o.z,ky:(p1[1]-p0[1])/100,dir:o.face<0?-1:1,from:o.from||null,rail:null,r0:1};aimAt(c,o.angle);c.dx=max(c.mn,D/s);c.dum.x=c.dx;c.d2.x=k.form==='aura'?1.6:c.dx+1.6;c.d3.x=c.dx-1.6;
+   if(k.form==='chain'){const q=o.pts&&o.pts.length?o.pts:[[o.tx,o.tz]],e=i=>q[min(i,q.length-1)];c.aim.rail=[[o.x,o.z],e(0),e(1),e(2)];c.aim.r0=hypot(e(0)[0]-o.x,e(0)[1]-o.z)/s;c.d2.x=2;c.d3.x=4;c.dum.x=c.dx=6}}
   K=k;J=c.J;hero=c.hero;dum=c.dum;k.fx=k.sig?SK[k.el]:FM[k.form].make(k.p,k);casts.push(c);while(casts.length>MAXC){let i=casts.findIndex(q=>q.main);casts.splice(i<0?0:i,1)}return c},
  clear(W){casts.length=0;for(const p of pool)p.on=false;Wcur=W},
  step(W,dt){if(W!==Wcur)G.Vfx.clear(W);T0+=dt;const p=W.player;for(let i=casts.length-1;i>=0;i--){const c=casts[i];
    if(p&&(c.follow||c.t<c.K.hs[0]-.02)&&!c.fixed){const m=p.x-c.ox;c.ox=p.x;c.oz=p.z;if(c.follow)c.tx+=m*0}
-   if(c.target&&!c.target.dead&&c.t<(/field|wall/.test(c.K.form)?c.K.hs[0]:c.K.h)){c.tx=c.target.x;c.tz=c.target.z;c.dx=max(c.mn,(c.tx-c.ox)*c.fr.dir/c.s);if(c.K.form!=='chain')c.dum.x+=(c.dx-c.dum.x)*min(1,dt*18)}
+   if(c.target&&!c.target.dead&&c.t<(/field|wall/.test(c.K.form)?c.K.hs[0]:c.K.h)){c.tx=c.target.x;c.tz=c.target.z;if(c.aim){const u=c.tx-c.ox,v=c.tz-c.oz;if(!c.aim.rail){if(hypot(u,v)>8)aimAt(c,atan2(v,u));c.dx=max(c.mn,hypot(u,v)/c.s)}}else c.dx=max(c.mn,(c.tx-c.ox)*c.fr.dir/c.s);if(c.K.form!=='chain')c.dum.x+=(c.dx-c.dum.x)*min(1,dt*18)}
    enter(c,W);const n=max(1,ceil(dt*c.rate/.02));for(let j=0;j<n;j++){t+=dt*c.rate/n;posture();if(K.fx.dx)dum.ox=0;K.fx.tick(t,dt*c.rate/n)}if(K.p.boom&&K.form==='curse'&&t>=K.T-.42&&!J.B){J.B=1;spray(K.el,TX(),1.4,24,0,TAU,4,15,.3,.36)}leave(c);if(t>=K.T)casts.splice(i,1)}
   for(const q of pool)if(q.on)stepP(q,dt)},
+ // 2 full, 1 smaller, 0 smaller still and without glow; it steps down by itself under about 40 frames a second
+ get detail(){return lvl},set detail(v){lvl=cl(v|0,0,2);avgD=14;fit()},stats:()=>({casts:casts.length,verts:vn,particles:pool.filter(p=>p.on).length}),
  busy:()=>casts.length>0||pool.some(p=>p.on),
- // layer 0 goes under the fighters, 1 over them
- draw(ctx,W,layer){if(W!==Wcur||!gl||gl.isContextLost())return;if(!layer){const now=performance.now();if(W2){avgD+=((now-W2)-avgD)*.04;if(avgD>24&&lvl>0&&casts.length){lvl--;avgD=14;fit()}}W2=now}if(!layer&&VV.h!==G.VIEW.h){VV.h=G.VIEW.h;fit()}if(!G.Vfx.busy()&&!W.helpers.length)return;vn=0;
-  for(const c of casts){enter(c,W);posture();if(!layer){lights=[];K.fx.lit(t);for(const l of lights){const e=EL[EL.findIndex(q=>q.L===l[4])];if(l[1]>4.6)continue;for(const[q,a]of[[1.25,.10],[.72,.13]]){FR.flat=c.flat!=null?c.flat:l[0]>c.dx*.5?1:0;pen(e.M,e.M,0,2,min(.3,a*l[3]));fan(l[0],0,ell(l[0],0,l[2]*q,l[2]*q*.42,26))}}}
-   frame(c,W);GA=layer?(c.main?.85:1)*(K.p.pillar?.26:VEIL[K.form]||1):1;K.fx.draw(t,!!layer);CL=null;GA=1;leave(c)}
-  if(layer)for(const h of W.helpers){const g=GEM[(h.gem.id||'').slice(-3)];if(!g)continue;const[x,y]=G.toScreen(W,h.x,h.z,h.y);FR={s:UN,dir:1,sx:x,sy:y,dx:1,dy:0};const f=W.player?W.player.face:1,n=g.p.pr==='clone'?'spirit':g.p.pr||g.p.op||'spirit',up=/sword|katana/.test(n)?-PI/2:0;for(let i=0;i<7;i++){const a=h.a*2.2+i/7*TAU;ink(g.el,.4,.74);line(cos(a)*.34,sin(a)*.34,cos(a)*.5,sin(a)*.5,0,0,.035)}prop(n,0,0,f<0&&!up?PI:up,.42,g.el,1,0,f<0&&!up?-1:1)}
-  for(const p of pool)if(p.on&&(p.back?0:1)===layer&&p.fr){FR=p.fr;drawP(p)}FR=null;if(!vn)return;paint(layer);ctx.drawImage(cv,0,0,VV.w,VV.h)}};
-function fit(){const q=[.42,.72][lvl];cv.width=round(VV.w*q);cv.height=round(VV.h*q);sizeT(tFx,cv.width,cv.height);let a=cv.width,b=cv.height;chain.forEach(c=>{a=max(2,a/2);b=max(2,b/2);sizeT(c,a,b,true)})}
-function paint(layer){gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferSubData(gl.ARRAY_BUFFER,0,F.subarray(0,vn*ST));gl.bindVertexArray(vao);gl.enable(gl.BLEND);gl.clearColor(0,0,0,0);to(tFx);gl.clear(gl.COLOR_BUFFER_BIT);
+ // layer 0 goes under the fighters, 1 over them. 'mid' goes right before the hero (set midLayer = true to use it):
+ // aimed up the screen, an effect lies behind the hero but still over the foes there. Without midLayer it joins layer 0
+ midLayer:false,
+ draw(ctx,W,layer){if(W!==Wcur||!gl||gl.isContextLost())return;if(!layer){const now=performance.now();if(W2&&now-W2<250){avgD+=((now-W2)-avgD)*.04;if(avgD>24&&lvl>0&&casts.length){lvl--;avgD=14;fit()}}W2=now}if(!layer&&(VV.h!==G.VIEW.h||VV.w!==G.VIEW.w)){VV.h=G.VIEW.h;VV.w=G.VIEW.w;fit()}if(!G.Vfx.busy()&&!W.helpers.length)return;const mid=layer==='mid';if(mid&&(!G.Vfx.midLayer||!casts.some(c=>c.aim)&&!pool.some(p=>p.on&&p.am&&p.am.bk===2)))return;vn=0;
+  const LT=[[1.25,.10],[.72,.13]];
+  for(const c of casts){if(mid&&!(c.aim&&c.aim.up))continue;enter(c,W);posture();if(!layer){lights=[];K.fx.lit(t);const fm=AM;for(const l of lights){const e=EL[EL.findIndex(q=>q.L===l[4])];if(l[1]>4.6)continue;if(CA){WANT=0;const dk=/[arv]/.test(fm.k)||fm.a||K.form==='leap'&&t<K.h||fm.k==='h'&&l[0]-SX()>.6;AM=Object.assign({},dk?Mup(l[0]):fm,{k:'x',bk:0})}for(const[q,a]of LT){if(!CA)FR.flat=c.flat!=null?c.flat:l[0]>c.dx*.5?1:0;pen(e.M,e.M,0,2,min(.3,a*l[3]));fan(l[0],0,ell(l[0],0,l[2]*q,l[2]*q*(CA?CA.ky:.42),26))}}AM=fm}
+   frame(c,W);const pass=(fr,want)=>{WANT=want;FT=fr;if(CA)setMode();GA=fr?(c.main?.85:1)*(K.p.pillar?.26:VEIL[K.form]||1):1;K.fx.draw(t,fr);CL=null;GA=1};
+   if(CA){if(mid)pass(true,2);else{pass(!!layer,layer?1:0);if(!layer&&CA.up&&!G.Vfx.midLayer)pass(true,2)}FT=true;WANT=1}else pass(!!layer,1);leave(c)}
+  if(layer===1)for(const h of W.helpers){const g=GEM[(h.gem.id||'').slice(-3)];if(!g)continue;const[x,y]=G.toScreen(W,h.x,h.z,h.y);FR={s:UN,dir:1,sx:x,sy:y,dx:1,dy:0};const f=W.player?W.player.face:1,n=g.p.pr==='clone'?'spirit':g.p.pr||g.p.op||'spirit',up=/sword|katana/.test(n)?-PI/2:0;for(let i=0;i<7;i++){const a=h.a*2.2+i/7*TAU;ink(g.el,.4,.74);line(cos(a)*.34,sin(a)*.34,cos(a)*.5,sin(a)*.5,0,0,.035)}prop(n,0,0,f<0&&!up?PI:up,.42,g.el,1,0,f<0&&!up?-1:1)}
+  const my=mid?2:layer;for(const p of pool)if(p.on&&p.fr){let b=p.back?0:p.am?p.am.bk||1:1;if(b===2&&!G.Vfx.midLayer)b=0;if(b!==my)continue;if(p.am){AM=partMode(p);WANT=AM.bk;drawP(p);AM=null;WANT=1}else{FR=p.fr;drawP(p)}}FR=null;if(!vn)return;paint(mid?1:layer);
+  const x=BX[0],y=BX[1],w=BX[2]-x,h=BX[3]-y;if(w<1||h<1)return;const kx=VV.w/cv.width,ky=VV.h/cv.height;ctx.drawImage(cv,x,y,w,h,x*kx,y*ky,w*kx,h*ky)}};
+function fit(){const q=[.36,.5,.72][lvl];cv.width=round(VV.w*q);cv.height=round(VV.h*q);sizeT(tFx,cv.width,cv.height);let a=cv.width,b=cv.height;chain.forEach(c=>{a=max(2,a/2);b=max(2,b/2);sizeT(c,a,b,true)})}
+// only the part of the picture that holds something is blurred and copied: most casts cover a small piece of the screen
+const BX=[0,0,0,0];function bounds(){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0,n=vn*ST;i<n;i+=ST){const x=F[i],y=F[i+1];if(x<a)a=x;if(x>c)c=x;if(y<b)b=y;if(y>d)d=y}const kx=cv.width/VV.w*UN,ky=cv.height/VV.h*UN,m=46;BX[0]=max(0,floor(a*kx-m));BX[2]=min(cv.width,floor(c*kx+m)+1);BX[1]=max(0,floor(-d*ky-m));BX[3]=min(cv.height,floor(-b*ky+m)+1)}
+const sci=o=>{const k=o.w/cv.width,q=o.h/cv.height,x=floor(BX[0]*k),y=floor((cv.height-BX[3])*q);gl.scissor(x,y,max(1,ceil((BX[2]-BX[0])*k)+1),max(1,ceil((BX[3]-BX[1])*q)+1))};
+function paint(layer){bounds();if(BX[2]<=BX[0]||BX[3]<=BX[1])return;const on=()=>gl.enable(gl.SCISSOR_TEST),off=()=>gl.disable(gl.SCISSOR_TEST),wipe=o=>{off();to(o);gl.clear(gl.COLOR_BUFFER_BIT);sci(o||tFx);on()};
+ gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferSubData(gl.ARRAY_BUFFER,0,F.subarray(0,vn*ST));gl.bindVertexArray(vao);gl.enable(gl.BLEND);gl.clearColor(0,0,0,0);wipe(tFx);
  const v0=V;V={cx:VV.w/UN/2,cy:-VV.h/UN/2,w:VV.w/UN,h:VV.h/UN};flushTo(shape,0,vn,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);V=v0;gl.disable(gl.BLEND);
- let src=tFx;gl.useProgram(downP.p);chain.forEach((c,i)=>{to(c);useT(0,src,downP.u.t);gl.uniform2f(downP.u.s,1/src.w,1/src.h);gl.uniform1f(downP.u.k,i?0:1);quad();src=c});
- gl.useProgram(upP.p);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);for(let i=chain.length-1;i>0;i--){to(chain[i-1]);useT(0,chain[i],upP.u.t);gl.uniform2f(upP.u.s,.5/chain[i].w,.5/chain[i].h);gl.uniform1f(upP.u.k,.62);quad()}gl.disable(gl.BLEND);
- to(null);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(outP.p);useT(0,tFx,outP.u.t);useT(1,chain[0],outP.u.g);gl.uniform1f(outP.u.k,layer?.62:.45);quad()}
+ if(lvl){let src=tFx;gl.useProgram(downP.p);chain.forEach((c,i)=>{wipe(c);useT(0,src,downP.u.t);gl.uniform2f(downP.u.s,1/src.w,1/src.h);gl.uniform1f(downP.u.k,i?0:1);quad();src=c});
+ gl.useProgram(upP.p);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);for(let i=chain.length-1;i>0;i--){to(chain[i-1]);sci(chain[i-1]);useT(0,chain[i],upP.u.t);gl.uniform2f(upP.u.s,.5/chain[i].w,.5/chain[i].h);gl.uniform1f(upP.u.k,.62);quad()}gl.disable(gl.BLEND)}
+ wipe(null);gl.useProgram(outP.p);useT(0,tFx,outP.u.t);useT(1,chain[0],outP.u.g);gl.uniform1f(outP.u.k,!lvl?0:layer?.62:.45);quad();off()}
 const round=Math.round;
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();G.Vfx.ok=false;casts.length=0});
 fit();
