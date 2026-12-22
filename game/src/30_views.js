@@ -10,7 +10,7 @@
     constructor(o, tint) {
       this.h = new (H().Hero)(o); this.h.trail = false; this.anim = 'idle'; this.tint = tint || null; if (tint) { this.h.lite = true; this.h.light = tint; } this.T = {};
     }
-    set(o) { this.h.set(o); this.T = {}; return this; }
+    set(o) { this.h.set(o); this.T = {}; this.key = null; return this; }
     // natural length and the moments a swing lands, for timing the damage
     info(name) { const c = CLIP[name]; return this.T[name] || (this.T[name] = c ? { dur: this.h.natural(c), hits: this.h.hitTimes(c, this.h.natural(c)).map(q => q.t) } : { dur: 1, hits: [] }); }
     play(name, o) { this.anim = name; if (name === 'run') this.h.play('run', { speed: 240 * ((o && o.rate) || 1) }); else if (name === 'idle_gd') this.h.play('ready'); else this.h.play(CLIP[name] || 'idle'); }
@@ -23,9 +23,31 @@
     // the drawing keeps its own clock: the fight steps 60 times a second, a frame is drawn less often on a slow phone
     update(dt, vx, vz) { this.pend = (this.pend || 0) + dt; this.v = vx == null ? null : [vx, vz]; }
     flush() { const d = this.pend; if (!d) return; this.pend = 0; if (this.v) this.h.update(d, this.v[0], this.v[1]); else this.h.update(d); }
-    draw(g, sx, sy, s) { this.flush(); this.h.draw(g, sx, sy, s); }
+    draw(g, sx, sy, s) { this.flush(); if (!G.thrift || !this.kept(g, sx, sy, s)) this.h.draw(g, sx, sy, s); }
+    // on a slow device (58_draw.js sets G.thrift) a knight comes from pictures made once: 12 a second, 8 directions. A
+    // picture that is missing is made when there is time for it; until then a neighbour stands in
+    kept(g, sx, sy, s) {
+      const A = H(), h = this.h, c = h.clip; if (A.renderer(h.force).soft || !c) return false;      // the software renderer keeps its own
+      const n = frames(c), i = c.loop ? Math.floor(c.t / c.T * n) % n : Math.min(n - 1, Math.floor(c.t / c.T * n)), a = ((Math.round(h.dir / G.TAU * DIRS) % DIRS) + DIRS) % DIRS, k = Math.min(A.UNIT * s, 3), id = this.shelf(k) + c.name;
+      let e = KEPT.get(id + i + '|' + a); if (!e && spare(4)) e = this.keep(id, c, n, i, a, k);
+      if (!e) for (const [di, da] of NEAR) { e = KEPT.get(id + ((i + di + n) % n) + '|' + ((a + da + DIRS) % DIRS)); if (e) break; } if (!e) e = this.keep(id, c, n, i, a, k); if (!e) return false;
+      const q = A.UNIT * s / k; g.drawImage(e.cv, sx + e.x * q, sy + e.y * q, e.cv.width * q, e.cv.height * q); return true;
+    }
+    shelf(k) { if (!this.key) this.key = JSON.stringify([this.h.look, this.tint]); return this.key + k.toFixed(2) + (this.h.light ? this.h.light.color : '') + '|'; }
+    keep(id, c, n, i, a, k) {
+      const h = this.h, d = h.dir, t = c.t; let r; h.dir = a / DIRS * G.TAU; c.t = (i + 0.5) / n * c.T; try { r = H().renderer(h.force).render(h.build(h.raw(c, c.t), true), h.pal, k, h.amb()); } catch (x) { return null; } finally { h.dir = d; c.t = t; }
+      const cv = document.createElement('canvas'); cv.width = Math.max(1, r.w); cv.height = Math.max(1, r.h); cv.getContext('2d').drawImage(r.cv, r.sx, r.sy, r.w, r.h, 0, 0, r.w, r.h); const e = { cv, x: r.x, y: r.y }; if (KEPT.size > 900) KEPT.delete(KEPT.keys().next().value); KEPT.set(id + i + '|' + a, e); return e;
+    }
   }
-  G.Knight = Knight;
+  // the common moves made ahead, while a travel screen is up; stops when the time is used up
+  G.keepAhead = async (kn, s, ms) => {
+    const h = kn.h, A = H(), t0 = performance.now(), k = Math.min(A.UNIT * s, 3); if (A.renderer(h.force).soft) return; const was = h.clip;
+    for (const m of ['run', 'idle_gd', 'attack1', 'attack2', 'attack3', 'cast', 'idle']) { kn.play(m); const c = h.clip, n = frames(c), id = kn.shelf(k) + c.name; for (let a = 0; a < DIRS; a++) for (let i = 0; i < n; i++) { if (KEPT.has(id + i + '|' + a)) continue; kn.keep(id, c, n, i, a, k); if (performance.now() - t0 > ms) { h.clip = was; return; } } await new Promise(r => setTimeout(r, 0)); }
+    h.clip = was;
+  };
+  const DIRS = 8, frames = c => Math.max(1, Math.min(14, Math.round(c.T * 12)));
+  const NEAR = [[1, 0], [-1, 0], [2, 0], [-2, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [3, 0], [-3, 0]]; let since = 0; const spare = n => ++since >= n && ((since = 0), true);
+  const KEPT = new Map(); G.Knight = Knight;
 
   // what the hero looks like: the sin's knight, the weapon in hand, and clothes by what is worn: heavy plate is a
   // knight's, light leather a samurai's, a hunter's coat a cowboy's; robes and plain clothes keep the sin's own outfit

@@ -88,7 +88,7 @@
     const list = el('div', { class: 'duns' });
     for (const d of G.MON.dungeons) {
       const open = d.no <= (pl.cleared || 0) + 1, boss = G.MON.monsters.find(m => m.dungeon === d.no && m.kind === 'boss'), done = d.no <= (pl.cleared || 0), th = G.THEMES[d.no], low = open && pl.level < d.lv[0] - 2;
-      list.append(el('div', { class: 'dun' + (open ? '' : ' locked') + (done ? ' done' : ''), style: `background:linear-gradient(150deg, ${th[0]}, ${th[1]} 75%)` }, el('div', { class: 'dno' }, d.no), el('h3', {}, d.name), el('p', {}, 'บาป' + d.sin + ' · Lv ' + d.lv[0] + '–' + d.lv[1]), el('p', { class: 'boss' }, boss.name + ' Lv ' + d.lv[1]),
+      list.append(el('div', { class: 'dun' + (open ? '' : ' locked') + (done ? ' done' : ''), style: `background:linear-gradient(150deg, ${th[0]}, ${th[1]} 75%)` }, el('div', { class: 'dno' }, d.no), el('h3', {}, d.name), el('p', {}, 'บาป' + d.sin + ' · Lv ' + d.lv[0] + '–' + d.lv[1]), el('p', { class: 'boss' }, 'บอส ' + boss.name),
         open ? el('button', { class: 'primary', onclick: () => G.startRun(d.no, UI.difIndex || 0) }, done ? 'ลงอีกครั้ง' : 'เข้าดัน') : el('span', { class: 'dim' }, 'ปราบบอสดันก่อนหน้าก่อน'), low ? el('p', { class: 'warn' }, 'เลเวลคุณต่ำกว่าดันนี้ มอนจะแรงมาก') : null));
     }
     if ((pl.cleared || 0) >= 7) list.append(pitCard(pl));
@@ -100,8 +100,8 @@
   }
   UI.gate = no => {
     const pl = G.pl, d = G.dunInfo(no), m = G.MON.monsters.filter(q => q.dungeon === no), boss = m.find(q => q.kind === 'boss'), set = G.D.sets.find(s => s.sin === d.sin), redo = () => UI.gate(no);
-    UI.modal(d.name, [el('p', {}, 'บาป' + d.sin + ' · Lv ' + d.lv[0] + '–' + d.lv[1] + (pl.level < d.lv[0] - 2 ? ' ' : '')), pl.level < d.lv[0] - 2 ? el('p', { class: 'warn' }, 'เลเวลคุณ ' + pl.level + ' ต่ำกว่าดันนี้ มอนจะแรงมาก') : null, el('p', { class: 'dim' }, d.mood),
-      el('p', {}, el('b', {}, 'บอส '), boss.name + ' Lv ' + d.lv[1], el('br'), el('span', { class: 'dim' }, (G.MON.bosses[boss.name] || {}).sin_mech || '')), set ? el('p', { class: 'dim small' }, 'ของเซ็ตจากบอส: ' + set.name) : null, el('div', {}, difRow(pl, redo)),
+    UI.modal(d.name, [el('p', {}, 'บาป' + d.sin + ' · Lv ' + d.lv[0] + '–' + d.lv[1] + ''), pl.level < d.lv[0] - 2 ? el('p', { class: 'warn' }, 'เลเวลคุณ ' + pl.level + ' ต่ำกว่าดันนี้ มอนจะแรงมาก') : null, el('p', { class: 'dim' }, d.mood),
+      el('p', {}, el('b', {}, 'บอส '), boss.name + ' (Lv ' + G.monLevelFor(no, pl.level, true) + ')', el('br'), el('span', { class: 'dim' }, (G.MON.bosses[boss.name] || {}).sin_mech || '')), set ? el('p', { class: 'dim small' }, 'ของเซ็ตจากบอส: ' + set.name) : null, el('div', {}, difRow(pl, redo)),
       el('button', { class: 'primary big', onclick: () => { UI.closeModal(); G.startRun(no, UI.difIndex || 0); } }, 'เข้าดัน')]);
   };
   UI.pitGate = () => UI.modal('หลุมดาวตก', [pitCard(G.pl)]);
@@ -209,7 +209,7 @@
     const ev = run ? run.name + '|' + run.goal : W.pit && !W.pitBoss ? 'pit' : ''; if (ev !== R.evK) { R.evK = ev; R.event.hidden = !ev; R.event.innerHTML = ''; if (ev) { R.eT = el('span'); R.eI = el('i'); R.event.append(el('b', {}, run ? run.name : 'หลุมดาวตก ระดับ ' + W.run.pit), el('span', { class: 'goal' }, run ? run.goal : 'ฆ่าให้เต็มแถบ แล้วผู้เฝ้าหลุมจะมา'), el('div', { class: 'eb' }, R.eI), R.eT); } }
     if (run) { R.eI.style.width = (run.total ? G.clamp(run.left / run.total, 0, 1) * 100 : 0).toFixed(0) + '%'; txt(R.eT, (run.need ? run.n + '/' + run.need + ' · ' : '') + Math.max(0, Math.ceil(run.left)) + ' วิ'); }
     else if (ev) { const left = Math.max(0, W.pit.time - (W.run.pitTime || 0)); R.eI.style.width = (W.pit.progress * 100).toFixed(1) + '%'; txt(R.eT, Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0')); }
-    const d = W.map && G.dunInfo(W.map.dungeon), n = W.asleep ? W.asleep.length : 0; txt(R.place, W.kind === 'town' ? 'เมืองรอยดาว' : W.kind === 'dummy' ? 'ลานซ้อม' : b ? '' : d.name + (W.kind === 'boss' || W.pitBoss ? ' · ห้องบอส' : ' · ชั้น ' + W.floor)); if (n && R.prog) R.prog.style.width = ((W.cleared || 0) / n * 100).toFixed(1) + '%'; if (R.prog) R.prog.parentNode.hidden = !n || !!b;
+    const d = W.map && G.dunInfo(W.map.dungeon), n = W.asleep ? W.asleep.length : 0; txt(R.place, W.kind === 'town' ? 'เมืองรอยดาว' : W.kind === 'dummy' ? 'ลานซ้อม' : b ? '' : d.name + (W.kind === 'boss' || W.pitBoss ? ' · ห้องบอส' : ' · ชั้น ' + W.floor)); if (n && R.prog) R.prog.style.width = ((W.cleared || 0) / n * 100).toFixed(1) + '%'; if (R.prog.parentNode) R.prog.parentNode.hidden = !n || !!b;
     const s = G.spotHere(W), way = W.exitT > 0 || (W.bossDead && W.exit && W.kind !== 'town' && G.dd(p.x, p.z, W.exit.x, W.exit.y) < 200) ? null : s, key = way ? way.id + way.type : ''; if (key !== R.useK) { R.useK = key; R.use.hidden = !way; if (way) { R.use.textContent = W.safe ? way.name : VERB[way.type] + ' ' + way.name; R.use.classList.toggle('locked', !!way.locked); } }
     if (W.bossDead && !R.home) { R.home = el('button', { class: 'use home', onclick: () => { if (!W.over) W.over = W.pitBoss ? { win: true, pit: true } : { win: true, boss: true }; } }, 'กลับเมืองพร้อมของ'); $('#hud').append(R.home); UI.say('ปราบแล้ว! เก็บของแล้วเดินออกทางประตู'); }
   }

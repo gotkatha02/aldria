@@ -72,3 +72,12 @@
 #town .hdr .back { margin-left: auto; } .center { text-align: center; } label.vol { display: grid; grid-template-columns: 4em 1fr; align-items: center; } .bslot { padding: 0; min-width: 0; } .eslot .bslot { width: 54px; margin: 0 auto; }
 @media (max-width: 700px) { #create .sins { grid-template-columns: repeat(4, 1fr); } #create .pick { grid-template-columns: 1fr; } #create .knight { height: 32vh; } }
 @media (orientation: portrait) and (max-width: 760px) { body.playing.intown #rotate { display: none; } body.intown #hud .mini { width: 108px; height: 68px; } body.intown #hud .mid { top: 92px; } }
+
+/* the header of the pages: gold, help and the way back always in the same corner */
+#town .hdr .who { order: 0; } #town .hdr .xpbar { order: 1; } #town .hdr .money { order: 2; } #town .hdr .helpb { order: 3; } #town .hdr .back { order: 4; margin-left: 0; } #town .hdr .money { margin-left: auto; }
+.row.tokens { border-top: 1px solid var(--line); padding: 8px 0; margin: 0; flex-wrap: wrap; } .row.tokens b { min-width: 13em; }
+@media (max-height: 520px) {
+  #town .panel { margin: 0 auto; border-radius: 0 0 18px 18px; border-top: 0; padding-top: 6px; } #town .hdr { top: 6px; gap: 10px; } #town .hdr .who { display: none; } #town .hdr .back { padding: 8px 16px; } #town .tabs { margin: 0 262px 6px 0; }
+  #create .body { padding: 6px 0; } #create .sin { padding: 5px 2px; gap: 2px; font-size: 14px; flex-direction: row; justify-content: center; } #create .sin i { width: 14px; height: 14px; border-width: 2px; } #create .pick { grid-template-columns: minmax(170px, 30vw) 1fr; margin: 8px 0 0; gap: 14px; } #create .knight { height: calc(100vh - 78px); }
+  #create .sininfo { font-size: 14.5px; line-height: 1.35; padding-bottom: 54px; } #create .sininfo h2 { font-size: 21px; } #create .style { padding: 6px 12px; } #create .gemrow { gap: 4px 10px; } #create .gemchip { font-size: 13px; } #create .body > .row.end { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: 8px; margin: 0; } #create .row.end .big { padding: 10px 26px; font-size: 18px; }
+}

@@ -77,6 +77,6 @@
       el('div', { class: 'row' }, el('span', {}, 'อาวุธ '), types, el('button', { disabled: poor(S, c) ? 'disabled' : null, onclick: () => { const r = sys.shop(S, SL.w, types.value); if (done(pl, r, r.ok ? 'ได้ ' + r.item.name : '')) { G.sfx('pickup'); redo(); } } }, 'ซื้อ')),
       el('div', { class: 'row' }, ...[SL.h, SL.t, SL.b, SL.a, SL.s].filter(s => s !== SL.s || sys.usesShield(w)).map(s => buy(s, line, () => sys.shop(S, s, s === SL.h || s === SL.s ? null : line), c, slotName(s)))),
       el('h3', {}, 'แลกของเซ็ตบอสด้วยตรา'), el('p', { class: 'dim' }, 'ปราบบอสได้ตราของบาปนั้นทุกครั้ง'));
-    for (const s of sys.D.sets) { const have = S.tokens[s.sin] || 0; body.append(el('div', { class: 'row seal' }, el('b', {}, s.name), el('span', { class: 'dim' }, 'ตรา' + s.sin + ' ' + have), ...sys.SET_SLOTS.map(k => { const q = sys.costs.exchange(s.sin, k); return buy(k, null, () => sys.exchange(S, s.sin, k, k === SL.w ? types.value : k === SL.h ? null : line), q, slotName(k) + ' ' + q.token.n); }))); }
+    for (const s of sys.D.sets) { const have = S.tokens[s.sin] || 0; body.append(el('div', { class: 'row tokens' }, el('b', {}, s.name), el('span', { class: 'dim' }, 'ตรา' + s.sin + ' ' + have), ...sys.SET_SLOTS.map(k => { const q = sys.costs.exchange(s.sin, k); return buy(k, null, () => sys.exchange(S, s.sin, k, k === SL.w ? types.value : k === SL.h ? null : line), q, slotName(k) + ' ' + q.token.n); }))); }
   };
 })();

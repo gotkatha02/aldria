@@ -65,7 +65,7 @@
   let going = 0;
   const travel = async (title, sub, fn) => {
     const me = ++going, box = document.getElementById('load'), bar = box.querySelector('i'); box.querySelector('b').textContent = title; box.querySelector('span').textContent = sub || ''; bar.style.width = '0'; box.hidden = false; G.paused = true; await paint();
-    try { await fn(f => { bar.style.width = Math.round(f * 100) + '%'; }); } finally { if (me === going) { await paint(); box.hidden = true; } }
+    try { await fn(f => { bar.style.width = Math.round(f * 100) + '%'; }); if (G.thrift && G.knight && G.stageR) await G.keepAhead(G.knight, G.stageR.s, 2600); } finally { if (me === going) { await paint(); box.hidden = true; } }
   };
   const paint = () => new Promise(r => { let n = 0; const go = () => { if (!n++) r(); }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); });
   const newRun = (no, difIndex) => {
@@ -117,7 +117,7 @@
       pl.stats.deaths++; G.save(); G.song(null);
       const btns = [G.el('button', { class: 'primary', onclick: town }, 'กลับเมือง')];
       if (W.kind === 'boss') btns.unshift(G.el('button', { onclick: () => { run.hpCarry = 1; run.stats = G.statsOf(pl); run.totals = blankTotals(); travel('ห้องบอส', '', async () => enterFloor(4)); } }, 'สู้บอสอีกครั้ง'));
-      UI.results({ title: o.reason === 'หมดเวลา' ? 'หมดเวลา' : 'พ่ายแพ้…', sub: 'ไม่เสียของ ทุกอย่างที่เก็บได้อยู่ในกระเป๋าแล้ว' + (W.kind === 'boss' ? ' · บอสอยู่เลเวลสูงสุดของดัน ลงดันซ้ำเก็บเลเวลและของก่อนก็ได้' : ''), rows: summaryRows(t), items: t.items, buttons: btns });
+      UI.results({ title: o.reason === 'หมดเวลา' ? 'หมดเวลา' : 'พ่ายแพ้…', sub: 'ไม่เสียของ ทุกอย่างที่เก็บได้อยู่ในกระเป๋าแล้ว' + (W.kind === 'boss' ? ' · บอสสูงกว่าคุณ 2 เลเวล ลงดันซ้ำเก็บของและตีบวกก่อนก็ได้' : ''), rows: summaryRows(t), items: t.items, buttons: btns });
       return;
     }
     if (o.next) {      // between floors: heal a little, carry on
@@ -160,6 +160,8 @@
     const by = Object.entries(t.dmgBy || {}).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => ['· ' + k, G.fmt(v) + ' (' + Math.round(v / Math.max(1, tot) * 100) + '%)']);
     return [['เวลา', Math.floor(t.t / 60) + ' นาที ' + Math.round(t.t % 60) + ' วิ'], ['ฆ่ามอน', t.kills], ['XP', G.fmt(t.xp) + (t.levels ? ' (เลเวลอัป ' + t.levels + ')' : '')], ['ทอง', G.fmt(t.gold)], ['ไอเท็ม', t.items.length], ...ninjaRows(t, tot), ...(by.length ? [['ดาเมจรวม', G.fmt(tot)]].concat(by) : [])];
   }
+  // straight into a floor (4 = the boss) with the hero as he is: tests and pictures
+  G.jumpTo = (no, f, difIndex) => travel(G.dunInfo(no).name, '', async prog => { await G.loadMobs(no, G.stageR ? G.stageR.s : 1.2, prog); G.run = newRun(no, difIndex); G.song('d' + no); enterFloor(f); });
   G.leaveRun = () => { if (!G.W || G.W.kind === 'town') { G.pause(false); return; } G.W.over = { win: false, left: true }; G.pause(false); G.save(); G.enterTown(); };
   // the build or the gear changed while a floor is on (pages opened from the pause menu)
   G.rebuilt = () => { const W = G.W; if (!W || !W.player || !G.run) return; const st = G.run.stats = G.statsOf(G.pl), p = W.player, k = p.hp / p.maxHp; G.setupFight(W, p, st); if (W.safe) p.auras.length = 0; p.hp = p.maxHp * k; G.refreshHero(); };
@@ -250,7 +252,7 @@
 
   G.boot = async () => {
     const canvas = document.getElementById('cv'); G.stage(canvas); size(); window.addEventListener('resize', size); setupPointer();
-    G.calm = G.store.get('aldria_calm', false) || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (G.store.get('aldria_slow', 0)) G.setThrift(1); G.calm = G.store.get('aldria_calm', false) || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
     try { await Promise.race([Promise.all([document.fonts.load('600 17px Mitr', 'ก'), document.fonts.load('17px Sarabun', 'ก')]), new Promise(r => setTimeout(r, 900))]); } catch (e) { /* system font */ }
     requestAnimationFrame(frame); UI.title(); setTimeout(() => { try { A.generate({ dungeon: 1, floor: 1, seed: 1 }); } catch (e) { /* only to warm up */ } }, 300);
   };

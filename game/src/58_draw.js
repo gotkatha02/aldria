@@ -6,15 +6,35 @@
   const V = G.VIEW, TS = (W, x, z, y) => G.toScreen(W, x, z, y), TILT = 0.5;
   let A = null, R = null, shown = null, U = 1;                       // U: how many world px one CSS px is (small screens: more)
 
-  G.stage = canvas => { A = window.AldriaMaps; R = G.stageR = new A.MapRenderer(canvas); if (G.Vfx) G.Vfx.midLayer = true; return R; };
+  G.stage = canvas => { A = window.AldriaMaps; R = G.stageR = new A.MapRenderer(canvas); const q = G.store.get('aldria_q', null); if (q != null) R.quality = lastQ = q; if (G.Vfx) G.Vfx.midLayer = true; return R; };
   G.sizeStage = (w, h, dpr) => { if (R) { R.resize(w, h, dpr); U = 1 / R.zoom; } };
   G.toFloor = (px, py) => { const q = R.toWorld(px, py); return { x: q.x, z: q.y }; };
   // the canvas in world px with the renderer's camera; at = where a figure was asked to be drawn (behind walls the
   // renderer draws figures on a sheet of its own first)
   const inView = (W, g, at) => { const s = R.s; if (at) { W.cam.x = at.x - at.sx / s; W.cam.y = at.z * TILT - at.sy / s; } else { W.cam.x = -R.ox / s; W.cam.y = -R.oy / s; } g.setTransform(s, 0, 0, s, 0, 0); };
 
+  // ------------------------------------------------------------------ slow devices
+  // G.thrift = 1: the knights come from kept pictures and the effect layers are drawn anew in turns, one a frame. It goes
+  // on after a moment under about 38 frames a second (before the renderer gives up resolution), and is tried off again once after a quiet while
+  let lastQ = -1, avg = 16, slowT = 0, fastT = 0, tries = 0, turn = 0; const LAYER = {}; G.thrift = 0;      // remembered for the next visit
+  G.setThrift = n => { G.thrift = n; if (G.Vfx) { G.Vfx.midLayer = !n; G.Vfx.detail = n ? 0 : 1; } slowT = fastT = 0; if (G.store) G.store.set('aldria_slow', n); };
+  function watch(real) {
+    const ms = real * 1000; if (!(ms > 0) || ms > 240 || G.thriftFixed) return; avg += (ms - avg) * 0.06;
+    if (R.quality !== lastQ) { lastQ = R.quality; G.store.set('aldria_q', lastQ); }       // the renderer picks its own resolution; start there next time
+    slowT = avg > 26 ? slowT + real : 0; fastT = avg < 18.5 ? fastT + real : 0; if (!G.thrift && slowT > 0.7) G.setThrift(1); else if (G.thrift && fastT > 20 && tries < 2) { tries++; G.setThrift(0); }
+  }
+  function effects(W, g, id) {
+    if (!G.thrift) { G.Vfx.draw(g, W, id); return; } if (id === 'mid') return;
+    const L = LAYER[id] || (LAYER[id] = { cv: document.createElement('canvas') }), w = R.cv.width, h = R.cv.height; if (!L.g) L.g = L.cv.getContext('2d');
+    if (turn % 2 === id || L.cv.width !== w || L.cv.height !== h) {
+      if (L.cv.width !== w || L.cv.height !== h) { L.cv.width = w; L.cv.height = h; } else if (L.any) { L.g.setTransform(1, 0, 0, 1, 0, 0); L.g.clearRect(0, 0, w, h); }
+      L.any = G.Vfx.busy() || W.helpers.length > 0; L.x = W.cam.x; L.y = W.cam.y; if (L.any) { L.g.setTransform(R.s, 0, 0, R.s, 0, 0); G.Vfx.draw(L.g, W, id); }
+    }
+    if (L.any) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(L.cv, Math.round((L.x - W.cam.x) * R.s), Math.round((L.y - W.cam.y) * R.s)); g.restore(); }
+  }
+
   G.drawWorld = (W, dt, real) => {
-    const p = W.player; if (!R || !p || !W.map) return;
+    const p = W.player; if (!R || !p || !W.map) return; watch(real); turn++;
     if (shown !== W) { shown = W; R.setMap(W.map, W.fog); W.mini = new A.Minimap(W.map, W.fog); }
     const sh = W.cam.shake, dx = sh > 0 && !G.calm ? (Math.random() - 0.5) * sh : 0, dy = sh > 0 && !G.calm ? (Math.random() - 0.5) * sh * 0.7 : 0;
     W.frameDt = dt; W.lateMid = false; U = 1 / R.zoom; R.cam.x += dx; R.cam.y += dy; V.w = R.cv.width / R.s; V.h = R.cv.height / R.s;
@@ -43,7 +63,7 @@
     for (const a of W.allies) if (!a.dead) { const [x, y] = TS(W, a.x, a.z), c = a.spirit ? '#7fe8a0' : '#8a4aff'; g.fillStyle = G.rgba(c, 0.3); g.beginPath(); g.ellipse(x, y, 34, 17, 0, 0, G.TAU); g.fill(); }
     for (const l of W.loot) if (l.item && l.t >= 0) { const [x, y] = TS(W, l.x, l.z), c = G.RARITY[l.item.rar].col, q = 0.5 + 0.5 * Math.sin(l.t * 4); g.fillStyle = G.rgba(c, 0.22 + 0.14 * q); g.beginPath(); g.ellipse(x, y, 26, 13, 0, 0, G.TAU); g.fill(); }
     arrows(W, g);
-    if (G.Vfx && G.Vfx.ok) G.Vfx.draw(g, W, 0);
+    if (G.Vfx && G.Vfx.ok) effects(W, g, 0);
   }
   function bubbles(g, W, zn, a) {
     const n = 5, [x, y] = TS(W, zn.x, zn.z); g.fillStyle = G.rgba(G.mix(zn.col || '#8fd04a', '#ffffff', 0.3), 0.7 * a); g.strokeStyle = G.rgba(G.mix(zn.col || '#8fd04a', '#000000', 0.45), 0.8 * a); g.lineWidth = 2;
@@ -89,7 +109,7 @@
   // ------------------------------------------------------------------ figures
   function hero(W, g, sx, sy, s) {
     const p = W.player, at = { x: p.x, z: p.z, sx, sy }, tucked = g !== R.cv.getContext('2d'), fx = G.Vfx && G.Vfx.ok, dt = W.frameDt; inView(W, g, at);
-    if (fx) { if (tucked) W.lateMid = true; else G.Vfx.draw(g, W, 'mid'); inView(W, g, at); }
+    if (fx) { if (tucked) W.lateMid = true; else effects(W, g, 'mid'); inView(W, g, at); }
     const hk = p.hop ? (W.t - p.hop.t0) / p.hop.d : 2, up = hk < 1 ? Math.sin(hk * Math.PI) * p.hop.h : 0, x = sx / R.s, y = sy / R.s - up, sh = p.shields[0];
     p.flash = Math.max(0, (p.flash || 0) - dt); if (p.vanish > 0) { if (p.anim.flush) p.anim.flush(); return; }                 // inside the shadow: only the cuts are seen
     if (sh) drawShield(g, W, p, sh, x, y, false);
@@ -152,10 +172,17 @@
   // ------------------------------------------------------------------ over everyone
   const FONT = '"Mitr", "Sarabun", sans-serif';
   function word(g, t, x, y, col, size, line) { g.font = '600 ' + Math.round(size) + 'px ' + FONT; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = line || Math.max(4, size * 0.22); g.strokeStyle = 'rgba(36,18,28,.92)'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); }
+  // damage numbers repeat a lot and outlined text is slow to draw: each one is written once and kept
+  const WORDS = new Map();
+  function stamp(g, t, x, y, col, size) {
+    const q = Math.max(8, Math.round(size * R.s)), id = t + col + q; let e = WORDS.get(id);
+    if (!e) { const cv = document.createElement('canvas'), c = cv.getContext('2d'), f = '600 ' + q + 'px ' + FONT; c.font = f; const w = Math.ceil(c.measureText(t).width + q * 0.5 + 4); cv.width = w; cv.height = Math.ceil(q * 1.9); c.font = f; word(c, t, w / 2, q * 1.35, col, q); e = { cv, y: q * 1.35 }; if (WORDS.size > 300) WORDS.delete(WORDS.keys().next().value); WORDS.set(id, e); }
+    const s = R.s; g.drawImage(e.cv, x - e.cv.width / 2 / s, y - e.y / s, e.cv.width / s, e.cv.height / s);
+  }
   function top(W, g) {
     const p = W.player, fx = G.Vfx && G.Vfx.ok; g.save(); inView(W, g); const T = G.clamp(U * 0.86, 0.9, 1.7);
     if (W.dimT > 0) { W.dimT -= W.frameDt; g.fillStyle = 'rgba(10,4,26,' + (0.42 * Math.min(1, W.dimT * 3)).toFixed(3) + ')'; g.fillRect(0, 0, V.w, V.h); }
-    if (fx) { if (W.lateMid) G.Vfx.draw(g, W, 'mid'); G.Vfx.draw(g, W, 1); }
+    if (fx) { if (W.lateMid) effects(W, g, 'mid'); effects(W, g, 1); }
     for (const f of W.fx) drawFx(g, W, f);
     for (const zn of W.zones) if (zn.team === 's') drawSmoke(g, W, zn);
     const vr = W.map.mechanics.visionRadius || 1e9;
@@ -172,7 +199,7 @@
     for (const l of W.loot) if (l.item && l.t > 0.3 && !l.taken) { const [x, y] = TS(W, l.x, l.z); word(g, l.item.name, x, y - 46, G.RARITY[l.item.rar].col, 14 * T, 4); }
     for (const n of W.nums) {
       const [x, y] = TS(W, n.x, n.z, n.y); if (x < -60 || x > V.w + 60) continue; const a = 1 - Math.max(0, (n.t - n.life * 0.6) / (n.life * 0.4)), sc = n.t < 0.08 ? 1 + (0.08 - n.t) * 6 : 1; g.globalAlpha = a;
-      if (n.big) { drawReactionName(g, n, x, y); continue; } word(g, n.text, x, y, n.col, n.size * sc * T);
+      if (n.big) { drawReactionName(g, n, x, y); continue; } if (sc > 1) { g.save(); g.translate(x, y); g.scale(sc, sc); stamp(g, n.text, 0, 0, n.col, n.size * T); g.restore(); } else stamp(g, n.text, x, y, n.col, n.size * T);
     }
     g.globalAlpha = 1; g.restore();
   }
