@@ -8,6 +8,12 @@ G.smooth = t => t * t * (3 - 2 * t);
 G.easeOut = t => 1 - (1 - t) * (1 - t);
 G.dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
 G.TAU = Math.PI * 2;
+// modules of the other folders (maps, monsters, knights, items): script tags in the browser, files in node
+G.lib = (name, file) => {
+  const g = typeof globalThis !== 'undefined' ? globalThis : window;
+  if (!g[name] && typeof module !== 'undefined' && module.exports && typeof require === 'function') g[name] = require(file);
+  return g[name] || null;
+};
 
 // mulberry32: small seeded random (runs, drops and tests are repeatable with a seed)
 G.makeRng = seed => {
@@ -40,7 +46,7 @@ G.fmt = v => {
   if (a >= 1e9) return (v / 1e9).toFixed(a >= 1e10 ? 0 : 1) + 'B';
   if (a >= 1e6) return (v / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M';
   if (a >= 1e4) return (v / 1e3).toFixed(a >= 1e5 ? 0 : 1) + 'k';
-  if (a >= 100) return Math.round(v).toLocaleString('en-US');
+  if (a >= 100) { const n = String(Math.round(a)); return (v < 0 ? '-' : '') + (n.length > 3 ? n.slice(0, -3) + ',' + n.slice(-3) : n); }
   if (a >= 10 || Number.isInteger(v)) return v.toFixed(0);
   return v.toFixed(a >= 1 ? 1 : 2);
 };
@@ -67,6 +73,10 @@ G.el = (tag, attrs, ...kids) => {
   return e;
 };
 G.esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// what happens in the game, told once to whoever listens (57_events.js): G.listen((what, data) => …)
+G.ears = []; G.listen = f => { G.ears.push(f); return f; };
+G.tell = (what, d) => { for (const f of G.ears) { try { f(what, d || {}); } catch (e) { console.error(e); } } };
 
 // colour helpers
 G.hex2rgb = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join(''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
