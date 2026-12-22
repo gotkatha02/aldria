@@ -10,6 +10,18 @@
   const taper = (p, pts, c, o) => { o = o || {}; const q = spline(pts, o.n || 5), L = [], R = [], M = []; q.forEach(([x, y, w], i) => { const a = q[max(0, i - 1)], b = q[min(q.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, h = max(0.3, w / 2); M.push([x, y]); L.push([x - dy / l * h, y + dx / l * h]); R.push([x + dy / l * h, y - dx / l * h]); }); const cap = []; if (o.cap) { const [x, y, w] = q[0], a = Math.atan2(R[0][1] - y, R[0][0] - x); for (let i = 1; i < 6; i++) cap.push([x + cos(a + (o.cap * i * TAU) / 12) * w / 2, y + sin(a + (o.cap * i * TAU) / 12) * w / 2]); } const all = L.concat(R.slice().reverse(), cap); if (p.halo) return p.poly(all, c); const S = s => s.reduce((n, e) => n + e[0] * 0.5 + e[1], 0), low = S(L) > S(R) ? L : R; p.poly(all, c, 0); p.poly(M.map((e, i) => [e[0] * 0.55 + low[i][0] * 0.45, e[1] * 0.55 + low[i][1] * 0.45]).concat(low.slice().reverse()), o.dark || dark(c), 0); if (o.in) o.in(q); return p.poly(all, null, o.lw); };
   const spark = (p, x, y, r, c) => p.poly([0, 1, 2, 3, 4, 5, 6, 7].map(i => [x + cos(i * TAU / 8) * (i % 2 ? r * 0.3 : r), y + sin(i * TAU / 8) * (i % 2 ? r * 0.3 : r)]), c || '#ffffff', 0);
   const rage = P => P.phase > 1 || P.hp < 0.5;
+  // เจ้าถิ่นรายละเอียดเยอะ วาดลงแผ่นพักแล้วใช้ซ้ำในช่วงสั้นๆ (30 ภาพต่อวินาที เครื่องช้า 9 ภาพกับลดความละเอียดลงนิด เท่าจังหวะแผ่นภาพของมอนทั่วไป) ตำแหน่ง เอียง ยืด ยังลื่นทุกเฟรมเพราะตัวเกมขยับทั้งแผ่น  โพสเปลี่ยนเร็ว (สะบัดตี) วาดใหม่ทันที
+  //   B = [ซ้าย บน ขวา ล่าง] ที่ครอบทุกท่า ตรวจด้วย set5/tools/check.py
+  const stage = (B, fn) => { const seen = new WeakMap(), W = B[2] - B[0], H = B[3] - B[1]; return Object.assign((p, P, v) => {
+    if (typeof document === 'undefined' || A.NOW || p.halo) return fn(p, P, v);
+    const t = performance.now(), M = p.g.getTransform(), k0 = max(Math.hypot(M.a, M.b), Math.hypot(M.c, M.d)), id = [v, p.tint, P.style, P.dead, P.hurt, P.eye < 0.5, rage(P)].join(), pose = [P.hF[0], P.hF[1], P.hB[0], P.hB[1], P.wr * 14, P.lean * 50, P.head * 34, P.mouth * 10, P.angry * 8];
+    let e = seen.get(p.g); if (!e) seen.set(p.g, e = { cv: document.createElement('canvas'), at: -1e9, last: t, gap: 16, k: 0 }); e.gap += (min(100, t - e.last) - e.gap) * 0.1; e.last = t; if (e.gap > 30) e.slow = 1; else if (e.gap < 20) e.slow = 0; const k = k0 * (e.slow ? 0.8 : 1);
+    if (e.id !== id || t - e.at > (e.slow ? 110 : 32) || abs(k / e.k - 1) > 0.12 || pose.some((x, i) => abs(x - e.pose[i]) > 3)) {
+      const w = Math.ceil(W * k), h = Math.ceil(H * k), c = e.cv, g = c.getContext('2d'); if (c.width < w || c.height < h || c.width > w * 1.5) { c.width = Math.ceil(w * 1.1); c.height = Math.ceil(h * 1.1); } else { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); }
+      g.setTransform(k, 0, 0, k, -B[0] * k, -B[1] * k); const q = new A.Pen(g); q.lw = p.lw; q.k = p.k; q.tint = p.tint; q.begin(); fn(q, P, v); Object.assign(e, { at: t, id, k, pose, marks: q.marks, w, h });
+    }
+    p.g.drawImage(e.cv, 0, 0, e.w, e.h, B[0], B[1], e.w / e.k, e.h / e.k); Object.assign(p.marks, e.marks);
+  }, { raw: fn, box: B }); };
 
   // ------------------------------------------------------------ แมงกะพรุนกระดิ่งแก้ว
   // มุก: ตัวจริงคือลูกตุ้มข้างใน แกว่งไปโขกผนังแก้วดังติ๊งทุกจังหวะ
@@ -149,7 +161,7 @@
   A.FX.HIT.z13_wave = (p, f, t, m, c, D) => { if (f > 0.8) return; const k = f / 0.8, x = D.w * 1.25 + k * 80, H = 78 * sin(min(1, k * 1.6 + 0.25) * 2.2); al(p, 1 - k * k, () => { p.path(`M${x - 74} 8Q${x - 26} 0 ${x - 14} ${-H * 0.6}Q${x - 4} ${-H * 1.06} ${x + 22} ${-H}Q${x + 44} ${-H * 0.92} ${x + 40} ${-H * 0.5}Q${x + 24} ${-H * 0.8} ${x + 12} ${-H * 0.44}Q${x + 6} -4 ${x + 36} 8Q${x - 20} 15 ${x - 74} 8Z`, c, 4).path(`M${x - 34} 3Q${x - 8} -4 ${x - 3} ${-H * 0.56}Q${x + 3} ${-H * 0.88} ${x + 18} ${-H * 0.88}`, null, 5, '#dff8ff'); for (let i = 0; i < 5; i++) p.dot(x + 22 + i * 7, -H * (0.6 + 0.1 * (i % 3)) + i * 5, 4.5 - i * 0.5, '#ffffff', 2); }); };
   A.STYLES.z13_tide = { w: { hF: [-10, -26], hB: [-26, -18], lean: -0.2, head: -0.16, mouth: 0.4, dx: -8, sy: 1.05, sx: 0.96, open: 0.6 }, h: { hF: [34, 6], hB: [22, 12], lean: 0.24, head: 0.1, dx: 12, mouth: 1, sx: 1.07, sy: 0.93, open: 1 }, fw: 'z13_swell', fa: 'z13_wave', atk: 0.7 };
   def('ราชินีแองเกลอร์ไฟลวง', { w: 76, h: 134, gait: 'float', walk: 1.3, idle: 2.6, shade: 0.9, melee: 'bite', die: 'fade', bits: LIP, glow: '#7affe0', moves: { wave: 'z13_tide' }, colors: { thread: '#7affe0', ink: '#b07aff', wave: '#5ac8f0' }, rest: { hF: [16, 20], hB: [-14, 22] },
-    draw(p, P, v) {
+    draw: stage([-112, -210, 160, 20], (p, P, v) => {
       const T = now(), R = rage(P), s = sin(P.step * TAU), L = P.lean, m = min(1.15, 0.3 + 0.7 * P.mouth + (R ? 0.22 : 0)), glow = R ? '#ff6f8f' : '#7affe0', skin = R ? '#5a2f72' : QB;
       p.g.translate(0, -5 + (P.dead ? 0 : 2.5 * sin(T * 1.8)));
       // กระโปรงราตรีจากครีบ ชายขาดเป็นริ้ว
@@ -180,5 +192,12 @@
         if (v > 0) { lure(); const h = arm(1); b.mark('tip', P.style === 'thread' ? h[0] + 8 : lx + 20, P.style === 'thread' ? h[1] : ly - 8); } else { arm(-1); b.mark('tip', lx + 20, ly - 8); }
         if (P.style === 'bite') b.mark('tip', 60, -72); b.mark('mouth', 58, -66).mark('top', 4, -152);
       }, L * 0.55 + P.head * 0.35);
-    } });
+    }) });
+  // กรอบภาพ สร้างโดย set5/tools/build_boxes.py ห้ามแก้มือ
+  Object.assign(A.BOXES = A.BOXES || {}, {
+    "แมงกะพรุนกระดิ่งแก้ว": {"idle|":[-41,-74,41,30],"walk|":[-42,-74,41,32],"hurt|":[-40,-66,41,30],"die|":[-40,-66,40,30],"wind|bite":[-40,-66,40,30],"strike|bite":[-49,-66,40,30],"recover|bite":[-49,-66,40,30],"wind|cast":[-40,-66,40,30],"strike|cast":[-48,-66,40,30],"recover|cast":[-48,-66,40,30]},
+    "ม้าน้ำทหารทวน": {"idle|":[-42,-119,55,10],"walk|":[-45,-120,61,11],"hurt|":[-51,-124,55,10],"die|":[-42,-154,55,10],"wind|thrust":[-47,-119,69,10],"strike|thrust":[-47,-119,133,10],"recover|thrust":[-42,-119,133,10],"wind|charge":[-42,-119,86,10],"strike|charge":[-36,-118,134,10],"recover|charge":[-42,-119,134,10]},
+    "ปักเป้าทุ่นระเบิด": {"idle|":[-48,-86,48,29],"walk|":[-45,-86,51,30],"hurt|":[-48,-85,47,29],"die|":[-48,-85,47,29],"wind|bite":[-48,-85,47,29],"strike|bite":[-47,-85,47,29],"recover|bite":[-48,-85,47,29],"wind|bomb":[-52,-90,52,34],"strike|bomb":[-52,-90,52,34],"recover|bomb":[-52,-90,52,34]},
+    "ฉลามคาบสมอ": {"idle|":[-112,-131,102,21],"walk|":[-111,-131,105,23],"hurt|":[-104,-131,103,19],"die|":[-104,-130,111,29],"wind|z13_bone":[-104,-131,110,19],"strike|z13_bone":[-104,-131,111,27],"recover|z13_bone":[-104,-130,111,27],"wind|charge":[-104,-130,111,26],"strike|charge":[-104,-130,115,28],"recover|charge":[-104,-130,115,28],"wind|jump":[-104,-130,105,22],"strike|jump":[-104,-130,111,25],"recover|jump":[-104,-130,111,25]}
+  });
 })(typeof self !== 'undefined' ? self : globalThis);

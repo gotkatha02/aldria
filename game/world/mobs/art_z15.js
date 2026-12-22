@@ -10,6 +10,18 @@
   const taper = (p, pts, c, o) => { o = o || {}; const q = spline(pts, o.n || 5), L = [], R = [], M = []; q.forEach(([x, y, w], i) => { const a = q[max(0, i - 1)], b = q[min(q.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, h = max(0.3, w / 2); M.push([x, y]); L.push([x - dy / l * h, y + dx / l * h]); R.push([x + dy / l * h, y - dx / l * h]); }); const cap = []; if (o.cap) { const [x, y, w] = q[0], a = Math.atan2(R[0][1] - y, R[0][0] - x); for (let i = 1; i < 6; i++) cap.push([x + cos(a + (o.cap * i * TAU) / 12) * w / 2, y + sin(a + (o.cap * i * TAU) / 12) * w / 2]); } const all = L.concat(R.slice().reverse(), cap); if (p.halo) return p.poly(all, c); const S = s => s.reduce((n, e) => n + e[0] * 0.5 + e[1], 0), low = S(L) > S(R) ? L : R; p.poly(all, c, 0); p.poly(M.map((e, i) => [e[0] * 0.55 + low[i][0] * 0.45, e[1] * 0.55 + low[i][1] * 0.45]).concat(low.slice().reverse()), o.dark || dark(c), 0); if (o.in) o.in(q); return p.poly(all, null, o.lw); };
   const spark = (p, x, y, r, c) => p.poly([0, 1, 2, 3, 4, 5, 6, 7].map(i => [x + cos(i * TAU / 8) * (i % 2 ? r * 0.3 : r), y + sin(i * TAU / 8) * (i % 2 ? r * 0.3 : r)]), c || '#ffffff', 0);
   const rage = P => P.phase > 1 || P.hp < 0.5;
+  // เจ้าถิ่นรายละเอียดเยอะ วาดลงแผ่นพักแล้วใช้ซ้ำในช่วงสั้นๆ (30 ภาพต่อวินาที เครื่องช้า 9 ภาพกับลดความละเอียดลงนิด เท่าจังหวะแผ่นภาพของมอนทั่วไป) ตำแหน่ง เอียง ยืด ยังลื่นทุกเฟรมเพราะตัวเกมขยับทั้งแผ่น  โพสเปลี่ยนเร็ว (สะบัดตี) วาดใหม่ทันที
+  //   B = [ซ้าย บน ขวา ล่าง] ที่ครอบทุกท่า ตรวจด้วย set5/tools/check.py
+  const stage = (B, fn) => { const seen = new WeakMap(), W = B[2] - B[0], H = B[3] - B[1]; return Object.assign((p, P, v) => {
+    if (typeof document === 'undefined' || A.NOW || p.halo) return fn(p, P, v);
+    const t = performance.now(), M = p.g.getTransform(), k0 = max(Math.hypot(M.a, M.b), Math.hypot(M.c, M.d)), id = [v, p.tint, P.style, P.dead, P.hurt, P.eye < 0.5, rage(P)].join(), pose = [P.hF[0], P.hF[1], P.hB[0], P.hB[1], P.wr * 14, P.lean * 50, P.head * 34, P.mouth * 10, P.angry * 8];
+    let e = seen.get(p.g); if (!e) seen.set(p.g, e = { cv: document.createElement('canvas'), at: -1e9, last: t, gap: 16, k: 0 }); e.gap += (min(100, t - e.last) - e.gap) * 0.1; e.last = t; if (e.gap > 30) e.slow = 1; else if (e.gap < 20) e.slow = 0; const k = k0 * (e.slow ? 0.8 : 1);
+    if (e.id !== id || t - e.at > (e.slow ? 110 : 32) || abs(k / e.k - 1) > 0.12 || pose.some((x, i) => abs(x - e.pose[i]) > 3)) {
+      const w = Math.ceil(W * k), h = Math.ceil(H * k), c = e.cv, g = c.getContext('2d'); if (c.width < w || c.height < h || c.width > w * 1.5) { c.width = Math.ceil(w * 1.1); c.height = Math.ceil(h * 1.1); } else { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); }
+      g.setTransform(k, 0, 0, k, -B[0] * k, -B[1] * k); const q = new A.Pen(g); q.lw = p.lw; q.k = p.k; q.tint = p.tint; q.begin(); fn(q, P, v); Object.assign(e, { at: t, id, k, pose, marks: q.marks, w, h });
+    }
+    p.g.drawImage(e.cv, 0, 0, e.w, e.h, B[0], B[1], e.w / e.k, e.h / e.k); Object.assign(p.marks, e.marks);
+  }, { raw: fn, box: B }); };
 
   const SUN = '#ffd25e', CREAM = '#fff8e0', NEB = '#e07ad8', SKYB = '#9ad0ff', DEEP = '#1c1550', VOID = '#120c2e';
   const note = (p, x, y, s, c) => p.at(x, y, s, q => q.path('M4 0L4 -18L13 -14', null, 6.4).path('M4 0L4 -18L13 -14', null, 2.8, c).ell(0, 1, 5.2, 4, c, 2.4));
@@ -72,8 +84,7 @@
   const scope = (p, P) => {
     p.path('M0 30L0 -14', null, 9.4).path('M0 30L0 -14', null, 4.8, '#8a5630').cel('M-5.5 -4L-6.5 -26L6.5 -26L5.5 -4Z', '#c98a3a', { x: -3, y: 0, lw: 3.6 }).cel('M-7.5 -26L-9.5 -52L9.5 -52L7.5 -26Z', '#4a3f98', { x: -4, y: 0, lw: 3.8 }).path('M-9 -28L9 -28M-7 -5L7 -5', null, 7.4).path('M-8.6 -28L8.6 -28M-6.6 -5L6.6 -5', null, 3.2, SUN).path('M-5 -34L-6 -46', null, 2.6, SKYB);
     p.at(0, -62, 1, q => { q.dot(0, 0, 15, SUN, 3.8).dot(0, 0, 11, P.dead ? '#6a6498' : '#e8f6ff', 3); if (q.halo) return; if (P.dead || P.hurt) q.path('M-5 -5l10 10M5 -5l-10 10', null, 3); else if (P.eye < 0.5) q.path('M-8 1q8 5 16 0', null, 3); else { const r = 5.2 + 2.2 * P.angry; q.dot(1.4, 1, r, '#5a48c8', 2.4).dot(1.4, 1, r * 0.5, VOID, 0).dot(-1, -2, 1.9, '#ffffff', 0); if (P.angry < 0.4) q.path('M-10 -4.6Q0 -8 10 -4.6', null, 3); } al(q, 0.8, () => q.path('M-7.6 -6Q-4 -10.6 1 -10.6', null, 2.4, '#ffffff')); }, -P.wr * 0.6); p.mark('tip', 0, -74); };
-  def('นักดาราศาสตร์กลวง', { w: 36, h: 108, gait: 'float', walk: 1, idle: 2.4, melee: 'spit', meleeColor: SKYB, die: 'fade', bits: SKYB, rest: { hF: [13, 12], hB: [-6, 18], wr: 0.1 },
-    draw: human({ hip: 24, neck: [0, -60], sh: [15, -51], aw: 11, robe: true, headH: 50, arm: COAT, armB: '#c9bfe8', mx: 14, my: -14, bend: 9,
+  const astronomer = human({ hip: 24, neck: [0, -60], sh: [15, -51], aw: 11, robe: true, headH: 50, arm: COAT, armB: '#c9bfe8', mx: 14, my: -14, bend: 9,
       fist: (p, P, v) => { p.dot(0, 0, 8, TRIM, 3.4).dot(0, 0, 4.8, VOID, 0); p.at(2, 2, 1, q => q.ball(0, 0, 5.6, 5.4, '#ffffff', 3)); },
       torso: (p, v, P) => { const a = P.step * TAU, w = sin(a) * 3, u = cos(a) * 2.4; if (!p.halo) al(p, 0.35, () => p.ell(0, -2, 26, 7, '#5a48c8', 0));
         const d = `M-17 -57Q0 -62 17 -57Q22 -30 ${31 + w} -5Q${24 + w} ${-1 + u} ${17 + w} -5Q${9 + w * 0.6} ${1 - u} ${0} -4Q${-9 + w * 0.6} ${2 + u} ${-17 + w} -4Q${-25 + w} ${0 - u} ${-31 + w} -5Q-22 -30 -17 -57Z`; p.cel(d, COAT, { x: -8 });
@@ -84,7 +95,9 @@
         const ring = f => { const g = p.g; for (const [w, c] of [[7.4, undefined], [3.4, TRIM]]) { g.beginPath(); g.ellipse(0, -20, 28, 8.4, -0.36, f ? 0 : 3.1416, f ? 3.1416 : TAU); p.ink(null, null, w, c); } };
         ring(false); p.ball(0, -20, r, r, GLOBE); if (!p.halo) { const g = p.g; g.save(); g.beginPath(); g.ellipse(0, -20, r - 1.5, r - 1.5, 0, 0, 7); g.clip(); for (const k of [-40, 0, 40]) { const x = k + off; al(p, 0.6, () => p.path(`M${x - 18} -28q8 -6 14 0q4 6 -4 8q-10 2 -10 -8zM${x + 2} -12q8 -4 12 2q-2 8 -9 6z`, '#5fa0ee', 0)); p.seg([[x - 12, -31], [x - 5, -25], [x + 4, -30], [x + 9, -22]], 1.4, SKYB); for (const [sx, sy] of [[-12, -31], [-5, -25], [4, -30], [9, -22]]) p.dot(x + sx, sy, 1.7, CREAM, 0); } g.restore(); al(p, 0.85, () => p.path('M-14 -25Q-12 -34 -3 -36.5', null, 3.6, '#cfe8ff')); if (v > 0) { al(p, 0.35, () => p.ell(5, -18, 13, 7, VOID, 0)); eyes(p, 5, -18, 6.4, 0.94, P, { glow: P.dead || P.hurt ? '#a8b8e8' : P.angry > 0.4 ? '#fff0a0' : CREAM }); } }
         ring(true); p.at(0, -46, 0.26, q => q.path(STAR, SUN, 13), P.step * TAU / 5); },
-      wpn: scope }) });
+      wpn: scope });
+  def('นักดาราศาสตร์กลวง', { w: 33, h: 98, gait: 'float', walk: 1, idle: 2.4, melee: 'spit', meleeColor: SKYB, die: 'fade', bits: SKYB, rest: { hF: [13, 12], hB: [-6, 18], wr: 0.1 },
+    draw(p, P, v) { p.at(0, 0, 0.9, q => astronomer(q, P, v)); } });
 
   // ------------------------------------------------------------ อัศวินสุริยุปราคา (ตัวซุ่ม)
   // มุก: เก๊กหล่อ แต่พอโดนตีดวงจันทร์เลื่อนหลุด เห็นหน้าพระอาทิตย์เขินอยู่ข้างหลัง
@@ -122,7 +135,7 @@
   // มุก: คุณยายทอไปหลับไป แว่นไหลมาปลายจมูก ไหมพรมคือดวงจันทร์
   const SKN = '#c3bdf6', SHAWL = '#7f6fdc', GRAN = '#e9defc', CLOTH = '#1a1348';
   def('ผู้ทอฟ้าคนสุดท้าย', { w: 84, h: 142, gait: 'float', walk: 1.6, idle: 3, shade: 0.95, melee: 'spit', meleeColor: SUN, die: 'fade', bits: CREAM, glow: '#ffe9a5', colors: { thread: '#ffe9a5', meteor: '#ffd97a', hollow: '#e6c4ff' }, rest: { hF: [10, 14], hB: [-10, 14], wr: 0.5 },
-    draw(p, P, v) {
+    draw: stage([-136, -224, 160, 18], (p, P, v) => {
       const T = now(), R = rage(P), up = P.angry, L = P.lean, dead = P.dead || P.hurt, nod = up > 0.3 || R || dead ? 0 : 0.16 + 0.1 * sin(T * 1.6), hairC = R ? '#ffc4ee' : CREAM, tint = R ? NEB : SKYB;
       p.g.translate(0, -7 + (P.dead ? 0 : 3 * sin(T * 1.5)));
       const arm = (x0, y0, x1, y1, b, w, c, n) => { const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1; p.limb(x0, y0, (x0 + x1) / 2 - dy / l * b, (y0 + y1) / 2 + dx / l * b, x1, y1, w, c); const a = Math.atan2(dy, dx); p.at(x1, y1, 1, q => { for (const f of [-0.5, 0, 0.5]) q.path(`M2 ${f * 5}L${9} ${f * 13}`, null, 6.4).path(`M2 ${f * 5}L${9} ${f * 13}`, null, 2.8, c); q.dot(0, 0, 5.6, c, 3).path('M-7 -5L-7 5', null, 6.4).path('M-7 -5L-7 5', null, 2.8, SUN); }, a); if (n) p.mark(n, x1, y1); };
@@ -164,5 +177,12 @@
         yarn(); threads(); loom(); needle(); arm(X + 27, -88, f[0], f[1], 9, 9.4, dark(SKN, 0.15), 'hand'); arm(X - 12, -80, mid[0][0], mid[0][1], -8, 8.4, dark(SKN, 0.15)); arm(X + 20, -80, mid[1][0], mid[1][1], 9, 8.4, dark(SKN, 0.15)); arm(X - 24, -94, hands[0][0], hands[0][1], -12, 8.4, SKN); arm(X + 22, -96, hands[1][0], hands[1][1], 14, 8.4, SKN); body(); arm(X - 28, -88, k[0], k[1], -9, 9.4, SKN, 'handB'); hair(); head();
       }
       if (P.style === 'thread') p.mark('tip', f[0] + 8, f[1]);
-    } });
+    }) });
+  // กรอบภาพ สร้างโดย set5/tools/build_boxes.py ห้ามแก้มือ
+  Object.assign(A.BOXES = A.BOXES || {}, {
+    "เศษดาวร้องเพลง": {"idle|":[-46,-78,46,10],"walk|":[-44,-74,53,11],"hurt|":[-46,-66,38,10],"die|":[-46,-66,38,10],"wind|bite":[-46,-66,39,10],"strike|bite":[-46,-66,38,10],"recover|bite":[-46,-66,39,10],"wind|split":[-46,-66,39,10],"strike|split":[-46,-66,38,10],"recover|split":[-46,-66,39,10]},
+    "หมึกอวกาศกลืนแสง": {"idle|":[-60,-101,60,33],"walk|":[-61,-100,59,34],"hurt|":[-53,-100,57,13],"die|":[-47,-100,57,13],"wind|melee":[-60,-100,60,33],"strike|melee":[-60,-100,60,33],"recover|melee":[-60,-100,60,33],"wind|curse":[-60,-100,60,33],"strike|curse":[-60,-100,68,33],"recover|curse":[-60,-100,68,33]},
+    "นักดาราศาสตร์กลวง": {"idle|":[-39,-116,52,8],"walk|":[-38,-111,61,8],"hurt|":[-46,-121,52,9],"die|":[-36,-114,52,8],"wind|spit":[-40,-143,52,9],"strike|spit":[-40,-143,114,10],"recover|spit":[-38,-114,114,10],"wind|sky":[-40,-159,52,9],"strike|sky":[-40,-159,116,15],"recover|sky":[-39,-114,116,15]},
+    "อัศวินสุริยุปราคา": {"idle|":[-53,-139,103,7],"walk|":[-63,-139,118,9],"hurt|":[-69,-149,103,9],"die|":[-63,-172,103,7],"wind|melee":[-83,-161,103,7],"strike|melee":[-83,-164,121,46],"recover|melee":[-58,-145,140,46],"wind|whirl":[-97,-146,103,7],"strike|whirl":[-97,-160,153,7],"recover|whirl":[-78,-145,154,7],"hold|whirl":[-79,-145,153,7],"wind|z15_guard":[-53,-145,103,7],"strike|z15_guard":[-61,-145,134,8],"recover|z15_guard":[-61,-145,136,8]}
+  });
 })(typeof self !== 'undefined' ? self : globalThis);
