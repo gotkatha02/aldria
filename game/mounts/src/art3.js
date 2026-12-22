@@ -41,7 +41,7 @@
     paint: { A: '#f0c564', B: '#fbecc2', C: '#4f9a56', D: '#86c45c', K: '#4a3d3c', N: '#d98078', S: '#8c4f9e', T: '#f3d27a', Q: '#5f4030', G: '#d9a944', O: '#f0719a', J: '#ffd95e', F: '#2f7a52', X2: '#7fe08a', U: '#6b8f3e' },
     make(k, P, s) {
       const run = P.run * P.go, B = k.g(), nod = -run * 8 * wave(P.ph, 0.6) + P.breath - P.happy * 12, bend = run * 9 * wave(P.ph, 0.1);
-      const lf = (k, x, y, z, a, r, c) => { const n = [x, 0, z + 0.4]; k.leaf(c || 'C', [x, y, z], [x * 0.98, y + cos(a) * r * 2.3, z + sin(a) * r * 2], r, n, { flat: 4.4, mid: 0.4 }); };
+      const lf = (k, x, y, z, a, r, c) => { r *= 1.25; const n = [x, 0, z + 0.4]; k.leaf(c || 'C', [x, y, z], [x * 0.98, y + cos(a) * r * 2.5, z + sin(a) * r * 2.2], r, n, { flat: 4.4, mid: 0.4 }); };
       legs(k, P, this.gait, { c: 'A', g: B, at: [[6.6, 13, -2, 1], [-6.6, 13, -2, 1], [6.8, -14, -1, -1], [-6.8, -14, -1, -1]], L: [11, 10.4], ank: 4.6, R: [4.8, 3.6, 3], Rb: [6.6, 3.8, 3] }, (l, q, i, fr, x) => { paw(k, l, q, 'A', 3.5, 'K'); const m = mix3(l.kn, l.an, 0.4); k.leaf(i % 2 ? 'D' : 'C', add(m, [x * 3, -1.6, -1.6]), add(m, [x * 3, 1.6, 2.4]), 1.7, [x, 0, 0], { flat: 3 }); });
       k.body(k => {
         k.at([0, -4, 0], [-bend, 0, 0], k => { k.ell('A', [0, -7.6, 1], [9.6, 11.4, 9.8], { g: B }).ell('A', [0, 0, 0.2], [8.8, 13, 9], { g: B }); for (const [y, z, a, r, c] of [[-14, 5, 0.6, 2.7], [-15.6, -1.6, -0.5, 2.6, 'D'], [-8.4, -3.6, 0.3, 2.4]]) k.both(q => lf(k, q * 9.6 * Math.sqrt(Math.max(0.1, 1 - (z / 10.4) ** 2 - ((y + 7) / 12.6) ** 2)) + q * 0.4, y - 1, z, a, r, c));
@@ -120,7 +120,7 @@
           k.tube('U', [[2, -1, 9], [3.4, -4 - run * 2, 15], [3 + sin(P.t * 2) * 0.6, -10 - run * 5, 20]], [1.4, 3.4, 0.7], { n: 3, flat: [[1, 0.3, 0], 2.4] }); k.cap('B', [2, -1, 9], [2.6, -7 - run * 3, 17.6], 0.45, 0.3); this.bit = [k.p([5.4, 7, -2.4]), k.p([-5.4, 7, -2.4])];
         });
         // ริบบิ้นคั่นหน้าเป็นหาง
-        for (const [q, c, l] of [[1.6, 'O', 1], [-1.6, 'S', 0.78]]) { const w = sin(P.t * 3 + q) * 2; k.tube(c, [[q, -18, 2], [q * 1.4, -26 - run * 3, 1], [q * 1.8 + w * 0.5, -31 * l - run * 8 - 3, -6 + run * 5], [q * 2 + w, -33 * l - run * 14 - 3, -13 + run * 10]], [2, 2.6, 2.6, 2.6], { n: 3, flat: [[0, 0.6, 1], 3] }); }
+        for (const [q, c, l] of [[1.6, 'O', 1], [-1.6, 'S', 0.78]]) { const w = sin(P.t * 3 + q) * 2; k.tube(c, [[q, -18, 2], [q * 1.4, -26 - run * 3, 1], [q * 1.8 + w * 0.5, -31 * l - run * 8 - 3, -6 + run * 5], [q * 2 + w, -33 * l - run * 14 - 3, -13 + run * 10]], [2, 2.6, 2.6, 2.6], { n: 3, flat: [[1, 0, 0], 1.7] }); }
         T.cloth(k, { y: 5, z: 6, w: 6.6, dz: 8, r: 7.6, th: 2, pat: [...two('MOON', 'T'), 5, 0.62] }); T.saddle(k, this.seat, { w: 5.6, l: 7.6 }); T.stirrup(k, this.seat, this.foot);
       });
       T.reins(k, s, bits(k, this.bit), [k.bp([3, 14, 12]), k.bp([-3, 14, 12])]);
