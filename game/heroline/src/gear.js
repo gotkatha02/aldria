@@ -5,7 +5,7 @@
   const cam = (H, ca, sa) => H.V3.mm(H.V3.rx(PITCH), [-ca, sa, 0, -sa, -ca, 0, 0, 0, 1]);
   // ลงทะเบียนสีและเส้นกับระบบเดิม: สีสดขึ้น เส้นน้ำตาลเข้มหนาเท่าเส้นของตัว
   L.register = H => {
-    if (H.design('line')) return; H.design('line', { th: 'ลายเส้นชาวเมือง', note: 'ตัววาดด้วย game/heroline', line: [0.68, 0.34, 0.18], ink: '#43222c', colors(P, { color, mix }) {
+    if (H.design('line')) return; H.design('line', { th: 'ลายเส้นชาวเมือง', note: 'ตัววาดด้วย game/heroline', soft: 1, line: [0.68, 0.34, 0.18], ink: '#43222c', colors(P, { color, mix }) {
       const X = H.MAT, r = (a, b, c) => [a, b, c], c = color; return { [X.STEEL]: r('#8c91b0', '#cdd3e2', '#f3f6fd'), [X.BLADE]: r('#98a1c0', '#e6eaf4', '#ffffff'), [X.GOLD]: r('#b5702c', '#eab44d', '#ffe49c'), [X.WOOD]: r('#6a3d2c', '#9b6343', '#c48d5e'), [X.LEATHER]: r('#573226', '#865338', '#ad7750'), [X.WHITE]: r('#cdbba6', '#f3e8d3', '#fffaf0'), [X.CLOTH]: r(mix(c, '#33194a', 0.36), c, mix(c, '#fff2cc', 0.3)), [X.CAPE]: r(mix(c, '#33194a', 0.44), mix(c, '#33194a', 0.1), mix(c, '#fff2cc', 0.24)), [X.GEM]: r(c, mix(c, '#fff2b8', 0.34), '#fff6d8'), [X.PANTS]: r('#3a3450', '#5a5272', '#7c7394') };
     } }); };
   const box = (M, keep) => { const b = M.b; let n = 0; for (let i = 0; i < M.n; i++) if (keep(b, i * 32)) { if (n !== i) b.copyWithin(n * 32, i * 32, i * 32 + 32); n++; } M.n = n; return M; };
