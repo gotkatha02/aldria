@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ตัวเลขโลกเปิด Aldria</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&family=Noto+Sans+Thai:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2b1d24;--soft:#6d5a5f;--paper:#fff7e6;--card:#fffdf6;--sun:#ffd24a;--line:2.5px solid var(--ink);--zone:#93c55f;--zone2:#d4604a;--blue:#2f6fb0;--violet:#7a3fc0;--gold:#b4590c;--head:"Mitr","Noto Sans Thai","Leelawadee UI",Thonburi,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:500 16px/1.55 "Noto Sans Thai","Leelawadee UI",Thonburi,sans-serif;padding-bottom:max(28px,env(safe-area-inset-bottom))}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--head);font-weight:600;line-height:1.3;text-wrap:balance}
+button,select{font:inherit;font-weight:600;color:var(--ink);background:var(--card);border:var(--line);border-radius:99px;min-height:44px;padding:6px 16px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #2f7fd0;outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+#route{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:var(--line)}
+#stones{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;scrollbar-width:none;max-width:1080px;margin:0 auto}
+#stones::-webkit-scrollbar{display:none}
+#stones button{flex:0 0 46px;height:46px;padding:0;border-radius:15px;font-family:var(--head);background:var(--c);position:relative}
+#stones button.lite{color:#fff}#stones button[aria-current=true]{box-shadow:0 0 0 3px var(--paper),0 0 0 6px var(--ink)}
+#hero{background:linear-gradient(180deg,color-mix(in srgb,var(--zone) 78%,#fff) 0,var(--zone) 100%);border-bottom:var(--line);padding:22px 0 18px;overflow:hidden;position:relative}
+#hero h1{font-size:clamp(28px,7.5vw,44px)}#hero.dark{color:#fffaf0}#hero p{font-weight:600}
+#hero .lv{display:inline-block;background:var(--ink);color:#fff7e6;border-radius:99px;padding:2px 14px;font-weight:700;margin-bottom:8px}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:14px 0 6px}#tabs button{padding:6px 2px}#tabs button[aria-selected=true]{background:var(--sun)}
+section{padding:14px 0}section h2{font-size:21px;margin:18px 0 8px}section h2:first-child{margin-top:4px}.note{color:var(--soft);font-size:15px}
+.cards{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.card{background:var(--card);border:var(--line);border-radius:18px;padding:12px 14px}
+.row{display:flex;gap:12px;align-items:flex-start}.row>div{min-width:0;flex:1}
+.ic{display:block;flex:0 0 64px;width:64px;height:64px;background-repeat:no-repeat;border-radius:14px}
+.chip{display:inline-block;border:2px solid var(--ink);border-radius:99px;padding:0 10px;font-size:14px;font-weight:700;background:var(--paper)}.chip.elite{background:#e4d3ff}.chip.miniboss{background:#ffc46b}
+.nums{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:4px 12px;margin-top:10px;font-variant-numeric:tabular-nums}.nums b{display:block;color:var(--ink);font-size:19px;font-family:var(--head);font-weight:500;line-height:1.3}.nums span{color:var(--soft);font-size:14px}
+.r1{color:var(--blue)}.r2{color:var(--violet)}.r3{color:var(--gold)}
+.pow{border-top:2px dashed #d8c7a6;margin-top:10px;padding-top:8px}.say{color:var(--soft);font-size:15px;margin-top:6px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.bar label{font-weight:700}
+.slide{display:flex;align-items:center;gap:12px;margin:8px 0 14px}.slide input{flex:1;accent-color:var(--ink);height:44px;min-width:0}.slide output{font:600 22px var(--head);min-width:74px;text-align:right}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:10px 8px}.grid div{text-align:center;font-size:14px;line-height:1.35;font-weight:600;overflow-wrap:anywhere}.grid .ic{margin:0 auto 4px}
+.price{font-weight:700;white-space:nowrap}.price i{display:inline-block;width:22px;height:22px;vertical-align:-5px;margin-right:3px;background-repeat:no-repeat}
+#loot{min-height:120px}.sum{font-weight:700;margin:6px 0 12px}
+svg text{font:600 13px "Noto Sans Thai","Leelawadee UI",sans-serif;fill:var(--soft)}
+#tip{min-height:3.2em;font-weight:600}.scroll{overflow-x:auto;border:var(--line);border-radius:16px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1.5px solid #eadfc6}th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card)}tr:last-child td{border-bottom:0}th{font-size:14px;color:var(--soft)}
+[hidden]{display:none!important}
+@media(max-width:360px){#tabs button{font-size:14px}}
+</style>
+</head>
+<body>
+<nav id="route" aria-label="เลือกโซน"><div id="stones"></div></nav>
+<header id="hero"><div class="wrap"><span class="lv" id="hl"></span><h1 id="hn"></h1><p id="ht"></p></div></header>
+<main class="wrap">
+  <div id="tabs" role="tablist"><button role="tab" data-t="mon">มอน</button><button role="tab" data-t="drop">ของดรอป</button><button role="tab" data-t="shop">ร้าน</button><button role="tab" data-t="path">เวลาเล่น</button></div>
+  <section id="mon"></section><section id="drop" hidden></section><section id="shop" hidden></section><section id="path" hidden></section>
+</main>
+<!--SCRIPTS-->
+</body>
+</html>

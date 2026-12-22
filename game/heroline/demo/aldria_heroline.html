@@ -2010,7 +2010,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#120c1c;font-family:sy
       for (const q of map.spots) { const name = SPOT_ART[q.type] || (map.safe ? null : q.type + '_' + q.kind); if (!name) continue; const n = q.dungeon || 0, m = map.safe ? (q.locked ? 0 : 1) : q.state === 'done' ? 2 : q.state ? 1 : 0, sp = this.sprites.get(name, n, m) || this.sprites.get(q.type === 'chest' ? 'chest' : q.type + '_spot', n, m); if (!sp) continue; const e = this.entity(q, () => this.at({ t: 'spot', q, ph: q.id * 1.7 }, q.x, q.y)); e.sp = sp; this.fit(e, sp); add(e); }
       for (const q of map.warps || []) { const sp = this.sprites.get(q.sprite || 'warp', q.n || 0, 0); if (!sp) continue; const e = this.entity(q, () => this.at({ t: 'warp', q, ph: q.id * 1.3 }, q.x, q.y)); e.sp = sp; this.fit(e, sp); add(e); }
       for (const q of map.npcs || []) { const sp = this.sprites.get(q.art || 'npc_' + q.role, q.n || 0, 0); if (!sp) continue; const e = this.entity(q, () => this.at({ t: 'npc', q, ph: q.id * 2.1 }, q.x, q.y)); if (q.walk) this.stroll(e, q); e.sp = sp; this.fit(e, sp); add(e); }
-      for (const q of map.objects) { const sp = !q.broken && this.sprites.get(q.type, q.n || 0, q.size); if (!sp || !sp.live) continue; const e = this.entity(q, () => { const e = this.at({ t: 'live', q }, ...Object.values(A.toWorld(q.u + q.size / 2, q.v + q.size / 2))); e.key += 0.01; return e; }); e.sp = sp; this.fit(e, sp); e.up += 130; add(e); }
+      for (const q of map.objects) { const d = this.set.sprites[q.type], sp = !q.broken && !(d && !d.live) && this.sprites.get(q.type, q.n || 0, q.size); if (!sp || !sp.live) continue; const e = this.entity(q, () => { const e = this.at({ t: 'live', q }, ...Object.values(A.toWorld(q.u + q.size / 2, q.v + q.size / 2))); e.key += 0.01; return e; }); e.sp = sp; this.fit(e, sp); e.up += 130; add(e); }
       // ของประดับโลกเปิดที่ขยับได้ (ธง น้ำพุ กองไฟ)
       if (map.world) { if (!map.livers) map.livers = map.props.filter(q => { const d = this.set.sprites[q.k]; return d && d.live; }); for (const q of map.livers) { const sp = this.sprites.get(q.k, q.n || 0, 0); if (!sp) continue; const e = this.entity(q, () => { const e = this.at({ t: 'live', q }, q.x, q.y); e.key += 0.01; return e; }); e.sp = sp; this.fit(e, sp); add(e); } }
       for (const q of map.dummies || []) { const sp = this.sprites.get('dummy', 0, q.big ? 1 : 0); if (!sp) continue; const e = this.entity(q, () => this.at({ t: 'npc', still: true, q }, q.x, q.y)); e.sp = sp; this.fit(e, sp); add(e); }
@@ -2055,7 +2055,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#120c1c;font-family:sy
     // ช่องของผู้เล่นกว้างเต็มจอ เพราะฟังก์ชัน player อาจวาดออร่าหรือบอสไปไกลกว่าตัว จึงห้ามตัดขอบ   วางไว้มุมซ้ายบนให้พิกัดตรงกับจอ
     tuck(E, o) {
       const { s, ox, oy, cv, g: main, pen } = this, sheet = this.sheet || (this.sheet = mk(1, 1)), g = sheet.getContext('2d'), P = [], W = Math.max(256, cv.width); let x = 0, y = 0, row = 0; if (!this.pen2) this.pen2 = new A.Pen(g);
-      for (const e of [this.me].concat(E.filter(e => e !== this.me))) { e.tile = null; if (e.floor || e.t === 'live' || e.r === 0) continue; const L = this.front(e); if (!L.length) continue; const all = e.t === 'player', X = all ? 0 : Math.max(0, Math.floor((e.x - e.l) * s) + ox), Y = all ? 0 : Math.max(0, Math.floor((e.y - e.up) * s) + oy), w = (all ? cv.width : Math.min(cv.width, Math.ceil((e.x + e.r) * s) + ox)) - X, h = (all ? cv.height : Math.min(cv.height, Math.ceil((e.y + e.dn) * s) + oy)) - Y; if (w <= 0 || h <= 0) continue; if (x + w > W) { x = 0; y += row; row = 0; } e.tile = { X, Y, w, h, x, y, L }; P.push(e); x += w; row = Math.max(row, h); }
+      for (const e of [this.me].concat(E.filter(e => e !== this.me))) { e.tile = null; if (e.floor || e.t === 'live' || e.r === 0) continue; const L = this.front(e); if (!L.length) continue; const all = e.t === 'player', go = e.q && e.q.walk ? 8 : 0, [l, r] = go && e.left ? [e.r, e.l] : [e.l, e.r], X = all ? 0 : Math.max(0, Math.floor((e.x - l - go) * s) + ox), Y = all ? 0 : Math.max(0, Math.floor((e.y - e.up - go) * s) + oy), w = (all ? cv.width : Math.min(cv.width, Math.ceil((e.x + r + go) * s) + ox)) - X, h = (all ? cv.height : Math.min(cv.height, Math.ceil((e.y + e.dn) * s) + oy)) - Y; if (w <= 0 || h <= 0) continue; if (x + w > W) { x = 0; y += row; row = 0; } e.tile = { X, Y, w, h, x, y, L }; P.push(e); x += w; row = Math.max(row, h); }
       if (!P.length) return; const H = y + row; if (sheet.width < W || sheet.height < H) { sheet.width = W; sheet.height = Math.max(H, 256); g.lineJoin = g.lineCap = 'round'; } else g.clearRect(0, 0, W, H);
       this.g = g; this.pen = this.pen2; for (const e of P) { const p = e.tile; g.save(); g.beginPath(); g.rect(p.x, p.y, p.w, p.h); g.clip(); this.ox = ox - p.X + p.x; this.oy = oy - p.Y + p.y; this.put(e, o); g.restore(); } this.g = main; this.pen = pen; this.ox = ox; this.oy = oy; g.globalCompositeOperation = 'destination-out';
       for (const { tile: p } of P) for (const q of p.L) { const sp = q.sp, cx = Math.round(q.x * s) + ox, pw = sp.img.width, ph = sp.img.height, l = q.flip ? cx - (pw - sp.X) : cx - sp.X, t = Math.round(q.y * s) + oy - sp.Y, a = Math.max(l, p.X), b = Math.min(l + pw, p.X + p.w), c = Math.max(t, p.Y), d = Math.min(t + ph, p.Y + p.h); if (b <= a || d <= c) continue; const dx = a - p.X + p.x, dy = c - p.Y + p.y; g.globalAlpha = q.a; if (q.flip) { g.setTransform(-1, 0, 0, 1, 0, 0); g.drawImage(sp.img, l + pw - b, c - t, b - a, d - c, -(dx + b - a), dy, b - a, d - c); g.setTransform(1, 0, 0, 1, 0, 0); } else g.drawImage(sp.img, a - l, c - t, b - a, d - c, dx, dy, b - a, d - c); }
@@ -4819,7 +4819,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#120c1c;font-family:sy
   };
   const lerp = (a, b, t) => a.map((x, i) => mix(x, b[i], t));
   function travel(o) {
-    const g = stride(o), { v, arms, k, c2 } = g, w = o.weapon, h = o.armed && w && HOLD[w.id]; if (!h) { const F = frame(v, o.sex), P = { v }; for (const s of [1, -1]) { const n = s > 0 ? 'r' : 'l', d = arm(F, v, s, ...arms[n]); if (w) P[(w.main === n) ? 'q' : 'q2'] = wrist(F.U, d, 76); } if (w) fill(w, P, o); return P; }
+    const g = stride(o), { v, arms, k, c2 } = g, w = o.weapon, h = o.armed && w && (w.hold || HOLD[w.id]); if (!h) { const F = frame(v, o.sex), P = { v }; for (const s of [1, -1]) { const n = s > 0 ? 'r' : 'l', d = arm(F, v, s, ...arms[n]); if (w) P[(w.main === n) ? 'q' : 'q2'] = wrist(F.U, d, 76); } if (w) fill(w, P, o); return P; }
     v[6] += (h.lean || 0) * o.w; const F = frame(v, o.sex), m = w.main === 'l' ? -1 : 1, n = m > 0 ? 'r' : 'l', off = m > 0 ? 'l' : 'r', q = h.w || h, P = { v }, tw = v[3] + v[8], at = (x, y) => lerp(q[x] || h[x], h[x], o.w), put = s => {
       const A = arms[s > 0 ? 'r' : 'l']; if (h.p) { const z = 0.7 * c2(0.24), t = rz(tw * 0.8); hand(F, v, s, add(F.O, mv(t, [h.p[0] * s, h.p[1], h.p[2] + z])), elbowOut(F.U, s)); return null; } if (!h.a) return arm(F, v, s, lerp([4, 14], A[0], h.s), lerp([36, 4], A[1], h.s)); const e = -s * k * (h.s || 0) * mix(23, 40, o.w), b = 1.5 * c2(0.3), a = at('a'), f = at('f'); return arm(F, v, s, [a[0] + e, a[1]], [f[0] + e + b, f[1]]); };
     const turn = (s, d) => { if (h.wrist !== undefined) return wrist(F.U, d, h.wrist); const D = at('D'), c = mm(rz(tw * 0.55), rx((h.b || 0) * c2(0.3) - 2 * s * k)); return qm(mm(c, axes(D[0] * m * s, D[1], D[2] * m * s))); };
@@ -4935,12 +4935,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#120c1c;font-family:sy
   function weapon(id, free) {                                        // ข้อมูลอาวุธพร้อมคีย์ที่คิดแล้ว  free = ท่ามือว่าง (ตอนถือโล่)
     const n = id + (free ? '+' : ''); if (CACHE[n]) return CACHE[n]; const d = H.DATA.weapons.find(q => q.id === id); if (!d) return null; const w = Object.assign({}, d, free && { free }); w.ready = tidy(d.ready.map(k => key(w, k)), w); w.moves = d.moves.map(m => m.map(k => key(w, k))); const c = casts(w); w.cast = c.cast; w.channel = c.channel; w.tracks = {}; return CACHE[n] = w;
   }
+  // อาวุธเดิมที่เปลี่ยนท่า: K = { ready, moves: [คอมโบ 1-3], cast, channel, hold } ภาษาเดียวกับ data.js ช่องที่ไม่ใส่ใช้ของเดิม  ตัวเอกแบบอื่นใช้ท่าของตัวเองได้โดยไม่แตะตัวเดิม (ดู game/heroline/src/keys.js)
+  function rework(w, K) { const q = Object.assign({}, w, { tracks: {} }), k = x => key(q, x); if (K.ready) q.ready = tidy(K.ready.map(k), q); if (K.moves) q.moves = w.moves.map((m, i) => K.moves[i] ? K.moves[i].map(k) : m); const c = K.ready ? casts(q) : w; q.cast = K.cast ? K.cast.map(k) : c.cast; q.channel = K.channel ? tidy(K.channel.map(k), q) : c.channel; if (K.hold) q.hold = K.hold; return q; }
   // ท่าโจมตี name = 0-2 หรือ 'cast'  from = ท่าก่อนหน้าในคอมโบ (0-1) ถ้าต่อกัน
   function track(w, name, from) { const id = name + '<' + from; return w.tracks[id] || (w.tracks[id] = new Track(w, name === 'cast' ? w.cast : w.moves[name], from === undefined ? null : w.moves[from][w.moves[from].length - 1])); }
   // จุดของฝ่าเท้าที่ใกล้พื้นที่สุด [หน้าหลัง, สูง] จากช่องเท้าในท่า
   const contact = (v, i) => { const y = v[i + 1], z = 3.4 + v[i + 2], c = C(v[i + 3]), s = S(v[i + 3]), a = [y - 2.6 * c + 3.4 * s, z - 2.6 * s - 3.4 * c], b = [y + 4.2 * c + 3.4 * s, z + 4.2 * s - 3.4 * c]; return v[i + 3] < -1 ? b : v[i + 3] > 1 ? a : [y, Math.min(a[1], b[1])]; };
   const still = (w, k) => compose(w, k.b, k.r, k.l, k.hm, k.ho || FREE[other[w.main]], k.g[0] ? k.g : [0, 0], k.d, k.ld, k.st, k.ex);      // ท่าของคีย์เดียว
-  Object.assign(H, { still, contact, lane, frame, gait, foot, stride, travel, idle, sit, hurt, down: fall, dodge, lowest, key, weapon, track, guard, channel, unextra, wrist, HOLD, WALK, RUN, seconds: L => L.reduce((s, k) => s + k.t, 0), smooth, clamp: cl });
+  Object.assign(H, { still, contact, lane, frame, gait, foot, stride, travel, idle, sit, hurt, down: fall, dodge, lowest, key, weapon, rework, track, guard, channel, unextra, wrist, HOLD, WALK, RUN, seconds: L => L.reduce((s, k) => s + k.t, 0), smooth, clamp: cl });
 })();
 
 ;
@@ -5013,17 +5015,18 @@ N=normalize(X*n.x+Y*n.y+Z*n.z);return true;}
 void main(){vec3 ro=vec3(uv.x,uv.y*${SP},uv.y*${CP.toFixed(8)})-D*200.;float t;if(!(q0.x<.5?cone(ro,t):solid(ro,q0.x,t)))discard;int m=int(q0.y+.5),c=m,kd=int(q6.w+.5);
 if(q5.x>0.){int k=int(q5.x+.5),y=(k>>8)&31;vec3 h=ro+D*t-q1.xyz;vec2 w;if(q0.x<.5){vec3 ax=normalize(vec3(q1.w,q2.xy)-q1.xyz),s=normalize(cross(ax,q3.xyz));w=vec2(q3.w>1.01?dot(h,s):atan(dot(h,s),dot(h,q3.xyz))*q2.z,dot(h,ax));}else{vec3 o=vec3(dot(h,vec3(q1.w,q2.xy)),dot(h,vec3(q2.zw,q3.x)),dot(h,q3.yzw));w=vec2(q5.y<0.?o.x:atan(o.x,o.y)*q4.x,o.z);if(y==9||y==10||y==12)w.y=-w.y;}if(pat(y,float(k>>13)/127.,(w+vec2(q5.z,q0.w))/abs(q5.y)))c=k&255;}
 float nl=dot(N,L);bool me=kd==1;float tone=kd==2?5.:nl<(me?-.02:-.08)?0.:me&&nl>.86?2.:1.;
-float z=clamp(t/400.,0.,1.);gl_FragDepth=z;float q=z*65535.;float g=q0.z;o0=vec4((float(m)+1.)/255.,tone/255.,floor(q/256.)/255.,mod(floor(q),256.)/255.);o1=vec4(mod(g,256.)/255.,floor(g/256.)/255.,(float(c)+1.)/255.,1.);}`;
+float z=clamp(t/400.,0.,1.);gl_FragDepth=z;float q=z*65535.;float g=q0.z;o0=vec4((float(m)+1.)/255.,tone/255.,floor(q/256.)/255.,mod(floor(q),256.)/255.);o1=vec4(mod(g,256.)/255.,floor(g/256.)/255.,(float(c)+1.)/255.,clamp((nl+.15)/1.35,0.,1.));}`;
   const VSQ = HEAD + 'void main(){gl_Position=vec4(vec2(float(gl_VertexID&1),float(gl_VertexID>>1))*4.-1.,0.,1.);}';
-  const FS2 = HEAD + `uniform sampler2D A,B;uniform ivec2 sz;out vec4 o;struct P{int m;int t;float z;int g;int c;};
+  const FS2 = HEAD + `uniform sampler2D A,B;uniform ivec2 sz;uniform int soft;out vec4 o;struct P{int m;int t;float z;int g;int c;};
 P at(ivec2 p){if(p.x<0||p.y<0||p.x>=sz.x||p.y>=sz.y)return P(-1,0,1e6,0,0);vec4 a=texelFetch(A,p,0)*255.+.5,b=texelFetch(B,p,0)*255.+.5;int m=int(a.x)-1;return P(m,int(a.y),m<0?1e6:(floor(a.z)*256.+floor(a.w))/65535.*400.,int(b.x)+int(b.y)*256,m<0?0:int(b.z));}
-void main(){ivec2 p=ivec2(gl_FragCoord.xy);P a=at(p);int k=9;for(int i=0;i<4;i++){P b=at(p+ivec2(i==0?1:i==2?-1:0,i==1?1:i==3?-1:0));int s=9;if(a.m<0){if(b.m>=0)s=0;}else if(b.m>=0){float d=a.z-b.z;if(a.t>3||b.t>3)s=9;else if(d>7.)s=1;else if(d>2.2)s=1;else if(d>=0.&&a.m!=b.m)s=a.m==0&&b.m==2?2:1;else if(d>1.1&&a.g!=b.g)s=2;}k=min(k,s);}
-o=vec4(float(a.c)/255.,float(a.t)/255.,float(k==9?0:k+1)/255.,1.);}`;
-  const FS3 = HEAD + `uniform sampler2D A,C;uniform vec3 lw;uniform vec4 amb;uniform ivec2 sz;uniform vec2 taps[TAPS];out vec4 o;
+void main(){ivec2 p=ivec2(gl_FragCoord.xy);P a=at(p);int k=9,w=0;for(int i=0;i<4;i++){P b=at(p+ivec2(i==0?1:i==2?-1:0,i==1?1:i==3?-1:0));int s=9;if(a.m<0){if(b.m>=0)s=0;}else if(b.m>=0){float d=a.z-b.z;if(a.t>3||b.t>3)s=9;else if(d>7.)s=1;else if(d>2.2)s=1;else if(d>=0.&&a.m!=b.m)s=a.m==0&&b.m==2?2:1;else if(d>1.1&&a.g!=b.g)s=2;}if(s<k){k=s;w=b.c;}}
+if(soft>0&&k<9&&(a.m<0||a.t<4))a.t=min(8+w,255);o=vec4(float(a.c)/255.,float(a.t)/255.,float(k==9?0:k+1)/255.,soft>0?texelFetch(B,p,0).a:1.);}`;
+  const FS3 = HEAD + `uniform sampler2D A,C;uniform int soft;uniform vec3 lw;uniform vec4 amb;uniform ivec2 sz;uniform vec2 taps[TAPS];out vec4 o;
 ivec4 at(ivec2 p){return p.x<0||p.y<0||p.x>=sz.x||p.y>=sz.y?ivec4(0):ivec4(texelFetch(A,p,0)*255.+.5);}
-void main(){ivec2 p=ivec2(gl_FragCoord.xy)*${SS};vec3 c=vec3(0.);float n=0.;int face=0;for(int i=0;i<${SS * SS};i++){ivec4 a=at(p+ivec2(i%${SS},i/${SS}));if(a.x>0){c+=texelFetch(C,ivec2(a.y&3,a.x-1),0).rgb;n+=1.;if(a.y>3)face++;}}
-float ink=0.;vec2 f=vec2(p)+${SS / 2}.;for(int i=0;i<TAPS;i++){ivec4 a=at(ivec2(floor(f+taps[i])));if(a.z>0){if(face>0&&a.z>1)continue;ink=max(ink,clamp(lw[a.z-1]+.5-length(taps[i]),0.,1.));}}
-float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rgb;float al=max(cov,ink);if(al<=0.){o=vec4(0.);return;}vec3 r=mix(c,q,n>0.?ink:1.);r=mix(r,amb.rgb,amb.a);o=vec4(r*al,al);}`;
+vec3 tint(ivec4 a){vec3 b=texelFetch(C,ivec2(1,a.x-1),0).rgb;if(a.y>3&&a.y<8)return b;vec3 s=texelFetch(C,ivec2(0,a.x-1),0).rgb,h=texelFetch(C,ivec2(2,a.x-1),0).rgb,d=mix(s,vec3(.169,.106,.302),.24),e=mix(h,vec3(1.,.957,.769),.3);float q=floor(float(a.w)/255.*8.+.5)/8.*3.6;return q<1.?mix(d,s,q):q<2.?mix(s,b,q-1.):q<3.?mix(b,h,q-2.):mix(h,e,q-3.);}
+void main(){ivec2 p=ivec2(gl_FragCoord.xy)*${SS};vec3 c=vec3(0.);float n=0.;int face=0,own=0;for(int i=0;i<${SS * SS};i++){ivec4 a=at(p+ivec2(i%${SS},i/${SS}));if(a.x>0){c+=soft>0?tint(a):texelFetch(C,ivec2(a.y&3,a.x-1),0).rgb;n+=1.;if(a.y>3&&a.y<8)face++;}}
+float ink=0.;vec2 f=vec2(p)+${SS / 2}.;for(int i=0;i<TAPS;i++){ivec4 a=at(ivec2(floor(f+taps[i])));if(a.z>0){if(face>0&&a.z>1)continue;float v=clamp(lw[a.z-1]+.5-length(taps[i]),0.,1.);if(v>ink){ink=v;own=a.y>7?a.y-8:0;}}}
+float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rgb;if(soft>0&&own>0)q=mix(texelFetch(C,ivec2(1,own-1),0).rgb,vec3(.173,.063,.094),.8);float al=max(cov,ink);if(al<=0.){o=vec4(0.);return;}vec3 r=mix(c,q,n>0.?ink:1.);r=mix(r,amb.rgb,amb.a);o=vec4(r*al,al);}`;
   class GL {
     constructor() {
       const cv = this.cv = document.createElement('canvas'), g = this.g = cv.getContext('webgl2', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true, powerPreference: 'low-power' }); if (!g) throw new Error('no webgl2');
@@ -5043,9 +5046,9 @@ float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rg
       if (this.lost) throw new Error('lost'); const g = this.g, B = bounds(M), x = Math.floor(B[0] * k), y = Math.floor(B[1] * k), w = Math.min(2048, Math.ceil(B[2] * k) - x), h = Math.min(2048, Math.ceil(B[3] * k) - y); this.grow(w + 4, h + 4); const W = w * SS, Q = h * SS, U = (p, n) => this.loc(p, n);
       g.bindFramebuffer(g.FRAMEBUFFER, this.f1); g.viewport(0, 0, W, Q); g.enable(g.SCISSOR_TEST); g.scissor(0, 0, W, Q); g.enable(g.DEPTH_TEST); g.disable(g.BLEND); g.clearColor(0, 0, 0, 0); g.clearDepth(1); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); g.useProgram(this.p1); g.uniform4f(U(this.p1, 'box'), x / k, y / k, w / k, h / k); g.bindVertexArray(this.vao); g.bindBuffer(g.ARRAY_BUFFER, this.buf); g.bufferSubData(g.ARRAY_BUFFER, 0, M.b, 0, M.n * 32); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, M.n);
       g.disable(g.DEPTH_TEST); g.bindVertexArray(this.empty); const bind = (i, t, p, n) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, t); g.uniform1i(U(p, n), i); };
-      g.bindFramebuffer(g.FRAMEBUFFER, this.f2); g.useProgram(this.p2); bind(0, this.a, this.p2, 'A'); bind(1, this.b, this.p2, 'B'); g.uniform2i(U(this.p2, 'sz'), W, Q); g.drawArrays(g.TRIANGLES, 0, 3);
+      g.bindFramebuffer(g.FRAMEBUFFER, this.f2); g.useProgram(this.p2); bind(0, this.a, this.p2, 'A'); bind(1, this.b, this.p2, 'B'); g.uniform2i(U(this.p2, 'sz'), W, Q); g.uniform1i(U(this.p2, 'soft'), H.SOFT ? 1 : 0); g.drawArrays(g.TRIANGLES, 0, 3);
       const e = k * SS, n = e > 6.6 ? 200 : 48, p3 = this.ink(n); const LINE = H.LINE, lk = e + LINE[0] * 1000; if (lk !== this.lk) { this.lk = lk; const R = LINE[0] * e + 0.5, t = this.t = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const r = R * Math.sqrt(i / n), a = i * 2.39996; t[i * 2] = r * Math.cos(a); t[i * 2 + 1] = r * Math.sin(a); } }
-      g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, w, h); g.scissor(0, 0, w + 4, h + 4); g.clear(g.COLOR_BUFFER_BIT); g.scissor(0, 0, w, h); g.useProgram(p3); const pal = this.palTex(P); bind(1, this.c, p3, 'A'); bind(0, pal, p3, 'C'); g.uniform2fv(U(p3, 'taps'), this.t); g.uniform3f(U(p3, 'lw'), Math.max(LINE[0] * e, 0.9), Math.max(LINE[1] * e, 0.7), Math.max(LINE[2] * e, 0.45)); g.uniform4f(U(p3, 'amb'), amb[0], amb[1], amb[2], amb[3]); g.uniform2i(U(p3, 'sz'), W, Q); g.drawArrays(g.TRIANGLES, 0, 3);
+      g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, w, h); g.scissor(0, 0, w + 4, h + 4); g.clear(g.COLOR_BUFFER_BIT); g.scissor(0, 0, w, h); g.useProgram(p3); g.uniform1i(U(p3, 'soft'), H.SOFT ? 1 : 0); const pal = this.palTex(P); bind(1, this.c, p3, 'A'); bind(0, pal, p3, 'C'); g.uniform2fv(U(p3, 'taps'), this.t); g.uniform3f(U(p3, 'lw'), Math.max(LINE[0] * e, 0.9), Math.max(LINE[1] * e, 0.7), Math.max(LINE[2] * e, 0.45)); g.uniform4f(U(p3, 'amb'), amb[0], amb[1], amb[2], amb[3]); g.uniform2i(U(p3, 'sz'), W, Q); g.drawArrays(g.TRIANGLES, 0, 3);
       return { cv: this.cv, sx: 0, sy: this.h - h, w, h, x, y: -(y + h) };
     }
   }
@@ -5121,7 +5124,7 @@ float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rg
   // ---- แบบตัวละคร: หน้า ผม สี เส้น สัดส่วน และชุดประจำตัว เปลี่ยนทั้งตัวได้โดยท่า อาวุธ ชุด หมวกเดิมยังใช้ได้  วิธีใช้: designs/README.md
   const DESIGNS = {}, LINE0 = H.LINE; let on = null;                 // on = แบบที่ตั้งค่าอยู่ตอนนี้ (หลายแบบอยู่จอเดียวกันได้)
   const design = (id, d) => { if (d) { DESIGNS[id] = Object.assign({ id, th: id }, d); for (const k in d.frames || {}) H.FRAMES[k] = d.frames[k]; on = undefined; } return DESIGNS[id]; };
-  const fitTo = id => { if (id === on) return; on = id; const d = DESIGNS[id] || {}; H.fitBody(d.body); UNIT = H.UNIT = d.unit || 1.42; H.LINE = d.line || LINE0; };
+  const fitTo = id => { if (id === on) return; on = id; const d = DESIGNS[id] || {}; H.fitBody(d.body); UNIT = H.UNIT = d.unit || 1.42; H.LINE = d.line || LINE0; H.SOFT = d.soft || 0; };
 
   class Hero {
     constructor(o) {
@@ -5380,19 +5383,19 @@ float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rg
   // อาวุธของท่า  armed = อยู่ในมือ  ไม่งั้นอยู่ที่เก็บ (หลัง เอว)
   function arms(H, h, p, s, P, armed, time, floor) {
     const w = h.w, was = [h.armed, h.time, h.clip]; h.armed = armed; h.time = time; h.clip = floor ? { name: 'down', t: 1, T: 1 } : { name: '', t: 0, T: 1 }; let F; try { F = h.frames(p, s, FLAT, true); } finally { [h.armed, h.time, h.clip] = was; }
-    P.W = F.map((f, i) => { let o = cv(f.o), at = floor ? 'ground' : 'hand'; const c = P.R; if (!floor && !armed && w.carry !== 'worn' && w.carry !== 'hand' && w.carry !== 'float') { at = /back|cross/.test(w.carry) ? 'back' : 'hip'; o = at === 'back' ? [o[0] * 1.1, o[1] - 3, Math.min(o[2], -11) - 7] : [o[0] * 1.42, o[1] - 3, o[2] * 1.2]; } return { o, ax: f.ax.slice(), st: f.st, i, at }; }); return P;
+    P.W = F.map((f, i) => { let o = cv(f.o), at = floor ? 'ground' : 'hand'; const c = P.R; if (!floor && !armed && w.carry !== 'worn' && w.carry !== 'hand' && w.carry !== 'float') { at = /back|cross/.test(w.carry) ? 'back' : 'hip'; o = at === 'back' ? [o[0] * 1.1, o[1] - 3, Math.min(o[2], -11) - 7] : [o[0] * 1.42, o[1] - 3, o[2] * 1.2]; } const q = { o, ax: f.ax.slice(), st: f.st, i, at }; if (w.kit && w.kit.rest && /back|hip/.test(at)) w.kit.rest(q, { P, H, h, V: H.V3 }); return q; }); return P;
   }
 
   // ท่าที่ควรเห็นตอนนี้  c = คลิป { name, T, N, from } u = 0-1
   L.poseOf = (H, h, c, u, armed) => {
     const name = c.name, o = { weapon: h.w, sex: h.look.sex }, mv = name === 'walk' || name === 'run'; let p, P, s; const fix = q => { q.main = h.w.main; q.off = h.w.off; return q; }, hold = armed || h.w.carry === 'worn';
     if (name === 'idle' || mv) {
-      P = own(name, u); if (h.w.carry === 'hand') armed = true; const old = mv && armed ? H.travel(Object.assign(o, { u, w: name === 'run' ? 1 : 0, v: name === 'run' ? H.RUN * 0.8 : H.WALK, d: 0, armed: true, shield: false })) : armed ? H.idle(u, o) : H.idle(0, o); p = fix(old); s = H.solve(p, o.sex);
+      P = own(name, u); if (h.w.carry === 'hand') armed = true; P.clip = name; P.u = u; const old = mv && armed ? H.travel(Object.assign(o, { u, w: name === 'run' ? 1 : 0, v: name === 'run' ? H.RUN * 0.8 : H.WALK, d: 0, armed: true, shield: false })) : armed ? H.idle(u, o) : H.idle(0, o); p = fix(h.tune(old, name, u)); s = H.solve(p, o.sex);
       if (armed && h.w.carry !== 'worn') { const Q = from(H, h, p, s), k = [0, P.R.drop - Q.R.drop, P.R.hz - Q.R.hz]; const near = h.w.group === 'two' || p.v[40] > 0.5 || (h.w.ready[0].ld ? 1 : 0), m = h.w.main === 'r' ? 1 : 0, sh = q => [q[0], q[1] + k[1] * 0.6, q[2] + k[2]]; for (const i of near ? [0, 1] : [m]) P.ra[i] = [P.ra[i][0], sh(Q.ra[i][1]), sh(Q.ra[i][2])]; arms(H, h, p, s, P, true, u * c.N); for (const q of P.W) q.o = sh(q.o); }
       else { arms(H, h, p, s, P, armed, u * c.N); if (h.w.carry === 'worn') P.W.forEach((q, i) => { q.o = P.ra[i ? 0 : 1][2].slice(); const a = P.ra[i ? 0 : 1], d = [a[2][0] - a[1][0], a[2][1] - a[1][1], a[2][2] - a[1][2]]; q.ax = H.gripTo(null, [0, 0, 0], [-d[0] / KX, d[2] / KZ, -d[1] / KY], [1, 0, 0.01]).ax; }); }
-      P.src = mv && !armed ? fix(H.travel(Object.assign({}, o, { u, w: name === 'run' ? 1 : 0, v: name === 'run' ? H.RUN * 0.8 : H.WALK, d: 0 }))) : p; return P;
+      P.src = mv && !armed ? fix(h.tune(H.travel(Object.assign({}, o, { u, w: name === 'run' ? 1 : 0, v: name === 'run' ? H.RUN * 0.8 : H.WALK, d: 0 })), name, u)) : p; return P;
     }
-    p = fix(h.raw(c, u * c.T)); s = H.solve(p, o.sex); P = from(H, h, p, s); P.src = p; arms(H, h, p, s, P, name === 'sit' ? false : hold, u * c.N, name === 'down' && u >= 0.35); const strike = /combo|cast/.test(name); P.act = strike ? 1 : 0; P.shout = strike && u > 0.2 && u < 0.75 || name === 'dodge' ? 1 : 0; P.shut = name === 'down' && u > 0.3 || name === 'hurt' ? 1 : 0; if (strike) P.cape[1] -= 5 * sin(Math.min(1, u) * PI); return P;
+    p = fix(h.raw(c, u * c.T)); s = H.solve(p, o.sex); P = from(H, h, p, s); P.src = p; P.clip = name; P.u = u; arms(H, h, p, s, P, name === 'sit' ? false : hold, u * c.N, name === 'down' && u >= 0.35); const strike = /combo|cast/.test(name); P.act = strike ? 1 : 0; P.shout = strike && u > 0.2 && u < 0.75 || name === 'dodge' ? 1 : 0; P.shut = name === 'down' && u > 0.3 || name === 'hurt' ? 1 : 0; if (strike) P.cape[1] -= 5 * sin(Math.min(1, u) * PI); return P;
   };
   const mixN = (a, b, t) => typeof b === 'number' ? lerp(typeof a === 'number' ? a : b, b, t) : b;
   L.blend = (H, A, B, t) => {
@@ -5404,14 +5407,14 @@ float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rg
 
 ;
 /* heroline/src/gear.js */
-// gear.js — ทางลัดของอาวุธ (และหมวก ชุด ในรอบทดลอง): ให้ตัวปั้น 3 มิติเดิมของ game/heroes วาดเฉพาะชิ้นนั้น แล้วแปะลงในมือของตัวใหม่
+// gear.js — ทางลัดของอาวุธ: ให้ตัวปั้น 3 มิติเดิมของ game/heroes วาดเฉพาะอาวุธ แล้วแปะลงในมือของตัวใหม่   ชุดอยู่ suit.js หมวกอยู่ cap.js ท่าถืออยู่ keys*.js
 // เอียงกล้องของตัวปั้นให้ตรงกับตัวใหม่ (เดิมมองลง 30° ตัวใหม่ราว 19°) และใช้สีกับเส้นของแบบ 'line' ด้านล่าง   อาวุธตามชื่อไอเท็มของ game/weapons ใช้ได้เลย
 (function (root) {
   const L = root.AldriaHeroLine, { rad } = L.M, PITCH = -10.7, BIG = 1.12;      // อาวุธใหญ่ขึ้นนิดให้อ่านออกบนจอมือถือ
   const cam = (H, ca, sa) => H.V3.mm(H.V3.rx(PITCH), [-ca, sa, 0, -sa, -ca, 0, 0, 0, 1]);
   // ลงทะเบียนสีและเส้นกับระบบเดิม: สีสดขึ้น เส้นน้ำตาลเข้มหนาเท่าเส้นของตัว
   L.register = H => {
-    if (H.design('line')) return; H.design('line', { th: 'ลายเส้นชาวเมือง', note: 'ตัววาดด้วย game/heroline', line: [0.68, 0.34, 0.18], ink: '#43222c', colors(P, { color, mix }) {
+    if (H.design('line')) return; H.design('line', { th: 'ลายเส้นชาวเมือง', note: 'ตัววาดด้วย game/heroline', soft: 1, line: [0.68, 0.34, 0.18], ink: '#43222c', colors(P, { color, mix }) {
       const X = H.MAT, r = (a, b, c) => [a, b, c], c = color; return { [X.STEEL]: r('#8c91b0', '#cdd3e2', '#f3f6fd'), [X.BLADE]: r('#98a1c0', '#e6eaf4', '#ffffff'), [X.GOLD]: r('#b5702c', '#eab44d', '#ffe49c'), [X.WOOD]: r('#6a3d2c', '#9b6343', '#c48d5e'), [X.LEATHER]: r('#573226', '#865338', '#ad7750'), [X.WHITE]: r('#cdbba6', '#f3e8d3', '#fffaf0'), [X.CLOTH]: r(mix(c, '#33194a', 0.36), c, mix(c, '#fff2cc', 0.3)), [X.CAPE]: r(mix(c, '#33194a', 0.44), mix(c, '#33194a', 0.1), mix(c, '#fff2cc', 0.24)), [X.GEM]: r(c, mix(c, '#fff2b8', 0.34), '#fff6d8'), [X.PANTS]: r('#3a3450', '#5a5272', '#7c7394') };
     } }); };
   const box = (M, keep) => { const b = M.b; let n = 0; for (let i = 0; i < M.n; i++) if (keep(b, i * 32)) { if (n !== i) b.copyWithin(n * 32, i * 32, i * 32 + 32); n++; } M.n = n; return M; };
@@ -5424,18 +5427,124 @@ float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rg
     const r = t - Math.sign(t) * OPEN, c = Math.cos(r), s = Math.sin(r); return V.cols(V.add(V.mul(x, c), V.mul(e, s)), V.sub(V.mul(e, c), V.mul(x, s)), d);
   };
   L.model = (H, h, w, ca, sa, M) => { w = Object.assign({}, w, { ax: L.facing(H, h.w.id, w.ax, ca, sa) }); M = M || h.LM || (h.LM = new H.Model()); M.reset(0); M.R = cam(H, ca, sa); M.map = h.maps && h.maps.weapon || null; M.tag = 'weapon'; const st = w.st; h.shape(H.gripAt(M, [0, 0, 0], w.ax), st, w.i); const A = h.layers.gear && h.layers.gear.adds; if (A) for (const a of A) if (a.slot === 'weapon') { M.map = h.maps && h.maps[a.as || a.slot] || null; try { a.fn(M, null, h, w.i ? null : [{ g: H.gripAt(M, [0, 0, 0], w.ax), st }]); } catch (e) { /* ของเสริมที่ต้องใช้กระดูกทั้งตัว ข้ามไป */ } } return M; };
-  L.weapon = (H, h, g, w, ca, sa, x, y, S) => blit(H, h, g, L.model(H, h, w, ca, sa), x, y, S, L.K[0] * BIG);
+  // ขนาดอาวุธ: size ในคีย์ของอาวุธนั้น (keys*.js) ขยายทั้งภาพ ปลายอาวุธ และวงดาบพร้อมกัน
+  const big = h => BIG * (h.w.kit && h.w.kit.size || 1);
+  L.weapon = (H, h, g, w, ca, sa, x, y, S, P) => { const K = h.w.kit, V = H.V3, at = q => { const e = L.cv(q).map(v => v * big(h)); return [x + e[0] * ca + e[2] * sa, y + e[1] + (e[2] * ca - e[0] * sa) * L.M.TILT]; }, i = K && (K.under || K.draw) && { P, w, ca, sa, S, x, y, H, h, V, at, on: (l, e, f) => at(V.add(V.add(V.mul(V.col(w.ax, 2), l), V.mul(V.col(w.ax, 1), e || 0)), V.mul(V.col(w.ax, 0), f || 0))) }; if (i && K.under) { g.save(); K.under(g, i); g.restore(); } blit(H, h, g, L.model(H, h, w, ca, sa), x, y, S, L.K[0] * big(h)); if (i && K.draw) { g.save(); K.draw(g, i); g.restore(); } };
   // ปลาย กลาง และท้ายของอาวุธ (หน่วยของตัวใหม่)
-  L.reach = (H, h, w) => { const e = h.end({ o: [0, 0, 0], ax: w.ax, st: w.st }), c = L.cv(e).map(v => v * BIG), at = k => [w.o[0] + c[0] * k, w.o[1] + c[1] * k, w.o[2] + c[2] * k], x = (H.DATA.ext[h.w.id] || [-6])[0] / (h.w.tip || 10); return { tip: at(1), mid: at(0.45), end: at(Math.max(-1.2, Math.min(0, x))) }; };
-  // ---- ทางลัดของชุดและหมวก: ให้ตัวเดิมใส่ของทั้งตัวในสัดส่วนที่ปรับให้ใกล้ตัวใหม่ แล้วเลือกเฉพาะรูปทรงของช่องที่ต้องการ
-  const FIT = { leg: 0.8, tall: 1.2, arm: 0.9 }, Z = 1.44, CAPZ = 1.84, SLOT = { helmet: 1, top: 2, bottom: 3, shield: 4, weapon: 5, accessory: 6, plus: 7 };
+  L.reach = (H, h, w) => { const e = h.end({ o: [0, 0, 0], ax: w.ax, st: w.st }), c = L.cv(e).map(v => v * big(h)), at = k => [w.o[0] + c[0] * k, w.o[1] + c[1] * k, w.o[2] + c[2] * k], x = (H.DATA.ext[h.w.id] || [-6])[0] / (h.w.tip || 10); return { tip: at(1), mid: at(0.45), end: at(Math.max(-1.2, Math.min(0, x))) }; };
+  Object.assign(L, { cam, blit, sift: box, BIG }); void rad;
+})(typeof self !== 'undefined' ? self : globalThis);
+
+;
+/* heroline/src/suit.js */
+// suit.js — ชุดของระบบเดิมบนตัวใหม่: ให้ตัวปั้นเดิมใส่ชุดในสัดส่วนที่ปรับให้ใกล้ตัวใหม่ แล้ววาดเฉพาะรูปทรงของช่องเสื้อ กางเกง โล่ และปีกบวก
+(function (root) {
+  const L = root.AldriaHeroLine, FIT = { leg: 0.8, tall: 1.2, arm: 0.9 }, Z = 1.44, SLOT = { helmet: 1, top: 2, bottom: 3, shield: 4, weapon: 5, accessory: 6, plus: 7 };
+  // ตัวปั้นเดิมในสัดส่วน FIT: M = รูปทรงทั้งหมด (ช่องอยู่ที่ b[o + 23]) s = กระดูก
   L.doll = (H, h, p, ca, sa) => { H.fitBody(FIT); h.view3 = [ca, sa]; try { const M = h.build(p, true); return { M, s: H.solve(p, h.look.sex) }; } finally { h.view3 = null; H.fitBody(); } };
-  L.suit = (H, h, g, p, ca, sa, S) => { const { M } = L.doll(H, h, p, ca, sa); box(M, (b, o) => { const t = b[o + 23]; return t === SLOT.top || t === SLOT.bottom || t === SLOT.shield || t === SLOT.plus; }); blit(H, h, g, M, 0, 0, S, Z); };
-  // หมวก: rear = ส่วนหลังหัว วาดก่อนหัว
-  L.cap = (H, h, g, p, ca, sa, S, rear) => { const { M, s } = L.doll(H, h, p, ca, sa), V = H.V3, c = V.mv(cam(H, ca, sa), V.add(s.neck, V.mv(s.H, [0, 0, 14.2 * 0.76]))); box(M, (b, o) => { const t = b[o + 23]; return (t === SLOT.helmet) && (b[o + 29] > c[1] + 2.5) === rear; }); blit(H, h, g, M, -c[0] * CAPZ, -96.6 + (c[1] * 0.5 + c[2] * Math.sqrt(3) / 2) * CAPZ, S, CAPZ); };
+  L.suit = (H, h, g, p, ca, sa, S) => { const { M } = L.doll(H, h, p, ca, sa); L.sift(M, (b, o) => { const t = b[o + 23]; return t === SLOT.top || t === SLOT.bottom || t === SLOT.shield || t === SLOT.plus; }); L.blit(H, h, g, M, 0, 0, S, Z); };
   // มือของชุดอยู่คนละที่กับมือของตัววาดเอง: เลื่อนอาวุธตาม
   L.regrip = (H, h, p, W) => { const a = H.solve(p, h.look.sex); H.fitBody(FIT); let b; try { b = H.solve(p, h.look.sex); } finally { H.fitBody(); } const m = h.w.main, o = m === 'r' ? 'l' : 'r'; return W.map(w => { if (w.at !== 'hand') return w; const n = h.w.carry === 'worn' ? (w.i ? 'l' : 'r') : w.i ? o : m, u = L.cv(a.hands[n][0]), q = b.hands[n][0], v = [-q[0] * Z, -q[2] * Z * 0.944, q[1] * Z]; return Object.assign({}, w, { o: w.o.map((x, i) => x + v[i] - u[i]) }); }); };
-  Object.assign(L, { cam, blit, sift: box }); void rad;
+  // ใส่ลง kit ของตัวละคร (เรียกจาก hero.js ทุกครั้งที่เปลี่ยนชุด)   worn = { top, bottom } ช่องไหนมีของ
+  L.suitKit = (H, h, kit, still) => {
+    const G = h.look.gear || {}, A = (h.layers.gear || {}).adds || [], has = n => !!G[n] || A.some(a => a.slot === n); kit.worn = { top: has('top'), bottom: has('bottom'), shield: has('shield') }; kit.suit = kit.worn.top || kit.worn.bottom;
+    kit.regrip = P => L.regrip(H, h, still(P), P.W || []); kit.wear = (g, P, ca, sa, S) => L.suit(H, h, g, still(P), ca, sa, S);
+  };
+  Object.assign(L, { FIT, SUITZ: Z, SLOT });
+})(typeof self !== 'undefined' ? self : globalThis);
+
+;
+/* heroline/src/cap.js */
+// cap.js — หมวกของระบบเดิมบนหัวใหม่: ตัวปั้นเดิมใส่หมวก วาดเฉพาะรูปทรงช่องหมวก แบ่งเป็นส่วนหลังหัว (ก่อนวาดหัว) และส่วนหน้า (หลังวาดหัว)
+(function (root) {
+  const L = root.AldriaHeroLine, CAPZ = 1.84;      // หัวใหม่ใหญ่กว่าเดิม หมวกจึงขยายตาม
+  L.cap = (H, h, g, p, ca, sa, S, rear) => { const { M, s } = L.doll(H, h, p, ca, sa), V = H.V3, c = V.mv(L.cam(H, ca, sa), V.add(s.neck, V.mv(s.H, [0, 0, 14.2 * 0.76]))); L.sift(M, (b, o) => { const t = b[o + 23]; return (t === L.SLOT.helmet) && (b[o + 29] > c[1] + 2.5) === rear; }); L.blit(H, h, g, M, -c[0] * CAPZ, -96.6 + (c[1] * 0.5 + c[2] * Math.sqrt(3) / 2) * CAPZ, S, CAPZ); };
+  // ใส่ลง kit ของตัวละคร   hides = หมวกบังผมแค่ไหน 0 ไม่บัง 1 ซ่อนปอยที่ทะลุ 2 เหลือหน้าม้า 3 ไม่เห็นผม
+  L.capKit = (H, h, kit, still) => {
+    const G = h.look.gear || {}, A = (h.layers.gear || {}).adds || []; kit.hat = !!G.helmet || A.some(a => a.slot === 'helmet'); kit.hides = H.hides(G.helmet) || (kit.hat ? 1 : 0);
+    kit.cap = (g, b, S, rear) => { const p = still(b.P0 || {}), q = Object.assign({}, p, { v: p.v.slice() }); for (const i of [3, 4, 5, 6, 7, 8, 9, 10]) q.v[i] = 0; L.cap(H, h, g, q, b.ca, b.sa, S, rear); };
+  };
+  L.CAPZ = CAPZ;
+})(typeof self !== 'undefined' ? self : globalThis);
+
+;
+/* heroline/src/keys.js */
+// keys.js — ท่าถือและท่าโจมตีของอาวุธบนตัวลายเส้น  ข้อมูลจริงอยู่ keys_near.js keys_two.js keys_far.js keys_magic.js ไฟล์ละกลุ่ม
+// อาวุธที่ยังไม่มีคีย์ที่นี่ใช้ท่าของตัวเดิม (game/heroes/src/data.js)   คีย์ใหม่มีผลเฉพาะตัวลายเส้น ตัวเดิมไม่เปลี่ยน
+//
+// L.KEYS.sword = {                       ทุกช่องไม่ใส่ก็ได้
+//   size: 1.1,                           ขยายอาวุธ (ภาพ ปลายอาวุธ วงดาบ ตามกันหมด)
+//   ready: [ท่าหลัก, หายใจเข้า, หายใจออก],  ตั้งการ์ด
+//   moves: [[คีย์...], [คีย์...], [คีย์...]], คอมโบ 1-3   จำนวนคีย์เปลี่ยนได้ แต่เวลารวม เวลาของ fx และชนิด fx ต้องเท่าเดิม (เทสต์ตรวจ)
+//   cast: [คีย์...], channel: [ก, ข],       ร่าย และค้างท่าร่าย (วนระหว่าง ก กับ ข)
+//   hold: { ... },                       ถือตอนเดินและวิ่ง ภาษาเดียวกับ HOLD ใน game/heroes/src/moves.js
+//   pose(p, i) { ... },                  แก้ท่าดิบหลังคิดเสร็จ p.v = 43 ช่อง (ชื่อช่องอยู่ H.CH) p.q p.q2 = ทิศอาวุธ   i = { name, u, armed, H, h, V }
+//   over: { ready: 1, cast: -1 },        บังคับชั้น 1 = อาวุธอยู่หน้าตัวเสมอ -1 = หลังตัวเสมอ  หรือฟังก์ชัน (P, w, yaw) => 1, -1, 0   P.clip P.u = ท่าและจังหวะ
+//   rest(w, i) { ... },                  อาวุธตอนเก็บบนหลังหรือเอว แก้ w.o (จุด หน่วยของตัวใหม่ [ขวาจอ, ลง, เข้าหาจอ]) หรือ w.ax (กรอบ 3x3 แกนที่สาม = ทิศที่ชี้)
+//   under(g, i) { ... }, draw(g, i) { ... } วาด 2 มิติใต้หรือทับอาวุธ เช่นแสงเปลวไฟ   i.on(l, e, f) = [x, y] บนจอของจุดบนอาวุธ (l ตามด้ามจากมือ e ไปทางคม f ขวางใบ)  i.P.u = จังหวะ 0-1
+// }
+// คีย์หนึ่ง = { t: วินาทีที่ใช้ไปถึงคีย์นี้, R: [az, el, r], D: [az, el], ... }
+//   R / L = มือขวา / ซ้าย บนทรงกลมรอบอก   az 0 = ข้างหน้า + = ขวาของตัวละคร · el + = ขึ้น · r = ระยะ (สุดแขน 20.6)   L เป็นตัวเลข = มือซ้ายจับด้ามที่ระยะนั้นจากมือขวา
+//   D / LD = ทิศที่อาวุธชี้ (el เกิน 90 = ข้ามหัวไปหลัง)   e / le = หมุนรอบด้าม คมหันทางไหน
+//   feet rdy lungeL lungeR wide close side air kneel pass_ · lean เอนหน้า · z ย่อ(-) · y เดินหน้า · x ข้าง · air กระโดด · turn หมุนตัว · yaw สะโพก · tw อก (ไม่ใส่ yaw tw = คิดจากมือให้)
+//   s / ls: 1 = ช่วงที่อาวุธทิ้งวงดาบ · fx = จังหวะโดน (ต้องเหมือนเดิม) · st = สถานะอาวุธ · cape = ผ้าคลุมยก
+// ดูคีย์เดิมในรูปที่คัดลอกมาแก้ได้: node game/heroline/tools/holds.js keys <อาวุธ>
+(function (root) {
+  const L = root.AldriaHeroLine, made = new WeakMap(); L.KEYS = {};
+  // ข้อมูลอาวุธของระบบเดิม -> ข้อมูลที่ใช้คีย์ใหม่ (คิดครั้งเดียว)
+  L.refit = (H, w) => { const K = L.KEYS[w.id]; if (!K || L.OLDKEYS) return w; let q = made.get(w); if (!q) { q = H.rework(w, K); q.kit = K; made.set(w, q); } return q; };
+  L.over = (K, P, w, yaw) => { const o = K && K.over; if (!o || !P) return 0; return typeof o === 'function' ? o(P, w, yaw) || 0 : o[P.clip] || 0; };
+})(typeof self !== 'undefined' ? self : globalThis);
+
+;
+/* heroline/src/keys_near.js */
+// keys_near.js — ประชิดมือเดียวและถือคู่: sword axe mace spear twin dagger sickle knuckle claw   วิธีเขียนอยู่ที่หัวไฟล์ keys.js   ตรวจ: node game/heroline/tools/holds.js check sword,axe,mace,spear,twin,dagger,sickle,knuckle,claw
+(function (root) {
+  const K = root.AldriaHeroLine.KEYS;
+
+  // ขวาน (ตัวอย่างที่ทำแล้ว): กำด้ามต่ำข้างเอว หัวขวานชี้ขึ้นไปข้างหน้า ไม่บังหน้า ไม่ชี้เข้ากล้อง  ร่าย = ชูขวานสูงข้างหัว
+  K.axe = {
+    size: 1.22,
+    ready: [
+      { t: 0.2, R: [44, -38, 16.5], D: [4, 46], e: 0, L: [-30, -22, 15], lean: 11, z: -7.4 },
+      { t: 0.2, R: [44, -36, 16.5], D: [4, 50], e: 0, L: [-30, -20, 15], lean: 10, z: -6.6 },
+      { t: 0.2, R: [44, -40, 16.5], D: [4, 42], e: 0, L: [-30, -24, 15], lean: 12, z: -8.2 }
+    ],
+    cast: [
+      { t: 0.14, R: [60, -44, 14], D: [70, 10], L: [-24, -30, 14], lean: 18, z: -12 },
+      { t: 0.1, R: [84, 30, 19], D: [50, 78], L: [-52, -6, 17], feet: 'wide', lean: 2, z: -4, yaw: -10, tw: 6, s: 1, cape: 34 },
+      { t: 0.34, R: [90, 52, 19.6], D: [20, 92], L: [-56, 6, 18], feet: 'wide', lean: -6, z: -3, yaw: -12, tw: 10, fx: 'cast', cape: 46 }
+    ],
+    channel: [
+      { t: 0.6, R: [88, 34, 19], D: [30, 84], L: [-40, -16, 18], feet: 'wide', lean: 4, z: -8.8, yaw: -10, tw: 6, cape: 32 },
+      { t: 0.6, R: [88, 38, 19], D: [30, 88], L: [-40, -20, 18], feet: 'wide', lean: 4, z: -7.2, yaw: -10, tw: 6, cape: 48 }
+    ]
+  };
+
+})(typeof self !== 'undefined' ? self : globalThis);
+
+;
+/* heroline/src/keys_two.js */
+// keys_two.js — ประชิดสองมือ: gsword gaxe hammer halberd scythe staff   วิธีเขียนอยู่ที่หัวไฟล์ keys.js   ตรวจ: node game/heroline/tools/holds.js check gsword,gaxe,hammer,halberd,scythe,staff
+(function (root) {
+  const K = root.AldriaHeroLine.KEYS; void K;
+
+})(typeof self !== 'undefined' ? self : globalThis);
+
+;
+/* heroline/src/keys_far.js */
+// keys_far.js — ยิง ขว้าง และอาวุธเส้น: bow xbow pistol shotgun star whip thread puppet   วิธีเขียนอยู่ที่หัวไฟล์ keys.js   ตรวจ: node game/heroline/tools/holds.js check bow,xbow,pistol,shotgun,star,whip,thread,puppet
+(function (root) {
+  const K = root.AldriaHeroLine.KEYS; void K;
+
+})(typeof self !== 'undefined' ? self : globalThis);
+
+;
+/* heroline/src/keys_magic.js */
+// keys_magic.js — ร่ายเวท: scepter orb tome lantern bell lute torch   วิธีเขียนอยู่ที่หัวไฟล์ keys.js   ตรวจ: node game/heroline/tools/holds.js check scepter,orb,tome,lantern,bell,lute,torch
+(function (root) {
+  const K = root.AldriaHeroLine.KEYS; void K;
+
 })(typeof self !== 'undefined' ? self : globalThis);
 
 ;
@@ -5448,7 +5557,7 @@ float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rg
     paint(g, P, yaw, S, kit) {
       this.g = g; this.P0 = P; const o = this.o, a = yaw + P.turn; this.R = Object.assign({ a, ca: cos(a), sa: sin(a) }, P.R); this.turnTo(0); const { ca, sa } = this, tw = P.tw || 0, back = cos(a + tw) < -0.05, _ = 0; void _; g.lineJoin = g.lineCap = 'round';
       if (!this.C) { const R = (k, c, d) => { this[k] = ramp(c); this['l' + k.toLowerCase()] = ink(c, d); }; R('C', o.c, 0.62); R('D', o.c2, 0.62); R('S', o.steel, 0.6); R('G', o.trim, 0.62); R('U', o.under, 0.5); R('T', o.leather, 0.62); R('K', o.skin, 0.6); R('W', CREAM, 0.62); R('H', o.hair, 0.62); this.star0 = o.star; }
-      const W = kit && kit.suit && P.src ? kit.regrip(P) : P.W || [], put = (w, x) => { const q = this.pr(w.o); if (kit) kit.weapon(g, w, ca, sa, q[0], q[1] + (x || 0), S); }, mid = P.R.hz * ca - P.R.hx * sa + (P.R.lz * ca - P.R.lx * sa) * 0.6, deep = w => { if (!kit) return 0; const e = kit.reach(w); return this.pr(w.o)[2] + 0.35 * (this.pr(e.tip)[2] - this.pr(w.o)[2]) - mid; };
+      const W = kit && kit.suit && P.src ? kit.regrip(P) : P.W || [], put = (w, x) => { const q = this.pr(w.o); if (kit) kit.weapon(g, w, ca, sa, q[0], q[1] + (x || 0), S, P); }, mid = P.R.hz * ca - P.R.hx * sa + (P.R.lz * ca - P.R.lx * sa) * 0.6, deep = w => this.depth(P, w, kit);
       for (const w of W) if (w.at === 'ground') put(w); g.save(); if (P.spin) { g.translate((P.slide || 0), -(P.lift || 0) - P.pivot); g.rotate(P.spin * rad); g.translate(0, P.pivot); }
       const sling = () => { for (const w of W) if (w.at === 'back') put(w); }, hips = f => { for (const w of W) if (w.at === 'hip' && (deep(w) + (w.o[0] * -sa + 0) * 0 >= 0) === f) put(w); }, held = W.filter(w => w.at === 'hand').map(w => ({ w, d: deep(w) }));
       const suit = kit && kit.suit; if (suit) {    // ใส่ชุดของระบบเดิม: ตัวทั้งตัวจากตัวปั้น หัวจากที่นี่
@@ -5462,6 +5571,8 @@ float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rg
       for (const h of held) if (h.d >= 1) put(h.w); if (!back) for (const q of front) this.arm(q.i, P); g.restore(); return this;
     }
 
+    // ความลึกของอาวุธเทียบกลางตัว: 1 ขึ้นไป = วาดทับตัวและหัว  ต่ำกว่านั้น = วาดก่อนตัว
+    depth(P, w, kit) { if (!kit) return 0; const R = this.R, f = kit.over && kit.over(P, w, R.a); if (f) return f * 99; const e = kit.reach(w), mid = R.hz * R.ca - R.hx * R.sa + (R.lz * R.ca - R.lx * R.sa) * 0.6; return this.pr(w.o)[2] + 0.35 * (this.pr(e.tip)[2] - this.pr(w.o)[2]) - mid; }
     // หัว คอ และหมวก
     top(P, tw, S, kit, bare) {
       const g = this.g;
@@ -5716,7 +5827,14 @@ float cov=n/${SS * SS}.;c=n>0.?c/n:vec3(0.);vec3 q=texelFetch(C,ivec2(3,0),0).rg
 
   class Hero extends H.Hero {
     constructor(o) { super(Object.assign({}, o, { design: 'line' })); this.cloth = null; this.lite = true; this.tr = []; this.n8 = 0; this.fresh = true; }
-    set(o) { o = Object.assign({}, o); delete o.design; if (!this.look) o.design = 'line'; super.set(o); this.lk = L.lookOf(this.look, H.SINS); this.pup = new L.Body(this.lk); this.kit = { weapon: (g, w, ca, sa, x, y, S) => L.weapon(H, this, g, w, ca, sa, x, y, S), reach: w => L.reach(H, this, w) }; const G = this.look.gear || {}, A = (this.layers.gear || {}).adds || [], has = n => !!G[n] || A.some(a => a.slot === n); this.kit.hat = has('helmet'); this.kit.hides = H.hides(G.helmet) || (this.kit.hat ? 1 : 0); this.kit.suit = has('top') || has('bottom'); const still = P => P.src || (P.src = H.idle(0, { weapon: this.w, sex: this.look.sex })); this.kit.regrip = P => L.regrip(H, this, P.src, P.W || []); this.kit.wear = (g, P, ca, sa, S) => L.suit(H, this, g, still(P), ca, sa, S); this.kit.cap = (g, b, S, rear) => { const p = still(b.P0 || {}), q = Object.assign({}, p, { v: p.v.slice() }); q.v[3] = q.v[5] = q.v[8] = q.v[6] = q.v[7] = q.v[4] = q.v[9] = q.v[10] = 0; L.cap(H, this, g, q, b.ca, b.sa, S, rear); }; this.key = JSON.stringify([this.lk, this.look.sex, this.w.id, this.look.gear]) + Object.values(this.layers).map(tag).join(); this.fresh = true; return this; }
+    set(o) {
+      o = Object.assign({}, o); delete o.design; if (!this.look) o.design = 'line'; super.set(o); this.w = L.refit(H, this.w); this.lk = L.lookOf(this.look, H.SINS); this.pup = new L.Body(this.lk); const still = P => P.src || (P.src = H.idle(0, { weapon: this.w, sex: this.look.sex }));
+      const kit = this.kit = { weapon: (g, w, ca, sa, x, y, S, P) => L.weapon(H, this, g, w, ca, sa, x, y, S, P), reach: w => L.reach(H, this, w), over: (P, w, yaw) => L.over(this.w.kit, P, w, yaw) }; L.suitKit(H, this, kit, still); L.capKit(H, this, kit, still);
+      this.key = JSON.stringify([this.lk, this.look.sex, this.w.id, tag(this.w.kit), this.look.gear]) + Object.values(this.layers).map(tag).join(); this.fresh = true; return this;
+    }
+    // ท่าดิบของคลิป แล้วผ่าน pose() ในคีย์ของอาวุธ (ถ้ามี)  ตัว ชุด อาวุธ วงดาบ และจุดโดนจึงใช้ท่าเดียวกันเสมอ
+    tune(p, name, u) { const K = this.w.kit; return K && K.pose ? K.pose(p, { name, u, armed: this.armed, H, h: this, V: H.V3 }) || p : p; }
+    raw(c, t) { return this.tune(super.raw(c, t), c.name, c.loop ? (t / c.T) % 1 : clamp(t / c.T, 0, 1)); }
     // การต่อท่า: ตัวเดิมเล่นท่าดิบ ส่วนความนุ่ม 0.1 วินาทีแรกผสมเองจากท่าที่เห็นล่าสุด
     join() { if (this.sw) this.sw.k = 0; super.join(); } over(P) { return P; }
     from() { if (!this.pup || !this.clip || this.fresh || this.time - (this.seen || -9) > 0.3) return null; return this.aim(); }

@@ -271,6 +271,16 @@ def main():
         vow = build_cfg(b, 96, p['title'] + ' สัญญาเลือด')
         vow['nodes'] = vow['nodes'][:-1] + [pact]
         cases.append(dict(cfg=vow, dps=dps(vow)))
+        # every flower of ninja nodes by itself (connected or not: only the sums matter here), and all of them together
+        for flower in list(dict.fromkeys(n['ninja'] for n in SBD.NODES if n.get('ninja'))) + ['ทุกดอก']:
+            cfg = build_cfg(b, 96, f'{p["title"]} โหนดนินจา {flower}')
+            cfg['nodes'] = cfg['nodes'][:30] + [n['id'] for n in SBD.NODES if n.get('ninja') and flower in (n['ninja'], 'ทุกดอก')]
+            totals = {}
+            for v in cfg['nodes']:
+                for m in SBD.NODES[v]['mods']:
+                    SBD.NT.add(totals, m)
+            guard = SBD.NT.guard(totals, [SBD.BY[g] for g in cfg['gems']], SBD.NINJA)
+            cases.append(dict(cfg=cfg, dps=dps(cfg), guard=dict(zip(('pack', 'boss', 'clones'), guard))))
     # check: the explicit defence equals build_monsters.defence when given the curve's tree and typical items
     curve = {c['lv']: c for c in json.load(open(os.path.join(REPO, 'design', 'build', 'level_curve.json'),
                                                 encoding='utf-8'))['levels']}

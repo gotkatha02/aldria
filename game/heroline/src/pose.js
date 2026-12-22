@@ -33,19 +33,19 @@
   // อาวุธของท่า  armed = อยู่ในมือ  ไม่งั้นอยู่ที่เก็บ (หลัง เอว)
   function arms(H, h, p, s, P, armed, time, floor) {
     const w = h.w, was = [h.armed, h.time, h.clip]; h.armed = armed; h.time = time; h.clip = floor ? { name: 'down', t: 1, T: 1 } : { name: '', t: 0, T: 1 }; let F; try { F = h.frames(p, s, FLAT, true); } finally { [h.armed, h.time, h.clip] = was; }
-    P.W = F.map((f, i) => { let o = cv(f.o), at = floor ? 'ground' : 'hand'; const c = P.R; if (!floor && !armed && w.carry !== 'worn' && w.carry !== 'hand' && w.carry !== 'float') { at = /back|cross/.test(w.carry) ? 'back' : 'hip'; o = at === 'back' ? [o[0] * 1.1, o[1] - 3, Math.min(o[2], -11) - 7] : [o[0] * 1.42, o[1] - 3, o[2] * 1.2]; } return { o, ax: f.ax.slice(), st: f.st, i, at }; }); return P;
+    P.W = F.map((f, i) => { let o = cv(f.o), at = floor ? 'ground' : 'hand'; const c = P.R; if (!floor && !armed && w.carry !== 'worn' && w.carry !== 'hand' && w.carry !== 'float') { at = /back|cross/.test(w.carry) ? 'back' : 'hip'; o = at === 'back' ? [o[0] * 1.1, o[1] - 3, Math.min(o[2], -11) - 7] : [o[0] * 1.42, o[1] - 3, o[2] * 1.2]; } const q = { o, ax: f.ax.slice(), st: f.st, i, at }; if (w.kit && w.kit.rest && /back|hip/.test(at)) w.kit.rest(q, { P, H, h, V: H.V3 }); return q; }); return P;
   }
 
   // ท่าที่ควรเห็นตอนนี้  c = คลิป { name, T, N, from } u = 0-1
   L.poseOf = (H, h, c, u, armed) => {
     const name = c.name, o = { weapon: h.w, sex: h.look.sex }, mv = name === 'walk' || name === 'run'; let p, P, s; const fix = q => { q.main = h.w.main; q.off = h.w.off; return q; }, hold = armed || h.w.carry === 'worn';
     if (name === 'idle' || mv) {
-      P = own(name, u); if (h.w.carry === 'hand') armed = true; const old = mv && armed ? H.travel(Object.assign(o, { u, w: name === 'run' ? 1 : 0, v: name === 'run' ? H.RUN * 0.8 : H.WALK, d: 0, armed: true, shield: false })) : armed ? H.idle(u, o) : H.idle(0, o); p = fix(old); s = H.solve(p, o.sex);
+      P = own(name, u); if (h.w.carry === 'hand') armed = true; P.clip = name; P.u = u; const old = mv && armed ? H.travel(Object.assign(o, { u, w: name === 'run' ? 1 : 0, v: name === 'run' ? H.RUN * 0.8 : H.WALK, d: 0, armed: true, shield: false })) : armed ? H.idle(u, o) : H.idle(0, o); p = fix(h.tune(old, name, u)); s = H.solve(p, o.sex);
       if (armed && h.w.carry !== 'worn') { const Q = from(H, h, p, s), k = [0, P.R.drop - Q.R.drop, P.R.hz - Q.R.hz]; const near = h.w.group === 'two' || p.v[40] > 0.5 || (h.w.ready[0].ld ? 1 : 0), m = h.w.main === 'r' ? 1 : 0, sh = q => [q[0], q[1] + k[1] * 0.6, q[2] + k[2]]; for (const i of near ? [0, 1] : [m]) P.ra[i] = [P.ra[i][0], sh(Q.ra[i][1]), sh(Q.ra[i][2])]; arms(H, h, p, s, P, true, u * c.N); for (const q of P.W) q.o = sh(q.o); }
       else { arms(H, h, p, s, P, armed, u * c.N); if (h.w.carry === 'worn') P.W.forEach((q, i) => { q.o = P.ra[i ? 0 : 1][2].slice(); const a = P.ra[i ? 0 : 1], d = [a[2][0] - a[1][0], a[2][1] - a[1][1], a[2][2] - a[1][2]]; q.ax = H.gripTo(null, [0, 0, 0], [-d[0] / KX, d[2] / KZ, -d[1] / KY], [1, 0, 0.01]).ax; }); }
-      P.src = mv && !armed ? fix(H.travel(Object.assign({}, o, { u, w: name === 'run' ? 1 : 0, v: name === 'run' ? H.RUN * 0.8 : H.WALK, d: 0 }))) : p; return P;
+      P.src = mv && !armed ? fix(h.tune(H.travel(Object.assign({}, o, { u, w: name === 'run' ? 1 : 0, v: name === 'run' ? H.RUN * 0.8 : H.WALK, d: 0 })), name, u)) : p; return P;
     }
-    p = fix(h.raw(c, u * c.T)); s = H.solve(p, o.sex); P = from(H, h, p, s); P.src = p; arms(H, h, p, s, P, name === 'sit' ? false : hold, u * c.N, name === 'down' && u >= 0.35); const strike = /combo|cast/.test(name); P.act = strike ? 1 : 0; P.shout = strike && u > 0.2 && u < 0.75 || name === 'dodge' ? 1 : 0; P.shut = name === 'down' && u > 0.3 || name === 'hurt' ? 1 : 0; if (strike) P.cape[1] -= 5 * sin(Math.min(1, u) * PI); return P;
+    p = fix(h.raw(c, u * c.T)); s = H.solve(p, o.sex); P = from(H, h, p, s); P.src = p; P.clip = name; P.u = u; arms(H, h, p, s, P, name === 'sit' ? false : hold, u * c.N, name === 'down' && u >= 0.35); const strike = /combo|cast/.test(name); P.act = strike ? 1 : 0; P.shout = strike && u > 0.2 && u < 0.75 || name === 'dodge' ? 1 : 0; P.shut = name === 'down' && u > 0.3 || name === 'hurt' ? 1 : 0; if (strike) P.cape[1] -= 5 * sin(Math.min(1, u) * PI); return P;
   };
   const mixN = (a, b, t) => typeof b === 'number' ? lerp(typeof a === 'number' ? a : b, b, t) : b;
   L.blend = (H, A, B, t) => {

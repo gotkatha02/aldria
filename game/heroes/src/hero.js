@@ -20,7 +20,7 @@
   // ---- แบบตัวละคร: หน้า ผม สี เส้น สัดส่วน และชุดประจำตัว เปลี่ยนทั้งตัวได้โดยท่า อาวุธ ชุด หมวกเดิมยังใช้ได้  วิธีใช้: designs/README.md
   const DESIGNS = {}, LINE0 = H.LINE; let on = null;                 // on = แบบที่ตั้งค่าอยู่ตอนนี้ (หลายแบบอยู่จอเดียวกันได้)
   const design = (id, d) => { if (d) { DESIGNS[id] = Object.assign({ id, th: id }, d); for (const k in d.frames || {}) H.FRAMES[k] = d.frames[k]; on = undefined; } return DESIGNS[id]; };
-  const fitTo = id => { if (id === on) return; on = id; const d = DESIGNS[id] || {}; H.fitBody(d.body); UNIT = H.UNIT = d.unit || 1.42; H.LINE = d.line || LINE0; };
+  const fitTo = id => { if (id === on) return; on = id; const d = DESIGNS[id] || {}; H.fitBody(d.body); UNIT = H.UNIT = d.unit || 1.42; H.LINE = d.line || LINE0; H.SOFT = d.soft || 0; };
 
   class Hero {
     constructor(o) {

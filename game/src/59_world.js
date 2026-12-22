@@ -57,9 +57,9 @@
     for (const q of G.MON.monsters) { if (q.world || q.kind !== m.kind || !D[q.name]) continue; const s = Math.abs(q.dungeon - at) + (q.role === m.role ? 0 : 6) + (q.element === m.element ? 0 : 0.8) + (mates.includes(q.name) ? 9 : 0); if (s < bs) { bs = s; best = q.name; } }
     return (LOOK[name] = best || name);
   }
-  const spawn = G.spawnMon;      // a farm dungeon hits as hard as the last one, and gives less EXP since it is seven times as crowded as a field
+  const spawn = G.spawnMon;      // a farm dungeon hits as hard as the last one (order 8 measured that itself), and gives less EXP since it is seven times as crowded as a field
   G.spawnMon = (W, name, L, o) => {
-    const m = monOf(name); if (!m) { const k = known(name), f = k && W.run && !W.pit && W.kind !== 'dummy' && FARM[k.dungeon + ((o && o.kind) || k.kind)]; const e = spawn(W, name, L, f > 1 ? Object.assign({}, o, { dmgMult: ((o && o.dmgMult) || 1) * f }) : o); if (WD && f && e.xp && W.pl.level < G.MAX_LEVEL) e.xp = Math.max(1, Math.round(e.xp * WD.D.rules.xp.dungeon)); return e; } o = Object.assign({}, o); const kind = o.kind || m.kind, n = numbers(m, kind, L), dif = W.dif || { hp: 1, dmg: 1 };
+    const m = monOf(name); if (!m) { const k = known(name), f = k && W.run && !W.pit && W.kind !== 'dummy' && FARM[k.dungeon + ((o && o.kind) || k.kind)]; const e = spawn(W, name, L, f > 1 && !G.eg ? Object.assign({}, o, { dmgMult: ((o && o.dmgMult) || 1) * f }) : o); if (WD && f && e.xp && W.pl.level < G.MAX_LEVEL) e.xp = Math.max(1, Math.round(e.xp * WD.D.rules.xp.dungeon)); return e; } o = Object.assign({}, o); const kind = o.kind || m.kind, n = numbers(m, kind, L), dif = W.dif || { hp: 1, dmg: 1 };
     // the fight knows no table for these names and starts from 100 HP and a blow of 5 (54_monsters.js, HORDE for a pack)
     const base = W.map && !o.minion && kind === 'normal' ? 70 : 100;
     o.mon = m; o.hpMult = (o.hpMult || 1) * n.hp * dif.hp / base; o.dmgMult = (o.dmgMult || 1) * n.hit * dif.dmg / 5; if (!o.look) o.look = lookOf(name); if (!o.label) o.label = name;
@@ -96,7 +96,7 @@
   // ------------------------------------------------------------------ what falls: tables of the zone, weapons its people make, two things of
   // each field boss nobody else has. Thrown on the floor by the game's own dropAt
   const heroOf = pl => { const b = {}; for (const k of ['gold', 'rarity']) { const q = tonic(pl, k); if (q) b[k] = q.pct / 100; } return { weapon: G.weaponOf(pl), killed: save(pl).lords || {}, buff: b }; };
-  function throwDown(W, x, z, d, L) { const roll = G.sys.rollDrop; G.sys.rollDrop = () => ({ gold: d.gold, items: d.items, tokens: {} }); try { return G.dropAt(W, x, z, ['normal'], L); } finally { G.sys.rollDrop = roll; } }
+  function throwDown(W, x, z, d, L) { const roll = G.sys.rollDrop, eg = G.eg; G.sys.rollDrop = () => ({ gold: d.gold, items: d.items, tokens: {} }); G.eg = null; try { return G.dropAt(W, x, z, ['normal'], L); } finally { G.sys.rollDrop = roll; G.eg = eg; } }      // these tables hold no legendaries but a field boss's own things, so order 8's rule for drops outside its dungeons is not asked
   const rollLoot = G.rollLoot; G.rollLoot = (W, e) => { const m = WD && W.world && e.mon && WD.mob(e.mon.name); if (!m) return rollLoot(W, e); return throwDown(W, e.x, e.z, WD.drop(W.rng, m, e.L, heroOf(W.pl)), e.L); };
   { const A = window.AldriaGear; if (WD && A && A.from) { const as = it => (it && it.look ? Object.assign({}, it, { name: it.look }) : it), look = A.look, from = A.from; A.look = it => look(as(it)); A.from = S => from(Object.assign({}, S, { equip: Object.fromEntries(Object.keys(S.equip).map(k => [k, as(S.equip[k])])) })); } }      // a boss's own thing is drawn as the piece named in its look
   // draughts and charms a town sells work at once and for a while: pl.world.tonic = { key: { ...effect, name, until or n } }

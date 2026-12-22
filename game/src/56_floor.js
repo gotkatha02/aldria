@@ -36,8 +36,9 @@
   G.LOOK_TH = { fire: 'ไฟ', ice: 'น้ำแข็ง', poison: 'พิษ', storm: 'พายุ', dark: 'มืด', mist: 'หมอก', blood: 'จันทร์เลือด', gold: 'ทอง', star: 'เศษดาว', spirit: 'วิญญาณ' };
   G.nightmare = (no, dif, seed) => { if (!dif) return []; if (dif === 1) return [SUITS[no]]; const r = G.makeRng(seed + no * 131), L = (dif >= 4 ? ALL : CALM).slice(), out = []; for (let i = 0; i < (dif >= 4 ? 2 : 1); i++) out.push(L.splice(Math.floor(r() * L.length), 1)[0]); return out; };
   G.startFloor = (run, floor) => {
+    if (G.eg) floor = G.eg.floor(run, floor);                          // farm runs (game/endgame): two floors and the boss, with keys and modifiers
     const pl = run.pl, no = run.dungeon, boss = floor === 4;
-    let lv = G.monLevelFor(no, pl.level, boss); if (run.difIndex) lv = run.difIndex >= 2 ? 99 : Math.min(99, lv + 3);
+    let lv = G.monLevelFor(no, pl.level, boss); if (run.difIndex) lv = run.difIndex >= 2 ? 99 : Math.min(99, lv + 3); if (G.eg) lv = G.eg.level(run, lv, boss);
     if (run.look === undefined) run.look = G.nightmare(no, run.difIndex || 0, run.seed);
     const map = A.generate({ dungeon: no, floor: boss ? 'boss' : floor, difficulty: run.difIndex || 0, level: lv, seed: run.seed + ':' + no, mods: run.mods, look: run.look });
     const W = onMap(run, map, { floor, kind: boss ? 'boss' : 'floor', salt: floor * 101 }); W.monLevel = lv; enter(W, run);
@@ -45,9 +46,9 @@
     return W;
   };
   function bossRoom(W, map) {
-    const m = map.monsters[0]; W.bossDef = G.monInfo(m.name); W.asleep = []; m.level = W.monLevel;
+    const m = map.monsters[0]; W.bossDef = W.pit && G.eg ? G.eg.guard(W).def : G.monInfo(m.name); W.asleep = []; m.level = W.monLevel;
     G.later(W, 0.7, () => {
-      const b = G.spawnMon(W, m.name, W.monLevel, { x: m.x, z: m.y, kind: 'boss', m }); b.atkT = 1.6; for (const s of b.skills) s.cdT = Math.max(s.cdT, 2);
+      const b = W.pit && G.eg ? G.eg.spawnGuard(W, m) : G.spawnMon(W, m.name, W.monLevel, { x: m.x, z: m.y, kind: 'boss', m }); b.atkT = 1.6; for (const s of b.skills) s.cdT = Math.max(s.cdT, 2);
       if (G.onBoss) G.onBoss(W, b); else if (G.banner) G.banner(b.name, (G.MON.bosses[b.name] || {}).sin_mech || '', 'boss');      // the intro scene of game/scenes, or a plain banner
       G.shake(W, 10);
     });
@@ -55,18 +56,18 @@
 
   // ------------------------------------------------------------------ packs wake and fall asleep again
   function packs(W) {
-    const p = W.player; let up = 0; for (const e of W.ents) if (e.team === 'm' && !e.dead) up++;
+    const p = W.player, wake = WAKE + (G.eg ? G.eg.wake(W) : 0); let up = 0; for (const e of W.ents) if (e.team === 'm' && !e.dead) up++;
     for (const q of W.asleep) {
       const g = q.g; if (g.dead) continue; const far = G.dd(g.x, g.y, p.x, p.z);
       if (!q.on) {
-        if (far > WAKE + 260) continue; const d = G.walkDist(W, g.x, g.y);
-        if (!(d < WAKE || (far < 460 && G.sees(W, p.x, p.z, g.x, g.y))) || (up > CROWD && far > 330)) continue;
+        if (far > wake + 260) continue; const d = G.walkDist(W, g.x, g.y);
+        if (!(d < wake || (far < 460 && G.sees(W, p.x, p.z, g.x, g.y))) || (up > CROWD && far > 330)) continue;
         q.on = true; q.ents = [];
         for (let i = g.first; i < g.first + g.count; i++) {
           const m = W.map.monsters[i]; if (m.dead) continue;
           const e = G.spawnMon(W, m.name, W.monLevel, { x: m.x, z: m.y, kind: m.kind, mods: m.mods, m }); if (m.left != null) e.hp = e.maxHp * m.left;
           G.turn(e, G.angTo(e, p)); q.ents.push(e); up++;
-          if (m.kind !== 'normal') G.floatText(W, e.x, e.z, e.h + 40, (m.kind === 'elite' ? 'อีลิท: ' : 'มินิบอส: ') + e.name, m.kind === 'elite' ? '#7dc4ff' : '#ffb03c', 23);
+          if (m.stray) e.stray = m.stray; if (m.kind !== 'normal') G.floatText(W, e.x, e.z, e.h + 40, (m.kind === 'elite' ? 'อีลิท: ' : 'มินิบอส: ') + e.name, m.kind === 'elite' ? '#7dc4ff' : '#ffb03c', 23);
         }
       } else {
         const left = q.ents.filter(e => !e.dead); if (!left.length) { g.dead = true; W.cleared = (W.cleared || 0) + 1; continue; }
@@ -113,7 +114,7 @@
   G.pitDif = P => ({ hp: Math.pow(G.PIT.hp_per_level, P - 1), dmg: Math.pow(G.PIT.dmg_per_level, P - 1), elite_mods: P >= 50 ? 3 : P >= 20 ? 2 : 1 });
   G.pitDifIndex = P => (P >= 65 ? 5 : P >= 50 ? 4 : P >= 35 ? 3 : P >= 20 ? 2 : 1);           // its drops: like the difficulty this level opens
   G.makePitWorld = (run) => {
-    const pit = run.pitGame = run.pitGame || new A.MeteorPit({ seed: run.seed, tier: run.pit }), boss = pit.full, map = boss ? pit.bossRoom() : pit.next();
+    const pit = run.pitGame = run.pitGame || new A.MeteorPit({ seed: run.seed, tier: run.pit }), boss = pit.full, map = boss ? (G.eg ? G.eg.room(run, pit) : pit.bossRoom()) : pit.next();
     const W = onMap(run, map, { floor: boss ? 4 : pit.floorNo, kind: 'pit', salt: pit.floorNo * 977 }); W.monLevel = 99; W.pit = pit; W.pitBoss = boss; enter(W, run);
     if (boss) { bossRoom(W, map); W.asleep = []; } G.tell('floor', { dungeon: map.dungeon, floor: W.floor, boss, pit: run.pit });
     return W;
@@ -218,7 +219,7 @@
   // throw drops on the floor around a point; gold in a few coins
   G.dropAt = (W, x, z, kinds, L) => {
     if (!W.pl || !W.pl.inv) return []; const items = []; let gold = 0;
-    for (const k of kinds) { const r = dropsOf(W, k, L); gold += r.gold; items.push(...r.items); for (const s in r.tokens) if (r.tokens[s]) { W.pl.inv.tokens[s] += r.tokens[s]; W.sealGained = [s, r.tokens[s]]; } }
+    for (const k of kinds) { const r = G.eg ? G.eg.drops(W, dropsOf(W, k, L)) : dropsOf(W, k, L); gold += r.gold; items.push(...r.items); for (const s in r.tokens) if (r.tokens[s]) { W.pl.inv.tokens[s] += r.tokens[s]; W.sealGained = [s, r.tokens[s]]; } }
     if (W.map && W.map.dungeon >= 1) for (const it of items) it.d = W.map.dungeon;                 // where it dropped: its looks (game/gear)
     if (W.pl.sin === 'โลภ') gold *= 1.05; gold = Math.round(gold);
     const at = i => { const a = W.rng() * G.TAU, d = 14 + W.rng() * 30 + i * 8; return G.freeSpot(W, x + Math.cos(a) * d, z + Math.sin(a) * d, 12, { x, z }); };

@@ -21,7 +21,8 @@
   // ============================================================ ภารกิจ (AldriaQuests)
   let link = null, page = null, Q = null; const tracked = () => Q.own(inv()).track;
   function quests() {
-    if (link) return link; need('quests'); const K = window.AldriaQuests, U = window.AldriaQuestsUI; if (!K || !K.connect || !U) return null; link = K.connect(G); Q = link.Q; let free = null;
+    if (link) return link; need('quests'); const K = window.AldriaQuests, U = window.AldriaQuestsUI; if (!K || !K.connect || !U) return null; if (window.AldriaStory && window.AldriaStory.install) window.AldriaStory.install(); link = K.connect(G);      // เรื่องหลักกับภารกิจของใบ 16 เข้าไปอยู่ในสมุดเดียวกัน
+    Q = link.Q; let free = null;
     link.where = () => { const W = on(); if (!W) return null; const [x, y] = X.steps(W.map, W.player.x, W.player.z); return { x, y }; };
     // หน้าคนในกล่องคุย ใช้ภาพที่โซนวาดไว้
     const sprite = who => { const W = on(), n = W && W.map.npcs.find(v => v.quester === who && v.art), s = n && ((A.ART[W.map.art] || {}).sprites || {})[n.art]; return s && s.draw ? s : null; };

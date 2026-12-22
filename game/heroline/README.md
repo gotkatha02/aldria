@@ -8,7 +8,7 @@
 
 ## ใช้ในเกม
 
-โหลดหลัง `AldriaHeroes` (`data model weapons moves render hero`) ตามลำดับ `pen sins pose gear body head hero` จาก `src/`
+โหลดหลัง `AldriaHeroes` (`data model weapons moves render hero`) ตามลำดับใน `src/index.js` (`pen sins pose gear suit suit_fix cap cap_fix keys keys_near keys_two keys_far keys_magic body head hero`)
 
 ```js
 const h = await AldriaHeroLine.load({ sin: 'โทสะ', weapon: 'ดาบใหญ่' });   // แทน AldriaHeroes.load หรือ new AldriaHeroes.Hero
@@ -27,7 +27,12 @@ await AldriaHeroLine.warm(h, scale, 1500);                                  // �
 | `sins.js` | สี ผม ตา และชิ้นชุดของเจ็ดคน เปลี่ยนหน้าตาแก้ที่นี่ที่เดียว |
 | `pose.js` | ยืน เดิน วิ่ง คิดเอง ท่าอื่นอ่านกระดูกจากท่าเดิมแล้วแปลงหน่วย (แกน X กลับด้าน) |
 | `body.js` `head.js` | ตัว ชุด หัว หน้า ผม |
-| `gear.js` | ทางลัด: ให้ตัวปั้นเดิมวาดเฉพาะอาวุธ หมวก หรือชุด แล้วแปะลงบนตัวใหม่ |
+| `gear.js` | อาวุธ: ให้ตัวปั้นเดิมวาดเฉพาะอาวุธ (ใช้ได้ทั้ง 1,546 ชื่อ) แล้วแปะลงในมือ |
+| `keys.js` | วิธีเขียนท่าถือและท่าโจมตีของอาวุธแต่ละชนิด (อ่านหัวไฟล์) |
+| `keys_near.js` `keys_two.js` `keys_far.js` `keys_magic.js` | ท่าของอาวุธ 30 ชนิด แยกไฟล์ละกลุ่ม อาวุธที่ไม่มีคีย์ใช้ท่าของตัวเดิม |
+| `suit.js` | ชุดเดิมบนตัวใหม่: ทุกรูปทรงย้ายจากกระดูกเดิมมาเกาะกระดูกและความหนาของตัวใหม่ ช่องที่ว่างใช้ชุดประจำตัว |
+| `cap.js` | หมวกเดิมบนหัวใหม่: สวมบนหัวล่องหน (วัสดุ 239) ฮู้ดจึงเปิดเห็นหน้าและผมจริง |
+| `suit_fix.js` `cap_fix.js` | ข้อยกเว้นรายชุดและรายหมวก |
 | `hero.js` | คลาสหลัก เก็บภาพ ต่อท่า วงดาบ |
 
 - 8 ทิศ ซ้ายคือภาพกลับด้านของขวา เดินตรงหันตรง ท่าสู้ด้านหลังและท่าร่ายด้านหน้าเอียงเล็กน้อยให้เห็นอาวุธ
@@ -40,5 +45,7 @@ await AldriaHeroLine.warm(h, scale, 1500);                                  // �
 node game/heroline/test/run.js                     # ท่า เวลา คำสั่ง (ไม่เปิดเบราว์เซอร์)
 node game/heroline/tools/perf.js                   # เวลาวาด และภาพว่างหรือล้นกรอบทุกอาวุธทุกท่า
 node game/heroline/tools/sheet.js seven|big|moves|worn   # แผ่นภาพ ดูวิธีใช้ทั้งหมดที่หัวไฟล์
+node game/heroline/tools/holds.js                  # ปรับท่าอาวุธ: วัด หาท่า พิมพ์คีย์ แผ่นภาพ (พิมพ์วิธีใช้)
+node game/heroline/tools/outfits.js                # ตรวจชุด 123 แบบ หมวก 255 ใบ (พิมพ์วิธีใช้)
 node game/heroline/tools/build_demo.js             # สร้างหน้าทดลองใหม่
 ```

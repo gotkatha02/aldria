@@ -27,6 +27,7 @@ for (const c of cases) {
   n++;
   if (r.main !== c.dps.main) { fails++; console.log('FAIL main skill', t, r.main, c.dps.main); }
   for (const k of ['st_u', 'pk_u', 'st_b', 'pk_b', 'starve']) cmp(`${t} ${k}`, r[k], c.dps[k]);
+  if (c.guard) { const q = E.ninjaGuard(r.M.nt, cfg.gems.map(g => E.GEM.get(g))); for (const k in c.guard) cmp(`${t} guard ${k}`, q[k], c.guard[k]); }
   if (!c.defence) continue;
   const d = E.defence(cfg, L, { extras: false });   // the balance tools model only part of the defence items
   for (const k of Object.keys(c.defence)) cmp(`${t} defence ${k}`, d[k], c.defence[k]);
