@@ -10,6 +10,10 @@
 @media (max-height: 430px) { #stage .aq .note { width: min(320px, calc(100% - 24px)); } }
 @media (orientation: portrait) { #stage .aq { --trk-top: calc(162px + env(safe-area-inset-top)); } #stage.wlord .aq .trk { display: none; } #stage:has(.say.go) .aq .tk:nth-child(n+2), #stage:has(.aq .nt) .aq .tk { visibility: hidden; } #stage .aq .note { top: calc(162px + env(safe-area-inset-top)); } }
 #stage:has(.aq .nt) .say { margin-top: 28px; } #stage:has(.aq .nt + .nt) .say { visibility: hidden; }      /* ป้ายข่าวอยู่ข้างบน ข้อความใหญ่เลื่อนลงให้พ้น */
+/* กระเป๋า ร้าน หยุดเกม ตั้งค่า ล้ม: ป้ายภารกิจกับปุ่มขี่ไม่ลอยทับหน้าอื่น   สู้เจ้าถิ่นอยู่ ป้ายข่าวลงมาใต้หลอดเลือดของมัน */
+body:not(.playing) #stage .aq .trk, body:not(.playing) #rideBtn, #stage:has(.ah .scr) .aq .trk, #stage:has(.ah .scr) #rideBtn { display: none; } #stage.wlord .aq .note { top: 72px; }
+@media (pointer: fine) { #stage:has(#rideBtn:not([hidden])) .ah .loot { margin-bottom: 62px; } }      /* คอม: ปุ่มขี่อยู่มุมล่างซ้ายที่เดียวกับรายการของที่เก็บ */
+@media (orientation: portrait) { #stage.wlord .aq .note { top: calc(300px + env(safe-area-inset-top)); } }
 /* แผนที่ใหญ่เปิดอยู่: ไม่มีอะไรทับ */
 .ah .full:not([hidden]) ~ .pages { display: none; } .ah .play:has(> .full:not([hidden])) .me { visibility: hidden; }
 
