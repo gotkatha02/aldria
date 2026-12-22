@@ -1,6 +1,28 @@
 // keys_near.js — ประชิดมือเดียวและถือคู่: sword axe mace spear twin dagger sickle knuckle claw   วิธีเขียนอยู่ที่หัวไฟล์ keys.js   ตรวจ: node game/heroline/tools/holds.js check sword,axe,mace,spear,twin,dagger,sickle,knuckle,claw
 (function (root) {
   const K = root.AldriaHeroLine.KEYS;
+  // ---- ตัวช่วยเขียนท่า
+  // ช่องเสริม ส่งผ่าน st เพราะระบบร้อยเส้นโค้งให้ค่าตัวเลขใน st เอง:  bs เอียงลำตัวไปขวา  bt เอียงสะโพก  br เอียงคอ  bn เงยหน้า  fr fl เท้าขวา/ซ้ายไปหน้า  fw กางเท้า
+  const rig = p => { const s = p.st || {}, v = p.v; v[4] += s.bt || 0; v[7] += s.bs || 0; v[10] += s.br || 0; v[9] += s.bn || 0; v[19] += s.fr || 0; v[24] += s.fl || 0; v[18] += s.fw || 0; v[23] += s.fw || 0; };
+  const D2 = Math.PI / 180, S = a => Math.sin(a * D2), C = a => Math.cos(a * D2), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], sph = (a, e) => [S(a) * C(e), C(a) * C(e), S(e)], mix = (a, b, k) => a + (b - a) * k, r1 = v => Math.round(v * 10) / 10, near = (a, b) => b + ((((a - b) % 360) + 540) % 360) - 180;
+  // กรอบอาวุธ = [ทิศที่ชี้, ทิศคม]  <->  [az, el, e]
+  const frame = (a, e, q) => { const d = sph(a, e), s = [C(a), -S(a), 0], n = cross(s, d); return [d, s.map((v, i) => v * S(q) - n[i] * C(q))]; }, angle = (d, v, a0) => { const a = near(Math.atan2(d[0], d[1]) / D2, a0), s = [C(a), -S(a), 0], n = cross(s, d); return [r1(a), r1(Math.asin(Math.max(-1, Math.min(1, d[2]))) / D2), v ? r1(Math.atan2(dot(v, s), -dot(v, n)) / D2) : 0]; };
+  // คมนำหน้า: คีย์ที่ไม่ได้บอก e ให้คมหันไปทางที่จะฟาด (ก่อนโดน) หรือทางที่เพิ่งวิ่งมา (หลังโดน)
+  const lead = (K, d, e) => { const at = K.map(k => sph(k[d][0], k[d][1])), h = Math.max(0, K.findIndex(k => k.s || k.ls || k.fx)); return K.map((k, i) => { if (k[e] !== undefined) return k; const p = at[i], g = i < h ? at[h].map((v, j) => v - p[j]) : p.map((v, j) => v - at[Math.max(0, i - 1)][j]), c = dot(g, p); return Object.assign({ [e]: angle(p, g.map((v, j) => v - p[j] * c), k[d][0])[2] }, k); }); };
+  // วงฟัน: วงกลมเอียงที่ผ่านทิศ (az, el) ตรงกลาง  roll = ฝั่งขวาสูงกว่าฝั่งซ้ายกี่องศา   ทาง -1 = ฟันไปซ้าย +1 = ฟันไปขวา  คมนำหน้าเสมอ
+  // rows = [[วินาที, มุมมือ, มุมอาวุธ, ระยะมือ, { ช่องอื่น }], ...]   มุม + = ฝั่งขวา 0 = ตรงกลาง   q = 'L' = มือซ้าย
+  const cut = (az, el, roll, way, rows, q) => { const f = sph(az, el), s = [C(az), -S(az), 0], u = cross(s, f), r = s.map((v, i) => v * C(roll) + u[i] * S(roll)), at = (t, w) => f.map((v, i) => w ? (r[i] * C(t) - v * S(t)) * way : v * C(t) + r[i] * S(t)), N = q === 'L' ? ['L', 'LD', 'le'] : ['R', 'D', 'e']; let h0 = rows[0][1] > 0 ? 90 : -90, w0 = h0; return lead(rows.map(([t, h, w, d, o]) => { const H = angle(at(h), null, h0), W = angle(at(w), at(w, 1), w0); h0 = H[0]; w0 = W[0]; return Object.assign({ t, [N[0]]: [H[0], H[1], d], [N[1]]: [W[0], W[1]] }, o && o[N[1]] ? {} : { [N[2]]: W[2] }, o); }), N[1], N[2]); };
+  const both = (A, B) => A.map((k, i) => Object.assign({}, k, B[i]));   // มือขวา + มือซ้าย
+  // แทรกคีย์กลางทางตอนเหวี่ยงเร็ว (s ls) ทิศและคมหมุนบนทรงกลม ปลายอาวุธจึงวิ่งเป็นวง ไม่หักมุม   เวลารวมและจังหวะโดนเท่าเดิมทุกบิต
+  const turn = (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(sph(a[0], a[1]), sph(b[0], b[1]))))) / D2, BASE = { lean: 9, z: -6.6, y: 0, x: 0, air: 0, turn: 0 };
+  const spin = (A, B, k) => { const c = A.map((a, i) => cross(a, B[i])).concat([cross(cross(...A), cross(...B))]).reduce((p, q) => p.map((v, i) => v + q[i])), l = Math.hypot(...c) || 1, n = c.map(v => v / l), t = Math.atan2(l / 2, (dot(A[0], B[0]) + dot(A[1], B[1]) + dot(cross(...A), cross(...B)) - 1) / 2) / D2 * k; return A.map(a => { const x = cross(n, a), d = dot(n, a); return a.map((v, i) => v * C(t) + x[i] * S(t) + n[i] * d * (1 - C(t))); }); };
+  const between = (A, B, k) => {
+    const o = {}; for (const n in B) { const a = A[n] === undefined ? BASE[n] : A[n]; if (/^(fx|t|cape|feet)$/.test(n)) continue; if (n === 'st') { o.st = Object.assign({}, B.st); for (const q in B.st) if (typeof B.st[q] === 'number') o.st[q] = mix((A.st || {})[q] || 0, B.st[q], k); } else o[n] = typeof a === 'number' && typeof B[n] === 'number' && !/^(s|ls|e|le)$/.test(n) ? mix(a, B[n], k) : B[n]; } if (A.feet) o.feet = A.feet; else delete o.feet; for (const q in A.st) if (typeof A.st[q] === 'number' && (!o.st || o.st[q] === undefined)) (o.st = o.st || {})[q] = mix(A.st[q], 0, k);
+    for (const [h, d, e] of [['R', 'D', 'e'], ['L', 'LD', 'le']]) { if (Array.isArray(A[h]) && Array.isArray(B[h])) { const p = angle(spin([sph(A[h][0], A[h][1]), sph(A[h][0], A[h][1] + 90)], [sph(B[h][0], B[h][1]), sph(B[h][0], B[h][1] + 90)], k)[0], null, mix(A[h][0], B[h][0], k)); o[h] = [p[0], p[1], r1(mix(A[h][2], B[h][2], k))]; } if (A[d] && B[d]) { const g = x => x[e] !== undefined ? x[e] : e === 'le' ? -(x.e || 0) : 0, F = spin(frame(A[d][0], A[d][1], g(A)), frame(B[d][0], B[d][1], g(B)), k), p = angle(F[0], F[1], mix(A[d][0], B[d][0], k)); o[d] = [p[0], p[1]]; o[e] = p[2]; } } return o;
+  };
+  const arc = K => { let S = 0, T = 0; const out = [], put = (k, to) => { const t = to - T; T += t; out.push(Object.assign({}, k, { t })); }; K.forEach((k, i) => { const p = K[i - 1], a = S, hit = k.fx ? a + Math.min(0.05, k.t) : a + k.t, w = p && (k.s === 1 || k.ls === 1) ? Math.max(turn(p.D, k.D), k.LD && p.LD ? turn(p.LD, k.LD) : 0) : 0, n = w > 105 ? 2 : w > 42 ? 1 : 0, ease = p && (p.s || p.ls) ? x => x : x => Math.pow(x, 1.25); S += k.t; for (let j = 1; j <= n; j++) put(between(p, k, ease(j / (n + 1))), a + (hit - a) * j / (n + 1)); put(k, n ? hit : S); if (n && hit < S - 1e-9) { const r = Object.assign({}, k); delete r.fx; put(r, S); } }); return out; };
+  // ตั้งการ์ด: ท่าเดียวหายใจเข้าออก  dy = มือขยับ  dd = ปลายอาวุธขยับ
+  const guard = (k, dy, dd) => [0, 1, -1].map(q => { const o = Object.assign({ t: 0.2 }, k, { z: (k.z || -7) + q * 0.8 }), up = (a, d) => [a[0], a[1] + q * d, ...a.slice(2)]; o.R = up(k.R, dy); if (Array.isArray(k.L)) o.L = up(k.L, dy * 0.8); o.D = up(k.D, dd); if (k.LD) o.LD = up(k.LD, dd); return o; });
 
   // ขวาน (ตัวอย่างที่ทำแล้ว): กำด้ามต่ำข้างเอว หัวขวานชี้ขึ้นไปข้างหน้า ไม่บังหน้า ไม่ชี้เข้ากล้อง  ร่าย = ชูขวานสูงข้างหัว
   K.axe = {
@@ -19,6 +41,43 @@
       { t: 0.6, R: [88, 34, 19], D: [30, 84], L: [-40, -16, 18], feet: 'wide', lean: 4, z: -8.8, yaw: -10, tw: 6, cape: 32 },
       { t: 0.6, R: [88, 38, 19], D: [30, 88], L: [-40, -20, 18], feet: 'wide', lean: 4, z: -7.2, yaw: -10, tw: 6, cape: 48 }
     ]
+  };
+  // ดาบ: ด้ามต่ำข้างเอว ปลายเฉียงขึ้นหน้า มือซ้ายกางคุมระยะ   คอมโบ: ฟันขวางกว้างไปซ้าย → ย่อแล้วตวัดจากเอวซ้ายขึ้นฟ้า → ถอยศอกแล้วแทงสุดตัว
+  K.sword = {
+    size: 1.12, pose: rig,
+    ready: guard({ R: [48, -46, 18.6], D: [-40, 38], L: [-98, -16, 18.4], yaw: -32, tw: -4, lean: 10, z: -8, st: { bs: 3 } }, 1.6, 3),
+    moves: [
+      arc(cut(0, -13, 6, -1, [
+        [0.09, 88, 108, 18, { L: [-46, -16, 17], lean: 4, z: -7, yaw: -44, tw: -16, st: { bs: 4 } }],
+        [0.11, 122, 150, 19.4, { L: [-14, -8, 18], lean: -2, z: -9, y: -3, yaw: -56, tw: -28, st: { bs: 9 } }],
+        [0.05, 6, 6, 20, { L: [-94, -16, 16.5], feet: 'lungeL', lean: 16, z: -10, y: 5, yaw: -8, tw: 8, s: 1, fx: 'hit', st: { bs: 0 } }],
+        [0.06, -46, -60, 18.8, { L: [-116, -22, 16.6], feet: 'lungeL', lean: 20, z: -11.6, y: 6, yaw: 8, tw: 26, s: 1, st: { bs: -7 } }],
+        [0.14, -60, -90, 17.4, { R: [-54, -36, 17.4], D: [-66, -40], L: [-122, -14, 16.6], feet: 'lungeL', lean: 18, z: -12, y: 6, yaw: 12, tw: 30, st: { bs: -9 } }]
+      ])),
+      arc(cut(-22, -6, 66, 1, [
+        [0.09, -66, -62, 16.8, { L: [-104, -26, 16], feet: 'pass_', lean: 18, z: -13.5, y: 1, yaw: 10, tw: 27, st: { bs: -9 } }],
+        [0.11, -74, -74, 16.4, { L: [-92, -34, 15], feet: 'pass_', lean: 19, z: -16.5, y: -2, yaw: 13, tw: 31, st: { bs: -11 } }],
+        [0.05, 2, -2, 20, { L: [-100, -14, 16], feet: 'lungeR', lean: 10, z: -8, y: 4, yaw: -4, tw: 6, s: 1, fx: 'hit', st: { bs: 0 } }],
+        [0.06, 60, 66, 20.2, { R: [46, 14, 20.4], L: [-112, -26, 17], feet: 'lungeR', lean: -3, z: -3, y: 5, yaw: -24, tw: -14, s: 1, st: { bs: 7 } }],
+        [0.14, 84, 98, 20, { R: [126, 42, 20], D: [116, 58], L: [-110, -34, 17], feet: 'lungeR', lean: -9, z: -3.4, y: 5, yaw: -34, tw: -24, st: { bs: 10 } }]
+      ])),
+      [
+        { t: 0.1, R: [100, 4, 15], D: [-10, -4], L: [-22, -4, 19], feet: 'close', lean: -3, z: -9, y: -4, yaw: -60, tw: -26, st: { bs: 5 } },
+        { t: 0.05, R: [-8, -2, 20.6], D: [-8, -6], L: [-142, -8, 18.8], feet: 'lungeR', lean: 24, z: -11, y: 7, yaw: 10, tw: 26, s: 2, fx: 'hit', st: { fl: -5, fr: 3 } },
+        { t: 0.09, R: [-8, -3, 20.6], D: [-8, -7], L: [-146, -12, 18.8], feet: 'lungeR', lean: 27, z: -12, y: 8, yaw: 12, tw: 29, st: { fl: -6, fr: 4 } },
+        { t: 0.09, R: [34, -34, 17.6], D: [-26, 16], L: [-106, -14, 17.6], feet: 'lungeR', lean: 12, z: -8.4, y: 3, yaw: -18, tw: 2 }
+      ]
+    ],
+    cast: [
+      { t: 0.14, R: [72, -46, 15], D: [70, -16], L: [-22, -28, 14], lean: 17, z: -13 },
+      { t: 0.1, R: [122, 30, 19.6], D: [96, 74], L: [-58, -2, 18], feet: 'wide', lean: 0, z: -4, yaw: -14, tw: 0, s: 1, cape: 34 },
+      { t: 0.34, R: [127, 45, 20], D: [108, 79], L: [-64, 8, 18.6], feet: 'wide', lean: -7, z: -2, yaw: -16, tw: -2, fx: 'cast', cape: 50 }
+    ],
+    channel: [
+      { t: 0.6, R: [114, 20, 19.2], D: [96, 80], L: [-34, -10, 18.6], feet: 'wide', lean: 5, z: -9, yaw: -14, tw: 0, cape: 32 },
+      { t: 0.6, R: [114, 24, 19.2], D: [96, 84], L: [-34, -6, 18.6], feet: 'wide', lean: 4, z: -7.4, yaw: -14, tw: 0, cape: 48 }
+    ],
+    hold: { a: [-38, 25], f: [-20, 17], D: [144, -12, 0], s: 0.2, b: 4, lean: 4, w: { a: [-14, 20], f: [4, 12], D: [146, -36, 0] } }
   };
 
 })(typeof self !== 'undefined' ? self : globalThis);
