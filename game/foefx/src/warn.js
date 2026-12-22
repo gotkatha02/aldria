@@ -76,7 +76,7 @@
         // ขอบหน้าของส่วนที่เต็มแล้ว
         if (q.k > 0.03 && q.shape !== 'fan') { g.beginPath(); shape(g, q, q.k); g.lineWidth = many ? 2.4 : 3.4; g.strokeStyle = rgba(CREAM, 0.5 + 0.5 * q.k); g.stroke(); }
       }
-      g.save(); g.scale(1, 1 / TILT); for (const q of soft) if (q.status && o.detail > 0 && !many && big(q) > 48) for (const [x, y] of spots(q)) onFloor(g, icon(q.status), x, y, cl(big(q) / 78, 0.8, 1.9) * (1 + 0.06 * sin(t * 7)), 0.9); g.restore();
+      g.save(); g.scale(1, 1 / TILT); for (const q of soft) if (q.status && !many && big(q) > 48) for (const [x, y] of spots(q)) onFloor(g, icon(q.status), x, y, cl(big(q) / 78, 0.8, 1.9) * (1 + 0.06 * sin(t * 7)), 0.9); g.restore();
     }
     for (const q of hard) if (q.shape !== 'room') lethal(g, q, o);
     g.restore(); g.restore();

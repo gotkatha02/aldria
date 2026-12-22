@@ -8,7 +8,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..')
 import browser as B
 
 DUNGEONS = [int(a) for a in sys.argv[1:] if a.isdigit()] or range(1, 8)
-# ท่าที่กติกาของเกมยังไม่เรียก (game/src/54_monsters.js คืน false)  ภาพมีครบแล้ว ดูได้ในหน้าทดลอง
+# ท่าที่กติกาของเกมยังไม่เรียก (game/src/54_monsters.js คืน false)  เทสต์นี้สั่งวงเตือนแทนกติกา เพื่อยืนยันว่ากติกามาเมื่อไรภาพขึ้นเอง
 NOT_IN_RULES = {('ภูตหมอกเงา', 'hollow'), ('ร่างเงาหมาป่า', 'hollow'), ('อัศวินระฆังกลวง', 'hollow'), ('นางพญามดทอง', 'bomb')}
 SETUP = """()=>{ G.calls=0; const D=G.drawWorld; let n=0; G.drawWorld=(W,dt,real)=>{ if(++n%G.every===0) D(W,dt,real); else if(G.foeFx) G.foeFx.frame(W,dt); }; G.every=9; }"""
 START = "([no,sin])=>{const d=G.dunInfo(no);G.pl=G.testHero(sin,Math.round(d.lv[0]+6),G.stylesOf(sin)[0].title);G.pl.cleared=no-1;G.pl.seen={};G.thriftFixed=1;G.setThrift(0);G.stageR.auto=false}"
@@ -29,6 +29,10 @@ FORCE = """([name,key,boss,secs])=>{ const W=G.W,p=W.player,S=G.foeFx.stats,want
     __step(1); if(S.pairs.has(want)) { for(let i=0;i<110;i++){ hp(); __step(1); } return ''; } if(!G.W||G.W.over) return 'ฉากจบก่อน'; }
   return 'ไม่ขึ้นใน '+secs+' วิ'; }"""
 
+# วงเตือนแบบที่กติกาควรสั่ง: ท่าง้างของมอน + G.addWarn ที่มี src
+FAKE = """([name,key])=>{ const W=G.W,p=W.player,S=G.foeFx.stats,want=name+'|'+key; for(const o of W.ents) if(o.team==='m'){ o.dead=true; o.deadT=9; if(o.m)o.m.dead=true; } W.asleep=[]; const q=G.freeSpot(W,p.x+230,p.z+30,26,p), D=G.MON.monsters.find(m=>m.name===name), e=G.spawnMon(W,name,W.monLevel||10,{x:q.x,z:q.z,kind:D.kind}); e.wait=0; e.mods=[]; __step(9); e.windup=9; e.view.play('windup',{skill:key,dur:1.2});
+  G.addWarn(W,{shape:'circle',x:key==='bomb'?e.x:p.x,z:key==='bomb'?e.z:p.z,r:key==='bomb'?115:70,tele:1.2,dmg:1,el:e.element,src:e}); const h=G.foeFx.stats.hits; h.clear(); for(let i=0;i<110;i++){ p.hp=p.maxHp; __step(1); } return S.pairs.has(want)&&h.size?'':'ภาพไม่ขึ้น'; }"""
+
 def main():
     bot = '--bot' in sys.argv; M = json.load(open(os.path.join(ROOT, 'design/monsters/monsters.json'), encoding='utf-8')); t0 = time.time()
     moves = [(m['dungeon'], m['name'], s if isinstance(s, str) else s['key'], m['kind']) for m in M['monsters'] for s in m.get('skills', [])]; g = B.session(vw=1000, vh=560, dpr=1, touch=False); g.evaluate(SETUP); ok, bad, off = 0, [], 0; seen = set()
@@ -43,7 +47,10 @@ def main():
         for floor in (1, 4):
             L = [m for m in mine if (m[3] == 'boss') == (floor == 4)]; enter(g, no, floor)
             for _, name, key, kind in L:
-                if (name, key) in NOT_IN_RULES: off += 1; continue
+                if (name, key) in NOT_IN_RULES:
+                    r = g.evaluate(FAKE, [name, key]); off += 1
+                    if r: bad.append(f'ดัน {no} {name} {key} (สั่งแทนกติกา): {r}')
+                    continue
                 r = g.evaluate(FORCE, [name, key, kind == 'boss', 14]); 
                 if r: bad.append(f'ดัน {no} {name} {key}: {r}')
                 else: ok += 1
@@ -51,5 +58,5 @@ def main():
     st = g.evaluate("()=>{const s=G.foeFx.stats,o={};for(const k in s)if(k!=='pairs')o[k]=[...s[k]];return o}"); print('โดน', len(st['hits']), 'แบบ  ลูกยิง', st['shots'], ' ของค้าง', st['haz'], ' ม็อด', st['mods'])
     for e in g.er[:5]: print('ERR', e)
     for b in bad: print('ไม่ผ่าน', b)
-    print(f'{"บอตเจอ" if bot else "ผ่าน"} {ok} จาก {len([m for m in moves if m[0] in DUNGEONS])} ท่า' + (f'  (อีก {off} ท่ากติกาเกมยังไม่เรียก)' if off else '')); g.close_all(); sys.exit(1 if (bad or g.er) and not bot else 0)
+    print(f'{"บอตเจอ" if bot else "ผ่าน"} {ok} จาก {len([m for m in moves if m[0] in DUNGEONS])} ท่า' + (f'  (อีก {off} ท่ากติกาเกมยังไม่เรียก สั่งวงแทนแล้วภาพขึ้นครบ)' if off else '')); g.close_all(); sys.exit(1 if (bad or g.er) and not bot else 0)
 main()
