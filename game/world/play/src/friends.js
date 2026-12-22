@@ -20,13 +20,20 @@
 
   // ============================================================ ภารกิจ (AldriaQuests)
   let link = null, page = null, Q = null; const tracked = () => Q.own(inv()).track;
+  // ไม่ได้ทำเรื่องหลักอยู่ ป้ายแถวแรกกับลูกศรบอกอันถัดไปเสมอ: ไปหาใคร หรือไปสู้ที่ไหนจนเลเวลถึง
+  function lead() {
+    const S = inv(), m = Q && Q.main && S ? Q.main(S) : null, lv = S ? G.pl.level : 1, M = window.AldriaWorld.MAPS; if (!m || (m.state !== 'new' && m.state !== 'low')) return null;
+    if (m.state === 'new') { const v = Q.view(S, m.id), map = Q.PEOPLE[v.who].map; return { id: m.id, state: 'new', title: v.title, text: `ไปหา${Q.shortOf(v.who)}ที่${nameOf(map)}`, map, who: v.who }; }
+    const L = Object.keys(M).filter(k => M[k].kind === 'field'), map = L.find(k => M[k].lv[0] <= lv && lv <= M[k].lv[1]) || L[L.length - 1]; return { id: m.id, state: 'low', title: 'เรื่องหลักต่อที่ Lv ' + m.lv, text: 'สู้มอนที่' + nameOf(map), map };
+  }
   function quests() {
     if (link) return link; need('quests'); const K = window.AldriaQuests, U = window.AldriaQuestsUI; if (!K || !K.connect || !U) return null; if (window.AldriaStory && window.AldriaStory.install) window.AldriaStory.install(); link = K.connect(G);      // เรื่องหลักกับภารกิจของใบ 16 เข้าไปอยู่ในสมุดเดียวกัน
     Q = link.Q; let free = null;
     link.where = () => { const W = on(); if (!W) return null; const [x, y] = X.steps(W.map, W.player.x, W.player.z); return { x, y }; };
     // หน้าคนในกล่องคุย ใช้ภาพที่โซนวาดไว้
     const sprite = who => { const W = on(), n = W && W.map.npcs.find(v => v.quester === who && v.art), s = n && ((A.ART[W.map.art] || {}).sprites || {})[n.art]; return s && s.draw ? s : null; };
-    page = U.mount(stage, { link, sprite, sfx, onOpen: () => { if (!free) free = hold(); stage.classList.add('wtalk'); }, onClose: () => { stage.classList.remove('wtalk'); if (free) { free(); free = null; } marksAt = 0; }, onTrack: go });
+    page = U.mount(stage, { link, sprite, sfx, onOpen: () => { if (!free) free = hold(); stage.classList.add('wtalk'); }, onClose: () => { stage.classList.remove('wtalk'); if (free) { free(); free = null; } marksAt = 0; }, onTrack: go, lead });
+    if (window.ResizeObserver) new ResizeObserver(() => { const r = page.tracker.getBoundingClientRect(), b = stage.getBoundingClientRect(); hud.keepOff(r.height && r.right - b.left, r.height && r.bottom - b.top); }).observe(page.tracker);      // ของที่เก็บกับลูกศรหลบป้ายภารกิจ
     G.listen((what, d) => { if (what === 'questNews') page.news(link.news()); else if (what === 'quest' && d.state === 'done' && d.story != null) horse(d.story); }); X.onLoad.push(map => { if (map.world) link.enter(map); }); for (const id in window.AldriaWorld.maps) { const m = window.AldriaWorld.maps[id]; if (m.tuned) link.enter(m); } return link;
   }
   // จบเรื่องของเมืองไหน ได้สัตว์ขี่ของเมืองนั้น
@@ -40,7 +47,7 @@
   }
   let marksAt = 0, marksW = null, marks = []; function look(W) {      // ทุกครึ่งวินาทีพอ
     const t = performance.now(); if (marksW === W && t < marksAt) return marks; marksW = W; marksAt = t + 500; marks = []; if (!link || !W.map.world) return marks; const S = inv();
-    for (const n of W.map.npcs) if (n.quester) n.mark = link.F.mates.some(m => m.who === n.quester) ? '' : Q.mark(S, n.quester); for (const m of link.F.marks(W.world.id, tracked())) { const at = point(W, m); if (at) marks.push(Object.assign({ at }, m)); } return marks;
+    for (const n of W.map.npcs) if (n.quester) n.mark = link.F.mates.some(m => m.who === n.quester) ? '' : Q.mark(S, n.quester); const next = lead(), way = next && next.map !== W.world.id ? X.wayTo(W.world.id, next.map) : null, to = !next ? null : way ? { kind: 'gate', gate: way[0].key, name: nameOf(next.map) } : next.who ? { kind: 'person', who: next.who, name: Q.shortOf(next.who) } : null; for (const m of (to ? [Object.assign({ quest: next.id }, to)] : []).concat(link.F.marks(W.world.id, tracked()))) { const at = point(W, m); if (at) marks.push(Object.assign({ at }, m)); } return marks;
   }
   X.marksFrom.push(W => { const seen = new Set(); return look(W).filter(m => !seen.has(m.quest) && seen.add(m.quest)).map(m => ({ x: m.at.x, y: m.at.y, name: m.name, icon: 'quest', color: '#7a4a12' })); });
   const FLAT = { view: 1, goal: 1, item: 1 }; let time = 0;
@@ -55,13 +62,14 @@
   X.ticks.push((W, real) => { time += Math.min(0.1, real); if (!link) return; const off = UI.cur !== 'play' || !W.map.world || !!hud.screen || P.isOpen(); const lord = !!(W.boss && !W.boss.dead); if (lord !== stage.classList.contains('wlord')) stage.classList.toggle('wlord', lord); if (page.root.hidden !== off) page.root.hidden = off; if (off) return; if (!G.paused) link.update(Math.min(0.1, real)); page.tick(real); });
   // แตะป้ายติดตาม หรือ "ไปที่หมาย" ในสมุด: เดินไปหาที่หมายเอง
   function go(id) {
-    const W = on(); if (!W || G.paused) return; const S = inv(), v = Q.view(S, id), who = v.state === 'new' ? { kind: 'person', map: Q.PEOPLE[v.who].map, who: v.who, name: Q.shortOf(v.who), quest: id } : null, L = who ? [who] : link.F.goals(id), here = L.filter(m => m.map === W.world.id), m = here[0] || L[0]; if (!m) return; sfx('ui_tap');
+    const W = on(), next = lead(); if (!W || G.paused) return; if (next && next.id === id && next.state === 'low') { sfx('ui_tap'); if (next.map === W.world.id) UI.say('สู้มอนแถวนี้ได้เลย', next.title); else { X.walkTo({ map: next.map, to: () => null }); UI.say('กำลังเดินไป' + nameOf(next.map), 'ขยับคันโยกเมื่อไรก็หยุด'); } return; }
+    const S = inv(), v = Q.view(S, id), who = v.state === 'new' ? { kind: 'person', map: Q.PEOPLE[v.who].map, who: v.who, name: Q.shortOf(v.who), quest: id } : null, L = who ? [who] : link.F.goals(id), here = L.filter(m => m.map === W.world.id), m = here[0] || L[0]; if (!m) return; sfx('ui_tap');
     X.walkTo({ map: m.map, to: w => { const all = (who ? [who] : link.F.goals(id)).filter(q => q.map === w.world.id).map(q => point(w, q)).filter(Boolean); return near(w, all); }, more: w => !who && link.F.goals(id).some(q => q.kind === 'item' && q.map === w.world.id) }); UI.say('กำลังเดินไป' + (m.map === W.world.id ? '' : nameOf(m.map) + ' หา') + m.name, 'ขยับคันโยกเมื่อไรก็หยุด');
   }
 
   // ============================================================ แผนที่โลกกับสถานีดาวหาง (AldriaWorldMap)
   // ภารกิจในรูปที่แผนที่ใช้
-  const jobs = W => (link ? Q.live(inv()).map(id => { const v = Q.view(inv(), id), g = link.F.goals(id)[0] || {}, at = g.map === W.world.id && W.map.world ? point(W, g) : null; return Object.assign({ map: g.map || Q.PEOPLE[v.who].map, name: v.title, goal: v.text, n: v.n, need: v.need > 1 ? v.need : 0, done: v.state === 'ready' }, at ? { x: at.x, y: at.y } : null); }) : []);
+  const jobs = W => (link ? Q.live(inv()).map(id => { const v = Q.view(inv(), id), g = link.F.goals(id)[0] || {}, at = g.map === W.world.id && W.map.world ? point(W, g) : null; return Object.assign({ map: g.map || Q.PEOPLE[v.who].map, name: v.title, goal: v.text, n: v.n, need: v.need > 1 ? v.need : 0, done: v.state === 'ready' }, at ? { x: at.x, y: at.y } : null); }).concat((n => (n ? [{ map: n.map, name: n.title, goal: n.text, n: 0, need: 0 }] : []))(lead())) : []);
   const chart = W => { const pl = G.pl, p = W.player, lords = {}; for (const q of X.lordList(pl)) if (X.has(q.map)) lords[q.zone] = q.left; return { el: app, at: { map: W.world.id, x: p.x, y: p.z, a: p.dir }, map: W.map, seen: X.save(pl).seen, quests: jobs(W), bosses: lords, level: pl.level, gold: pl.inv.gold, found: W.map.spots.map(s => s.id), calm: !!G.calm, onSound: sfx }; };
   let fresh = null; G.listen((what, d) => { if (what === 'map' && d.first && d.zone) { const w = X.save(G.pl), ids = window.AldriaWorld.ZONES[d.zone].maps; if (ids.filter(k => w.seen[k]).length === 1) fresh = d.zone; } });      // โซนใหม่: หมอกบนแผนที่แหวกให้เห็นตอนเปิดครั้งหน้า
   X.openMap = tab => { const W = on(); if (!W || open || W.over || G.paused) return; need('map'); const M = window.AldriaWorldMap; if (!M) return; const free = hold(); picture(W.map, M); M.open(Object.assign(chart(W), { tab, reveal: tab ? undefined : fresh, onWalk: q => { trip = null; W.path = q.path; W.goTo = { x: q.x, z: q.y }; W.stuck = 0; }, onClose: free })); if (!tab) fresh = null; };
@@ -119,7 +127,7 @@
     if (q.type === 'feature') { const f = FEAT.find(v => v[0].test(s.name)); if (f) { f[1](W); return true; } } return false;
   });
   // เข้าเมืองครั้งแรก คนในเมืองสอนทำอาหาร 2 อย่าง
-  G.listen((what, d) => { if (what !== 'map' || !d.town || !G.pl) return; need('gather'); const R = window.AldriaGather, L = R ? R.learn(G.pl, d.zone) : []; if (L.length) setTimeout(() => { if (on()) UI.say('ได้สูตรใหม่ ' + L.length + ' อย่าง', L.map(id => R.item(id).name).join(' · ')); }, 7000); });
+  G.listen((what, d) => { if (what !== 'map' || !d.town || !G.pl) return; need('gather'); const R = window.AldriaGather, L = R ? R.learn(G.pl, d.zone) : []; if (L.length && (d.zone || G.pl.level > 1)) setTimeout(() => { if (on()) UI.say('ได้สูตรใหม่ ' + L.length + ' อย่าง', L.map(id => R.item(id).name).join(' · ')); }, 7000); });
 
   // ------------------------------------------------------------ สัตว์ขี่: เสียงฝีเท้าของแต่ละตัว
   X.ticks.push(W => { const M = G.mount, m = M && M.on ? M.m : null; W.player.mount = m ? (window.AldriaMounts.byId.get(m.id) || {}).zone : null; }); G.listen((what, d) => { if (what === 'mount' && d.why !== 'room') sfx(d.on ? 'mount_up' : 'mount_off'); });
