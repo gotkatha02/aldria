@@ -34,13 +34,16 @@
 
   // ที่หมายของภารกิจที่ติดตามอยู่ เป็นจุดบนแมพนี้
   const near = (W, L) => { const p = W.player; let b = null, d = 1e9; for (const q of L) { const k = G.dd(q.x, q.y, p.x, p.z); if (k < d) { d = k; b = q; } } return b && { x: b.x, y: b.y }; };
+  const DUN = { clear: 1, mob: 1, shrine: 1, loot: 1, pit: 1 }, dunOf = m => { const st = Q.step(inv(), m.quest); if (!st || m.kind !== 'map' || !DUN[st.k]) return null; const no = st.dungeon || (Q.BY[m.quest].steps.find(v => v.dungeon) || {}).dungeon || 0; return { no, pit: st.k === 'pit', name: st.k === 'pit' ? 'หลุมดาวตก' : 'ประตู' + G.dunInfo(no).name }; };      // ภารกิจท้ายเกมที่ทำในดัน: พาไปหน้าประตูที่ลานหลุมดาว
+  const lordOf = (W, m) => { const q = m.kind === 'mob' && X.lordList(G.pl).find(v => v.name === m.name); return q && !q.up ? q : null; }, mins = s => Math.max(1, Math.ceil(s / 60)) + ' นาที';
   function point(W, m) {
     const map = W.map, step = Q.step(inv(), m.quest) || {}; if (m.kind === 'gate') { const q = map.warps.find(v => v.key === m.gate); return q && { x: q.x, y: q.y }; } if (m.kind === 'person') { const q = map.npcs.find(v => v.quester === m.who); if (q) { const n = (q.role !== 'talk' && map.spots.find(v => v.id === q.spot)) || q.now || q; return { x: n.x, y: n.y }; } }
-    if (m.kind === 'mob') return near(W, map.monsters.filter(v => !v.dead && v.name === m.name).map(v => (v.e ? { x: v.e.x, y: v.e.z } : v))); if (m.kind === 'map') return near(W, map.spots.filter(v => v.gather && !v.state && (step.k === 'chest' ? v.gather === 'chest' : v.gather === step.kind))); if (m.kind === 'service') { const q = map.npcs.find(v => v.role === 'smithy'); if (q) return { x: q.x, y: q.y }; } return m.x != null && map.at ? map.at(m.x, m.y) : null;
+    { const d = dunOf(m), q = d && map.spots.find(v => (d.pit ? v.type === 'pit' : v.type === 'dungeon' && v.dungeon === d.no)); if (d) return q ? { x: q.x, y: q.y } : null; }
+    if (m.kind === 'mob') { const den = map.lords && map.lords.find(g => map.monsters[g.first].name === m.name); return near(W, map.monsters.filter(v => !v.dead && v.name === m.name).map(v => (v.e ? { x: v.e.x, y: v.e.z } : v))) || (den ? { x: den.hx, y: den.hy } : null); } if (m.kind === 'map') return near(W, map.spots.filter(v => v.gather && !v.state && (step.k === 'chest' ? v.gather === 'chest' : v.gather === step.kind))); if (m.kind === 'service') { const q = map.npcs.find(v => v.role === 'smithy'); if (q) return { x: q.x, y: q.y }; } return m.x != null && map.at ? map.at(m.x, m.y) : null;
   }
   let marksAt = 0, marksW = null, marks = []; function look(W) {      // ทุกครึ่งวินาทีพอ
     const t = performance.now(); if (marksW === W && t < marksAt) return marks; marksW = W; marksAt = t + 500; marks = []; if (!link || !W.map.world) return marks; const S = inv();
-    for (const n of W.map.npcs) if (n.quester) n.mark = link.F.mates.some(m => m.who === n.quester) ? '' : Q.mark(S, n.quester); for (const m of link.F.marks(W.world.id, tracked())) { const at = point(W, m); if (at) marks.push(Object.assign({ at }, m)); } return marks;
+    for (const n of W.map.npcs) if (n.quester) n.mark = link.F.mates.some(m => m.who === n.quester) ? '' : Q.mark(S, n.quester); for (const m of link.F.marks(W.world.id, tracked())) { const at = point(W, m), dun = dunOf(m), gone = lordOf(W, m); if (at) marks.push(Object.assign({ at }, m, dun ? { name: dun.name } : gone ? { name: 'กลับมาอีก ' + mins(gone.left) } : null)); } return marks;
   }
   X.marksFrom.push(W => { const seen = new Set(); return look(W).filter(m => !seen.has(m.quest) && seen.add(m.quest)).map(m => ({ x: m.at.x, y: m.at.y, name: m.name, icon: 'quest', color: '#7a4a12' })); });
   const FLAT = { view: 1, goal: 1, item: 1 }; let time = 0;
@@ -56,7 +59,7 @@
   // แตะป้ายติดตาม หรือ "ไปที่หมาย" ในสมุด: เดินไปหาที่หมายเอง
   function go(id) {
     const W = on(); if (!W || G.paused) return; const S = inv(), v = Q.view(S, id), who = v.state === 'new' ? { kind: 'person', map: Q.PEOPLE[v.who].map, who: v.who, name: Q.shortOf(v.who), quest: id } : null, L = who ? [who] : link.F.goals(id), here = L.filter(m => m.map === W.world.id), m = here[0] || L[0]; if (!m) return; sfx('ui_tap');
-    X.walkTo({ map: m.map, to: w => { const all = (who ? [who] : link.F.goals(id)).filter(q => q.map === w.world.id).map(q => point(w, q)).filter(Boolean); return near(w, all); }, more: w => !who && link.F.goals(id).some(q => q.kind === 'item' && q.map === w.world.id) }); UI.say('กำลังเดินไป' + (m.map === W.world.id ? '' : nameOf(m.map) + ' หา') + m.name, 'ขยับคันโยกเมื่อไรก็หยุด');
+    X.walkTo({ map: m.map, to: w => { const all = (who ? [who] : link.F.goals(id)).filter(q => q.map === w.world.id).map(q => point(w, q)).filter(Boolean); return near(w, all); }, more: w => !who && link.F.goals(id).some(q => q.kind === 'item' && q.map === w.world.id) }); const gone = lordOf(W, m), dun = dunOf(m), way = m.map === W.world.id ? [] : X.wayTo(W.world.id, m.map) || [], town = X.townOf((X.infoOf(m.map) || {}).zone); if (gone) UI.say(m.name + 'ยังไม่กลับมา', 'อีกราว ' + mins(gone.left) + ' ไปรอที่ลานของมันได้'); else UI.say('กำลังเดินไป' + (m.map === W.world.id ? '' : nameOf(m.map) + ' หา') + (dun ? dun.name : m.name), way.length > 3 && X.save(G.pl).seen[town] ? 'ไกล ' + way.length + ' แมพ นั่งดาวหางจากสถานีในเมืองเร็วกว่า' : 'ขยับคันโยกเมื่อไรก็หยุด');
   }
 
   // ============================================================ แผนที่โลกกับสถานีดาวหาง (AldriaWorldMap)
