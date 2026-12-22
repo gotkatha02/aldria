@@ -27,7 +27,7 @@ function play(sin, style, o = {}) {
   const personAt = who => { const n = G.W.map.npcs.find(v => v.quester === who); return n && (n.now || n); };
   // เดินไปหาคน แล้วคุยเรื่องของภารกิจ id ให้เดินหน้า
   function talk(who, id) {
-    const mine = () => { const q = G.spotHere(G.W), w = q && X.whoAt(G.W, q); return !!w && w.quester === who; };
+    const mine = () => { for (const n of G.W.map.npcs) if (n.quester) n.mark = Q.mark(S(), n.quester); const q = G.spotHere(G.W), w = q && X.whoAt(G.W, q); return !!w && w.quester === who; };
     for (let k = 0; k < 8; k++) { died = false; toMap(Q.PEOPLE[who].map); const n = personAt(who); if (!n) throw new Stuck('ไม่มี ' + who + ' ในแมพ ' + Q.PEOPLE[who].map); if (to(n.x, n.z || n.y, 1, 240, mine)) { wait(0.3); return speak(who, id); } if (!died) throw new Stuck('เดินไปหา ' + who + ' แล้วปุ่มไม่ขึ้น' + around()); } throw new Stuck('ล้มระหว่างทางไป ' + who + ' 8 ครั้ง');
   }
   function speak(who, id) { const t = Q.topics(S(), who).find(q => q.id === id); if (!t) return false; const st = Q.state(S(), id), o1 = Q.openTopic(S(), who, id); R.T += 6 + 2.4 * ((o1 && o1.lines) || []).length; if (o1 && o1.then === 'ask') { const c = Q.step(S(), id); for (let i = 0; i < c.options.length; i++) { const i0 = Q.own(S()).on[id].i; link.act(id, i); const on = Q.own(S()).on[id]; if (!on || on.i > i0) return true; } return false; } if (o1 && (o1.then === 'none')) return false; const r = link.act(id); if (r.reward) { R.quests[id] = { lv: pl.level, t: Math.round(R.T / 60) }; say('จบ ' + id + ' ' + Q.BY[id].title); } else if (st === 'new') { R.taken = R.taken || {}; R.taken[id] = pl.level; } return r.ok; }

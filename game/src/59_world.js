@@ -280,8 +280,8 @@
   G.spotHere = W => {
     if (!W || !W.world) return spotHere(W); const p = W.player, map = W.map; if (!p || p.dead) return null; let best = null, bd = 1e9;
     for (const s of map.spots) { if (s.state || s.type === 'talk') continue; const d = dd(s.x, s.y, p.x, p.z), r = s.r || (map.safe ? 125 : 100); if (d <= r && d < bd) { bd = d; best = s; } }
-    // beside a person counts too (one who gives quests before one who only chats): their place can lie on the far side of them, where the way of a quest arrow does not end
-    for (const n of map.npcs) { const own = n.role !== 'talk' && n.spot >= 0 ? map.spots.find(q => q.id === n.spot) : null; if (own ? own.state : !(n.hello || n.quester)) continue; const at = n.now || n, far = dd(at.x, at.y, p.x, p.z) + 24, d = far - (n.quester ? 40 : 0); if (far < 150 && d < bd) { bd = d; best = own || n.talk || (n.talk = { id: 'npc' + n.id, type: 'talk', npc: n, name: n.name || '', label: 'คุยกับ' + (n.name || 'คนนี้').split(' ')[0] }); } }
+    // beside a person counts too (one with something to say before one who only chats): their place can lie on the far side of them, where the way of a quest arrow does not end
+    for (const n of map.npcs) { const own = n.role !== 'talk' && n.spot >= 0 ? map.spots.find(q => q.id === n.spot) : null; if (own ? own.state : !(n.hello || n.quester)) continue; const at = n.now || n, far = dd(at.x, at.y, p.x, p.z) + 24, d = far - (n.mark === '!' || n.mark === '?' ? 64 : n.quester ? 24 : 0); if (far < 150 && d < bd) { bd = d; best = own || n.talk || (n.talk = { id: 'npc' + n.id, type: 'talk', npc: n, name: n.name || '', label: 'คุยกับ' + (n.name || 'คนนี้').split(' ')[0] }); } }
     return best;
   };
   // the person at a spot, or the one who only talks
