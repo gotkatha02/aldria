@@ -8,7 +8,7 @@
 
   // ---------------- ลาเวนเดอร์หนึ่งกอ   s = ขนาด n = จำนวนช่อ
   Z.clump = (p, x, y, s, c, n, leaf) => {
-    const g = leaf || '#8fae84', T = ramp(c); p.ell(x + 3 * s, y + 1, 17 * s, 6 * s, 'rgba(58,34,92,.3)', 0);
+    const g = leaf || '#8fae84', T = ramp(c); p.ell(x + 3 * s, y + 1, 15 * s, 4.6 * s, 'rgba(58,34,92,.13)', 0);
     for (let i = 0; i < 9; i++) { const a = (i - 4) * 0.3, h = (15 - Math.abs(i - 4) * 1.4) * s; p.seg([[x + (i - 4) * 1.9 * s, y], [x + (i - 4) * 1.9 * s + Math.sin(a) * h, y - Math.cos(a) * h]], 2.8 * s, i % 2 ? g : tone(g, 0.24)); }
     for (let i = 0; i < n; i++) { const f = n > 1 ? i / (n - 1) * 2 - 1 : 0, k = (i * 7) % 3, a = f * 0.72 + p.rr(-0.06, 0.06), h = (26 - Math.abs(f) * 7 + k * 3) * s, bx = x + f * 9 * s, dx = Math.sin(a), dy = -Math.cos(a), q = t => [bx + dx * h * t, y - 3 * s + dy * h * t];
       p.seg([q(0.1), q(0.6)], 1.5 * s, tone(g, -0.12)); const lit = f < -0.2 ? 3 : f > 0.45 ? 1 : 2; for (let j = 0; j < 4; j++) { const [u, v] = q(0.52 + j * 0.17); p.ell(u, v, (4.1 - j * 0.75) * s, 3.1 * s, j % 2 ? T[Math.min(4, lit + 1)] : T[lit], 0, null, a); } }
