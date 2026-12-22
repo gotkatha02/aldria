@@ -13,7 +13,7 @@
   const SPOT_ART = { dungeon: 'gate' };      // จุดในเมืองที่มีภาพของตัวเอง ที่เหลือภาพคือสิ่งก่อสร้างกับคน
 
   class MapRenderer {
-    constructor(canvas) { this.cv = canvas; this.g = canvas.getContext('2d', { alpha: false }); this.pen = new A.Pen(this.g); this.dark = mk(1, 1); this.dg = this.dark.getContext('2d'); this.time = 0; this.cam = { x: 0, y: 0 }; this.glows = {}; this.marks = new Map(); this.dpr = 1; this.zoom = 1; this.quality = 1; this.auto = true; this.win = { t: 0, n: 0 }; this.trial = null; this.good = 0; this.rest = {}; this.wait = {}; this.last = 0; this.real = 0; }
+    constructor(canvas) { this.cv = canvas; this.g = canvas.getContext('2d', { alpha: false }); this.pen = new A.Pen(this.g); this.dark = mk(1, 1); this.dg = this.dark.getContext('2d'); this.time = 0; this.cam = { x: 0, y: 0 }; this.glows = {}; this.marks = new Map(); this.dpr = 1; this.zoom = 1; this.quality = 1; this.auto = true; this.win = { t: 0, n: 0 }; this.trial = null; this.good = 0; this.deny = {}; this.last = 0; this.real = 0; }
 
     // ---------- ขนาดจอและระดับภาพ ----------
     // ระดับ 0 = สดทั้งจอ, 1 = แผ่นอบ (เริ่มที่นี่), 2 ขึ้นไป = แผ่นอบและลดความละเอียด
@@ -24,16 +24,16 @@
       const s = Math.max(1, Math.round(zoom * d * CHUNK)) / CHUNK, same = s === this.s && live === this.live; if (s !== this.s) { this.mobs = new A.Mobs(s, this.mobs); this.marks.clear(); } this.s = s; this.zoom = s / d; this.live = live; if (!same && this.map) this.reset(true);      // ปัดให้แผ่นพื้นลงพิกเซลพอดี ภาพจึงคมและไม่มีรอยต่อ
     }
     // เลือกระดับเอง ดูเวลาเฉลี่ยต่อเฟรมทุก 0.8 วิ (ไม่นับเฟรมที่อบแผ่น)
-    //   ช้ากว่า 33 fps: ลดจนเหลือความละเอียดเท่าจอ (1) ก่อน   ต่ำกว่านั้นภาพเริ่มเบลอ จึงแค่ลอง ถ้าเร็วขึ้นไม่ถึง 12% กลับที่เดิม พัก 20 วิ
-    //   ลื่นนาน 5 วิ: ลองเพิ่มหนึ่งระดับ ถ้าช้าลงเกิน 12% กลับที่เดิม พัก 1 นาที รอบต่อไปพักนานขึ้น
+    //   ช้ากว่า 33 fps: ลดจนเหลือความละเอียดเท่าจอ (1) ก่อน   ต่ำกว่านั้นภาพเริ่มเบลอ จึงแค่ลอง ถ้าเร็วขึ้นไม่ถึง 12% กลับที่เดิม
+    //   นิ่งมา 6 วิ (ช้าอยู่รอ 11 วิ): ลองเพิ่มหนึ่งระดับ ถ้าช้าลงเกิน 12% กลับที่เดิม เครื่องที่ช้าเพราะอย่างอื่นจึงได้ภาพคมคืน
+    //   ระดับที่ลองแล้วไม่คุ้มจำไว้ใน deny ไม่ลองซ้ำจนเปลี่ยนแมพ หรือเครื่องเร็วช้าต่างจากตอนนั้นมาก
     pace(dt) {
       if (!this.auto || !this.w) return; if (this.baked) { this.baked = 0; return; } const W = this.win; W.t += Math.min(dt, 0.1); W.n++; if (W.t < 0.8 || W.n < 8) return;
-      const ms = W.t / W.n, q = this.quality, L = this.levels(), T = this.trial, now = this.last / 1000, { rest, wait } = this; this.win = { t: 0, n: 0 }; this.trial = null;
-      if (T && (T.from < q ? ms > T.ms * 0.88 : ms > 0.019 && ms > T.ms * 1.12)) { rest[q] = now + (T.from < q ? 20 : wait[q] = Math.min(600, (wait[q] || 30) * 2)); return this.setQuality(T.from); }
-      this.good = ms < 0.026 ? this.good + 0.8 : 0; let to = q; if (ms > 0.030) { to = Math.min(L.length - 1, q + 1); if (ms > 0.055) while (to + 1 < L.length && L[to + 1][0] >= 1) to++; } else if (this.good > 5 && q) { this.good = 0; to = q - 1; }
-      if (to === q || now < rest[to]) return; if (to < q || L[to][0] < 1) this.trial = { from: q, ms }; this.setQuality(to);
+      const ms = W.t / W.n, q = this.quality, L = this.levels(), T = this.trial, { deny } = this; this.win = { t: 0, n: 0 }; this.trial = null;
+      if (T && (T.from < q ? ms > T.ms * 0.88 : ms > 0.019 && ms > T.ms * 1.12)) { deny[q] = T.ms; return this.setQuality(T.from); } if (T && T.from > q && ms > 0.030) deny[T.from] = ms;
+      this.good += ms < 0.026 ? 2 : 1; let to = q; if (ms > 0.030) { to = Math.min(L.length - 1, q + 1); if (ms > 0.055) while (to + 1 < L.length && L[to + 1][0] >= 1) to++; if (ms < deny[to] * 1.25) to = q; } if (to === q && this.good > 14 && q && !(ms > deny[q - 1] * 0.8)) to = q - 1; if (to === q) return; if (to < q || L[to][0] < 1) this.trial = { from: q, ms }; this.setQuality(to);
     }
-    setQuality(q) { this.quality = Math.max(0, q); this.win = { t: 0, n: 0 }; if (this.w) this.resize(this.w, this.h, this.pr); }
+    setQuality(q) { this.quality = Math.max(0, q); this.win = { t: 0, n: 0 }; this.good = 0; if (this.w) this.resize(this.w, this.h, this.pr); }
     // keep = แค่เปลี่ยนขนาดหรือระดับภาพ: เก็บของเดิมไว้ย่อขยายใช้ต่อ เปลี่ยนแล้วจึงไม่ค้าง
     reset(keep) {
       const S = keep && this.sprites && this.sprites.scale ? this.sprites : null, k = S ? this.s / S.scale : 0; this.fill = true; this.cellSp = []; this.cellSo = []; if (k === 1) return;
@@ -54,7 +54,7 @@
       put({ t: 'spr', name: 'spawn', n: 0, floor: true, u: map.spawn.u, v: map.spawn.v }); for (const b of (map.mechanics.bells || [])) put({ t: 'spr', name: 'bell', n: 0, tall: true, u: b.u, v: b.v });
       // ช่องที่มีกำแพงอยู่ด้านหน้าใกล้พอจะบังตัวละคร
       this.occ = new Uint8Array(n); for (let c = 0; c < n; c++) { const t = cells[c]; if (t !== T.WALL && t !== T.THICK && t !== T.FENCE && t !== T.SECRET) continue; const u = c % w, v = (c / w) | 0; for (let j = 0; j <= REACH; j++) for (let i = 0; i <= REACH; i++) if (Math.abs(i - j) <= 3 && u >= i && v >= j) this.occ[(v - j) * w + u - i] = 1; }
-      this.cam.set = false; this.win = { t: 0, n: 0 }; this.trial = null;
+      this.cam.set = false; this.win = { t: 0, n: 0 }; this.trial = null; this.deny = {};
     }
 
     // ---------- ของนิ่ง ----------
