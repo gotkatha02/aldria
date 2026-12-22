@@ -113,7 +113,8 @@
   const FEAT = [[/ซุป|ก๋วยเตี๋ยว|ครัว|ขนม/, () => cabin(['cook', 'book'])], [/เรือเหาะ|รถราง/, comet], [/โรงประกอบ/, () => UI.town('smith')]], asks = n => n && n.quester && (n.mark === '!' || n.mark === '?') && n.heard !== n.mark;
   X.hint = (W, s) => { if (work) return { label: 'กดตอนวงทับกัน', key: 'E' }; if (!s) return glow(W) ? { label: 'จุดแสงด้วยสกิล', key: 'E' } : null; const n = X.whoAt(W, s); return asks(n) ? { label: 'คุยกับ' + Q.shortOf(n.quester), key: 'E' } : null; };
   X.users.push((W, q) => {
-    const n = q.npc, s = q.spot; if (link && n && n.quester && (asks(n) || q.type === 'talk')) { n.heard = n.mark; page.here = W.world.zone; page.talk(n.quester, { hello: n.hello }); return true; } if (q.type === 'board' && link) { page.here = W.world.zone; page.board(W.world.zone); return true; } if (q.type === 'comet') { comet(W); return true; }
+    const n = q.npc, s = q.spot; if (link && n && n.quester) { if (asks(n) || q.type === 'talk') { n.heard = n.mark; page.here = W.world.zone; page.talk(n.quester, { hello: n.hello }); return true; } n.heard = ''; }      // ใช้บริการแล้ว กดอีกทีได้คุยอีก คนที่ตอบ "ไว้ก่อน" จึงกลับมารับได้
+    if (q.type === 'board' && link) { page.here = W.world.zone; page.board(W.world.zone); return true; } if (q.type === 'comet') { comet(W); return true; }
     if (q.type === 'inn') { P.card({ cls: 'inn', icon: 'inn', title: s.name && s.name !== 'โรงแรม' && !/พัก/.test(s.name) ? s.name : 'โรงแรม', sub: n && n.hello ? n.hello : 'ห้องว่าง ผ้าห่มอุ่น', body: [], buttons: [['เข้าครัว', () => { P.close(); cabin(['cook', 'book']); }], ['นอนพัก ฟื้นเต็ม', () => { P.close(); X.sleep(W, s, n); }, 'go']] }); return true; }
     if (q.type === 'feature') { const f = FEAT.find(v => v[0].test(s.name)); if (f) { f[1](W); return true; } } return false;
   });
