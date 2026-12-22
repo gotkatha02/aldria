@@ -6,7 +6,7 @@
 (function (root) {
   const A = root.AldriaMobs = root.AldriaMobs || {};
   const REST = { hF: [7, 19], hB: [-6, 19], wr: 0.25, lean: 0, head: 0, mouth: 0, eye: 1, angry: 0, step: 0, stride: 0, flap: 0, open: 0,
-    dx: 0, z: 0, sx: 1, sy: 1, rot: 0, alpha: 1, sink: 0, shake: 0 };
+    dx: 0, z: 0, sx: 1, sy: 1, rot: 0, alpha: 1, sink: 0, shake: 0, phase: 1, hp: 1 };
   const S = {
     // --- โจมตีปกติ
     melee: { w: { hF: [-13, -20], wr: -1.3, lean: -0.16, hB: [12, 4], sy: 1.04, sx: 0.97 }, h: { hF: [25, 5], wr: 2, lean: 0.24, hB: [-14, 10], dx: 9, sx: 1.05, sy: 0.95 }, fa: 'arc' },

@@ -9,13 +9,14 @@
 โหลดตามลำดับ `src/data.js moves.js pen.js fx.js boxes.js art1.js … art7.js mobs.js` ทุกอย่างอยู่ใน `window.AldriaMobs` ใน node ใช้ `require('./game/mobs/src')` (เดินเวลาและรับ event ได้ แต่ไม่วาด)
 
 ```js
-const set = await AldriaMobs.load(dungeonNo, { scale: 0.78 * zoom * dpr });   // ภาพคมพอดีจอ ไม่เปลืองหน่วยความจำ
+const set = await AldriaMobs.load(dungeonNo, { scale: 1.2 * zoom * dpr });   // ภาพคมพอดีจอ ไม่เปลืองหน่วยความจำ
 const m = set.make('ฟักทองหาวนอน', { size: 1, elite: false });
 m.on('hit', e => damage(e.skill, e.i));          // e = { skill, name, i, n }  ท่าหลายครั้งเรียกหลายรอบ
 m.on('dead', () => remove(m));
 m.play('walk').face(angle);                      // เรเดียนบนพื้นโลก 0 = ขวา, +90° = ลงล่างจอ
 m.play('windup', { skill: 'slam' });             // ง้างตามเวลาเตือนในข้อมูล แล้วตีต่อเอง
 m.status(['ไหม้', 'ช้า']);
+m.phase(2).hp(0.4);                              // บอสเปลี่ยนหน้าตาตามเฟส เสี้ยวดาวโตตาม HP ที่หาย
 m.update(dt); m.draw(ctx, sx, sy, zoom);         // sx = x, sy = y * 0.5 - z
 m.r; m.h; m.busy;
 ```
@@ -33,7 +34,7 @@ m.r; m.h; m.busy;
 - event ทั้งหมด: `windup` `hit` `end` `dead`
 - สถานะ: ไหม้ แข็ง พิษ มึน ช้า และชื่อเต็มใน monsters.json (เผา แช่แข็ง ช้าลง หลับ คำสาป เลือดไหล ตรึง ตาบอด)
 - อีลิทมีขอบทองกับวงดาวใต้เท้า ใส่ `elite: true` กับมอนทั่วไปได้ (ตัวใหญ่ขึ้น 25%)
-- ขนาดเท่ากับในแมพ: ทั่วไป 0.78 อีลิท 1.2 มินิบอส 1.5 บอส 2.5
+- ขนาด: ทั่วไป 1.2 อีลิท 1.2 มินิบอส 1.5 บอส 2.5 (`SIZE` ใน mobs.js) เส้นขอบหนา 3.6 หน่วยโลกเท่ากันทุกตัว (`LINE_PX`)
 
 ## สัญญาณที่คนเล่นอ่านได้
 
@@ -55,10 +56,20 @@ m.r; m.h; m.busy;
 | `src/boxes.js` | กรอบภาพ (สร้างด้วย `tools/build_boxes.py` หลังแก้ภาพหรือท่า) |
 | `src/mobs.js` | โหลด อบแผ่นภาพ และตัวมอน |
 
+## วาดดันใหม่
+
+1. สร้าง `src/artN.js` แล้วใช้ `A.def(ชื่อ, { w, h, draw(p, P, v) })` ดูแบบจาก `art1.js` ตัวรูปคนใช้ `A.human` ท่าของทั้ง 42 ตัวอยู่ใน `moves.js` แล้ว
+2. วาดหันขวา จุด 0, 0 คือเท้า y ติดลบคือขึ้น `v` = 1 เห็นหน้า, -1 เห็นหลัง ความสูงบนแมพ = ความสูงที่วาด × 1.2 (ทั่วไป อีลิท) × 1.5 (มินิบอส) × 2.5 (บอส)
+3. เส้นขอบใช้ค่าเริ่มของปากกา (4.2) ปากกาปรับให้หนาเท่ากันบนจอเองทุกขนาดตัว
+4. `P` มีค่าท่าทั้งหมด (`mouth eye angry hF hB wr open ...` ดูหัวไฟล์ `moves.js`) บอสดู `P.phase` กับ `P.hp` และใช้ `A.shard(p, x, y, ขนาด, P, มุม)` ฝังเสี้ยวดาว อีลิทกับมินิบอสใช้ `A.crack(p, เส้น)`
+5. ท่ากลางไม่เข้ากับตัวไหน เพิ่มท่าของตัวเองในไฟล์ `artN.js`: `A.STYLES.ชื่อ = { w, h, fw, fa, atk }` แล้วใส่ `moves: { 'key ของสกิล': 'ชื่อ' }` ใน `def`
+6. ดูผล: `demo/scene.html?d=N` เปิดได้ตรงๆ เห็นมอนทั้งดันบนแมพจริง (มีอัศวินเทียบขนาดถ้าสาขามี `game/heroes`) และ `tools/sheet.py N out.png` เห็นทุกท่า
+7. ไฟล์ `src/boxes.js` กับ `demo/aldria_mobs.html` สร้างจากเครื่องมือ ถ้าวาดหลายดันพร้อมกันหลายแชท ให้สร้างใหม่ทีเดียวหลังรวม
+
 ## เทสต์
 
 ```bash
-node game/mobs/test/run.js                   # ชื่อ ท่า เวลา คำสั่ง และวาดได้ครบ
+node game/mobs/test/run.js 3                 # ดัน 3: ชื่อ ท่า เวลา คำสั่ง และวาดได้ครบ (ไม่ใส่เลข = ครบ 42 ตัว)
 python3 game/mobs/tools/check.py             # ในเบราว์เซอร์: ความลื่นของฝูง 80 ตัว เวลาอบ ภาพล้นกรอบ (ต้องมี playwright)
 python3 game/mobs/tools/sheet.py 1 out.png   # ภาพรวมทุกท่าของดัน 1 ไว้ตรวจด้วยตา
 node game/mobs/tools/build_demo.js           # รวมหน้าทดลองใหม่

@@ -1,11 +1,11 @@
-// เทสต์มอน   ใช้: node game/mobs/test/run.js
+// เทสต์มอน   ใช้: node game/mobs/test/run.js [ดัน]
 'use strict';
 const fs = require('fs'), path = require('path');
 globalThis.OffscreenCanvas = class { constructor(w, h) { this.width = w; this.height = h; this.g = ctx(); } getContext() { return this.g; } transferToImageBitmap() { return this; } };
 const A = require('../src');
 const src = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../design/monsters/monsters.json'), 'utf8')).monsters;
 let bad = 0, n = 0; const ok = (c, m) => { n++; if (!c) { bad++; if (bad < 40) console.log('  ไม่ผ่าน:', m); } };
-const part = process.argv[2] ? Number(process.argv[2]) : 7;                 // ตรวจถึงดันไหน
+const part = Number(process.argv[2] || 0), pick = d => !part || d === part; // ใส่เลขดัน = ตรวจแค่ดันนั้น ไม่ใส่ = ครบ 42 ตัว
 const sec = (t, f) => { const b = bad; const x = f(); console.log(b === bad ? 'ผ่าน   ' : 'ไม่ผ่าน', t + (x ? ' — ' + x : '')); };
 // กระดานวาดปลอม: รับทุกคำสั่ง จดว่าวาดกี่ครั้ง และจับพิกัดที่เป็น NaN
 function ctx() {
@@ -13,7 +13,7 @@ function ctx() {
   return new Proxy({ S, globalAlpha: 1 }, { get: (o, k) => k in o ? o[k] : k === 'getTransform' ? () => I : (...a) => { if (a.some(x => typeof x === 'number' && !Number.isFinite(x))) S.nan++; if (k === 'save') S.depth++; if (k === 'restore') S.depth--; if (k === 'fill' || k === 'stroke' || k === 'drawImage') S.draws++; }, set: (o, k, v) => { o[k] = v; return true; } });
 }
 globalThis.Path2D = class { constructor(d) { if (/NaN|undefined|Infinity/.test(d)) throw new Error('เส้นเสีย ' + d.slice(0, 80)); } };
-const want = src.filter(m => m.dungeon <= part);
+const want = src.filter(m => pick(m.dungeon));
 
 (async () => {
   sec('ชื่อ ชนิด และท่าครบตาม monsters.json', () => {
@@ -23,7 +23,7 @@ const want = src.filter(m => m.dungeon <= part);
     return `${want.length} ตัว ${want.reduce((a, m) => a + m.skills.length, 0)} ท่า`;
   });
   sec('มินิบอสและบอส: แต่ละสกิลมีท่าหรือสัญญาณไม่ซ้ำกันในตัวเดียว', () => { for (const m of want.filter(x => x.kind !== 'normal')) { const d = A.DATA.find(x => x.name === m.name), k = m.skills.map(s => { const v = A.move(A.DEFS[m.name], d, s.key); return v.style + v.color; }); ok(new Set(k).size === k.length, `${m.name} ท่าซ้ำ ${k}`); } });
-  const sets = []; for (let d = 1; d <= part; d++) sets.push(await A.load(d));
+  const sets = [], first = await A.load(1); for (let d = 1; d <= 7; d++) if (pick(d)) sets.push(await A.load(d));
   sec('เวลา: ง้างแล้วโดนตรงเวลาเตือน ไม่ว่าเฟรมเรตเท่าไร', () => {
     let worst = 0;
     for (const fps of [20, 60, 144]) for (const set of sets) for (const name of set.names) for (const s of ['melee', ...A.DATA.find(x => x.name === name).skills.map(x => x.key)]) {
@@ -34,7 +34,7 @@ const want = src.filter(m => m.dungeon <= part);
     return `คลาดมากสุด ${(worst * 1000).toFixed(0)} ms (1 เฟรมที่ 20 fps)`;
   });
   sec('คำสั่ง: dur, chain, stop, ตีซ้อนเจ็บ, ตาย, ทิศ, สถานะ', () => {
-    const set = sets[0], m = set.make(set.names[1]); let hits = 0, dead = 0; m.on('hit', () => hits++).on('dead', () => dead++);
+    const set = first, m = set.make(set.names[1]); let hits = 0, dead = 0; m.on('hit', () => hits++).on('dead', () => dead++);
     const run = (s, f) => { for (let i = 0; i < s * 60; i++) { m.update(1 / 60); if (f) f(); } };
     m.play('windup', { dur: 0.8 }); run(0.75); ok(hits === 0 && m.clip === 'windup', 'ง้างตาม dur'); m.play('hurt'); ok(m.clip === 'windup', 'เจ็บต้องไม่ขัดท่าง้าง'); run(0.1); ok(hits === 1, 'โดนหลังง้าง'); run(1);
     m.play('windup', { dur: 0.3, chain: false }); run(1); ok(hits === 1 && m.clip === 'windup', 'chain:false ค้างท่าง้าง'); m.stop(); ok(!m.busy, 'stop'); m.play('walk'); run(0.1); ok(m.clip === 'walk', 'เดิน'); m.play('attack', { skill: 'slam' }); run(1.5); ok(hits === 2 && m.clip === 'walk', 'ตีแล้วกลับไปเดิน');
@@ -45,7 +45,7 @@ const want = src.filter(m => m.dungeon <= part);
   sec('วาดได้ทุกท่า ทุกทิศ ทุกช่วงเวลา ไม่มีเลขเสีย', () => {
     let frames = 0; for (const x of want) { const D = A.DEFS[x.name], d = A.DATA.find(q => q.name === x.name), g = ctx(), p = new A.Pen(g); for (const s of ['melee', ...x.skills.map(q => q.key)]) { const st = A.move(D, d, s).style; for (const at in A.ATOMS) for (const v of [1, -1]) for (const u of [0, 0.5, 1]) { p.begin(); const b = g.S.draws; D.draw(p, A.pose(D, at, u, st), v); frames++; ok(g.S.draws - b > 5, `${x.name} ${at} ว่าง`); for (const k of ['tip', 'top']) ok(p.marks[k], `${x.name} ไม่มีจุด ${k}`); } } ok(g.S.nan === 0 && g.S.depth === 0, `${x.name} เลขเสีย ${g.S.nan} save ค้าง ${g.S.depth}`); }
     // วาดผ่าน Mob จริงของตัวที่วาดสด รวมเอฟเฟกต์และสถานะ
-    for (const set of sets) for (const nm of set.names) { const m = set.make(nm); const g = ctx(); m.status(['ไหม้', 'แข็ง', 'พิษ', 'มึน', 'ช้า', 'หลับ', 'คำสาป', 'เลือดไหล', 'ตรึง', 'ตาบอด']); for (const s of ['melee', ...m.data.skills.map(q => q.key), 'die']) { m.play(s); for (let i = 0; i < 90; i++) { m.update(1 / 15); m.draw(g, 0, 0, 1); frames++; } } ok(g.S.nan === 0 && g.S.depth === 0, `${nm} draw ${g.S.nan} ${g.S.depth}`); }
+    for (const set of sets) for (const nm of set.names) { const m = set.make(nm); const g = ctx(); m.status(['ไหม้', 'แข็ง', 'พิษ', 'มึน', 'ช้า', 'หลับ', 'คำสาป', 'เลือดไหล', 'ตรึง', 'ตาบอด']); for (const s of ['melee', ...m.data.skills.map(q => q.key), 'die']) { m.play(s); for (let i = 0; i < 90; i++) { m.phase(1 + i % 3).hp(1 - i / 90); m.update(1 / 15); m.draw(g, 0, 0, 1); frames++; } } ok(g.S.nan === 0 && g.S.depth === 0, `${nm} draw ${g.S.nan} ${g.S.depth}`); }
     return `${frames.toLocaleString('en-US')} ภาพ`;
   });
   sec('ส่วนกติกาไม่แตะ DOM', () => { const s = fs.readFileSync(path.join(__dirname, '../src/moves.js'), 'utf8').replace(/\/\/.*/g, ''); ok(!/document|canvas|window/.test(s), 'moves.js แตะ DOM'); });

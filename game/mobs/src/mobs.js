@@ -2,7 +2,7 @@
 // มอนทั่วไปอบเป็นแผ่นภาพตอนโหลด อีลิทอบต่อเบื้องหลังทีละแผ่น  มินิบอสและบอสมีทีละตัวและตัวใหญ่ จึงวาดสดทุกเฟรม
 (function (root) {
   const A = root.AldriaMobs, { ATOMS, STYLES, DEFS } = A;
-  const SIZE = { normal: 0.78, elite: 1.2, miniboss: 1.5, boss: 2.5 }, ELITE = '#ffcf4a', BAKED = { normal: 1, elite: 1 }, LOOP = { idle: 1.6, walk: 0.62 }, HURT = 0.22;
+  const LINE_PX = 3.6, SIZE = { normal: 1.2, elite: 1.2, miniboss: 1.5, boss: 2.5 }, ELITE = '#ffcf4a', BAKED = { normal: 1, elite: 1 }, LOOP = { idle: 1.6, walk: 0.62 }, HURT = 0.22;
   const byName = new Map(A.DATA.map(d => [d.name, d]));
   // กรอบภาพของแต่ละช่วงท่า วัดไว้ล่วงหน้าโดย tools/build_boxes.py (ไม่มี = ใช้กรอบกว้างเผื่อไว้)
   const box = (D, atom, style) => (A.BOXES && A.BOXES[D.name] && A.BOXES[D.name][atom + '|' + style]) || [-D.w - 100, -D.h - 100, D.w + 100, 60];
@@ -21,7 +21,7 @@
       const [base, tn] = variant.split('+'), tint = tn === 'white' ? ['#ffffff', 0.72] : A.FX.TINT[tn];
       if (tint) { const o = this.get(atom, style, view, base); g.drawImage(o.cv, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = tint[1]; g.fillStyle = tint[0]; g.fillRect(0, 0, cv.width, fh); marks.push(...o.marks); }
       else {
-        const p = new A.Pen(g); p.lw = 4.2;
+        const p = new A.Pen(g); p.lw = 4.2; p.k = LINE_PX / 4.2 / SIZE[byName.get(D.name).kind];
         for (let i = 0; i < n; i++) {
           g.setTransform(scale, 0, 0, scale, i * fw - b[0] * scale, -b[1] * scale); p.begin(); const P = A.pose(D, atom, (atom === 'idle' || atom === 'walk' || atom === 'hold') ? i / n : i / (n - 1), style); if (atom === 'walk') g.rotate(P.rot);
           if (variant === 'elite') { p.halo = ELITE; D.draw(p, P, view); p.halo = null; } D.draw(p, P, view); marks.push(Object.assign({}, p.marks));
@@ -44,7 +44,7 @@
     constructor(set, data, o) {
       const D = DEFS[data.name]; this.set = set; this.data = data; this.D = D; this.name = data.name; this.kind = data.kind; this.elite = o.elite === undefined ? data.kind === 'elite' : !!o.elite;
       this.size = (o.size || 1) * SIZE[data.kind] * (this.elite && data.kind === 'normal' ? 1.25 : 1); this.r = D.w * 0.62 * this.size; this.h = D.h * this.size; this.glow = D.glow || null;
-      this.base = 'idle'; this.view = 1; this.flip = 1; this.time = Math.random() * 10; this.st = null; this.fl = 0; this.ls = {}; this.fx = []; this.dead = false; this._loop(); this.st.t = Math.random() * this.st.dur;
+      this.base = 'idle'; this.view = 1; this.flip = 1; this.time = Math.random() * 10; this.st = null; this.fl = 0; this.ls = {}; this.fx = []; this.ph = this.hpv = 1; this.dead = false; this._loop(); this.st.t = Math.random() * this.st.dur;
     }
     _loop() { const w = this.base === 'walk'; this.st = { clip: this.base, t: 0, dur: (w ? this.D.walk : this.D.idle) || LOOP[this.base], time: 0 }; }
     get clip() { return this.st.clip; }
@@ -68,6 +68,9 @@
     _hits() { const s = this.st, [n, gap] = s.mv.hits, t0 = s.solo ? A.STRIKE : 0; while (s.n < n && s.t >= t0 + s.n * gap) { const i = s.n++; this._emit('hit', { skill: s.mv.key, name: s.mv.name || 'ตีปกติ', i, n }); if (this.st !== s) return; } }
     // หยุดท่าที่กำลังทำ เช่น โดนมึน
     stop() { if (!this.dead && this.busy) this._loop(); return this; }
+    // เฟสบอส 1 2 3 และ HP 0..1 ให้ภาพเปลี่ยนตาม (P.phase, P.hp ใน draw)  มีผลกับมินิบอสและบอสที่วาดสด
+    phase(n) { this.ph = n; return this; }
+    hp(x) { this.hpv = Math.max(0, Math.min(1, x)); return this; }
     // มุมบนพื้นโลก เรเดียน 0 = ขวา, +90° = ลงล่างจอ  มี 4 ทิศ กันสั่นตอนมุมคาบเส้น
     face(a) { const c = Math.cos(a), s = Math.sin(a); if (Math.abs(c) > 0.09) this.flip = c < 0 ? -1 : 1; if (s > 0.05) this.view = 1; else if (s < -0.12) this.view = -1; return this; }
     status(list) { this.fx = [...new Set((list || []).map(x => A.FX.ALIAS[x] || (A.FX.STATUS[x] ? x : null)).filter(Boolean))]; return this; }
@@ -104,7 +107,7 @@
         const sh = this.set.sheets(D), n = ATOMS[q.atom], i = Math.min(n - 1, (q.atom === 'idle' || q.atom === 'walk' || q.atom === 'hold') ? Math.floor(q.v * n) : Math.round(q.v * (n - 1))), t = sh.get(q.atom, q.atom === 'idle' || q.atom === 'walk' || q.atom === 'hurt' || q.atom === 'die' ? '' : q.style, view, (this.elite ? 'elite' : '') + (variant ? '+' + variant : ''));
         g.drawImage(t.cv, i * t.fw, 0, t.fw, t.fh, t.b[0], t.b[1], t.fw / sh.scale, t.fh / sh.scale); marks = t.marks[i];
       } else {
-        pen.lw = 4.2 / Math.sqrt(Math.max(1, this.size * 0.8)); pen.begin(); pen.tint = variant === 'white' ? ['#ffffff', danger ? 0.45 : 0.6] : F.TINT[variant] || null; D.draw(pen, P, view); pen.tint = null; marks = Object.assign({}, pen.marks); pen.lw = 4.2;
+        pen.lw = 4.2; pen.k = LINE_PX / 4.2 / this.size; pen.begin(); pen.tint = variant === 'white' ? ['#ffffff', danger ? 0.45 : 0.6] : F.TINT[variant] || null; P.phase = this.ph; P.hp = this.hpv; D.draw(pen, P, view); pen.tint = null; marks = Object.assign({}, pen.marks); pen.k = 1;
       }
       g.globalAlpha = a0;
       const hidden = P.sink > 0.5;
@@ -142,6 +145,6 @@
     return set;
   }
   for (const n in DEFS) DEFS[n].name = n;
-  Object.assign(A, { SIZE, Mob, MobSet, load });
+  Object.assign(A, { SIZE, LINE_PX, Mob, MobSet, load });
   if (typeof module !== 'undefined' && module.exports) module.exports = A;
 })(typeof self !== 'undefined' ? self : globalThis);
