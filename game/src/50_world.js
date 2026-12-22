@@ -112,7 +112,7 @@
     else G.dmgNumber(W, e, d, crit, o.el);
     if (W.player && !o.reaction) G.onPlayerHit(W, e, d);
     if (o.rx && !o.reaction) G.markEl(W, e, o.rx);                    // may set off a reaction, even with the last blow
-    if (o.cc && !e.dead) { if (typeof o.cc === 'string') G.applyCC(W, e, o.cc, o.fromX); else G.applyStatus(W, e, o.cc, o.fromX, { cut: o.cut, fromZ: o.fromZ }); }
+    if (o.cc && !e.dead) { if (typeof o.cc === 'string') G.applyCC(W, e, o.cc, o.fromX); else G.applyStatus(W, e, o.cc, o.fromX, { cut: o.cut, fromZ: o.fromZ, push: o.push }); }
     if (e.hp <= 0) G.killEnemy(W, e, o);
     return d;
   };
@@ -125,7 +125,7 @@
 
   // ------------------------------------------------------------------ projectiles
   // { x, z, y (height), vx, vz, team, dmg, r, life, pierce, hitIds, col, kind, onHit }
-  G.addProj = (W, p) => { p.t = 0; p.hitIds = new Set(); p.y = p.y == null ? 60 : p.y; W.proj.push(p); return p; };
+  G.addProj = (W, p) => { p.t = 0; p.hitIds = p.hitIds || new Set(); p.y = p.y == null ? 60 : p.y; W.proj.push(p); return p; };
 
   // ------------------------------------------------------------------ red ground warnings (monster attacks)
   // { shape: 'circle'|'line'|'cone'|'ring'|'room', x, z, r | ang,len,wid | half, t, tele, onFire, col, ... }
@@ -196,7 +196,7 @@
       if (hitsWall(W, pr)) { if (pr.returnAt && !pr.returned) { pr.t = pr.returnAt; } else { pr.life = 0; if (!pr.vfx) G.burst(W, pr.x, pr.z, pr.y, pr.col || '#fff', 4, 120, 0.25); continue; } }
       if (pr.team === 'p') {
         for (const e of W.ents) {
-          if (!shows(e) || pr.hitIds.has(e.id)) continue;
+          if (!shows(e) || pr.hitIds.has(e.id) || (pr.only && pr.only !== e && !pr.only.dead)) continue;
           if (Math.hypot(pr.x - e.x, pr.z - e.z) <= pr.r + e.r) {
             pr.hitIds.add(e.id);
             if (pr.onHit) pr.onHit(W, pr, e); else G.hitEnemy(W, e, pr.dmg, { el: pr.el, rx: pr.rx, cc: pr.cc, fromX: pr.x, fromZ: pr.z, gem: pr.gem });
@@ -238,7 +238,9 @@
         if (zn.team === 'm') for (const a of W.allies) if (!a.dead && G.dd(a.x, a.z, zn.x, zn.z) <= zn.r) G.hurtAlly(W, a, zn.dmg, { magic: true, el: zn.el });
         if (zn.team === 'p') {
           const rx = zn.rxs && zn.rxs.length ? zn.rxs[(zn.n = (zn.n || 0) + 1) % zn.rxs.length] : null;
-          for (const e of G.enemiesIn(W, e => G.inCircle(e, zn.x, zn.z, zn.r))) G.hitEnemy(W, e, zn.dmg * (zn.mult ? zn.mult(e) : 1), { el: zn.el, rx, noCrit: true, cc: zn.cc, dotTick: true, gem: zn.gem, reaction: zn.reaction });
+          // a field clings to whoever stood in it for a moment, so foes that run through still take its worth
+          const mem = zn.clings && (zn.mem = zn.mem || new Map());
+          for (const e of G.enemiesIn(W, e => { const on = G.inCircle(e, zn.x, zn.z, zn.r); if (on && mem) mem.set(e.id, zn.t); return on || (mem && zn.t - mem.get(e.id) < zn.clings); })) G.hitEnemy(W, e, zn.dmg * (zn.mult ? zn.mult(e) : 1), { el: zn.el, rx, noCrit: true, cc: zn.cc, dotTick: true, gem: zn.gem, reaction: zn.reaction });
         }
         if (zn.team === 's') for (const e of G.enemiesIn(W, e => G.inCircle(e, zn.x, zn.z, zn.r))) { G.slow(e, zn.slowV, 0.6); G.blind(e, zn.blindV, 0.6); }
       }

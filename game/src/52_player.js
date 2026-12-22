@@ -48,6 +48,10 @@
     p.st = st; p.num = G.liveNumbers(p.pl, st); p.dps = p.num.dps; p.maxHp = p.num.def.max_hp;
     p.skills = st.cfg.gems.map(n => G.GEM.get(n)).filter(Boolean);
     p.mainGem = G.GEM.get(st.main) || p.skills[0];
+    // a second main attack takes over when it is worth more on the enemies at hand (most sample builds carry one for packs)
+    const pk = st.rep.r.share_pk || {}; let all = 0; for (const k in pk) all += pk[k];
+    p.packGem = p.skills.filter(g => (g.role === 'spam' || g.role === 'channel') && g !== p.mainGem && pk[g.name] > 0).sort((a, b) => pk[b.name] - pk[a.name])[0] || null;
+    p.packDps = p.packGem ? st.dpsPack * pk[p.packGem.name] / all / Math.max(1, p.packGem.pack) : 0;           // on each enemy it hits
     p.auras = p.skills.filter(g => g.role === 'aura');
     p.actives = p.skills.filter(g => g !== p.mainGem && G.castable(g)).slice(0, 5);
     p.cdSkills = p.actives.filter(g => g.damage || g.dot);
@@ -59,15 +63,36 @@
 
   // per-use damage
   const fracOf = (st, name) => (st.frac[name] || 0);
-  G.mainInterval = (p) => {
-    const g = p.mainGem; const base = g && g.time_s ? g.time_s : 1;
+  G.mainInterval = (p, gem) => {
+    const g = gem || p.mainGem; const base = g && g.time_s ? g.time_s : 1;
     return G.clamp(base * 0.62, 0.42, 1.1) / (p.slow > 0 ? 0.7 : 1);
   };
-  const mainDmg = (p) => {
+  const mainDps = p => {
     // the main skill also carries the build's procs and anything the engine logged outside the gems
     let f = fracOf(p.st, p.mainGem.name);
     for (const k in p.st.frac) if (!G.GEM.get(k)) f += p.st.frac[k];
-    return p.dps * f * G.mainInterval(p);
+    return p.dps * f;
+  };
+  // how many enemies one use would hit if it is aimed at tgt (full blows)
+  const CLEAVE = [170, 1.1], VOLLEY = 230;
+  const hitsOf = (W, p, g, tgt) => {
+    const sh = (g.ctx && g.ctx.shape) || 'st', melee = g.reach_th === 'ประชิด', a = G.angTo(p, tgt), n = f => G.enemiesIn(W, f).length;
+    if (sh === 'cleave') return n(e => G.inCone(e, p.x, p.z, a, CLEAVE[0], CLEAVE[1])); if (SHAPE_R[sh]) { const c = melee ? p : tgt; return n(e => G.inCircle(e, c.x, c.z, SHAPE_R[sh])); }
+    if (sh === 'line') return n(e => G.inLine(e, p.x, p.z, a, melee ? 420 : 620, 70)); if (sh === 'pierce' || sh === 'return') return n(e => G.inLine(e, p.x, p.z, a, 700, 50)); if (sh === 'cone') return n(e => G.inCone(e, p.x, p.z, a, 300, 0.55));
+    if (sh === 'spread') return Math.min(5, n(e => G.inCone(e, p.x, p.z, a, 600, 0.36))); if (sh === 'barrage') return Math.min(5, n(e => G.inCircle(e, tgt.x, tgt.z, VOLLEY)));
+    if (sh === 'chain') return Math.min(4, 1 + 0.8 * (n(e => G.inCircle(e, tgt.x, tgt.z, 260)) - 1)); if (sh === 'st2') return 1 + 0.5 * Math.min(2, n(e => e !== tgt && G.inCircle(e, tgt.x, tgt.z, 110))); return 1;
+  };
+  // which main attack to use now, and at whom
+  const LUNGE = 95;
+  const choose = (W, p) => {
+    let best = null;
+    for (const g of [p.mainGem, p.packGem]) {
+      if (!g) continue; const near = g.reach_th === 'ประชิด' || !REACH[g.reach_th], reach = (REACH[g.reach_th] || 115) + 20, main = g === p.mainGem; let tgt = G.nearestEnemy(W, p.x, p.z, reach + (near ? LUNGE : 0)), n = 1; if (!tgt) continue;
+      if (near && G.dd(p.x, p.z, tgt.x, tgt.z) - tgt.r > reach) { if (main && !best) best = { g, tgt, n: 1, v: 0, main, reach, lunge: true }; continue; }      // just out of reach: step in with the swing
+      if (p.packGem) { n = hitsOf(W, p, g, tgt); if (reach > 140 && /circle|barrage|spread|cone|pierce|chain/.test(g.ctx.shape || '')) { const L = G.enemiesIn(W, e => G.dd(p.x, p.z, e.x, e.z) - e.r <= reach), step = Math.max(1, Math.floor(L.length / 6)); for (let i = 0; i < L.length; i += step) { const k = hitsOf(W, p, g, L[i]); if (k > n) { n = k; tgt = L[i]; } } } }
+      if (n < (main ? 1 : 2)) continue; const v = n * (main ? mainDps(p) : p.packDps); if (!best || best.lunge || v > best.v * 1.05) best = { g, tgt, n, v, main, reach };
+    }
+    return best;
   };
   G.periodOf = (p, g) => p.num.kit[g.name].cd;
   // skills the sheet leaves out of its rotation (dashes, hard control) have no share: their own % beside the main skill's
@@ -111,7 +136,9 @@
       if (p.anim.dodge) p.anim.dodge(DODGE.time + 0.14); else p.anim.play('run', { loop: true, rate: 2.2, fade: 0.05 });
       G.burst(W, p.x, p.z, 10, '#ffffff', 6, 120, 0.3); G.sfx('dodge');
     }
-    const speed = BASE_SPEED * p.st.move * p.moveK * (F.move || 1) * (p.slow > 0 ? 0.7 : 1) * (1 - (W.slowAura || 0));
+    // nobody around: the hero breaks into a run (a third faster) until the next fight
+    const alone = !!W.map && W.kind !== 'boss' && !G.nearestEnemy(W, p.x, p.z, 520) && W.t - p.lastHurt > 1.2; p.sprint = G.clamp((p.sprint || 0) + (alone ? dt : -dt * 3), 0, 0.8);
+    const speed = BASE_SPEED * (1 + 0.35 * G.clamp((p.sprint - 0.3) * 2, 0, 1)) * p.st.move * p.moveK * (F.move || 1) * (p.slow > 0 ? 0.7 : 1) * (1 - (W.slowAura || 0));
     let mx = inp.mx, mz = inp.mz;
     if (cantAct || p.root > 0) { mx = 0; mz = 0; }
     const mag = Math.hypot(mx, mz), moving = mag > 0.05 && p.dodgeT <= 0;
@@ -120,6 +147,7 @@
       G.walk(W, p, mx / mag * sp * dt, mz / mag * sp * dt, BODY);
       if (p.busy <= 0) G.turn(p, Math.atan2(mz, mx));         // a swing keeps facing its target while the hero backs off
     }
+    if (p.lunge) { G.walk(W, p, p.lunge.vx * dt, p.lunge.vz * dt, BODY); if ((p.lunge.t -= dt) <= 0 || cantAct) p.lunge = null; }
     if (p.pull) { const d = G.dd(p.x, p.z, p.pull.x, p.pull.z); if (d > 40) G.walk(W, p, (p.pull.x - p.x) / d * p.pull.v * dt, (p.pull.z - p.z) / d * p.pull.v * dt, BODY); }
     // bodies do not overlap: the hero is pushed out of big monsters (but a dash goes right through)
     if (!(p.dodgeT > 0 && p.through)) for (const e of W.ents) {
@@ -148,19 +176,21 @@
   // ------------------------------------------------------------------ main attack (auto, at the nearest enemy)
   G.playerAttack = (W, p, inp, moving) => {
     if (p.atkT > 0 || p.dodgeT > 0) return;
-    const g = p.mainGem; if (!g) return;
-    const reach = REACH[g.reach_th] || 115;
-    const tgt = G.nearestEnemy(W, p.x, p.z, reach + 20);
-    if (!tgt) return;
-    const ang = G.angTo(p, tgt);
+    if (!p.mainGem) return;
+    const c = choose(W, p); if (!c) return;
+    const g = c.g, tgt = c.tgt, reach = c.reach - 20, ang = G.angTo(p, tgt);
     // walking away from a foe is a retreat: melee swings wait until the hero stops or turns
     if (moving && reach <= 120 && Math.cos(ang - Math.atan2(inp.mz, inp.mx)) < -0.35 && G.dd(p.x, p.z, tgt.x, tgt.z) - tgt.r > 34) return;
-    const iv = G.mainInterval(p) / ((W.feel && W.feel.attackSpeed) || 1);
+    const iv = G.mainInterval(p, g) / ((W.feel && W.feel.attackSpeed) || 1);
+    if (c.lunge) {
+      const far = G.dd(p.x, p.z, tgt.x, tgt.z) - tgt.r - 60, q = { x: p.x + Math.cos(ang) * far, z: p.z + Math.sin(ang) * far, r: p.r }; if (inp.mx || inp.mz ? Math.cos(ang - Math.atan2(inp.mz, inp.mx)) < 0.2 : false) return;
+      if (W.warns.some(w => !w.fired && w.shape !== 'room' && G.unitInWarn(w, q))) return; p.lunge = { vx: Math.cos(ang) * far / 0.14, vz: Math.sin(ang) * far / 0.14, t: 0.14 };
+    }
     p.atkT = iv; p.busy = iv * 0.9;
     G.turn(p, ang);
     const moves = ['attack1', 'attack2', 'attack3'];
-    const mv = moves[p.chain % 3]; p.chain++;
-    const dmg = mainDmg(p);
+    const mv = reach > 200 && g.power === 'MATK' && p.chain % 2 ? 'cast' : moves[p.chain % 3]; p.chain++;
+    const dmg = (c.main ? mainDps(p) : p.packDps) * G.mainInterval(p, g);
     // the damage lands on the game clock at the move's hit moment; the move itself is only the picture, so a skill
     // that starts meanwhile cannot cancel it
     const inf = p.anim.info(mv), at = inf.hits.length ? inf.hits[0] / inf.dur * iv * 0.95 : iv * 0.4;
@@ -186,13 +216,20 @@
   };
 
   // ------------------------------------------------------------------ casting: chakra, cooldown, one skill at a time
+  // a lasting field goes where the crowd is heading (towards the hero), not where it stands now
+  const fieldSpot = (W, p, g, tgt) => {
+    if (!tgt || tgt.boss || !(g.role === 'dot' || (g.dot && !g.damage)) || NINJA_DO[g.name] || MOVES[g.name]) return tgt;
+    const r = (SHAPE_R[g.ctx && g.ctx.shape] || 170) * 0.9, L = G.enemiesIn(W, e => G.dd(p.x, p.z, e.x, e.z) < 720).map(e => { const d = G.dd(p.x, p.z, e.x, e.z), k = Math.max(0, 1 - Math.min(e.speed * 1.3, Math.max(0, d - 70)) / Math.max(1, d)); return [p.x + (e.x - p.x) * k, p.z + (e.z - p.z) * k]; });
+    let best = null, bn = -1; for (const f of [0.75, 0.5, 0.25, 0]) { const x = p.x + (tgt.x - p.x) * f, z = p.z + (tgt.z - p.z) * f; let n = 0; for (const q of L) if (Math.hypot(q[0] - x, q[1] - z) < r) n++; if (n > bn) { bn = n; best = [x, z]; } }
+    return { x: best[0], z: best[1], r: 10, h: 80, id: -1, dead: false, st: {}, spot: true };
+  };
   const reachOf = g => MOVES[g.name] ? MOVES[g.name].d : (REACH[g.reach_th] || 300) + (SHAPE_R[g.ctx && g.ctx.shape] || 0) * 0.5;
   G.reachOf = reachOf;
   G.cast = (W, p, g, tgt, manual) => {
     if (p.cds[g.name] > 0 || p.gcd > 0 || p.silence > 0) return false;
     if (g.s.sp.includes('needs_minion') && !W.helpers.length && !W.allies.some(a => !a.dead)) { if (manual) G.floatText(W, p.x, p.z, p.h + 18, 'ต้องมีมินเนียนก่อน', '#ffb0a0', 16); return false; }
     if (!G.payFor(W, p, g)) { if (manual) { G.floatText(W, p.x, p.z, p.h + 18, 'จักระไม่พอ', '#7ac8ff', 16); p.chFlash = W.t; } return false; }
-    p.cds[g.name] = G.periodOf(p, g); p.gcd = 0.35; if (p.hold) delete p.hold[g.name];
+    tgt = fieldSpot(W, p, g, tgt); p.cds[g.name] = G.periodOf(p, g); p.gcd = 0.35; if (p.hold) delete p.hold[g.name];
     if (tgt) G.turn(p, G.angTo(p, tgt));
     if (W.stat) W.stat.casts[g.name] = (W.stat.casts[g.name] || 0) + 1;
     G.log(W, 'cast', 'ใช้ ' + g.name + (G.costOf(p, g) > 0.5 ? ' จักระ −' + Math.round(G.costOf(p, g)) : ''));
@@ -212,7 +249,7 @@
   };
   const castAnim = (W, p, g) => {
     p.castN = (p.castN || 0) + 1; p.busy = Math.max(p.busy, 0.35);
-    const mv = p.castN % 2 ? 'attack3' : 'attack2', inf = p.anim.info(mv);
+    const mv = g.reach_th !== 'ประชิด' || g.power === 'MATK' ? 'cast' : p.castN % 2 ? 'attack3' : 'attack2', inf = p.anim.info(mv);
     p.anim.playFit(mv, 0.42, { fade: 0.05 });
     return inf.hits.length ? inf.hits[0] / inf.dur * 0.42 : 0.2;
   };
@@ -351,7 +388,7 @@
     const hx = p.x + ux * 40, hz = p.z + uz * 40;
     const tx = tgt ? tgt.x : p.x + ux * 200, tz = tgt ? tgt.z : p.z + uz * 200;
     const rxs = G.rxOf(p, g); let rxi = 0;
-    const o = { el, cc, rx: rxs[0], fromX: p.x, fromZ: p.z, gem: g.name };
+    const o = { el, cc, rx: rxs[0], fromX: p.x, fromZ: p.z, gem: g.name, push: isMain ? 0.35 : 1 };      // a main attack only nudges, so the crowd stays in reach
     // one blow: the skill's own rules on this target, then what it leaves behind (poison, burning, cracked armour)
     const hit = (e, d, o2) => {
       const r = G.hitEnemy(W, e, d * G.ruleMult(W, p, g, e), o2 || o);
@@ -366,13 +403,13 @@
     if (dot) {                                          // a lasting field at the target: same total spread over its time
       const dur = Math.max(2, g.duration_s || 4), r = (SHAPE_R[shape] || 170) * AREA;
       const ticks = dur / 0.5;
-      G.addZone(W, { team: 'p', x: tx, z: tz, r, life: dur, tick: 0.5, dmg: dmg / ticks, el, col, rxs, cc: (g.ccv || []).filter(c => c[0] === 'ช้าลง' || c[0] === 'ตาบอด'), gem: g.name, vfx: G.fxMute, mult: e => G.ruleMult(W, p, g, e) });
+      G.addZone(W, { team: 'p', x: tx, z: tz, r, life: dur, tick: 0.5, clings: 1.6, dmg: dmg / ticks, el, col, rxs, cc: (g.ccv || []).filter(c => c[0] === 'ช้าลง' || c[0] === 'ตาบอด'), gem: g.name, vfx: G.fxMute, mult: e => G.ruleMult(W, p, g, e) });
       G.ring(W, tx, tz, r, col, 0.4, 8);
       return;
     }
     switch (shape) {
       case 'cleave': {
-        const list = G.enemiesIn(W, e => G.inCone(e, p.x, p.z, ang, 170 * AREA, 1.1));
+        const list = G.enemiesIn(W, e => G.inCone(e, p.x, p.z, ang, CLEAVE[0] * AREA, CLEAVE[1]));
         G.slashArc(W, p.x, p.z, 60, ang, 150, col, 0.2);
         hitAll(list); break;
       }
@@ -412,14 +449,15 @@
           }
           G.bolt(W, pts, col, 0.22); break;
         }
-        const vis = G.fxMute, n = shape === 'spread' ? 5 : shape === 'barrage' ? 4 : 1;
+        // a volley: five shots among the enemies around the target; each enemy takes one full blow however many reach it
+        const vis = G.fxMute, n = shape === 'spread' || shape === 'barrage' ? 5 : 1, once = shape === 'spread' ? new Set() : null;
+        const marks = shape === 'barrage' && tgt ? [tgt].concat(G.enemiesIn(W, e => e !== tgt && G.inCircle(e, tgt.x, tgt.z, VOLLEY * AREA)).sort((a, b) => G.dd(a.x, a.z, tgt.x, tgt.z) - G.dd(b.x, b.z, tgt.x, tgt.z)).slice(0, 4)) : null;
         for (let i = 0; i < n; i++) {
-          const a = shape === 'spread' ? ang + (i - 2) * 0.16 : ang;
-          const delay = shape === 'barrage' ? i * 0.09 : 0;
-          const spawn = () => G.addProj(W, { team: 'p', x: hx, z: hz, y: 60, vx: Math.cos(a) * 820, vz: Math.sin(a) * 820, r: 26, life: 0.9,
-            dmg: shape === 'barrage' ? dmg / 2 : dmg, el, col, kind: 'orb', gem: g.name, onHit: (W2, pr, e) => hit(e, pr.dmg, Object.assign({}, o, { fromX: pr.x, fromZ: pr.z })), pierce: shape === 'pierce' ? 99 : shape === 'return' ? 99 : 0,
-            returnAt: shape === 'return' ? 0.42 : 0, homing: shape === 'st' || shape === 'st2' ? 7 : 0, target: tgt, vfx: vis });
-          if (delay) G.later(W, delay, () => { if (!W.over) spawn(); }); else spawn();
+          const at = marks ? marks[i % marks.length] : tgt, a = shape === 'spread' ? ang + (i - 2) * 0.16 : at && at !== tgt ? Math.atan2(at.z - hz, at.x - hx) : ang, part = marks ? 1 / Math.ceil((n - i % marks.length) / marks.length) : 1;
+          const spawn = () => G.addProj(W, { team: 'p', x: hx, z: hz, y: 60, vx: Math.cos(a) * 820, vz: Math.sin(a) * 820, r: 26, life: 0.9, hitIds: once,
+            dmg: dmg * part, el, col, kind: 'orb', gem: g.name, pierce: shape === 'pierce' || shape === 'return' ? 99 : 0, only: marks ? at : null, returnAt: shape === 'return' ? 0.42 : 0, homing: shape === 'st' || shape === 'st2' || marks ? 9 : 0, target: at, vfx: vis,
+            onHit: (W2, pr, e) => { const o3 = Object.assign({}, o, { fromX: pr.x, fromZ: pr.z }); hit(e, pr.dmg, o3); if (shape === 'st2') for (const q of G.enemiesIn(W, q => q !== e && G.inCircle(q, e.x, e.z, 110)).slice(0, 2)) hit(q, pr.dmg * 0.5, o3); } });
+          if (shape === 'barrage' && i) G.later(W, i * 0.05, () => { if (!W.over) spawn(); }); else spawn();
         }
         break;
       }
@@ -530,7 +568,8 @@
     p.lastHurt = W.t;
     if (d <= 0.01) { W.nums.push({ x: p.x, z: p.z, y: p.h * 0.85, t: 0, life: 0.7, text: 'กัน ' + G.fmt(before), col: '#bfe6ff', size: 16, vy: 60 }); G.sfx('block'); return; }
     p.hp -= d; p.flash = 0.1; G.sfx(d > p.maxHp * 0.12 ? 'hurt_big' : 'hurt');
-    W.dmgTaken = (W.dmgTaken || 0) + d;
+    W.dmgTaken = (W.dmgTaken || 0) + d; W.lowHp = Math.min(W.lowHp == null ? 1 : W.lowHp, Math.max(0, p.hp) / p.maxHp);
+    const who = (o.from && o.from.name) || (o.flat ? 'แรงระเบิด' : 'พื้นอันตราย'), how = o.telegraphed ? 'ท่าวงแดง' : o.dot ? 'พื้นอันตราย' : 'ตีธรรมดา', by = W.hurtBy = W.hurtBy || {}; by[who + ' · ' + how] = (by[who + ' · ' + how] || 0) + d; W.lastBlow = o.from && o.from.name ? who + ' (' + how + ')' : who;
     W.nums.push({ x: p.x, z: p.z, y: p.h * 0.85, t: 0, life: 0.7, text: '-' + G.fmt(d), col: '#ff5a5a', size: o.lethal ? 26 : 17, vy: 60 });
     if (o.status) G.playerStatus(W, o.status);
     // the gold toad's shots knock gold out of your pockets: 2% of what you carry lies on the ground, pick it back up
@@ -551,7 +590,7 @@
     if (p.pl.sin === 'โทสะ' && W.rng() < 0.15 && (W.t - (p.lastRetaliate || -9)) > 1) {      // wrath power: strike back
       p.lastRetaliate = W.t;
       const tgt = G.nearestEnemy(W, p.x, p.z, 300);
-      if (tgt) G.useGem(W, p, p.mainGem, tgt, mainDmg(p), true);
+      if (tgt) G.useGem(W, p, p.mainGem, tgt, mainDps(p) * G.mainInterval(p), true);
     }
   };
   // body swap: the blow lands on a log, the hero is two hundred pixels away

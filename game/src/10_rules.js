@@ -33,7 +33,7 @@
   const wornBy = (pl, over) => Object.assign({}, pl.inv ? pl.inv.equip : {}, over || {});
   const typeOf = (pl, eq) => { const w = eq[G.sys.SLOT.w]; return w ? w.type : pl.inv ? pl.inv.player.weapon : pl.wtype || 'ดาบ'; };
   // which gems the weapon can use (the others stay in their slot but rest)
-  G.fits = (pl, name, eq) => { const g = G.GEM.get(name), q = eq || wornBy(pl); return !!g && E.gemFitsWeapon(g, typeOf(pl, q), !!q[G.sys.SLOT.s]); };
+  G.fits = (pl, name, eq) => { const g = G.GEM.get(name), q = eq || wornBy(pl); return !!g && (!!pl.anyWeapon || E.gemFitsWeapon(g, typeOf(pl, q), !!q[G.sys.SLOT.s])); };
   // a gem opens at its level; the gems a style was given work from the start
   G.gemOpen = (pl, g) => g.lvl <= pl.level || !!(pl.style && (G.GIFT[pl.style] || []).includes(g.name));
   G.cfgOf = (pl, over) => {
@@ -74,7 +74,9 @@
     const affSum = key => { let s = 0; for (const k of G.sys.SLOTS) if (eq[k]) for (const a of eq[k].aff) if (a.k === key) s += G.sys.affixValue(eq[k], a); return s; };
     const treeMove = cfg.nodes.reduce((v, id) => v + E.NODE.get(id).mods.reduce((q, m) => q + (m[0] === 'move' ? m[1] : 0), 0), 0);   // some keystones trade speed for power
     const move = Math.max(0.7, 1 + affSum('move') / 100 + gear.move + treeMove), cdr = Math.min(0.4, affSum('cdr') / 100);
-    return { cfg, rep, dps, dpsPack, frac, main: rep.r.main || cfg.gems[0], def: real, maxHp: real.max_hp, move, cdr, score: rep.cmp ? rep.cmp.score : 1, L,
+    // the main attack of the finished build (runes and tree can make another one better than the engine's first guess)
+    const mains = cfg.gems.filter(n => /spam|channel/.test(G.GEM.get(n).role) && frac[n] > 0).sort((a, b) => frac[b] - frac[a]);
+    return { cfg, rep, dps, dpsPack, frac, main: mains[0] || rep.r.main || cfg.gems[0], def: real, maxHp: real.max_hp, move, cdr, score: rep.cmp ? rep.cmp.score : 1, L,
              gear: { dmg: gear.ratio, def: soft.def_ > 0 ? real.def_ / soft.def_ : 1, hp: real.max_hp / soft.max_hp },
              rest: pl.gems.filter(n => n && !cfg.gems.includes(n)).filter(n => !G.fits(pl, n, eq)) };
   };

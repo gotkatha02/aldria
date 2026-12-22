@@ -49,7 +49,7 @@
     for (const [s, v, ch] of rows || []) {
       if (ch < 1 && W.rng() >= ch) continue;
       if (KEY[s]) G.control(W, e, s, v, o);
-      else if (s === 'ผลัก') push(e, fromX, 1, o && o.fromZ);
+      else if (s === 'ผลัก') push(e, fromX, (o && o.push) || 1, o && o.fromZ);
       else if (s === 'ช้าลง') G.slow(e, v / 100, 3);
       else if (s === 'ตาบอด') G.blind(e, v / 100, 3);
       else if (s === 'ยั่วยุ') { e.taunt = W.t + v; e.tg = W.player; }

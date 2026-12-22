@@ -7,10 +7,10 @@
   const WAKE = 640, SLEEP = 1700, CROWD = 110;
 
   G.dunInfo = no => G.MON.dungeons.find(d => d.no === no);
-  // floors follow the player inside the dungeon's range; the boss stands at the top of the range (design: GDD 3)
+  // floors follow the player inside the dungeon's range; the boss is two levels ahead, up to the top of the range (GDD 3)
   G.monLevelFor = (no, plL, boss) => {
     const d = G.dunInfo(no), lo = d.lv[0], hi = d.lv[1];
-    return boss ? hi : G.clamp(plL, lo, hi);
+    return G.clamp(plL + (boss ? 2 : 0), lo, hi);
   };
   // walking distance from the hero in px (from the shared field), or Infinity
   G.walkDist = (W, x, z) => { if (!W.map || !W.field) return 0; const c = A.cellAt(W.map, x, z), d = c < 0 ? 1e9 : W.field.dist[c]; return d >= 1e9 ? Infinity : d / 5 * S; };

@@ -11,10 +11,13 @@
   const MOD = new Map(); for (const m of G.MON.elite_mods) { MOD.set(m.key, m); MOD.set(m.name, m); }
 
   // o: { x, z, kind, elite: how many mods, mods: [names], minion, hpMult, dmgMult, size, look, as, label, m: its record on the map }
+  // the maps hold about 500 monsters a floor in packs bigger than the design's, so an ordinary one is a little softer
+  const HORDE = 0.7;
   G.spawnMon = (W, name, L, o) => {
     o = o || {};
     const m = MON_BY.get(name) || o.mon, pm = PLAN_BY.get(name) || PLAN_BY.get(o.as || '') || null;
     const base = pm ? G.monAt(pm, L, W.dif) : { hp: 100, hit: 5 };
+    if (W.map && !o.minion && (o.kind || (m && m.kind)) === 'normal') base.hp *= HORDE;
     const kind = o.kind || (m ? m.kind : 'normal'), modded = !!(o.elite || (o.mods && o.mods.length)), body = G.bodyOf(o.look || name, o.size, kind === 'elite' || modded);
     const e = G.addEnt(W, {
       team: 'm', name: o.label || name, look: o.look || name, size: o.size || 1, mon: m, pm, kind, L,
@@ -83,6 +86,7 @@
 
   G.updateMonsters = (W, dt) => {
     const p = W.player;
+    if (W.turns != null) W.turns = Math.min(TURN_MAX, W.turns + TURNS * dt);
     if (W.map && p && (W.fieldT = (W.fieldT || 0) - dt) <= 0) { W.fieldT = 0.22; W.field = A.distField(W.map, p.x, p.z, { max: 1700 }); }      // one map of walking distances for the whole pack
     for (const e of W.ents) {
       if (e.team !== 'm') continue;
@@ -151,6 +155,9 @@
     if (hit && go > 0.3 && Math.hypot(e.x - x0, e.z - z0) < sp * dt * 0.3) { e.side = -e.side; }
   };
 
+  // however many crowd around, ordinary monsters take turns: about as many blows a second as the design gives one full pack
+  const TURNS = 4.4, TURN_MAX = 3;
+  const myTurn = (W, e) => { if (e.kind !== 'normal' || !W.player || e.tg !== W.player) return true; if ((W.turns == null ? TURN_MAX : W.turns) < 1) { e.atkT = 0.1 + W.rng() * 0.3; return false; } W.turns = (W.turns == null ? TURN_MAX : W.turns) - 1; return true; };
   G.monAttack = (W, e, d) => {
     const p = e.tg || W.player, close = e.r + p.r * 0.6;
     if (e.atkT > 0) return;
@@ -170,13 +177,13 @@
       if (e.mods.includes('cursed') && p.hero && W.rng() < 0.25) G.playerStatus(W, 'คำสาป');
     };
     if (e.role === 'บิน' && d < e.r + 60) {
-      e.atkT = e.interval; e.swoopBack = 1.4; e.windup = 0.3; look(e, p); act(e, undefined, 0.3);
+      if (!myTurn(W, e)) return; e.atkT = e.interval; e.swoopBack = 1.4; e.windup = 0.3; look(e, p); act(e, undefined, 0.3);
       e.onWind = () => { if (!e.dead && G.dd(e.x, e.z, p.x, p.z) < e.r + 80) hurt(); };
       return;
     }
     const ranged = e.role === 'ยิงไกล' || !e.melee || e.role === 'สนับสนุน';
     if (ranged && d < 560 && e.los !== false) {
-      e.atkT = e.interval; e.windup = 0.4; look(e, p); act(e, undefined, 0.4);
+      if (!myTurn(W, e)) return; e.atkT = e.interval; e.windup = 0.4; look(e, p); act(e, undefined, 0.4);
       e.onWind = () => {
         if (e.dead) return;
         const a = G.angTo(e, p), sp = 360; G.turn(e, a); G.sfxAt(W, 'atk_shot', e);
@@ -193,7 +200,7 @@
       return;
     }
     if (!ranged && d < close + 34) {
-      e.atkT = e.interval; e.windup = 0.35; look(e, p); act(e, undefined, 0.35);
+      if (!myTurn(W, e)) return; e.atkT = e.interval; e.windup = 0.35; look(e, p); act(e, undefined, 0.35);
       e.onWind = () => { if (!e.dead && G.dd(e.x, e.z, p.x, p.z) < close + 52) hurt(); };
     }
   };

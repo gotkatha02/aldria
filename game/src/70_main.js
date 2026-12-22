@@ -10,7 +10,9 @@
   // style: the title of the planner's sample build the hero follows ('' = none, plain sword); inv: the save of game/items
   G.blankHero = (sin, style) => {
     const p = G.D.presets.find(q => q.title === style && q.sin === sin) || null, weapon = p ? p.weapon : 'ดาบ';
-    return { v: G.VERSION, sin, style: p ? p.title : '', level: 1, xp: 0, inv: G.newBag(weapon, 1), gems: [], runes: {}, nodes: [], asc: null, notables: [], cleared: 0, autoBuild: true, stats: { runs: 0, deaths: 0, kills: 0, bosses: 0, time: 0 }, created: Date.now() };
+    const pl = { v: G.VERSION, sin, style: p ? p.title : '', level: 1, xp: 0, inv: G.newBag(weapon, 1), gems: [], runes: {}, nodes: [], asc: null, notables: [], cleared: 0, autoBuild: true, stats: { runs: 0, deaths: 0, kills: 0, bosses: 0, time: 0 }, created: Date.now() };
+    if (style && !p) pl.anyWeapon = true;               // heroes of the simulators (tools/sim_core.js): every skill with the weapon in hand
+    return pl;
   };
   G.save = () => { if (G.pl) G.store.set(SAVE, G.pl); };
   G.load = () => {
