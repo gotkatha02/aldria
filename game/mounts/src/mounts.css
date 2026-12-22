@@ -1,5 +1,5 @@
 /* คอกสัตว์ และปุ่มขึ้นลง */
-.mntbox{height:min(68vh,620px);min-height:250px}
+.mntbox{height:min(calc(100dvh - 172px),620px);min-height:250px}
 .mnt{--ink:#21161f;--paper:#fff1d2;--sun:#ffc23d;--soft:#d9c3ac;--key:#46324f;--line:#6b5075;height:100%;color:var(--paper);font:400 15px/1.5 Mitr,"Noto Sans Thai",system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,340px);gap:14px}
 .mnt *{box-sizing:border-box;min-width:0}.mnt p,.mnt h3{margin:0;font-weight:500}.mnt .dim{color:var(--soft);font-size:14px}
 .mnt button{font:inherit;font-weight:500;color:var(--paper);background:var(--key);border:2px solid var(--line);border-radius:12px;min-height:44px;padding:6px 13px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.mnt button:disabled{opacity:.45;cursor:default}.mnt button.go{background:var(--sun);border-color:var(--ink);color:var(--ink)}.mnt :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
