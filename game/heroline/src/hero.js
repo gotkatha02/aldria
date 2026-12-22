@@ -23,19 +23,27 @@
     }
     // ท่าดิบของคลิป แล้วผ่าน pose() ในคีย์ของอาวุธ (ถ้ามี)  ตัว ชุด อาวุธ วงดาบ และจุดโดนจึงใช้ท่าเดียวกันเสมอ
     tune(p, name, u) { const K = this.w.kit; return K && K.pose ? K.pose(p, { name, u, armed: this.armed, H, h: this, V: H.V3 }) || p : p; }
-    raw(c, t) { return this.tune(super.raw(c, t), c.name, c.loop ? (t / c.T) % 1 : clamp(t / c.T, 0, 1)); }
+    raw(c, t) { if (c.act) { const u = clamp(t / c.T, 0, 1); return L.actRig(this.tune(c.track.at(u * c.track.T), c.name, u)); } return this.tune(super.raw(c, t), c.name, c.loop ? (t / c.T) % 1 : clamp(t / c.T, 0, 1)); }
+    // ท่าตามสกิล (acts.js)   dur = เวลาทั้งท่า  hit = วินาทีที่โดน (ไม่ใส่ = ตามสัดส่วนของท่า)  ult = ง้างค้าง   ท่าที่ไม่มีหรือตอนขี่สัตว์ใช้ท่าร่ายเดิม
+    act(id, o) {
+      o = o || {}; const A = this.mount || !L.act ? null : L.act(H, this.w, id), T = this.play('cast', Object.assign({ dur: o.dur }, o.next && { next: o.next })); if (!A) return T; const c = this.clip; c.name = 'cast:' + id + (o.ult ? '!' : ''); c.act = id; c.track = A.track; c.calm = A.calm; c.N = Math.max(A.T, 0.46); c.T = o.dur || A.T; c.ev = []; c.h0 = A.hit / A.T; c.h1 = clamp((o.hit === undefined ? c.h0 * c.T : o.hit) / c.T, 0.05, 0.95); c.ult = !!o.ult; return c.T;
+    }
     // การต่อท่า: ตัวเดิมเล่นท่าดิบ ส่วนความนุ่ม 0.1 วินาทีแรกผสมเองจากท่าที่เห็นล่าสุด
     join() { if (this.sw && !this.mount) this.sw.k = 0; super.join(); } over(P) { return P; }
     from() { if (this.mount || !this.pup || !this.clip || this.fresh || this.time - (this.seen || -9) > 0.3) return null; return this.aim(); }
-    play(name, o) { const c = this.clip, was = this.pup && !this.busyPlay && c && c.name !== name || /combo|cast|hurt|dodge/.test(name) ? this.from() : null; const T = super.play(name, o);
+    // ท่าทับที่ไม่ล็อกตัว (บัฟ โล่ ฮีล เรียก)   ยืนอยู่ = เล่นทั้งตัว   เดินวิ่ง = ขาวิ่งต่อ แขนกับอาวุธทำท่าค้าง   เริ่มฟันหรือร่ายเมื่อไรเลิกเอง
+    wave(id, o) { const A = this.mount || !L.act || !this.clip || !this.clip.loop ? null : L.act(H, this.w, id); if (!A) return false; const was = this.from(), T = (o && o.dur) || 0.56; this.gest = { id, A, at: this.time, T, c: { name: 'cast:' + id, act: id, track: A.track, calm: A.calm, N: Math.max(A.T, 0.46), T, t: 0, h0: A.hit / A.T, h1: 0.3, loop: false } }; if (was) this.mixing = { P: was, t: this.time, T: BLEND }; return true; }
+    // คลิปที่ต้องวาดจริงตอนนี้
+    eff() { const G = this.gest, c = this.clip; if (!G || !c.loop) return c; if (c.name !== 'walk' && c.name !== 'run') { G.c.t = Math.min(G.T, this.time - G.at); return G.c; } return Object.assign({}, c, { from: 'w:' + G.id, wave: G.A }); }
+    play(name, o) { if (this.gest && !/^(idle|ready|walk|run)$/.test(name)) this.drop = 1; if (name.startsWith('act:')) return this.act(name.slice(4), o); const c = this.clip, was = this.pup && !this.busyPlay && c && c.name !== name || /combo|cast|hurt|dodge/.test(name) ? this.from() : null; const T = super.play(name, o);
       // คอมโบต่อเนื่อง: เกมเล่นท่ายาว 95% ของจังหวะตี แล้วกลับการ์ดแวบเดียวก่อนตีครั้งถัดไป ถ้าคอมโบก่อนหน้าเพิ่งจบไม่ถึง 0.22 วิ ท่าใหม่เริ่มจากท่าจบเดิม อาวุธจึงไม่สะบัดกลับไปกลับมา
       const m = /^combo([23])$/.exec(name), e = this.ended; if (m && this.clip !== c && this.clip.from === undefined && e && e.n === m[1] - 1 && this.time - e.at < 0.22) this.clip.from = m[1] - 2;
-      if (this.clip !== c && was) this.mixing = { P: was, t: this.time, T: /combo/.test(name) ? 0.07 : BLEND }; return T; }
-    tick(h, now) { const a = this.armed; let was = null; if (this.clip && this.holds(this.clip.name) !== a && !this.fresh) was = this.mixing ? null : this.from(); super.tick(h, now); if (was && !this.mixing) this.mixing = { P: was, t: now, T: 0.16 }; }
+      if (this.drop) { this.drop = 0; this.gest = null; } if (this.clip !== c && was) this.mixing = { P: was, t: this.time, T: /combo/.test(name) ? 0.07 : BLEND }; return T; }
+    tick(h, now) { const a = this.armed; let was = null; if (this.clip && this.holds(this.clip.name) !== a && !this.fresh) was = this.mixing ? null : this.from(); super.tick(h, now); { const c = this.clip; if (c.act) { const u = this.phase(c); this.out = this.raw(c, u * c.T); if (this.trail && c.t < c.T) { const sl = c.track.slash(u * c.track.T); if (sl.s || sl.ls) { const s = this.solve(this.out); this.mark(sl, s, this.rot(this.out), now); } } } } if (was && !this.mixing) this.mixing = { P: was, t: now, T: 0.16 }; if (this.gest && now - this.gest.at > this.gest.T) { const w = this.from(); this.gest = null; if (w) this.mixing = { P: w, t: now, T: 0.12 }; } }
     update(dt, vx, vy) { { const c = this.clip; if (c && /^combo/.test(c.name) && c.t > c.T * 0.6) this.ended = { n: +c.name[5], at: this.time }; } super.update(dt, vx, vy); while (this.tr.length && this.time - this.tr[0].at > SHOW) this.tr.shift(); if (this.mixing && this.time - this.mixing.t >= this.mixing.T) this.mixing = null; }
-    phase(c) { return c.loop ? (c.t / c.T) % 1 : clamp(c.t / c.T, 0, 1); }
+    phase(c) { return c.act ? L.actTime(c, c.t) : c.loop ? (c.t / c.T) % 1 : clamp(c.t / c.T, 0, 1); }
     // ท่าเต็มความละเอียดตอนนี้ (รวมช่วงต่อท่า)
-    aim() { const c = this.clip, P = L.poseOf(H, this, c, this.phase(c), this.armed), m = this.mixing; if (!m) return P; const u = clamp((this.time - m.t) / m.T, 0, 1); return L.blend(H, m.P, P, u * u * (3 - 2 * u)); }
+    aim() { const c = this.eff(), P = L.poseOf(H, this, c, this.phase(c), this.armed), m = this.mixing; if (!m) return P; const u = clamp((this.time - m.t) / m.T, 0, 1); return L.blend(H, m.P, P, u * u * (3 - 2 * u)); }
 
     rot(P) { if (!this.view3) return super.rot(P); const M = this.M.reset(0); M.R = this.view3 === 'flat' ? [1, 0, 0, 0, 1, 0, 0, 0, 1] : L.cam(H, ...this.view3); return M; }
     // ---- ทิศ: 8 ทิศ ซ้ายเป็นภาพกลับด้านของขวา   ค้างทิศเดิมไว้เล็กน้อยไม่ให้กะพริบตรงรอยต่อ
@@ -43,7 +51,7 @@
     view(name, n) { let k = n > 4 ? 8 - n : n, y = k * PI / 4; if (name === 'down') y = [0.6, 0.9, PI / 2, 1.9, 2.4][k]; else if (name === 'dodge') y = [0.75, 0.9, PI / 2, 2, 2.4][k]; else if (fighting(name) && k === 4) y = PI - 0.42; else if (/cast|channel/.test(name) && k === 0) y = 0.48; return { k, y, flip: n > 4 }; }
 
     draw(ctx, x, y, scale) {
-      scale = scale || 1; const c = this.clip, n = this.dir8(), v = this.view(c.name, n), m = ctx.getTransform(), z = Math.hypot(m.a, m.b) || 1, s = scale * SIZE; let k = Math.min(s * z, 4); this.seen = this.time; this.fresh = false; if (this.k0 && Math.abs(k / this.k0 - 1) < 0.18 && k !== this.k0) { this.kn = k === this.k1 ? (this.kn || 0) + 1 : 0; this.k1 = k; if (this.kn < 12) k = this.k0; } this.k0 = k;
+      scale = scale || 1; const c = this.eff(), n = this.dir8(), v = this.view(c.name, n), m = ctx.getTransform(), z = Math.hypot(m.a, m.b) || 1, s = scale * SIZE; let k = Math.min(s * z, 4); this.seen = this.time; this.fresh = false; if (this.k0 && Math.abs(k / this.k0 - 1) < 0.18 && k !== this.k0) { this.kn = k === this.k1 ? (this.kn || 0) + 1 : 0; this.k1 = k; if (this.kn < 12) k = this.k0; } this.k0 = k;
       const u = this.phase(c), low = c.name === 'dodge' ? 0.85 : 1; if (!this.noShadow) { ctx.fillStyle = 'rgba(38,24,50,.26)'; ctx.beginPath(); if (c.name === 'down' && u > 0.3) ctx.ellipse(x + (v.flip ? -4 : 4) * s, y - 1 * s, 52 * s, 13 * s, 0, 0, 7); else { ctx.ellipse(x + 5 * s, y + 1.4 * s, 25 * s * low, 10.6 * s * low, 0, 0, 7); } ctx.fill(); }
       const up = v.y > 1.7, trail = () => this.trail && this.ribbon(ctx, x, y, s, v); if (up) trail();
       const e = this.thrift ? this.thin(c, u, v, k) : this.mixing ? this.bridge(c, u, v, k) : this.keep(c, ...this.cell(c, u), v, k), q = s / k; if (!this.mixing) this.last = v; ctx.save(); ctx.translate(x, y); ctx.scale(v.flip ? -q : q, q); ctx.drawImage(e.cv, e.x, e.y); ctx.restore();
@@ -95,7 +103,7 @@
   // วาดท่าที่ใช้บ่อยเก็บไว้ก่อน (เรียกตอนหน้าโหลด)  ms = เวลาที่ยอมให้ใช้ แบ่งเป็นช่วงสั้นๆ จอไม่ค้าง
   L.warm = async (hero, scale, ms, clips, progress) => {
     const t0 = performance.now(), r = new Hero({ sin: hero.look.sin, weapon: hero.w.id }); r.look = hero.look; r.layers = hero.layers; r.set({}); r.blink = 9; r.thrift = hero.thrift; let slice = t0; const k = Math.min(scale * SIZE, 4);
-    const list = clips || ['idle', 'run', 'walk', 'ready', 'combo1', 'combo2', 'combo3', 'cast']; r.light = hero.light; let nth = 0; for (const n of list) { nth++; r.play(n); r.mixing = null; r.armed = r.holds(n); const N = r.cell(r.clip, 0)[1]; for (const d of [0, 1, 2, 3, 4]) for (let i = 0; i < N; i++) { if (performance.now() - t0 > ms || bytes > ROOM * 0.9) return; r.keep(r.clip, i, N, r.view(n, d), k); if (performance.now() - slice > 14) { if (progress) progress(Math.max((performance.now() - t0) / ms, (nth - 1) / list.length)); await new Promise(f => setTimeout(f, 0)); slice = performance.now(); } } }
+    const list = clips || ['idle', 'run', 'walk', 'ready', 'combo1', 'combo2', 'combo3', 'cast']; r.light = hero.light; let nth = 0; for (const n of list) { nth++; r.play(n); if (r.clip.act) r.clip.t = 0; r.mixing = null; r.armed = r.holds(n); const N = r.cell(r.clip, 0)[1]; for (const d of [0, 1, 2, 3, 4]) for (let i = 0; i < N; i++) { if (performance.now() - t0 > ms || bytes > ROOM * 0.9) return; r.keep(r.clip, i, N, r.view(n, d), k); if (performance.now() - slice > 14) { if (progress) progress(Math.max((performance.now() - t0) / ms, (nth - 1) / list.length)); await new Promise(f => setTimeout(f, 0)); slice = performance.now(); } } }
   };
   Object.assign(L, { Hero, create: o => new Hero(o), load: async o => new Hero(o), SIZE, COUNT, FPS });
   for (const k of ['HAIRS', 'CLIPS', 'SLOTS', 'REALMS', 'LIGHT', 'weaponId', 'scene']) L[k] = H[k]; L.WHO = H.SINS;

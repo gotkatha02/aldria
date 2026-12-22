@@ -17,6 +17,9 @@
     info(name) { const c = CLIP[name]; return this.T[name] || (this.T[name] = c ? { dur: this.h.natural(c), hits: this.h.hitTimes(c, this.h.natural(c)).map(q => q.t) } : { dur: 1, hits: [] }); }
     play(name, o) { this.anim = name; if (name === 'run') this.h.play('run', { speed: 240 * ((o && o.rate) || 1) }); else if (name === 'idle_gd') this.h.play('ready'); else this.h.play(CLIP[name] || 'idle'); }
     playFit(name, dur) { this.anim = name; this.h.play(CLIP[name] || 'idle', { dur }); }
+    // a skill's own move (game/heroline/src/acts.js): the swing lands `hit` seconds in, like the move it stands for. wave = over whatever the legs do, nothing is locked
+    act(id, dur, hit, ult) { this.anim = 'cast'; if (this.h.act) this.h.act(id, { dur, hit, ult }); else this.h.play('cast', { dur }); }
+    wave(id) { if (this.h.wave) this.h.wave(id); }
     locomote(speed) { if (speed > 8) { this.anim = 'run'; this.h.play(speed < 130 ? 'walk' : 'run', { speed }); } else { this.anim = 'idle'; this.h.play('idle'); } }
     dodge(dur) { this.anim = 'dodge'; this.h.play('dodge', { dur }); }
     down() { this.anim = 'down'; this.h.play('down'); }
@@ -53,8 +56,10 @@
     } catch (e) { console.warn(e); }
   };
   // the common moves made ahead, while a travel screen is up; stops when the time is used up
+  // the acts of the skills on the bar, so the first cast is as smooth as the tenth
+  const actsOf = kn => { const L = window.AldriaHeroLine, pl = G.pl; if (!L || !L.actOf || !kn.h.act || !pl || !pl.gems || !G.GEM) return ['cast']; const S = new Set(); for (const n of pl.gems) { const g = n && G.GEM.get(n); if (g && !(G.isSupport && G.isSupport(g))) S.add('act:' + L.actOf(g)); } return S.size ? [...S].slice(0, 4) : ['cast']; };
   G.keepAhead = async (kn, s, ms, progress) => {
-    if (kn.h.pup) { kn.h.thrift = G.thrift ? 2 : 1; await window.AldriaHeroLine.warm(kn.h, s, ms, ['run', 'ready', 'combo1', 'combo2', 'combo3', 'cast', 'idle'], progress); return; } let slice = performance.now(), done = 0; const MOVES = ['run', 'idle_gd', 'attack1', 'attack2', 'attack3', 'cast', 'idle'], h = kn.h, A = H(), t0 = performance.now(), k = Math.min(A.UNIT * s, 3); if (A.renderer(h.force).soft) return; const was = h.clip;
+    if (kn.h.pup) { kn.h.thrift = G.thrift ? 2 : 1; await window.AldriaHeroLine.warm(kn.h, s, ms, ['run', 'ready', 'combo1', 'combo2', 'combo3', ...actsOf(kn), 'idle'], progress); return; } let slice = performance.now(), done = 0; const MOVES = ['run', 'idle_gd', 'attack1', 'attack2', 'attack3', 'cast', 'idle'], h = kn.h, A = H(), t0 = performance.now(), k = Math.min(A.UNIT * s, 3); if (A.renderer(h.force).soft) return; const was = h.clip;
     for (const m of MOVES) { kn.play(m); const c = h.clip, n = frames(c), id = kn.shelf(k) + c.name; for (let a = 0; a < DIRS; a++) for (let i = 0; i < n; i++) { if (KEPT.has(id + i + '|' + a)) continue; kn.keep(id, c, n, i, a, k); if (performance.now() - t0 > ms) { h.clip = was; return; } if (performance.now() - slice > 14) { if (progress) progress(Math.max((done + (a + i / n) / DIRS) / MOVES.length, (performance.now() - t0) / ms)); await new Promise(r => setTimeout(r, 0)); slice = performance.now(); } } done++; }
     h.clip = was;
   };
