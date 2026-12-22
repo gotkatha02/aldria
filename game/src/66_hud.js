@@ -29,7 +29,7 @@
   function slow(W, p) {
     const s = W.exitT > 0 || near(W) ? null : G.spotHere(W); R.use = s ? { label: W.safe ? (s.type === 'dungeon' && !s.locked ? 'เข้า ' : '') + s.name : VERB[s.type] + ' ' + s.name, locked: !!s.locked, key: 'E' } : W.bossDead && !W.over && W.endT > 1.5 && !W.safe ? { label: 'กลับเมืองพร้อมของ', key: 'E' } : null;
     for (const q of R.act) {
-      const g = q.g, pay = G.costNow(p, g); q.cost = pay.cost; q.pool = pay.pool; q.ok = G.canPay(p, g); q.hot = ''; const rx = q.ok && !(p.cds[g.name] > 0) && !(p.silence > 0) && G.rxOf(p, g)[0]; if (!rx) continue;
+      const g = q.g, pay = G.costNow(p, g); q.count = G.stockOf(p, g); q.cost = pay.cost; q.pool = pay.pool; q.ok = G.canPay(p, g); q.hot = ''; const rx = q.ok && !(p.cds[g.name] > 0) && !(p.silence > 0) && G.rxOf(p, g)[0]; if (!rx) continue;
       const reach = G.reachOf(g), e = G.enemiesIn(W, e => G.dd(p.x, p.z, e.x, e.z) - e.r <= reach && G.wouldReact(e, rx))[0]; if (e) q.hot = G.wouldReact(e, rx).name + '!';
     }
     const B = R.buffs = [], add = (name, g, left, n) => { const k = R.total[name]; R.total[name] = k && left <= k ? k : left; B.push({ name, icon: g ? G.gemCanvas(g, 60) : undefined, left, total: R.total[name], n }); };

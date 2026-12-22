@@ -9,7 +9,7 @@ global.requestAnimationFrame = nop;
 const mem = {}; global.localStorage = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; }, clear: () => { for (const k in mem) delete mem[k]; }, key: i => Object.keys(mem)[i], get length() { return Object.keys(mem).length; } };
 require(path.join(ROOT, 'design/planner/data.js')); global.AldriaEngine = require(path.join(ROOT, 'design/planner/engine.js'));
 const load = f => require(path.join(ROOT, 'game/src', f + '.js'));
-['00_util', '05_loadouts', '06_mondata', '07_ninja', '10_rules', '20_items', '40_art', '50_world', '51_status', '52_player', '53_support', '54_monsters', '55_allies', '56_floor', '57_events'].forEach(load);
+['00_util', '05_loadouts', '06_mondata', '07_ninja', '10_rules', '20_items', '40_art', '50_world', '51_status', '52_player', '53_support', '54_monsters', '55_allies', '56_floor', '57_events', '57_legends'].forEach(load);
 const G = global.G; G.UI = null; G.sfx = G.sfxAt = G.sfxHit = nop; G.song = nop; G.Vfx = { ok: false }; G.banner = G.say = nop;
 for (const f of ['pack', 'old', 'build', 'saves', 'browser', 'game']) require(path.join(ROOT, 'game/saves/src', f + '.js'));
 load('70_main'); load('80_bot'); G.banner = G.say = nop;
