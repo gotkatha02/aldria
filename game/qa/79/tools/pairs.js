@@ -16,6 +16,8 @@ const S = [
   ['08', 'wide', 'z08_f1', ["(()=>{const L=G.world.lordList(G.pl).find(v=>v.zone===8);G.world.save(G.pl).boss[L.name]=G.world.now()+535e3;const q=Q79.link.Q.LIST.find(v=>v.steps.some(s=>s.mob===L.name));Q79.quest(q.id,q.steps.findIndex(s=>s.mob===L.name));Q79.qid=q.id})()", 100, "void G.world.go('z08_f2')", 4500, 'Q79.go(Q79.qid)', 700]],
   ['10', 'wide', 'z00_city', ["Q79.quest('late-1',0)", 900, "Q79.go('late-1')", 800]],
   ['15', 'wide', 'z15_f1', [3800, "G.UI.say('ไร่ร้างชายแดน · ชั้นอีลิท','ตื่นกันทั้งบ้าน: มอนตื่นจากไกลและวิ่งเข้ามาเอง ของเฉพาะดัน +10%')", 450]],
+  ['37', 'pc', 'z15_town', ["(()=>{for(const d of AldriaMounts.DATA)AldriaMounts.rules.grant(G.pl.inv,d.id)})()", "G.UI.town('mounts')", 1100]],
+  ['25', 'wide', 'z15_town', ["void G.startDummy()", 7000, "G.botOn=true", 2600, "G.botOn=false", 500]],
   ['16', 'wide', 'z15_town', ["void G.jumpTo(3,4,0)", 6000, "(()=>{if(G.cine)G.cine.skip();const W=G.W;W.run.eg=W.run.eg||{};})()", 100, "G.UI.results({kind:'dungeon',title:'ปราบคางคกมือปืนทองคำแล้ว!',sub:'อีก 9 รอบเลือกของได้ 1 ชิ้น',items:[],damage:[['อุกกาบาตเงา',34e6],['ฟันประหาร',21e6]],rows:[['รางวัล','×1.10'],['เหรียญดัน','+1 (มี 1)'],['เศษดาว','+2 (มี 2)'],['กุญแจใหม่','กุญแจขั้น 2 · บอสพาเพื่อนมา, ดาวร่วงไม่หยุด'],['เรื่องรอบนี้','ตื่นกันทั้งบ้าน'],['เวลา','7 นาที 12 วิ']],onTown(){},onAgain(){},againLabel:'ลงซ้ำ'})", 900]],
 ];
 (async () => {
