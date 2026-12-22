@@ -12,7 +12,14 @@
 
   class Hero extends H.Hero {
     constructor(o) { super(Object.assign({}, o, { design: 'line' })); this.cloth = null; this.lite = true; this.tr = []; this.n8 = 0; this.fresh = true; }
-    set(o) { o = Object.assign({}, o); delete o.design; if (!this.look) o.design = 'line'; super.set(o); this.lk = L.lookOf(this.look, H.SINS); this.pup = new L.Body(this.lk); this.kit = { weapon: (g, w, ca, sa, x, y, S) => L.weapon(H, this, g, w, ca, sa, x, y, S), reach: w => L.reach(H, this, w) }; const G = this.look.gear || {}, A = (this.layers.gear || {}).adds || [], has = n => !!G[n] || A.some(a => a.slot === n); this.kit.hat = has('helmet'); this.kit.hides = H.hides(G.helmet) || (this.kit.hat ? 1 : 0); this.kit.suit = has('top') || has('bottom'); const still = P => P.src || (P.src = H.idle(0, { weapon: this.w, sex: this.look.sex })); this.kit.regrip = P => L.regrip(H, this, P.src, P.W || []); this.kit.wear = (g, P, ca, sa, S) => L.suit(H, this, g, still(P), ca, sa, S); this.kit.cap = (g, b, S, rear) => { const p = still(b.P0 || {}), q = Object.assign({}, p, { v: p.v.slice() }); q.v[3] = q.v[5] = q.v[8] = q.v[6] = q.v[7] = q.v[4] = q.v[9] = q.v[10] = 0; L.cap(H, this, g, q, b.ca, b.sa, S, rear); }; this.key = JSON.stringify([this.lk, this.look.sex, this.w.id, this.look.gear]) + Object.values(this.layers).map(tag).join(); this.fresh = true; return this; }
+    set(o) {
+      o = Object.assign({}, o); delete o.design; if (!this.look) o.design = 'line'; super.set(o); this.w = L.refit(H, this.w); this.lk = L.lookOf(this.look, H.SINS); this.pup = new L.Body(this.lk); const still = P => P.src || (P.src = H.idle(0, { weapon: this.w, sex: this.look.sex }));
+      const kit = this.kit = { weapon: (g, w, ca, sa, x, y, S, P) => L.weapon(H, this, g, w, ca, sa, x, y, S, P), reach: w => L.reach(H, this, w), over: (P, w, yaw) => L.over(this.w.kit, P, w, yaw) }; L.suitKit(H, this, kit, still); L.capKit(H, this, kit, still);
+      this.key = JSON.stringify([this.lk, this.look.sex, this.w.id, this.look.gear]) + Object.values(this.layers).map(tag).join(); this.fresh = true; return this;
+    }
+    // ท่าดิบของคลิป แล้วผ่าน pose() ในคีย์ของอาวุธ (ถ้ามี)  ตัว ชุด อาวุธ วงดาบ และจุดโดนจึงใช้ท่าเดียวกันเสมอ
+    tune(p, name, u) { const K = this.w.kit; return K && K.pose ? K.pose(p, { name, u, armed: this.armed, H, h: this, V: H.V3 }) || p : p; }
+    raw(c, t) { return this.tune(super.raw(c, t), c.name, c.loop ? (t / c.T) % 1 : clamp(t / c.T, 0, 1)); }
     // การต่อท่า: ตัวเดิมเล่นท่าดิบ ส่วนความนุ่ม 0.1 วินาทีแรกผสมเองจากท่าที่เห็นล่าสุด
     join() { if (this.sw) this.sw.k = 0; super.join(); } over(P) { return P; }
     from() { if (!this.pup || !this.clip || this.fresh || this.time - (this.seen || -9) > 0.3) return null; return this.aim(); }

@@ -6,7 +6,7 @@
     paint(g, P, yaw, S, kit) {
       this.g = g; this.P0 = P; const o = this.o, a = yaw + P.turn; this.R = Object.assign({ a, ca: cos(a), sa: sin(a) }, P.R); this.turnTo(0); const { ca, sa } = this, tw = P.tw || 0, back = cos(a + tw) < -0.05, _ = 0; void _; g.lineJoin = g.lineCap = 'round';
       if (!this.C) { const R = (k, c, d) => { this[k] = ramp(c); this['l' + k.toLowerCase()] = ink(c, d); }; R('C', o.c, 0.62); R('D', o.c2, 0.62); R('S', o.steel, 0.6); R('G', o.trim, 0.62); R('U', o.under, 0.5); R('T', o.leather, 0.62); R('K', o.skin, 0.6); R('W', CREAM, 0.62); R('H', o.hair, 0.62); this.star0 = o.star; }
-      const W = kit && kit.suit && P.src ? kit.regrip(P) : P.W || [], put = (w, x) => { const q = this.pr(w.o); if (kit) kit.weapon(g, w, ca, sa, q[0], q[1] + (x || 0), S); }, mid = P.R.hz * ca - P.R.hx * sa + (P.R.lz * ca - P.R.lx * sa) * 0.6, deep = w => { if (!kit) return 0; const e = kit.reach(w); return this.pr(w.o)[2] + 0.35 * (this.pr(e.tip)[2] - this.pr(w.o)[2]) - mid; };
+      const W = kit && kit.suit && P.src ? kit.regrip(P) : P.W || [], put = (w, x) => { const q = this.pr(w.o); if (kit) kit.weapon(g, w, ca, sa, q[0], q[1] + (x || 0), S, P); }, mid = P.R.hz * ca - P.R.hx * sa + (P.R.lz * ca - P.R.lx * sa) * 0.6, deep = w => this.depth(P, w, kit);
       for (const w of W) if (w.at === 'ground') put(w); g.save(); if (P.spin) { g.translate((P.slide || 0), -(P.lift || 0) - P.pivot); g.rotate(P.spin * rad); g.translate(0, P.pivot); }
       const sling = () => { for (const w of W) if (w.at === 'back') put(w); }, hips = f => { for (const w of W) if (w.at === 'hip' && (deep(w) + (w.o[0] * -sa + 0) * 0 >= 0) === f) put(w); }, held = W.filter(w => w.at === 'hand').map(w => ({ w, d: deep(w) }));
       const suit = kit && kit.suit; if (suit) {    // ใส่ชุดของระบบเดิม: ตัวทั้งตัวจากตัวปั้น หัวจากที่นี่
@@ -20,6 +20,8 @@
       for (const h of held) if (h.d >= 1) put(h.w); if (!back) for (const q of front) this.arm(q.i, P); g.restore(); return this;
     }
 
+    // ความลึกของอาวุธเทียบกลางตัว: 1 ขึ้นไป = วาดทับตัวและหัว  ต่ำกว่านั้น = วาดก่อนตัว
+    depth(P, w, kit) { if (!kit) return 0; const R = this.R, f = kit.over && kit.over(P, w, R.a); if (f) return f * 99; const e = kit.reach(w), mid = R.hz * R.ca - R.hx * R.sa + (R.lz * R.ca - R.lx * R.sa) * 0.6; return this.pr(w.o)[2] + 0.35 * (this.pr(e.tip)[2] - this.pr(w.o)[2]) - mid; }
     // หัว คอ และหมวก
     top(P, tw, S, kit, bare) {
       const g = this.g;

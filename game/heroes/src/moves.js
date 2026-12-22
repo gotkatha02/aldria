@@ -53,7 +53,7 @@
   };
   const lerp = (a, b, t) => a.map((x, i) => mix(x, b[i], t));
   function travel(o) {
-    const g = stride(o), { v, arms, k, c2 } = g, w = o.weapon, h = o.armed && w && HOLD[w.id]; if (!h) { const F = frame(v, o.sex), P = { v }; for (const s of [1, -1]) { const n = s > 0 ? 'r' : 'l', d = arm(F, v, s, ...arms[n]); if (w) P[(w.main === n) ? 'q' : 'q2'] = wrist(F.U, d, 76); } if (w) fill(w, P, o); return P; }
+    const g = stride(o), { v, arms, k, c2 } = g, w = o.weapon, h = o.armed && w && (w.hold || HOLD[w.id]); if (!h) { const F = frame(v, o.sex), P = { v }; for (const s of [1, -1]) { const n = s > 0 ? 'r' : 'l', d = arm(F, v, s, ...arms[n]); if (w) P[(w.main === n) ? 'q' : 'q2'] = wrist(F.U, d, 76); } if (w) fill(w, P, o); return P; }
     v[6] += (h.lean || 0) * o.w; const F = frame(v, o.sex), m = w.main === 'l' ? -1 : 1, n = m > 0 ? 'r' : 'l', off = m > 0 ? 'l' : 'r', q = h.w || h, P = { v }, tw = v[3] + v[8], at = (x, y) => lerp(q[x] || h[x], h[x], o.w), put = s => {
       const A = arms[s > 0 ? 'r' : 'l']; if (h.p) { const z = 0.7 * c2(0.24), t = rz(tw * 0.8); hand(F, v, s, add(F.O, mv(t, [h.p[0] * s, h.p[1], h.p[2] + z])), elbowOut(F.U, s)); return null; } if (!h.a) return arm(F, v, s, lerp([4, 14], A[0], h.s), lerp([36, 4], A[1], h.s)); const e = -s * k * (h.s || 0) * mix(23, 40, o.w), b = 1.5 * c2(0.3), a = at('a'), f = at('f'); return arm(F, v, s, [a[0] + e, a[1]], [f[0] + e + b, f[1]]); };
     const turn = (s, d) => { if (h.wrist !== undefined) return wrist(F.U, d, h.wrist); const D = at('D'), c = mm(rz(tw * 0.55), rx((h.b || 0) * c2(0.3) - 2 * s * k)); return qm(mm(c, axes(D[0] * m * s, D[1], D[2] * m * s))); };
@@ -169,10 +169,12 @@
   function weapon(id, free) {                                        // ข้อมูลอาวุธพร้อมคีย์ที่คิดแล้ว  free = ท่ามือว่าง (ตอนถือโล่)
     const n = id + (free ? '+' : ''); if (CACHE[n]) return CACHE[n]; const d = H.DATA.weapons.find(q => q.id === id); if (!d) return null; const w = Object.assign({}, d, free && { free }); w.ready = tidy(d.ready.map(k => key(w, k)), w); w.moves = d.moves.map(m => m.map(k => key(w, k))); const c = casts(w); w.cast = c.cast; w.channel = c.channel; w.tracks = {}; return CACHE[n] = w;
   }
+  // อาวุธเดิมที่เปลี่ยนท่า: K = { ready, moves: [คอมโบ 1-3], cast, channel, hold } ภาษาเดียวกับ data.js ช่องที่ไม่ใส่ใช้ของเดิม  ตัวเอกแบบอื่นใช้ท่าของตัวเองได้โดยไม่แตะตัวเดิม (ดู game/heroline/src/keys.js)
+  function rework(w, K) { const q = Object.assign({}, w, { tracks: {} }), k = x => key(q, x); if (K.ready) q.ready = tidy(K.ready.map(k), q); if (K.moves) q.moves = w.moves.map((m, i) => K.moves[i] ? K.moves[i].map(k) : m); const c = K.ready ? casts(q) : w; q.cast = K.cast ? K.cast.map(k) : c.cast; q.channel = K.channel ? tidy(K.channel.map(k), q) : c.channel; if (K.hold) q.hold = K.hold; return q; }
   // ท่าโจมตี name = 0-2 หรือ 'cast'  from = ท่าก่อนหน้าในคอมโบ (0-1) ถ้าต่อกัน
   function track(w, name, from) { const id = name + '<' + from; return w.tracks[id] || (w.tracks[id] = new Track(w, name === 'cast' ? w.cast : w.moves[name], from === undefined ? null : w.moves[from][w.moves[from].length - 1])); }
   // จุดของฝ่าเท้าที่ใกล้พื้นที่สุด [หน้าหลัง, สูง] จากช่องเท้าในท่า
   const contact = (v, i) => { const y = v[i + 1], z = 3.4 + v[i + 2], c = C(v[i + 3]), s = S(v[i + 3]), a = [y - 2.6 * c + 3.4 * s, z - 2.6 * s - 3.4 * c], b = [y + 4.2 * c + 3.4 * s, z + 4.2 * s - 3.4 * c]; return v[i + 3] < -1 ? b : v[i + 3] > 1 ? a : [y, Math.min(a[1], b[1])]; };
   const still = (w, k) => compose(w, k.b, k.r, k.l, k.hm, k.ho || FREE[other[w.main]], k.g[0] ? k.g : [0, 0], k.d, k.ld, k.st, k.ex);      // ท่าของคีย์เดียว
-  Object.assign(H, { still, contact, lane, frame, gait, foot, stride, travel, idle, sit, hurt, down: fall, dodge, lowest, key, weapon, track, guard, channel, unextra, wrist, HOLD, WALK, RUN, seconds: L => L.reduce((s, k) => s + k.t, 0), smooth, clamp: cl });
+  Object.assign(H, { still, contact, lane, frame, gait, foot, stride, travel, idle, sit, hurt, down: fall, dodge, lowest, key, weapon, rework, track, guard, channel, unextra, wrist, HOLD, WALK, RUN, seconds: L => L.reduce((s, k) => s + k.t, 0), smooth, clamp: cl });
 })();

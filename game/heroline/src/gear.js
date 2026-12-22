@@ -1,4 +1,4 @@
-// gear.js — ทางลัดของอาวุธ (และหมวก ชุด ในรอบทดลอง): ให้ตัวปั้น 3 มิติเดิมของ game/heroes วาดเฉพาะชิ้นนั้น แล้วแปะลงในมือของตัวใหม่
+// gear.js — ทางลัดของอาวุธ: ให้ตัวปั้น 3 มิติเดิมของ game/heroes วาดเฉพาะอาวุธ แล้วแปะลงในมือของตัวใหม่   ชุดอยู่ suit.js หมวกอยู่ cap.js ท่าถืออยู่ keys*.js
 // เอียงกล้องของตัวปั้นให้ตรงกับตัวใหม่ (เดิมมองลง 30° ตัวใหม่ราว 19°) และใช้สีกับเส้นของแบบ 'line' ด้านล่าง   อาวุธตามชื่อไอเท็มของ game/weapons ใช้ได้เลย
 (function (root) {
   const L = root.AldriaHeroLine, { rad } = L.M, PITCH = -10.7, BIG = 1.12;      // อาวุธใหญ่ขึ้นนิดให้อ่านออกบนจอมือถือ
@@ -18,16 +18,10 @@
     const r = t - Math.sign(t) * OPEN, c = Math.cos(r), s = Math.sin(r); return V.cols(V.add(V.mul(x, c), V.mul(e, s)), V.sub(V.mul(e, c), V.mul(x, s)), d);
   };
   L.model = (H, h, w, ca, sa, M) => { w = Object.assign({}, w, { ax: L.facing(H, h.w.id, w.ax, ca, sa) }); M = M || h.LM || (h.LM = new H.Model()); M.reset(0); M.R = cam(H, ca, sa); M.map = h.maps && h.maps.weapon || null; M.tag = 'weapon'; const st = w.st; h.shape(H.gripAt(M, [0, 0, 0], w.ax), st, w.i); const A = h.layers.gear && h.layers.gear.adds; if (A) for (const a of A) if (a.slot === 'weapon') { M.map = h.maps && h.maps[a.as || a.slot] || null; try { a.fn(M, null, h, w.i ? null : [{ g: H.gripAt(M, [0, 0, 0], w.ax), st }]); } catch (e) { /* ของเสริมที่ต้องใช้กระดูกทั้งตัว ข้ามไป */ } } return M; };
-  L.weapon = (H, h, g, w, ca, sa, x, y, S) => blit(H, h, g, L.model(H, h, w, ca, sa), x, y, S, L.K[0] * BIG);
+  // ขนาดอาวุธ: size ในคีย์ของอาวุธนั้น (keys*.js) ขยายทั้งภาพ ปลายอาวุธ และวงดาบพร้อมกัน
+  const big = h => BIG * (h.w.kit && h.w.kit.size || 1);
+  L.weapon = (H, h, g, w, ca, sa, x, y, S, P) => { const K = h.w.kit, i = K && (K.under || K.draw) && { P, w, ca, sa, S, x, y, H, h, at: q => { const e = L.cv(q).map(v => v * big(h)); return [x + e[0] * ca + e[2] * sa, y + e[1] + (e[2] * ca - e[0] * sa) * L.M.TILT]; } }; if (i && K.under) { g.save(); K.under(g, i); g.restore(); } blit(H, h, g, L.model(H, h, w, ca, sa), x, y, S, L.K[0] * big(h)); if (i && K.draw) { g.save(); K.draw(g, i); g.restore(); } };
   // ปลาย กลาง และท้ายของอาวุธ (หน่วยของตัวใหม่)
-  L.reach = (H, h, w) => { const e = h.end({ o: [0, 0, 0], ax: w.ax, st: w.st }), c = L.cv(e).map(v => v * BIG), at = k => [w.o[0] + c[0] * k, w.o[1] + c[1] * k, w.o[2] + c[2] * k], x = (H.DATA.ext[h.w.id] || [-6])[0] / (h.w.tip || 10); return { tip: at(1), mid: at(0.45), end: at(Math.max(-1.2, Math.min(0, x))) }; };
-  // ---- ทางลัดของชุดและหมวก: ให้ตัวเดิมใส่ของทั้งตัวในสัดส่วนที่ปรับให้ใกล้ตัวใหม่ แล้วเลือกเฉพาะรูปทรงของช่องที่ต้องการ
-  const FIT = { leg: 0.8, tall: 1.2, arm: 0.9 }, Z = 1.44, CAPZ = 1.84, SLOT = { helmet: 1, top: 2, bottom: 3, shield: 4, weapon: 5, accessory: 6, plus: 7 };
-  L.doll = (H, h, p, ca, sa) => { H.fitBody(FIT); h.view3 = [ca, sa]; try { const M = h.build(p, true); return { M, s: H.solve(p, h.look.sex) }; } finally { h.view3 = null; H.fitBody(); } };
-  L.suit = (H, h, g, p, ca, sa, S) => { const { M } = L.doll(H, h, p, ca, sa); box(M, (b, o) => { const t = b[o + 23]; return t === SLOT.top || t === SLOT.bottom || t === SLOT.shield || t === SLOT.plus; }); blit(H, h, g, M, 0, 0, S, Z); };
-  // หมวก: rear = ส่วนหลังหัว วาดก่อนหัว
-  L.cap = (H, h, g, p, ca, sa, S, rear) => { const { M, s } = L.doll(H, h, p, ca, sa), V = H.V3, c = V.mv(cam(H, ca, sa), V.add(s.neck, V.mv(s.H, [0, 0, 14.2 * 0.76]))); box(M, (b, o) => { const t = b[o + 23]; return (t === SLOT.helmet) && (b[o + 29] > c[1] + 2.5) === rear; }); blit(H, h, g, M, -c[0] * CAPZ, -96.6 + (c[1] * 0.5 + c[2] * Math.sqrt(3) / 2) * CAPZ, S, CAPZ); };
-  // มือของชุดอยู่คนละที่กับมือของตัววาดเอง: เลื่อนอาวุธตาม
-  L.regrip = (H, h, p, W) => { const a = H.solve(p, h.look.sex); H.fitBody(FIT); let b; try { b = H.solve(p, h.look.sex); } finally { H.fitBody(); } const m = h.w.main, o = m === 'r' ? 'l' : 'r'; return W.map(w => { if (w.at !== 'hand') return w; const n = h.w.carry === 'worn' ? (w.i ? 'l' : 'r') : w.i ? o : m, u = L.cv(a.hands[n][0]), q = b.hands[n][0], v = [-q[0] * Z, -q[2] * Z * 0.944, q[1] * Z]; return Object.assign({}, w, { o: w.o.map((x, i) => x + v[i] - u[i]) }); }); };
-  Object.assign(L, { cam, blit, sift: box }); void rad;
+  L.reach = (H, h, w) => { const e = h.end({ o: [0, 0, 0], ax: w.ax, st: w.st }), c = L.cv(e).map(v => v * big(h)), at = k => [w.o[0] + c[0] * k, w.o[1] + c[1] * k, w.o[2] + c[2] * k], x = (H.DATA.ext[h.w.id] || [-6])[0] / (h.w.tip || 10); return { tip: at(1), mid: at(0.45), end: at(Math.max(-1.2, Math.min(0, x))) }; };
+  Object.assign(L, { cam, blit, sift: box, BIG }); void rad;
 })(typeof self !== 'undefined' ? self : globalThis);
