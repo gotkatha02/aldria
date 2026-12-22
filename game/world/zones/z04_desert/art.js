@@ -4,8 +4,8 @@
   W.zone(4, { name: 'ทะเลทรายนาฬิกาทราย', fog: '#4a3024', tint: 'rgba(255,168,84,.09)', shade: 'rgba(80,40,60,.2)', map: { floor: '#efd59a', low: '#a8703c', wall: '#c98f4e', liquid: '#46b8c8' }, liquid: { fill: C.water, light: '#e6fbff', lip: 14, lipC: '#b98a5c' },
     lands: {
       grass: { fill: C.sand, dark: '#dcae66', light: '#f8e2a8', tex: 'z04_sand', blade: '#c9b262', gap: 46 },
-      hot: { fill: '#e8b870', dark: '#cf9450', light: '#f6d796', tex: 'z04_sand', edge: '#e6c07a', feather: 60, thin: false },
-      pale: { fill: '#f4dca4', dark: '#e6c380', light: '#fff0c8', tex: 'z04_sand', edge: '#f0d598', feather: 60 },
+      hot: { fill: '#e2ab64', dark: '#c98a46', light: '#f6d796', tex: 'z04_sand', edge: '#e6c07a', feather: 60, thin: false },
+      pale: { fill: '#f7e2ae', dark: '#e6c380', light: '#fff0c8', tex: 'z04_sand', edge: '#f0d598', feather: 60 },
       earth: { fill: '#dfb479', dark: '#c99658', light: '#f2d5a0', tex: 'z04_earth', edge: '#e4be80', feather: 40 },
       crack: { fill: '#d9b48a', dark: '#c29468', light: '#ecd0a4', tex: 'z04_crack', edge: '#cfa070', feather: 26, clean: true, gap: 52 },
       oasis: { fill: '#a3bd5c', dark: '#7f9f48', light: '#c9d87c', tex: 'grass', blade: '#c4d874', edge: '#c9b868', fringe: '#b4cc66', feather: 34 },
@@ -22,5 +22,5 @@
       quick: { fill: '#d8a65c', deep: '#b87a3e', light: '#f2d698', lip: '#c08a4c', shore: '#e0b468', foam: '#fbe9bc', fringe: null, bank: 12 },
       sandfall: { fill: '#e0ac60', deep: '#a8683a', light: '#fbe4a8' }, stone: '#dcb98a' },
     sprites: S.sprites || {},
-    sky: { clouds: 0, fall: ['dust', 'z04_drift', 'dust'], colors: ['#f3dca0', '#fff0c8'], n: 20, speed: [90, 10], sway: 10, top: 'rgba(255,150,70,.2)' } });
+    sky: { clouds: 0, fall: ['dust', 'z04_drift', 'dust'], colors: ['#f3dca0', '#fff0c8'], n: 15, speed: [90, 10], sway: 10, top: 'rgba(255,150,70,.2)' } });
 })(typeof self !== 'undefined' ? self : this);
