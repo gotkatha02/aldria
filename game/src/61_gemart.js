@@ -218,16 +218,20 @@
 
   // ------------------------------------------------------------------ which icon and colour a tree node gets from its bonuses
   const NODE_IC = [
-    [/ธาตุไฟ/, 'flame', '#ff7a2c'], [/ธาตุน้ำ/, 'snow', '#58b7ff'], [/ธาตุพิษ/, 'drop', '#9be04a'], [/ธาตุแสง/, 'sun', '#ffe07a'], [/ธาตุลม/, 'wind', '#4be0ae'],
-    [/มินเนียน/, 'paw', '#e8b06a'], [/เส้น|ด้าย/, 'thread', '#f2c6ff'], [/ดูดเลือด/, 'drop', '#ff5468'], [/คริ/, 'crit', '#ffd34a'], [/ปืน/, 'bullet', '#ffc46a'], [/ลูกยิง|ธนู/, 'arrow', '#ffcf8a'],
+    [/ธาตุไฟ/, 'flame', '#ff7a2c'], [/ธาตุน้ำ/, 'snow', '#58b7ff'], [/ธาตุพิษ/, 'drop', '#9be04a'], [/ธาตุแสง/, 'sun', '#ffe07a'], [/ธาตุลม/, 'wind', '#4be0ae'], [/ธาตุมืด/, 'moon', '#b592ff'], [/ธาตุดิน/, 'hammer', '#dba765'],
+    [/คุณและมินเนียน|รวมมินเนียน/, 'burst', '#ffe2b0'], [/มินเนียน/, 'paw', '#e8b06a'], [/เส้น|ด้าย/, 'thread', '#f2c6ff'], [/ดูดเลือด/, 'drop', '#ff5468'], [/คริ/, 'crit', '#ffd34a'], [/ปืน/, 'bullet', '#ffc46a'], [/ลูกยิง|ธนู/, 'arrow', '#ffcf8a'],
     [/ร่าย(?!.*โจมตี)|เวท/, 'orb', '#a99bff'], [/ความเร็ว/, 'speed', '#fff0b8'], [/SP/, 'drop', '#6ab4ff'], [/HP|ฟื้น/, 'heart', '#ff6f7d'], [/DEF|MDEF|รับ|โล่|เกราะ/, 'shield', '#a9c4e6'],
-    [/ต่อเนื่อง/, 'hourglass', '#e79bff'], [/พื้นที่/, 'area', '#9fe6ff'], [/เคียว/, 'scythe', '#d6b8ff'], [/ประชิด|ดาบ/, 'sword', '#ffd9c0'], [/โจมตี|ดาเมจ/, 'burst', '#ffe2b0'],
+    [/กดค้าง/, 'wind', '#bfe3ff'], [/บัฟ|ออร่า/, 'roar', '#ffb3d1'], [/คูลดาวน์/, 'hourglass', '#9fd4ff'], [/ต่อเนื่อง/, 'hourglass', '#e79bff'], [/พื้นที่/, 'area', '#9fe6ff'], [/เคียว/, 'scythe', '#d6b8ff'], [/ประชิด|ดาบ/, 'sword', '#ffd9c0'], [/โจมตี|ดาเมจ/, 'burst', '#ffe2b0'],
   ];
+  // the first keystone of a sin wears the sin's emblem, the ones added later (and a few notables) their own sign
+  const KEY_IC = { 'โกรธจนเห็นแดง': 'roar', 'สายตาเดียวทั้งสนาม': 'eye', 'โชคเข้าข้างคนกล้า': 'coin', 'ไม่ยอมน้อยหน้า': 'twoface', 'งีบเดียวก็พอ': 'moon', 'กินจนล้น': 'jaws', 'มงกุฎไม่เคยก้ม': 'crown', 'กับดักทำงานแทน': 'trap', 'เสียงกล่อมกลางทุ่ง': 'note', 'คำสัตย์ก่อนชักดาบ': 'sword', 'โล่นำหน้าดาบ': 'shield', 'กำปั้นธรณี': 'fist', 'ผ่าเกราะผ่ากระดูก': 'slash', 'น้ำหนักของดาบ': 'sword',
+    'หนึ่งดาบผ่าภูเขา': 'slash', 'รักแรกพบ': 'heart', 'เดิมพันหมดหน้าตัก': 'crit', 'ไร้ตัวตน': 'mask', 'ให้คนอื่นทำแทน': 'puppet', 'พุงนำหน้า': 'area', 'ไม่พึ่งใคร': 'fist',
+    'กุหลาบเปื้อนเลือด': 'drop', 'นัดเดียวจบ': 'bullet', 'แผลไม่มีวันหาย': 'fang', 'ทำน้อยได้มาก': 'moon', 'เตาไฟไม่ต้องเฝ้า': 'flame', 'คัมภีร์ต้องห้าม': 'eye', 'อัศวินไม่ถอย': 'shield' };
   G.nodeIcon = n => {
     if (n._ic) return n._ic;
-    if (n.kind === 'start' || n.kind === 'keystone') return (n._ic = [G.SIN[n.sector].ic, '#fff4dc']);
+    if (n.kind === 'start' || n.kind === 'keystone') return (n._ic = [KEY_IC[n.name] || G.SIN[n.sector].ic, '#fff4dc']);
     const byName = NODE_IC.find(([re]) => re.test(n.name)), byText = NODE_IC.find(([re]) => re.test(n.text || ''));
     const m = (n.kind === 'small' ? byText : byName || byText) || [0, 'burst', '#ffe2b0'];
-    return (n._ic = [m[1], m[2]]);
+    return (n._ic = [KEY_IC[n.name] || m[1], m[2]]);
   };
 })();

@@ -7,7 +7,7 @@ const SHOTS = /shoot|chain|field/, extra = f => ({ dur: f === 'field' ? 2 : 0, t
 
 { // 1 วิธีเรียกเดิม (ไม่มี angle) ต้องวาดเหมือนไฟล์ก่อนแก้ทุกจุด
   const A = load(path.join(__dirname, 'legacy_46_vfx.js.gz')), B = load(), bad = []; let n = 0;
-  for (const id in B.V.gems) for (const dir of [1, -1]) {
+  for (const id in B.V.gems) if (A.V.gems[id]) for (const dir of [1, -1]) {        // เจมที่เพิ่มทีหลังไม่มีในไฟล์เก่า จึงไม่มีอะไรให้เทียบ
     let ok = true; for (const h of [A, B]) { h.V.clear(h.W); h.W.player = { x: 600, z: 100, face: dir }; const f = h.V.gems[id].form, T = { x: 600 + dir * 170, z: 130 }; h.V.cast(h.W, { id: 'G' + id }, { x: 600, z: 100, tx: T.x, tz: T.z, target: T, self: false, r: 140, pts: f === 'chain' ? [[T.x, T.z], [T.x + 60, 90], [T.x + 90, 150]] : null, ...extra(f) }); }
     for (let i = 0; i < 40; i++) { A.V.step(A.W, 1 / 30); B.V.step(B.W, 1 / 30); for (const l of [0, 1]) if (!same(A.layer(l), B.layer(l))) ok = false; }
     n++; if (!ok) bad.push(id + (dir > 0 ? ' ขวา' : ' ซ้าย'));
@@ -19,10 +19,10 @@ const h = load(null, true), V = h.V, W = h.W; V.midLayer = true;
 const cast = (id, d, o = {}) => { const a = d * PI / 4, f = V.gems[id].form, T = { x: Math.cos(a) * 200, z: Math.sin(a) * 200 }; V.clear(W); W.player = { x: 0, z: 0, face: Math.cos(a) < -0.02 ? -1 : 1 }; return V.cast(W, { id: 'G' + id }, { x: 0, z: 0, tx: T.x, tz: T.z, target: T, angle: a, from: { x: Math.cos(a) * 60, y: Math.sin(a) * 60, z: 70 }, pts: f === 'chain' ? [[T.x, T.z], [T.x + 90, T.z], [T.x, T.z + 90]] : null, ...extra(f), ...o }); };
 const each = (v, f) => { for (let i = 0; i < v.length; i += 11) f(v[i] * h.UN - 640, -v[i + 1] * h.UN - 400, v[i + 6]); };
 
-{ // 2 ครบ 230 เจม 8 ทิศ ไม่พัง ไม่มีค่าเพี้ยน ไม่ว่าง ไม่ล้นที่เก็บจุด
+{ // 2 ครบ 240 เจม 8 ทิศ ไม่พัง ไม่มีค่าเพี้ยน ไม่ว่าง ไม่ล้นที่เก็บจุด
   const bad = []; let mx = 0, n = 0, t0 = process.hrtime.bigint();
   for (const id in V.gems) for (let d = 0; d < 8; d++) try { cast(id, d); let any = 0; for (let i = 0; i < 45; i++) { V.step(W, 1 / 30); for (const l of [0, 'mid', 1]) { const v = h.layer(l); n++; any += v.length; mx = Math.max(mx, v.length / 11); for (let k = 0; k < v.length; k += 11) if (!isFinite(v[k]) || !isFinite(v[k + 1]) || Math.abs(v[k]) > 60) { bad.push(id + ' ทิศ ' + d); break; } } } if (!any) bad.push(id + ' ว่าง ทิศ ' + d); } catch (e) { bad.push(id + ' ' + e.message); }
-  say(!bad.length && Object.keys(V.gems).length === 230, '230 เจม × 8 ทิศ วาดได้ครบ', `จุดมากสุดต่อชั้น ${mx} จาก 72000, ${(Number(process.hrtime.bigint() - t0) / 1e6 / n).toFixed(2)} ms ต่อชั้น ${[...new Set(bad)].slice(0, 5)}`);
+  say(!bad.length && Object.keys(V.gems).length === 247, '240 เจมกับภาพปฏิกิริยา 7 แบบ × 8 ทิศ วาดได้ครบ', `จุดมากสุดต่อชั้น ${mx} จาก 72000, ${(Number(process.hrtime.bigint() - t0) / 1e6 / n).toFixed(2)} ms ต่อชั้น ${[...new Set(bad)].slice(0, 5)}`);
   say(mx < 72000, 'จุดไม่ล้นที่เก็บ');
 }
 { // 3 จังหวะโดน ภาพต้องไปทางที่เล็ง: จุดกลางของภาพยิง/ฟัน/พุ่งในทุกทิศ เทียบกับมุมบนจอ

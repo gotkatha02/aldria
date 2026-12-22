@@ -97,7 +97,8 @@
     const fd = Object.assign({}, rep.fdef);
     fd.def_ *= gm.def; fd.max_hp *= gm.hp;
     const affSum = key => { let s = 0; for (const k of G.SLOTS) { const it = (over && k in over) ? over[k] : pl.equip[k]; if (it) for (const a of it.aff) if (a[0] === key) s += a[1]; } return s; };
-    const move = 1 + affSum('move') / 100;
+    const treeMove = cfg.nodes.reduce((v, id) => v + E.NODE.get(id).mods.reduce((q, m) => q + (m[0] === 'move' ? m[1] : 0), 0), 0);   // some keystones trade speed for power
+    const move = Math.max(0.7, 1 + affSum('move') / 100 + treeMove);
     const cdr = Math.min(0.4, affSum('cdr') / 100);
     return { cfg, rep, dps, dpsPack, frac, main: rep.r.main || cfg.gems[0], def: fd, maxHp: fd.max_hp, gear: gm, move, cdr,
              score: rep.cmp ? rep.cmp.score : 1, L };
