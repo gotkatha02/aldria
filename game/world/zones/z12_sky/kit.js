@@ -15,5 +15,15 @@
   H.inset = (P, k) => { const n = P.length, c = P.reduce((s, p) => [s[0] + p[0] / n, s[1] + p[1] / n], [0, 0]); return P.map(p => { const dx = p[0] - c[0], dy = p[1] - c[1], l = Math.hypot(dx, dy); return [p[0] - dx / l * k, p[1] - dy / l * k]; }); };
   // พุ่มกับหญ้าขนนกเรียงตามขอบเกาะ ให้เห็นว่าขอบอยู่ตรงไหน
   H.rim = (M, P, names, every, k) => { const C = W.curve(H.inset(P, k || 1.5), true, every || 3); for (const [x, y] of C) { if (M.rng() < 0.3) continue; const px = x + (M.rng() - 0.5) * 1.2, py = y + (M.rng() - 0.5) * 1.2; if (M.clear(px, py, 0.7)) M.prop(names[Math.floor(M.rng() * names.length)], px, py); } return M; };
+  // บันไดหินลอย: แผ่นหินเรียงกลางอากาศจาก a ถึง b เดินได้จริง (ภาพวาดใน over ของ art.js)
+  H.steps = (M, a, b, w, o) => { (M.land.z12steps = M.land.z12steps || []).push(Object.assign({ a, b, w }, o)); M.along([a, b], w / 2, c => { M.t[c] = A.T.BRIDGE; M.keep[c] = 2; }); return M; };
+  // แอ่งน้ำที่มีปากล้นไหลลงขอบเกาะทางใต้ เป็นผืนเดียวกัน   ends = y ของขอบเกาะ
+  H.pond = (M, x, y, rx, ry, end, w) => { const P = []; for (let i = 0; i <= 14; i++) { const t = Math.PI * (0.62 + i / 14 * 1.76); P.push([x + Math.cos(t) * rx, y + Math.sin(t) * ry]); } P.push([x + w * 0.62, y + ry * 1.25], [x + w * 0.5, end - 0.6], [x + w * 0.46, end], [x - w * 0.46, end], [x - w * 0.5, end - 0.6], [x - w * 0.62, y + ry * 1.25]); return M.water({ poly: W.curve(P, true, 0.7) }).prop('spill', x, end - 0.1, { w: w * 29, flip: false }); };
+  // เกาะวงรีขอบขรุขระ คืนจุดขอบไว้ใช้ต่อ   q = [x, y, rx, ry, สูง]
+  H.isle = (M, q, o) => { const n = 13, P = Array.from({ length: n }, (_, i) => { const t = i / n * 6.2832, k = 1 + W.wave(i * 1.1, Math.round(q[0] * 3 + q[1])) * 0.13; return [q[0] + Math.cos(t) * q[2] * k, q[1] + Math.sin(t) * q[3] * k]; }); M.island(P, Object.assign({ h: q[4] || 0.9, hang: true, rough: 0.4 }, o)); return P; };
+  // กันที่ว่างรอบประตู ของที่สุ่มวางจะไม่มาบัง
+  H.free = (M, L) => { for (const [x, y, rx, ry] of L) M.each({ c: [x, y], r: [rx, ry] }, c => { M.open[c] = 1; }); return M; };
+  // ต้นไม้และของใหญ่ตามจุดที่เลือกเอง ข้ามจุดที่ไม่ว่าง
+  H.plant = (M, L) => { for (const [k, x, y, o] of L) if (M.clear(x, y, 0.4)) M.prop(k, x, y, Object.assign({ solid: true, tall: true }, o)); return M; };
   if (node) module.exports = H;
 })(typeof self !== 'undefined' ? self : globalThis);
