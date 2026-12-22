@@ -381,4 +381,66 @@
         if (t > 0.66) bind(step(0.66, 0.76, t), 0.8); }
     } };
 
+  // หุ่นเชิด: วาทยกร  มือชูไม้เชิด หุ่นยืนหน้าเป็นพระเอก  มือขยับก่อน หุ่นตามทีหลังเสี้ยววินาที (หุ่นมีเส้นทางของตัวเองใน pose() ไม่ได้ผูกกับมือ)
+  const PUP = 1.36;
+  // W = ตำแหน่งหุ่นเทียบอก [ขวา หน้า บน]   arm 0 ห้อย 90 ชี้หน้า 180 ชูฟ้า   leg = ก้าวขา   face = หมุนตัว
+  const stand = (p, W, arm, leg, face) => { const z = L.BIG * PUP; p.ex = [0, 1, 2].map(k => (W[k] - p.v[28 + k]) / z).concat(arm, leg, face || 0); return p; };
+  // ปลายดาบของหุ่นเทียบมือ ตอนแขนทำมุม a และหันไป f
+  const sabre = (d, a, f, more) => { const c = Math.cos, s = Math.sin, A = a * D2R, B = (a + 28.65) * D2R, F = f * D2R, l = 13 + (more || 0), y = 6 * s(A) + l * s(B), z = 6 - 6 * c(A) - l * c(B), x = 5.6; return [d[0] + c(F) * x + s(F) * y, d[1] - s(F) * x + c(F) * y, d[2] + z]; };
+  const string = (b, o) => b[o] === 0 && Math.abs(b[o + 10] - 0.55) < 0.01 && Math.abs(b[o + 11] - 0.55) < 0.01 && Math.hypot(b[o + 4] - b[o + 7], b[o + 5] - b[o + 8], b[o + 6] - b[o + 9]) > 7; let whole = null;
+  const HOME = [-12, 34, -32], SIDE = [31, -7, -27];
+  K.puppet = { size: PUP,
+    ready: [
+      { t: 0.2, R: [74, 22, 26.4], D: [-56, 4], e: 34, L: [-130, -30, 17], lean: 0, z: -6, yaw: -22, tw: -8 },
+      { t: 0.2, R: [74, 24.4, 26.4], D: [-56, 7], e: 34, L: [-130, -29, 17], lean: -1, z: -5.2, yaw: -22, tw: -9 },
+      { t: 0.2, R: [74, 19.6, 26.4], D: [-56, 1], e: 34, L: [-130, -31, 17], lean: 1, z: -6.8, yaw: -22, tw: -7 } ],
+    moves: [
+      [ // หุ่นพุ่งฟัน: กระตุกมือขึ้น แล้วสะบัดลงหน้า มือถึงก่อนหุ่น
+        { t: 0.05, R: [66, 54, 26], D: [-30, 44], e: 30, L: [-70, -20, 17], lean: -6, z: -4, y: -1, yaw: -22, tw: -16 },
+        { t: 0.05, R: [2, 6, 21], D: [-30, -16], e: 14, L: [-104, -10, 19], feet: 'lungeR', lean: 15, z: -8, y: 3, yaw: -12, tw: 16 },
+        { t: 0.06, R: [0, 0, 21], D: [-30, -22], e: 14, L: [-108, -8, 19.6], feet: 'lungeR', lean: 18, z: -9, y: 3, yaw: -10, tw: 20, fx: 'doll' },
+        { t: 0.12, R: [2, 2, 20.6], D: [-30, -20], e: 14, L: [-108, -10, 19], feet: 'lungeR', lean: 15, z: -8.4, y: 3, yaw: -12, tw: 16 },
+        { t: 0.12, R: [44, 20, 23], D: [-46, 6], e: 24, L: [-120, -26, 17.6], lean: 3, z: -6, yaw: -20, tw: -4 } ],
+      [ // หุ่นหมุนดาบ: ข้อมือคนวนไม้เชิด หุ่นหมุนเป็นลูกข่าง
+        { t: 0.1, R: [54, 44, 25], D: [40, 10], e: 14, L: [-86, -6, 19], lean: -2, z: -4.6, yaw: -20, tw: -10 },
+        { t: 0.055, R: [36, 20, 24], D: [-50, 10], e: 14, L: [-92, 4, 20], lean: 6, z: -6, yaw: -18, tw: 4, fx: 'doll' },
+        { t: 0.055, R: [28, 32, 23], D: [-140, 10], e: 14, L: [-98, 8, 20.4], lean: 4, z: -5, yaw: -16, tw: 8 },
+        { t: 0.055, R: [44, 40, 24], D: [-230, 10], e: 14, L: [-92, 12, 20.6], lean: 2, z: -4.4, yaw: -18, tw: 2, fx: 'doll' },
+        { t: 0.055, R: [54, 28, 25], D: [-320, 10], e: 14, L: [-86, 6, 20], lean: 3, z: -5, yaw: -20, tw: -2 },
+        { t: 0.12, R: [70, 22, 26], D: [-414, 6], e: 30, L: [-124, -26, 17.4], lean: 1, z: -5.6, yaw: -22, tw: -3 } ],
+      [ // หุ่นกระโดดฟาด: กดมือต่ำ กระชากขึ้นสุดแขน แล้วทุ่มลง
+        { t: 0.12, R: [40, -16, 21], D: [-34, -20], e: 20, L: [-60, -34, 15], lean: 17, z: -13, y: -1, yaw: -20, tw: -8 },
+        { t: 0.06, R: [76, 62, 26.6], D: [-30, 50], e: 14, L: [-80, 20, 20], feet: 'close', lean: -9, z: -1.6, yaw: -20, tw: -14, cape: 40 },
+        { t: 0.04, R: [72, 66, 26.6], D: [-30, 40], e: 14, L: [-90, 26, 20.4], feet: 'close', lean: -11, z: -1.2, yaw: -20, tw: -14, cape: 44 },
+        { t: 0.06, R: [2, -4, 21], D: [-30, -30], e: 14, L: [-120, -4, 20], feet: 'lungeR', lean: 23, z: -12, y: 4, yaw: -10, tw: 24, fx: 'dollbig', cape: 46 },
+        { t: 0.2, R: [2, -6, 20.6], D: [-30, -28], e: 14, L: [-116, -14, 19], feet: 'lungeR', lean: 21, z: -12, y: 4, yaw: -10, tw: 20 } ] ],
+    cast: [
+      { t: 0.14, R: [30, -10, 20], D: [-30, -10], e: 14, L: [-80, -36, 15], lean: 17, z: -12, yaw: -20, tw: 0 },
+      { t: 0.1, R: [98, 40, 28], D: [-50, 8], e: 24, L: [-60, 0, 22], feet: 'close', lean: 0, z: -3, yaw: -10, tw: 4, cape: 36 },
+      { t: 0.11, R: [96, 50, 28], D: [-50, 12], e: 24, L: [-66, 12, 24], feet: 'close', lean: -9, z: -1, yaw: -8, tw: 8, fx: 'cast', cape: 50 },
+      { t: 0.23, R: [98, 44, 28], D: [-50, 8], e: 24, L: [-62, -2, 22], feet: 'close', lean: -3, z: -2.6, yaw: -10, tw: 4, cape: 42 } ],
+    channel: [
+      { t: 0.6, R: [98, 40, 28], D: [-50, 4], e: 24, L: [-60, -2, 22], feet: 'close', lean: 1, z: -4, yaw: -10, tw: 2, cape: 34 },
+      { t: 0.6, R: [98, 47, 28], D: [-50, 10], e: 24, L: [-64, 6, 23], feet: 'close', lean: -3, z: -2.4, yaw: -10, tw: 4, cape: 50 } ],
+    hold: { a: [58, 12], f: [122, -2], D: [-40, 10, 14], s: 0.12, b: 3, w: { a: [54, 12], f: [122, -2] } },
+    pose(p, i) {
+      const u = i.u, c = i.name, sin = Math.sin, T2 = Math.PI * 2, to = (a, b, k) => a.map((v, n) => v + (b[n] - v) * k), one = (a, b, k) => a + (b - a) * k; if (!p.ex || !i.armed && !/combo|cast|channel|ready/.test(c)) return p;
+      if (c === 'ready') { const b = sin(T2 * (u - 0.14)); return stand(p, [HOME[0], HOME[1], HOME[2] + 1.6 + 1.6 * b], 54 + 9 * b, 2.6 + 0.6 * b, -8 + 6 * sin(T2 * u)); }
+      if (c === 'walk') return stand(p, [-10, 31, -30 + 2.4 * Math.abs(sin(T2 * u * 2))], 50 + 26 * sin(T2 * u * 2), 5.4 * sin(T2 * u * 2 + 1.2)); if (c === 'run') return stand(p, [-10, 23, -26 + 3.4 * Math.abs(sin(T2 * u * 2))], 64 + 40 * sin(T2 * u * 2), 7.6 * sin(T2 * u * 2 + 1.2));
+      if (c === 'combo1') { const t = u * 0.4, a = step(0.01, 0.075, t), s = step(0.085, 0.152, t), r = step(0.27, 0.4, t), far = [2, 74, -30]; return stand(p, to(to(to(HOME, [-4, 24, -8], a), far, s), HOME, r), one(one(one(54, 186, a), 38, step(0.1, 0.162, t)), 54, r), one(one(2.6, 6.6, s), 2.6, r), -8 * (1 - s)); }
+      if (c === 'combo2') { const t = u * 0.44, a = step(0.01, 0.1, t), f = step(0.105, 0.32, t), r = step(0.33, 0.44, t), y = 44 + 14 * step(0.1, 0.16, t); return stand(p, to(to(HOME, [0, y, -19 + 3 * sin(f * 9)], a), HOME, r), one(one(54, 90, a), 54, r), one(3, 5.4, a), one(one(0, 60, a), -720, f) - 8 * r); }
+      if (c === 'combo3') { const t = u * 0.48, a = step(0.03, 0.125, t), h = step(0.13, 0.225, t), s = step(0.225, 0.275, t); return stand(p, to(to(to(HOME, [-4, 32, -37], a), [4, 48, 34], h), [2, 80, -34], s), one(one(one(54, 14, a), 196, h), 42, step(0.232, 0.29, t)), one(one(0.6, 7.4, h), 6.4, s)); }
+      if (c === 'cast') { const t = u * 0.58, a = step(0.02, 0.14, t), h = step(0.16, 0.285, t), b = sin((t - 0.28) * 16) * step(0.28, 0.3, t) * (1 - step(0.35, 0.58, t)); return stand(p, to(to(HOME, [-10, 34, -36], a), [SIDE[0], SIDE[1], SIDE[2] + 6 * b], h), one(one(54, 12, a), 176, step(0.2, 0.29, t)), one(1, 6, h), 360 * step(0.14, 0.3, t)); }
+      if (c === 'channel') { const b = sin(T2 * (u - 0.1)); return stand(p, [SIDE[0], SIDE[1], SIDE[2] + 2.6 * b], 104 + 26 * sin(T2 * u * 2), 5 * sin(T2 * u * 2 + 1), 360 * u); } return p; },
+    // ซ่อนหุ่นกับสายของทรงเดิมไว้ก่อน แล้ววาดเอง: สายเป็นเส้นสว่างบางๆ อยู่หลังหุ่น (เดิมเส้นขอบหนากว่าตัวสาย สายจึงกลายเป็นแถบดำ)
+    under(g, i) { if (i.w.at === 'hand') { whole = i.w.st; i.w.st = Object.assign({}, whole, { bar: 1 }); } },
+    draw(g, i) {
+      if (i.w.at !== 'hand') return; i.w.st = whole; const { H, h, w } = i, s = w.st, d = s.doll, P = i.P, c = P.clip, t = P.u * h.natural(c), M = L.model(H, h, w, i.ca, i.sa), b = M.b, Z = L.K[0] * L.BIG * PUP, at = o => [i.x + b[o] * Z, i.y - (b[o + 1] * 0.5 + b[o + 2] * Math.sqrt(3) / 2) * Z];
+      for (let k = 0; k < M.n; k++) if (string(b, k * 32)) { const e = at(k * 32 + 4), q = at(k * 32 + 7), l = Math.hypot(e[0] - q[0], e[1] - q[1]); cord(g, i, line2(e, q, 8, x => Math.sin(x * Math.PI) * Math.min(1.6, l * 0.03)), 1, 1); }
+      const cut = (a0, a1, f0, f1, W) => Math.abs(a1 - a0) + Math.abs(f1 - f0) > 30 && tape(g, i, Array.from({ length: 17 }, (_, n) => i.at(sabre(d, a0 + (a1 - a0) * n / 16, f0 + (f1 - f0) * n / 16, 3))), W, 0.95), f = s.face || 0;
+      if (c === 'combo1' && t > 0.115 && t < 0.24) cut(s.arm, Math.min(190, s.arm + 150 * (1 - step(0.16, 0.24, t))), f, f, 3); else if (c === 'combo3' && t > 0.235 && t < 0.36) cut(s.arm, Math.min(200, s.arm + 170 * (1 - step(0.28, 0.36, t))), f, f, 4.2); else if (c === 'combo2' && t > 0.115 && t < 0.35) cut(90, 90, f, f + 200 * (1 - step(0.3, 0.35, t)), 2.8);
+      if (c === 'combo3' && t > 0.265 && t < 0.42) { const k = (t - 0.265) / 0.155; for (const n of [-1, -0.45, 0.5, 1]) { const q = i.at([d[0] + n * (5 + 9 * k), d[1] + 1, d[2] - 8.4]), z = (4.6 - Math.abs(n) * 1.6) * (0.7 + 0.7 * k); g.globalAlpha = 0.9 * (1 - k); g.beginPath(); g.arc(q[0], q[1] - 3 * k, z, 0, 7); g.lineWidth = 1.6; g.strokeStyle = '#b79a78'; g.stroke(); g.fillStyle = '#fbf0da'; g.fill(); } g.globalAlpha = 1; }
+      L.blit(H, h, g, L.sift(M, (a, o) => !string(a, o)), i.x, i.y, i.S, Z); const near = since(h, c, P.u); if (c === 'cast' && t > 0.2) glint(g, i, i.at(sabre(d, s.arm, f)), 13 * step(0.2, 0.29, t) * (1 - 0.7 * step(0.34, 0.58, t))); else if (c === 'channel') glint(g, i, i.at(sabre(d, s.arm, f)), 5 + 2 * Math.sin(P.u * 25)); else if (near < 0.05) glint(g, i, i.at(sabre(d, s.arm, f)), 12 * (1 - near * 12));
+    } };
+
 })(typeof self !== 'undefined' ? self : globalThis);
