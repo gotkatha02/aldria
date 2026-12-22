@@ -22,9 +22,9 @@
       const lv = Math.max(1, E.gemLevelAt(g, L)), eff = one(M.eff, g.name) * one(M.aura_eff, g.name);
       const blood = M.blood || M.hpcost.has(g.name), pool = g.school ? 'chakra' : 'sp', c = g.sp_cost;
       // rune prices raise both kinds of cost; "less SP" of items and tree helps SP gems only. A main skill pays SP by the second
+      const use = c ? (c.L1 + (c.L20 - c.L1) * (lv - 1) / 19) * one(M.costm, g.name) * Math.max(0.5, 1 - M.cost) : 0, spend = r.spend[g.name];
       const base = pool === 'chakra' ? (g.chakra || 0) * one(M.costm, g.name)
-        : g.role === 'spam' || g.role === 'channel' ? ((r.spend && r.spend[g.name]) || 0) / E.C.MAXSP * spMax(L)
-        : c ? (c.L1 + (c.L20 - c.L1) * (lv - 1) / 19) * one(M.costm, g.name) * Math.max(0.5, 1 - M.cost) : 0;
+        : g.role !== 'spam' && g.role !== 'channel' ? use : spend ? spend / E.C.MAXSP * spMax(L) : use / (g.role === 'spam' ? g.time_s || 1 : 1);
       // paid with HP: chakra by share of HP (ninja.json), SP by the text of the keystone (1 SP = 1 HP) or of the rune
       const k = kit[g.name] = { g, pool, cd: Math.max(0.8, (g.cooldown_s || 4) * one(M.cdm, g.name) * (1 - st.cdr)), dur: g.duration_s || 6, cost: blood ? 0 : base,
         hpCost: !blood ? 0 : pool === 'chakra' ? base * CH.hp_pct_per_chakra / 100 : base * bloodRate(cfg, g, M) / Math.max(1, st.maxHp), m: 1, fx: {} };
@@ -96,7 +96,7 @@
   G.costText = (g, L) => {
     if (g.school) return g.chakra_reserve ? 'จองจักระ ' + g.chakra_reserve : g.chakra ? 'จักระ ' + g.chakra : 'ไม่เสียจักระ';
     if (g.reserve) return 'จอง SP ' + g.reserve + '%';
-    const c = g.sp_cost; if (!c) return 'จ่ายด้วย HP';
+    const c = g.sp_cost; if (!c) return 'HP ' + g.hp_cost + '%';
     const per = g.role === 'channel' ? ' ต่อวิ' : '';
     return 'SP ' + (L ? Math.round(c.L1 + (c.L20 - c.L1) * (Math.max(1, G.E.gemLevelAt(g, L)) - 1) / 19) : c.L1 + '→' + c.L20) + per;
   };
@@ -109,7 +109,7 @@
     if (isMain && !g.school && p.num.kit[g.name]) {
       const k = p.num.kit[g.name], iv = G.mainInterval(p, g), c = k.cost * iv; let keep = 0;
       if (c > 0 && p.auto) for (const s of p.actives) if (!s.school && !(p.cds[s.name] > 1)) keep = Math.max(keep, G.costOf(p, s));
-      if (p.sp - c < Math.min(keep, p.num.pools.sp.usable * 0.5)) { dmg = Math.min(dmg, p.num.basic * iv); const s = statOf(W, 'sp'); s.dry += iv; }
+      if (c > 0 && p.sp - c < Math.min(keep, p.num.pools.sp.usable * 0.5)) { dmg = Math.min(dmg, p.num.basic * iv); const s = statOf(W, 'sp'); s.dry += iv; }
       else { p.sp -= c; statOf(W, 'sp').spent += c; if (k.hpCost > 0) p.hp = Math.max(1, p.hp - p.maxHp * k.hpCost * iv); }
     }
     return useGem(W, p, g, tgt, dmg, isMain);
@@ -142,6 +142,26 @@
     const hold = save[best.pool], slack = p.num.pools[best.pool].max * 0.22;
     if (hold && best.s < 80 && G.energyNow(p, best.pool) - best.cost < hold - slack) return;
     G.cast(W, p, best.g, best.tgt, false);
+  };
+
+  // ------------------------------------------------------------------ ninja kits and the weapon in hand
+  // the weapon types that every one of these gems works with, by group
+  G.weaponsFor = names => G.D.weapons.map(g => [g.group, g.types.filter(t => names.every(n => G.E.gemFitsWeapon(G.GEM.get(n), t, false)))]).filter(g => g[1].length);
+  G.kitWeapons = k => G.weaponsFor(k.main.map(m => m[1]));
+  // what a hero must take up for a gem or a kit's main skill: nothing (it works with the weapon in hand), the strongest
+  // weapon in the bag that fits, or `gift`: a plain pair of daggers of the hero's level
+  const GIFT = 'มีดคู่';
+  G.weaponFor = (pl, names) => {
+    if (names.every(n => G.fits(pl, n))) return null;
+    const sys = G.sys, ok = new Set(G.weaponsFor(names).flatMap(g => g[1])), might = it => { const b = sys.baseStats(it); return ((b.atk || 0) + (b.matk || 0)) / sys.D.tempo[it.type]; };
+    const it = pl.inv.bag.filter(x => x.slot === sys.SLOT.w && ok.has(x.type)).sort((a, b) => might(b) - might(a))[0];
+    return it ? { it } : ok.has(GIFT) ? { gift: GIFT } : null;
+  };
+  // puts a kit on, with a weapon its main skill can use: a main skill that does not fit deals nothing at all
+  G.setKit = (pl, key) => {
+    pl.kit = key; pl.autoBuild = true; const k = G.kitOf(pl), w = k && G.weaponFor(pl, k.main.map(m => m[1]));
+    if (w && w.it) G.sys.equip(pl.inv, w.it.id); else if (w) w.it = G.wear(pl, { slot: G.sys.SLOT.w, type: w.gift, lv: pl.level, rar: 0 });
+    G.autoBuild(pl); return w;
   };
 
   // ------------------------------------------------------------------ heals and shields

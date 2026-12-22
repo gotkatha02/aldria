@@ -45,7 +45,7 @@ def gem_out(g):
         reach_th=g['reach_th'], power=g['power'], element=g['element'], shape_th=g['shape_th'], hits=g.get('hits', 1),
         time_s=g['time_s'], cooldown_s=g['cooldown_s'], duration_s=g['duration_s'], lvl=g['gem_level_req']['L1'],
         desc=g['description'], special=g['special'], tags=g['tags'], damage=dmg, dot=g.get('dot'),
-        sp_cost=g.get('sp_cost'), reserve=g.get('sp_reserve_pct', 0),
+        sp_cost=g.get('sp_cost'), reserve=g.get('sp_reserve_pct', 0), hp_cost=g.get('hp_cost_pct', 0),
         effects=[dict(label=f['label'], L1=f['L1'], L20=f['L20']) for f in g.get('effects', [])],
         cc=[c['status'] for c in g.get('cc', [])],
         ccv=[[c['status'], c['value'], c['chance']] for c in g.get('cc', [])],

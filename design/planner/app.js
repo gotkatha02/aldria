@@ -173,6 +173,7 @@
     if (g.cooldown_s) parts.push(`คูลดาวน์ ${g.cooldown_s} วิ`);
     if (g.sp_cost) parts.push(`SP ${g.sp_cost.L1}→${g.sp_cost.L20}`);
     if (g.reserve) parts.push(`จอง SP ${g.reserve}%`);
+    if (g.hp_cost) parts.push(`HP ${g.hp_cost}%`);
     if (g.school) parts.push(g.chakra_reserve ? `จองจักระ ${g.chakra_reserve}` : g.chakra ? `จักระ ${g.chakra}` : 'ไม่เสียจักระ');
     if (g.damage) parts.push(`${g.damage.L1}→${g.damage.L20}% ${g.power} ${g.damage.kind}`);
     for (const f of g.effects) parts.push(`${f.label} ${f.L1}→${f.L20}`);

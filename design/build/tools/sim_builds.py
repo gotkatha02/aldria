@@ -459,6 +459,17 @@ def finish(M, build):
     return M
 
 
+# ------------------------------------------------------------------ the chakra bar
+# SP bonuses of items, tree and runes do nothing for it
+def chakra_pool(M, names):
+    return CHAKRA['max'] - sum(BY[n].get('chakra_reserve', 0) for n in names if n not in M.hpcost and not M.blood)
+
+
+def chakra_regen(M):
+    """Per second in a fight: its own regen, and the hits of the main attack (in the game it swings on while skills are cast)."""
+    return CHAKRA['regen'] + CHAKRA['regen_per_level'] * LEVEL + CHAKRA['main_attack_per_s']
+
+
 # ------------------------------------------------------------------ event simulation
 class FullSim:
     def __init__(self, names, pack, unlimited, M=None):
@@ -471,11 +482,8 @@ class FullSim:
         self.maxsp = MAXSP * (1 + M.sp) * (1 - res)
         self.sp = self.maxsp
         self.regen = MAXSP * (1 + M.sp) * REGEN * (1 + M.regen)
-        # the second bar: ninja gems pay chakra. SP bonuses of items, tree and runes do nothing for it
-        self.maxch = CHAKRA['max'] - sum(g.get('chakra_reserve', 0) for g in self.g if g['name'] not in M.hpcost and not M.blood)
-        self.ch = self.maxch
-        # own regen, and the hits of the main attack: in the game it swings on while skills are cast
-        self.chregen = CHAKRA['regen'] + CHAKRA['regen_per_level'] * LEVEL + CHAKRA['main_attack_per_s']
+        self.ch = self.maxch = chakra_pool(M, names)                 # the second bar: ninja gems pay chakra
+        self.chregen = chakra_regen(M)
         self.cd = {g['name']: 0.0 for g in self.g}
         self.buffs, self.minions = [], []
         self.dmg = 0.0
@@ -946,6 +954,7 @@ class Fast:
         self.base = {}
         self.main, self.reserve = {}, sum(BY[n].get('sp_reserve_pct', 0) for n in self.names
                                           if BY[n]['role'] == 'aura') / 100
+        self.ninja = [n for n in self.names if BY[n].get('chakra_cost')]        # the skills that draw on the chakra bar
         M0 = make_mods(build)
         for pack in (False, True):
             s = FullSim(self.names, pack, True, M0)
@@ -975,7 +984,7 @@ class Fast:
         d0, rec = self.base[pack]
         x = 1 if pack else 0
         buffs = 1 + self.aura_gain[pack] * (M.aura_all - 1)
-        tot = 0.0
+        tot = by_chakra = 0.0
         for key, r in rec.items():
             amt = r.get('dmg', 0)
             if not amt:
@@ -1016,11 +1025,20 @@ class Fast:
                     f *= 1 + M.aura['spd_all'] + (M.aura['spd_matk'] if g['power'] == 'MATK' else M.aura['spd_atk'])
                 else:
                     f *= 1 + M.aura['cdr'] * 0.8
-            tot += amt / FIGHT * f * (1 if aura else buffs)
+            amt = amt / FIGHT * f * (1 if aura else buffs)
+            tot += amt
+            if name in self.ninja and not aura:
+                by_chakra += amt
         for share, pk, up in M.procs:
             c = BASE_CRIT + M.aura['crit']
             cf = (1 + c * (0.5 + (0 if M.overload else M.aura['critdmg']))) / (1 + BASE_CRIT * 0.5)
             tot += share * DMAIN * (pk if pack else up) * (1 + M.inc_all) * cf * M.selfm[x]
+        if sp_limited and self.ninja and not M.blood:
+            # chakra asked for but not coming in: those skills are used less often, and the free main attack makes up for
+            # a quarter of them (measured on the ninja kits with FullSim)
+            need, have = self.chakra_need(M, pack), chakra_pool(M, self.names) / FIGHT + chakra_regen(M)
+            if need > have:
+                tot -= by_chakra * (1 - have / need) * 0.75
         if sp_limited and not M.blood:
             # the SP that comes in pays for the cooldown skills first; the main skill waits when it runs out
             # (10% stays unused: with SP near zero the big skills are not ready when their cooldown ends)
@@ -1043,6 +1061,11 @@ class Fast:
                 spd = (1 + M.aura['cdr'] * 0.8) / M.cdm[key]
             need[key == self.main[pack]] += r['sp'] / FIGHT * M.costm[key] * spd * max(0.5, 1 - M.cost)
         return need
+
+    def chakra_need(self, M, pack):
+        rec = self.base[pack][1]
+        return sum(rec[n]['ch'] / FIGHT * M.costm[n] * (1 + M.aura['cdr'] * 0.8) / M.cdm[n]
+                   for n in self.ninja if n in rec and rec[n].get('ch') and n not in M.hpcost)
 
     def main_share(self, pack):
         d0, rec = self.base[pack]

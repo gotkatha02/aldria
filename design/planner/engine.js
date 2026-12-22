@@ -494,9 +494,8 @@
       speed(g, f) {
         return 1 + (f.spd_all || 0) + (g.power === 'ATK' ? (f.spd_atk || 0) + (f.spd_atk_min || 0) : (f.spd_matk || 0));
       }
-      cost(g) {
+      price(g) {                                       // before the blood keystone and the blood rune, which pay with HP
         const M = this.M;
-        if (M.blood || M.hpcost.has(g.name)) return 0;
         if (g.school) return Math.min(this.maxch, (g.chakra || 0) * M.one(M.costm, g.name));
         const c = g.sp_cost;
         return c ? c.L20 * M.one(M.costm, g.name) * Math.max(0.5, 1 - M.cost) : 0;
@@ -542,10 +541,11 @@
         return false;
       }
       has(g) { return this.unlimited || (g.school ? this.ch : this.sp) >= this.cost(g); }
+      cost(g) { return this.M.blood || this.M.hpcost.has(g.name) ? 0 : this.price(g); }
       pay(g, share) {
-        const c = this.cost(g) * (share == null ? 1 : share);
+        const k = share == null ? 1 : share, c = this.cost(g) * k;
         if (g.school) this.ch -= c; else this.sp -= c;
-        this.spent.set(g.name, (this.spent.get(g.name) || 0) + c);
+        this.spent.set(g.name, (this.spent.get(g.name) || 0) + this.price(g) * k);
       }
       ready(g) { return this.cd.get(g.name) <= 0 && this.has(g); }
       use(g, cd) { this.pay(g); this.cd.set(g.name, cd * this.M.one(this.M.cdm, g.name)); }
@@ -677,7 +677,7 @@
       };
       return { main: build.main, st_u, pk_u, st_b, pk_b, starve: Math.max(s1, s2), M,
                share_st: share(simSt), share_pk: share(simPk), share_u: share(simU),
-               // SP or chakra per second each gem asks for when used on cooldown (level 96 numbers)
+               // SP or chakra per second each gem asks for when used on cooldown (level 96 numbers, also when HP pays it)
                spend: Object.assign(perSec(simV), perSec(simU)), notes: M.notes };
     }
 
