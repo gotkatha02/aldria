@@ -19,16 +19,18 @@
   // มือว่าง (ข้างที่ไม่ได้ถืออาวุธ) อยู่ตรงไหนบนจอ
   const palm = i => i.h.pup.pr(i.P.ra[i.h.w.main === 'l' ? 1 : 0][2]);
   const mid = i => { const R = i.h.pup.R; return (R.hz + R.lz * 0.6) * R.ca - (R.hx + R.lx * 0.6) * R.sa; };      // ความลึกของกลางลำตัว มือที่อยู่หลังตัวไม่ต้องวาดแสง
+  // มือว่างโผล่พ้นตัวแค่ไหน 0-1: อยู่หลังตัวแล้วค่อยๆ จาง ไม่ดับวูบ
+  const seen = (i, p) => Math.max(step(-6, 1, p[2] - mid(i)), step(17, 26, Math.abs(p[0])));
   // ดาวเวทเล็กเหนือฝ่ามือว่าง  k = ขนาด
-  const mote = (g, i, c, k, up) => { const p = palm(i); if (p[2] < mid(i) - 2 && Math.abs(p[0]) < 24) return null; const w = i.P.u * TAU, q = [p[0], p[1] - (up || 9) - sin(w) * 0.9]; bloom(g, q, 7.6 * k, c, 0.8); spark(g, q[0], q[1], (4.2 + 0.5 * sin(w * 2)) * k, CREAM, mix(c, INK, 0.55), 0.3 * sin(w)); return q; };
+  const mote = (g, i, c, k, up) => { const p = palm(i), v = seen(i, p); if (v < 0.03) return; g.globalAlpha = v; const w = i.P.u * TAU, q = [p[0], p[1] - (up || 9) - sin(w) * 0.9]; bloom(g, q, 7.6 * k, c, 0.8); spark(g, q[0], q[1], (4.2 + 0.5 * sin(w * 2)) * k, CREAM, mix(c, INK, 0.55), 0.3 * sin(w)); g.globalAlpha = 1; };
   // หางแสงตามมือว่างที่วนเป็นวง  r = รัศมีวง  ปลายหางจางและเรียวลง
-  const swirl = (g, i, c, r, span) => { const p = palm(i); if (p[2] < mid(i) - 2 && Math.abs(p[0]) < 24) return; const w = i.P.u * TAU, o = [p[0] - cos(w) * 2, p[1] - 9 - r * 0.3 + sin(w) * 2], n = 12; g.lineCap = 'round'; for (const [k, e] of [[1.7, mix(c, INK, 0.5)], [0, pale(c, 0.78)]]) for (let j = 0; j < n; j++) { const a = -w - (span || 4.2) * (1 - j / n), b = a + (span || 4.2) / n, t = (j + 1) / n; g.lineWidth = 0.6 + 2.2 * t + k; g.strokeStyle = fade(e, 0.25 + 0.75 * t); g.beginPath(); g.ellipse(o[0], o[1], r, r * 0.72, -0.35, -a, -b, true); g.stroke(); } spark(g, o[0] + cos(-w) * r, o[1] - sin(-w) * r * 0.72, 3.6, CREAM, mix(c, INK, 0.55), w); };
+  const swirl = (g, i, c, r, span) => { const p = palm(i), v = seen(i, p); if (v < 0.03) return; g.globalAlpha = v; const w = i.P.u * TAU, o = [p[0] - cos(w) * 2, p[1] - 9 - r * 0.3 + sin(w) * 2], n = 12; g.lineCap = 'round'; for (const [k, e] of [[1.7, mix(c, INK, 0.5)], [0, pale(c, 0.78)]]) for (let j = 0; j < n; j++) { const a = -w - (span || 4.2) * (1 - j / n), b = a + (span || 4.2) / n, t = (j + 1) / n; g.lineWidth = 0.6 + 2.2 * t + k; g.strokeStyle = fade(e, 0.25 + 0.75 * t); g.beginPath(); g.ellipse(o[0], o[1], r, r * 0.72, -0.35, -a, -b, true); g.stroke(); } spark(g, o[0] + cos(-w) * r, o[1] - sin(-w) * r * 0.72, 3.6, CREAM, mix(c, INK, 0.55), w); g.globalAlpha = 1; };
   // อักขระสมมุติ 5 ตัว (เพชร จันทร์เสี้ยว ก้นหอย ตะวัน สามเหลี่ยม)   วงเวท: สองวงกับดาวหกแฉกหมุนสวนกัน
   const curve = (n, f) => { const o = []; for (let j = 0; j <= n; j++) o.push(...f(j / n)); return o; }, RUNES = [
     [[0, -1, 0.72, 0, 0, 1, -0.72, 0, 0, -1], [0, -0.12, 0, 0.12]], [curve(9, t => { const a = 0.9 + t * 4.5; return [cos(a), sin(a)]; }).concat(curve(7, t => { const a = 5.1 - t * 3.9; return [0.38 + 0.62 * cos(a), 0.62 * sin(a)]; }))],
     [curve(14, t => { const a = t * 9.6; return [t * cos(a), t * sin(a)]; })], [curve(10, t => [0.46 * cos(t * TAU), 0.46 * sin(t * TAU)]), [0, -1, 0, -0.8], [0, 0.8, 0, 1], [-1, 0, -0.8, 0], [0.8, 0, 1, 0]], [[0, -0.95, 0.9, 0.7, -0.9, 0.7, 0, -0.95], [0, 0.02, 0, 0.26]]];
-  const rune = (g, x, y, s, n, c, line, a) => { g.lineCap = g.lineJoin = 'round'; g.globalAlpha = a; g.beginPath(); for (const q of RUNES[n % 5]) for (let j = 0; j < q.length; j += 2) g[j ? 'lineTo' : 'moveTo'](x + q[j] * s, y + q[j + 1] * s); g.lineWidth = s * 0.3 + 2.4; g.strokeStyle = line; g.stroke(); g.lineWidth = s * 0.3 + 0.5; g.strokeStyle = c; g.stroke(); g.globalAlpha = 1; };
-  const sigil = (g, p, r, rot, c, a) => { const ln = mix(c, INK, 0.5), hi = pale(c, 0.75); g.lineJoin = 'round'; g.globalAlpha = a; disc(g, p[0], p[1], r, fade(pale(c, 0.5), 0.34)); const d = () => { g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.moveTo(p[0] + r * 0.76, p[1]); g.arc(p[0], p[1], r * 0.76, 0, 7); for (const s of [0, PI]) for (let j = 0; j < 4; j++) { const q = -rot + s + j * TAU / 3; g[j ? 'lineTo' : 'moveTo'](p[0] + cos(q) * r * 0.76, p[1] + sin(q) * r * 0.76); } for (let j = 0; j < 8; j++) { const q = rot + j * TAU / 8; g.moveTo(p[0] + cos(q) * r * 0.8, p[1] + sin(q) * r * 0.8); g.lineTo(p[0] + cos(q) * r * 0.96, p[1] + sin(q) * r * 0.96); } }; d(); g.lineWidth = 2.7; g.strokeStyle = ln; g.stroke(); d(); g.lineWidth = 1.15; g.strokeStyle = hi; g.stroke(); g.globalAlpha = 1; };
+  const rune = (g, x, y, s, n, c, line, a) => { g.lineCap = g.lineJoin = 'round'; const A = g.globalAlpha; g.globalAlpha = A * a; g.beginPath(); for (const q of RUNES[n % 5]) for (let j = 0; j < q.length; j += 2) g[j ? 'lineTo' : 'moveTo'](x + q[j] * s, y + q[j + 1] * s); g.lineWidth = s * 0.3 + 2.4; g.strokeStyle = line; g.stroke(); g.lineWidth = s * 0.3 + 0.5; g.strokeStyle = c; g.stroke(); g.globalAlpha = A; };
+  const sigil = (g, p, r, rot, c, a) => { const ln = mix(c, INK, 0.5), hi = pale(c, 0.75); g.lineJoin = 'round'; const A = g.globalAlpha; g.globalAlpha = A * a; disc(g, p[0], p[1], r, fade(pale(c, 0.5), 0.34)); const d = () => { g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.moveTo(p[0] + r * 0.76, p[1]); g.arc(p[0], p[1], r * 0.76, 0, 7); for (const s of [0, PI]) for (let j = 0; j < 4; j++) { const q = -rot + s + j * TAU / 3; g[j ? 'lineTo' : 'moveTo'](p[0] + cos(q) * r * 0.76, p[1] + sin(q) * r * 0.76); } for (let j = 0; j < 8; j++) { const q = rot + j * TAU / 8; g.moveTo(p[0] + cos(q) * r * 0.8, p[1] + sin(q) * r * 0.8); g.lineTo(p[0] + cos(q) * r * 0.96, p[1] + sin(q) * r * 0.96); } }; d(); g.lineWidth = 2.7; g.strokeStyle = ln; g.stroke(); d(); g.lineWidth = 1.15; g.strokeStyle = hi; g.stroke(); g.globalAlpha = A; };
   // เปลวไฟสามชั้น: ขอบ ตัว ไส้   p = โคน  h สูง  w กว้างครึ่ง  lean = เอียง (เรเดียน)  bend = ปลายลู่ (-1 ถึง 1)  t = จังหวะไหว (วนครบเมื่อเพิ่ม TAU)  C = [เส้น ขอบ ตัว ไส้ ไส้ใน]
   const fire = (g, p, h, w, lean, bend, t, C) => {
     const ca = cos(lean), sa = sin(lean), at = (a, b) => { b += bend * h * 0.62 * Math.pow(Math.max(0, a / h), 1.7); return [p[0] + b * ca + a * sa, p[1] + b * sa - a * ca]; };
@@ -198,12 +200,13 @@
         // ตัวอักษรลอยขึ้นจากหน้ากระดาษ
         const m = k > 0.4 ? 4 : 2; for (let j = 0; j < m; j++) { const t = (u * (/channel|cast/.test(n) ? 2 : 1) + j / m) % 1, p = i.on(1.5, -5 - (13 + 7 * k) * t, ((j * 2 + 1) / m - 1) * 8 + 1.6 * sin(t * 5 + j * 2)); rune(g, p[0], p[1], 2.8 + 0.9 * k, j, pale(c, 0.5), ln, clamp(sin(t * PI) * 1.6, 0, 1)); }
       }
-      const h = palm(i); if (h[2] < mid(i) - 2 && Math.abs(h[0]) < 24) return; const o = [h[0], h[1] - 9];
+      const h = palm(i), v = seen(i, h); if (v < 0.03) return; const o = [h[0], h[1] - 9]; g.globalAlpha = v;
       // มือขวา: ตั้งท่า = เขียนวงทีละนิด   ร่าย = วงเวทเต็มวง   คอมโบ 2 = ริบบิ้นตามมือแล้วเป็นวง
       if (n === 'ready') { const t = step(0, 0.7, u), f = 1 - step(0.82, 1, u), w = -PI / 2 + t * TAU; o[1] -= 3; for (const [q, e] of [[3.4, ln], [1.5, pale(c, 0.75)]]) ring(g, o, 6.4, 6.4, q, fade(e, f), 0, -PI / 2, w); if (t > 0.6) rune(g, o[0], o[1], 2.6, 0, pale(c, 0.7), ln, f * step(0.6, 1, t)); if (t < 0.99) spark(g, o[0] + cos(w) * 6.4, o[1] + sin(w) * 6.4, 3.6, CREAM, ln, u * 6); }
       else if (/channel|cast/.test(n)) { const r = n === 'cast' ? lerp(2, 15, step(0.36, 0.52, u)) : 12.5; if (r > 3) { bloom(g, o, r * 1.3, c, 0.5); sigil(g, o, r, u * TAU / (n === 'cast' ? 3 : 1), c, 1); } }
       else if (n === 'combo2') { const R = i.P.R; if (u > 0.18 && u < 0.66) ribbon(g, trace(i, 0.34, 16), 3.6, c, -3); if (u > 0.36) { const t = step(0.36, 0.5, u); sigil(g, i.h.pup.pr([-37 + R.hx, -67 + R.drop + R.dip, 3 + R.hz + R.lz]), lerp(6, 16, t), u * 3, c, 1 - step(0.82, 0.98, u)); } }
       else if (n === 'combo1' && u < 0.86) { const t = step(0.3, 0.42, u); sigil(g, [o[0], o[1] + (t ? 7 : 0)], lerp(5, 11, t), u * 5, c, 1 - step(0.7, 0.85, u)); }
+      g.globalAlpha = 1;
     } };
 
   // ==== ตะเกียง: ผู้นำทางดวงวิญญาณ ชูตะเกียงสูงข้างหัวส่องทาง ตัวโคมแกว่งตามหลังมือเหมือนลูกตุ้มจริง
@@ -229,9 +232,9 @@
       [ // กอดโคมไว้ต่ำ แล้วเหวี่ยงขึ้นชูสุดแขน ตัวเหยียดขึ้นทั้งตัว
         { t: 0.17500000000000002, R: [44, -44, 16], D: [60, 10], L: [6, -40, 16], feet: 'close', lean: 22, z: -15, y: -1, tw: -10, st: { fw: 0.2, sd: -0.1, lit: 0 } },
         { t: 0.07, R: [50, 0, 22], D: [46, 24], L: [-60, -20, 22], feet: 'close', lean: 6, z: -7, y: 2, tw: 0, s: 1, st: { fw: -0.7, sd: 0, lit: 1 }, cape: 30 },
-        { t: 0.05, R: [54, 26, 23], D: [48, 36], L: [-84, -24, 25], feet: 'close', lean: 0, z: -3, y: 3, tw: 2, s: 1, fx: 'ghosts', st: { fw: -0.6, sd: 0.1, lit: 2 }, cape: 44 },
-        { t: 0.1, R: [96, 62, 28], D: [112, 58], L: [-96, -30, 26], feet: 'air', lean: -8, z: -1, air: 6, tw: -12, st: { fw: -0.4, sd: 0.7, lit: 2.4 }, cape: 56 },
-        { t: 0.3, R: [98, 60, 28], D: [114, 58], L: [-94, -26, 26], feet: 'close', lean: -5, z: -1.6, tw: -12, st: { fw: 0.1, sd: -0.15, lit: 1.8 }, cape: 38 }]],
+        { t: 0.05, R: [44, 18, 23], D: [38, 30], L: [-84, -24, 25], feet: 'close', lean: 3, z: -4, y: 3, tw: 4, s: 1, fx: 'ghosts', st: { fw: -0.35, sd: 0.1, lit: 2 }, cape: 44 },
+        { t: 0.1, R: [116, 54, 28.4], D: [146, 46], L: [-96, -30, 26], feet: 'air', lean: -8, z: -1, air: 6, tw: -12, st: { fw: -0.4, sd: 0.7, lit: 2.4 }, cape: 56 },
+        { t: 0.3, R: [118, 51, 28.4], D: [148, 45], L: [-94, -26, 26], feet: 'close', lean: -5, z: -1.6, tw: -12, st: { fw: 0.1, sd: -0.15, lit: 1.8 }, cape: 38 }]],
     cast: [
       { t: 0.14, R: [56, -34, 15], D: [70, 30], L: [10, -30, 16], feet: 'close', lean: 20, z: -14, y: -1, tw: -10, st: { fw: 0.15, sd: 0, lit: 0 } },
       { t: 0.1, R: [104, 14, 26], D: [116, 30], L: [-60, -8, 24], feet: 'wide', lean: 0, z: -6, yaw: -20, tw: -16, s: 1, st: { fw: -0.2, sd: -0.7, lit: 1.6 }, cape: 34 },
@@ -243,7 +246,8 @@
     hold: { p: [18, -9, 9], D: [130, 38, 0], b: 4 },
     pose(p, i) {
       const w = i.u * TAU, n = i.name; if (/ready|channel/.test(n)) { const k = n === 'channel' ? 3 : 1.8; p.v[34] += k * sin(w); p.v[36] += k * cos(w); }
-      if (/walk|run|idle|ready/.test(n)) { const k = n === 'run' ? 1 : 0; p.st = Object.assign({}, p.st, n === 'idle' ? { fw: 0.1 * sin(w), sd: 0.06 * cos(w) } : n === 'ready' ? { fw: 0.12 * sin(w), sd: 0.16 * sin(w + 1) } : { fw: -0.15 - 0.5 * k + (0.32 - 0.1 * k) * sin(w * 2 + 0.6), sd: 0.2 * sin(w) }); } if (n === 'idle') { p.v[28] = 15.5; p.v[29] = -1 + 0.4 * sin(w); p.v[30] = -11 + 0.5 * cos(w); p.q = aimQ(104, 52 + 2 * sin(w)); } room(p, i, 16, n === 'combo2' ? 62 : /cast|channel|combo/.test(n) ? 52 : 40);
+      if (/walk|run|idle|ready/.test(n)) { const k = n === 'run' ? 1 : 0; p.st = Object.assign({}, p.st, n === 'idle' ? { fw: 0.1 * sin(w), sd: 0.06 * cos(w) } : n === 'ready' ? { fw: 0.12 * sin(w), sd: 0.16 * sin(w + 1) } : { fw: -0.15 - 0.5 * k + (0.32 - 0.1 * k) * sin(w * 2 + 0.6), sd: 0.2 * sin(w) }); } if (n === 'idle') { p.v[28] = 15.5; p.v[29] = -1 + 0.4 * sin(w); p.v[30] = -11 + 0.5 * cos(w); p.q = aimQ(104, 52 + 2 * sin(w)); } room(p, i, 16, n === 'combo2' ? 62 : /cast|channel|combo/.test(n) ? 52 : 40); const V = V3, W = p.st.whip, c = V.unit([p.st.sd || 0, p.st.fw || 0, -1]); if (W) W[W.length - 1] = V.add(V.mul(V.col(V.mq(p.q), 2), 15), V.mul(c, 11));      // เวทออกจากตัวโคม ไม่ใช่ปลายก้าน
+   
     },
     over(P, w) { if (!w.far && w.at !== 'ground') { w.far = 1; w.st = Object.assign({}, w.st, { hang: [w.st.sd || 0, w.st.fw || 0] }); } return 0; },
     // ดวงไฟวิญญาณโคจรรอบใต้โคม ครึ่งหลังวาดก่อนโคม ครึ่งหน้าวาดทับ   ตอนรวมพลังแสงหรี่ลงก่อนจ้า
@@ -251,7 +255,7 @@
     souls(g, i, p, k, side) { const c = tint(i), w = i.P.u * TAU, n = i.P.clip, C = [mix(c, INK, 0.6), mix(c, '#ffffff', 0.1), pale(c, 0.55), CREAM, '#ffffff'], m = k > 0.5 ? 3 : /ready|channel|cast|combo/.test(n) ? 2 : 0; for (let j = 0; j < m; j++) { const a = w + j * TAU / m, r = 18 + 4 * k, s = 0.8 + 0.22 * sin(a); if (sin(a) * side >= 0) fire(g, [p[0] + cos(a) * r, p[1] + 9 + sin(a) * r * 0.4], 8.4 * s, 2.8 * s, 0, sin(a) * 0.7, w * 2 + j * 2, C); } return C; },
     draw(g, i) {
       const k = lit(i), c = tint(i), p = lamp(i), w = i.P.u * TAU, n = i.P.clip, C = K.lantern.souls(g, i, p, k, 1);
-      const h = palm(i); if (/ready|channel|cast/.test(n) && (h[2] > mid(i) - 2 || Math.abs(h[0]) > 24)) { const s = n === 'cast' ? lerp(0.5, 1.5, step(0.4, 0.55, i.P.u)) : n === 'ready' ? 0.95 : 1.3; bloom(g, [h[0], h[1] - 11 * s], 9 * s, c, 0.6); fire(g, [h[0], h[1] - 6], 12 * s, 3.9 * s, 0, 0.3 * sin(w), w * 2, C); }
+      const h = palm(i), v = seen(i, h); if (/ready|channel|cast/.test(n) && v > 0.03) { g.globalAlpha = v; const s = n === 'cast' ? lerp(0.5, 1.5, step(0.4, 0.55, i.P.u)) : n === 'ready' ? 0.95 : 1.3; bloom(g, [h[0], h[1] - 11 * s], 9 * s, c, 0.6); fire(g, [h[0], h[1] - 6], 12 * s, 3.9 * s, 0, 0.3 * sin(w), w * 2, C); g.globalAlpha = 1; }
     } };
 
   // ==== กระดิ่งวิญญาณ: หมอผี ถือกระดิ่งต่ำข้างตัวปากเอียงออก มืออีกข้างคีบยันต์หน้าอก  ดังทีไรมีวงคลื่นสองวง
@@ -299,7 +303,7 @@
     draw(g, i) {
       const n = i.P.clip, u = i.P.u, c = tint(i), p = i.on(15), s = since(i), T = s < 0 ? -1 : s / (n === 'combo3' || n === 'cast' ? 0.34 : 0.2); if (T >= 0 && T < 1) wave(g, p, 13, n === 'combo3' || n === 'cast' ? 38 : 30, T, c);
       if (n === 'channel') for (const d of [0, 0.5]) wave(g, p, 13, 34, (u * 2 + d) % 1, c); if (n === 'ready' && u < 0.5) { g.globalAlpha = 0.65; wave(g, p, 17, 28, u / 0.5, c); g.globalAlpha = 1; } if (n === 'cast' && u > 0.72) wave(g, p, 13, 34, (u - 0.72) / 0.3, c);
-      const h = palm(i); if (!/ready|channel|cast/.test(n) || h[2] < mid(i) - 2 && Math.abs(h[0]) < 24) return; const k = n === 'ready' ? 0 : n === 'channel' ? 1 : step(0.4, 0.54, u); if (k) bloom(g, [h[0], h[1] - 11], 13 * k, c, 0.75); charm(g, h[0], h[1] - 8 - 4 * k, 1 + 0.35 * k, 0.12 * sin(u * TAU) + 0.1, c, 3, k);
+      const h = palm(i), v = seen(i, h); if (!/ready|channel|cast/.test(n) || v < 0.03) return; g.globalAlpha = v; const k = n === 'ready' ? 0 : n === 'channel' ? 1 : step(0.4, 0.54, u); if (k) bloom(g, [h[0], h[1] - 11], 13 * k, c, 0.75); charm(g, h[0], h[1] - 8 - 4 * k, 1 + 0.35 * k, 0.12 * sin(u * TAU) + 0.1, c, 3, k); g.globalAlpha = 1;
     } };
 
   // ==== เครื่องดนตรี: ร็อกสตาร์ สะพายเฉียงหน้าท้อง คอชี้เฉียงขึ้นออกนอกตัว มือดีดขยับข้ามสายจริงทุกท่า ตัวเครื่องไม่ขยับตามมือ
@@ -378,7 +382,7 @@
   const palTone = (i, m) => { const p = i.h.pal, n = m * 16 + 4; return '#' + [0, 1, 2].map(k => p[n + k].toString(16).padStart(2, '0')).join(''); };
   const fuel = i => { const k = blaze(i.h); if (!k.own) return NAT; const d = k.d === undefined ? tint(i) : palTone(i, k.d), e = k.i === undefined ? tint(i) : palTone(i, k.i); return [mix(d, INK, 0.72), mix(d, '#3a0c1c', 0.2), mix(d, e, 0.3), mix(e, d, 0.12), pale(e, 0.65)]; };
   // ลมที่เปลวไฟเจอ (หน่วยจอ): เดินวิ่ง = สวนทางที่ไป   ท่าโจมตี = สวนทางหัวคบเพลิงที่กำลังเหวี่ยง   พ่นไฟ = ลมปากพัดไปข้างหน้า
-  const draft = i => { const P = i.P, R = i.h.pup.R, n = P.clip; if (/walk|run/.test(n)) { const s = 0.36 * (i.w.st.wind || 0.8); return [-s * R.sa, s * R.ca * L.M.TILT]; } if (!/combo|cast/.test(n)) return [0, 0]; const h = i.h, T = h.natural(n), d = 0.03 / T, Q = L.poseOf(i.H, h, h.clip, Math.max(0, P.u - d), true), at = q => h.pup.pr(L.reach(i.H, h, q.W[0]).tip), a = at(P), b = at(Q), v = [(b[0] - a[0]) / 0.03, (b[1] - a[1]) / 0.03], m = Math.hypot(...v), k = m ? Math.min(1.7, m * 0.0022) / m : 0, f = since(i) >= 0 ? 1.4 * (i.w.st.blow || 0) : 0; return [v[0] * k + f * R.sa, v[1] * k + f * R.ca * L.M.TILT]; };
+  const draft = i => { const P = i.P, R = i.h.pup.R, n = P.clip; if (/walk|run/.test(n)) { const s = 0.36 * (i.w.st.wind || 0.8); return [-s * R.sa, s * R.ca * L.M.TILT]; } if (!/combo|cast/.test(n)) return [0, 0]; const h = i.h, T = h.natural(n), d = 0.03 / T, Q = L.poseOf(i.H, h, h.clip, Math.max(0, P.u - d), true), at = q => h.pup.pr(L.reach(i.H, h, q.W[0]).tip), a = at(P), b = at(Q), v = [(b[0] - a[0]) / 0.03, (b[1] - a[1]) / 0.03], m = Math.hypot(...v), k = m ? Math.min(1.7, m * 0.0022) / m * (n === 'cast' ? 0.35 : 1) : 0, f = since(i) >= 0 ? 1.4 * (i.w.st.blow || 0) : 0; return [v[0] * k + f * R.sa, v[1] * k + f * R.ca * L.M.TILT]; };
   K.torch = { size: 1.14,
     ready: [
       { t: 0.2, R: [100, -10, 26], D: [116, 50], L: [-42, 4, 22], lean: 4, z: -5.6, yaw: -16, tw: -10, st: { heat: 1 } },
@@ -397,9 +401,9 @@
         { t: 0.1, R: [6, -22, 21.8], D: [4, 24], L: [-110, -18, 26], feet: 'lungeR', lean: 18, z: -8.8, y: 3, tw: 15, st: { heat: 1.2, blow: 1.15 }, cape: 46 },
         { t: 0.16, R: [16, -20, 21.4], D: [20, 34], L: [-98, -18, 25], feet: 'lungeR', lean: 13, z: -8, y: 3, tw: 10, st: { heat: 1, blow: 0.1 }, cape: 30 }],
       [ // กระโดดชูสุดแขน แล้วทิ้งเข่าปักไฟลงพื้น
-        { t: 0.108, R: [74, 40, 24], D: [92, 70], L: [-40, 10, 22], feet: 'close', lean: -4, z: -4, tw: -20, st: { heat: 1.1 } },
-        { t: 0.156, R: [66, 66, 27], D: [120, 82], L: [-70, 20, 26], feet: 'air', lean: -13, z: -1, air: 12, tw: -22, st: { heat: 1.4 }, cape: 54 },
-        { t: 0.05, R: [16, 14, 21], D: [10, 30], L: [-92, 0, 26], feet: 'air', lean: 12, z: -6, air: 5, tw: 0, s: 1, st: { heat: 1.5 } },
+        { t: 0.108, R: [104, 0, 25.6], D: [118, 40], L: [-40, 4, 22], feet: 'lungeL', lean: 2, z: -4, tw: -20, st: { heat: 1.1 } },
+        { t: 0.156, R: [66, 66, 27], D: [120, 82], L: [-70, 20, 26], feet: 'pass_', lean: -13, z: -1, air: 12, tw: -22, st: { heat: 1.4 }, cape: 54 },
+        { t: 0.05, R: [16, 14, 21], D: [10, 30], L: [-92, 0, 26], feet: 'lungeR', lean: 12, z: -6, air: 5, tw: 0, s: 1, st: { heat: 1.5 } },
         { t: 0.06, R: [8, -32, 21.4], D: [6, -34], L: [-112, 10, 26], feet: 'kneel', lean: 26, z: -18, y: 4, tw: 14, s: 1, fx: 'firewall', st: { heat: 1.9 }, cape: 60 },
         { t: 0.216, R: [8, -34, 21], D: [8, -32], L: [-114, 16, 26], feet: 'kneel', lean: 23, z: -17.4, y: 4, tw: 14, st: { heat: 1.6 }, cape: 40 }]],
     cast: [
@@ -426,6 +430,6 @@
       // สะเก็ดไฟปลิวจากปลายเปลว
       const m = f > 1.2 ? 6 : 4, L1 = k.len ? k.len * z * f * 0.8 : 14; for (let j = 0; j < m; j++) { const q = (u * (loop ? 1 : 2) + j / m) % 1, x = p[0] + sin(j * 2.4) * 5 + 3 * sin(q * 7 + j) + W[0] * (L1 + 26 * q), y = p[1] - L1 * (1 - 0.6 * Math.min(1, v)) - (18 + 6 * f) * q + W[1] * 16 * q, e = (2 - 1.3 * q) * (0.8 + 0.25 * f); g.globalAlpha = sin(PI * Math.min(1, q * 1.1)); g.fillStyle = q < 0.45 ? C[3] : C[2]; g.beginPath(); g.moveTo(x, y - e * 1.3); g.lineTo(x + e * 0.8, y); g.lineTo(x, y + e * 1.3); g.lineTo(x - e * 0.8, y); g.fill(); } g.globalAlpha = 1;
       // ไฟบนฝ่ามือว่าง
-      const h = palm(i), a = n === 'ready' ? 0.5 : (s.palm || 0) * (n === 'cast' ? step(0.36, 0.52, u) : 1); if (a > 0.05 && (h[2] > mid(i) - 2 || Math.abs(h[0]) > 24)) { aura(g, [h[0], h[1] - 12 * a], 24 * a, C[2], 0.7); fire(g, [h[0], h[1] - 4], 19 * a, 5.6 * a, 0, 0.3 * sin(w + 2), t, C); }
+      const h = palm(i), a = n === 'ready' ? 0.5 : (s.palm || 0) * (n === 'cast' ? step(0.36, 0.52, u) : 1); const o = seen(i, h); if (a > 0.05 && o > 0.03) { g.globalAlpha = o; aura(g, [h[0], h[1] - 12 * a], 24 * a, C[2], 0.7); fire(g, [h[0], h[1] - 4], 19 * a, 5.6 * a, 0, 0.3 * sin(w + 2), t, C); g.globalAlpha = 1; }
     } };
 })(typeof self !== 'undefined' ? self : globalThis);
