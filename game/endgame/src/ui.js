@@ -70,6 +70,7 @@
     if (what !== 'floor') return; const run = G.run, E = run && run.eg;
     if (E && E.farm) setTimeout(() => { if (!G.W || G.W.run !== run) return; const n = G.dunInfo(run.dungeon).name, f = run.floor, tw = E.twists.map(t => X.twist(t)); if (f < 4) G.banner(n + (f === 2 ? ' · ชั้นอีลิท' : ' · ชั้นมินิบอส'), f === 2 ? (tw.map(t => t.name + ': ' + t.text).join(' · ') || 'มีอีลิทเฝ้าทางแยก') : 'มินิบอสเฝ้าทางไปห้องบอส'); if (E.mods.length && f < 4) clear(() => setTimeout(() => { if (G.W && G.W.run === run && run.floor === f && !G.W.over) G.banner('ม็อดรอบนี้', E.mods.map(m => X.mod(m).name).join(' · ')); }, 2900)); }, 30);      // ขึ้นต่อจากป้ายชั้น (2.6 วิ) ไม่ใช่ทับกัน
   });
+  G.listen(what => { const k = eg.back; if (what !== 'map' || !k) return; eg.back = null; setTimeout(() => UI.say('ได้กุญแจคืน', tierName(k.tier) + ' จากรอบที่ค้างอยู่ตอนปิดเกม'), 3500); });
   const onBoss0 = G.onBoss; G.onBoss = (W, e) => { if (!e.guard) return onBoss0 && onBoss0(W, e); G.banner(e.guard.name, X.D.GUARDS.find(q => q.name === e.guard.name).sin_mech, 'boss'); };
 
   // ------------------------------------------------------------ สรุปรอบ
