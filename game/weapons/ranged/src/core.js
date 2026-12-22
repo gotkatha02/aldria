@@ -47,8 +47,8 @@
   };
   R.make = (kind, table) => { for (const name in table) { const v = table[name], own = Array.isArray(v) ? v[0] : null, draw = Array.isArray(v) ? v[1] : v; R.add(kind, name, own, draw); } };
   R.add = (kind, name, own, draw) => {
-    if (!(L.names[kind] && name in L.names[kind])) throw new Error('ไม่มีชื่อนี้ใน ' + kind + ': ' + name);
-    const fam = L.names[kind][name], th = fam.startsWith('ชุด 98') ? THEME[fam.slice(8).trim()] : null; W.only(kind, name, colour(th ? '' : fam, Object.assign({}, th && th.paint, own)), (g, st, k) => {
+    if (!(L.names[kind] && name in L.names[kind]) && !(R.BOSS || {})[name]) throw new Error('ไม่มีชื่อนี้ใน ' + kind + ': ' + name);
+    const fam = L.names[kind][name] || '', th = fam.startsWith('ชุด 98') ? THEME[fam.slice(8).trim()] : null; W.only(kind, name, colour(th ? '' : fam, Object.assign({}, th && th.paint, own)), (g, st, k) => {
       const icon = isIcon(g, k), q = icon ? turn(g, kind, st) : g, kk = Object.assign({}, k, { lit: Math.max(0, st.lit || 0), icon });
       const c = { g: q, st, k: kk, t: k.time || 0, lit: kk.lit, icon, M: g.M, on: (l, e, f, Y, Z, s) => R.on(q, l, e, f, Y || 'd', Z || 'e', s, kk) }; draw(c);
     });
