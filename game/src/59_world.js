@@ -17,6 +17,7 @@
     LORD_WAKE: 600,                    // a field boss lets those pass who keep to the edge of his ground
     SLEEP: 1300,                       // and goes home to sleep this far behind him
     BOSS_BACK: 900,                    // seconds until a field boss is back
+    LORD_ROOM: 300,                    // and it comes back in sight only to a hero who stands at least this far from the middle of its ground
     AHEAD: 14, SKULL: 8,               // steps from a gate where the next map is made ready; levels above the hero that show the skull
     FADE: 0.4,                         // seconds of dark between two maps
     XP_LOSS: 0.03, XP_LOSS_FROM: 20,   // share of a level lost by falling
@@ -210,8 +211,8 @@
   }
   // everybody goes home when the hero leaves
   function leave(W) {
-    W.gone = true; const pl = W.pl; if (G.pet && G.pet.bring) G.pet.bring(W); pl.stats.kills += W.kills; pl.stats.time = (pl.stats.time || 0) + W.t; W.kills = 0;
-    for (const q of W.lords) if (q.on && q.ents[0] && q.ents[0].dead) fell(W, q, q.ents[0]);      // it fell in the same moment as the hero
+    W.gone = true; const pl = W.pl; for (const q of W.lords) if (q.on && q.ents[0] && q.ents[0].dead) fell(W, q, q.ents[0]);      // it fell in the same breath as the hero left: it counts
+    if (G.pet && G.pet.bring) G.pet.bring(W); pl.stats.kills += W.kills; pl.stats.time = (pl.stats.time || 0) + W.t; W.kills = 0;
     for (const q of W.asleep.concat(W.lords)) if (q.on) { q.on = false; if (q.ents && q.ents.some(e => !e.dead)) home(W, q); } W.map.monsters.length = W.map.own; for (const m of W.map.monsters) m.e = m.view = null; W.map.runs = [];
   }
   const remember = W => { const w = save(W.pl), q = steps(W.map, W.player.x, W.player.z); w.map = W.world.id; w.x = +q[0].toFixed(2); w.y = +q[1].toFixed(2); w.hp = +(W.player.hp / W.player.maxHp).toFixed(3); };
@@ -245,9 +246,12 @@
     const p = W.player, w = save(W.pl);
     for (const q of W.lords) {
       const g = q.g, m = W.map.monsters[g.first], far = dd(g.x, g.y, p.x, p.z);
-      if (g.dead) { if (!(w.boss[m.name] > now()) && !sees(W, g.hx, g.hy)) raise(W, q); continue; }
+      if (g.dead) {      // a hero who waits at the edge of its ground sees it come back; nobody gets it on his head
+        const seen = sees(W, g.hx, g.hy); if (w.boss[m.name] > now() || (seen && dd(g.hx, g.hy, p.x, p.z) < C.LORD_ROOM)) continue; raise(W, q); if (!seen) continue;
+        G.ring(W, g.hx, g.hy, 260, '#ffd34e', 0.7, 14); G.burst(W, g.hx, g.hy, 70, '#d9c2a0', 34, 380, 0.9); G.shake(W, 9); G.sfxAt(W, 'boom', { x: g.hx, z: g.hy }); continue;
+      }
       if (!q.on) { if (far < 900 && G.walkDist(W, g.x, g.y) < C.LORD_WAKE) rouse(W, q); continue; }
-      const e = q.ents[0]; if (!e) { raise(W, q); continue; } if (e.dead) { fell(W, q, e); continue; } g.x = e.x; g.y = e.z; const c = A.toGrid(e.x, e.z); g.u = c.u; g.v = c.v;
+      const e = q.ents[0]; if (!e) { home(W, q); q.on = false; continue; } if (e.dead) { fell(W, q, e); continue; } g.x = e.x; g.y = e.z; const c = A.toGrid(e.x, e.z); g.u = c.u; g.v = c.v;
       if (dd(e.x, e.z, p.x, p.z) > 1500 && W.t - (e.lastHit || -99) > 5) { q.on = false; W.ents = W.ents.filter(o => o !== e); home(W, q); W.boss = null; }
     }
   }
@@ -282,8 +286,8 @@
   G.spotHere = W => {
     if (!W || !W.world) return spotHere(W); const p = W.player, map = W.map; if (!p || p.dead) return null; let best = null, bd = 1e9;
     for (const s of map.spots) { if (s.state || s.type === 'talk') continue; const d = dd(s.x, s.y, p.x, p.z), r = s.r || (map.safe ? 125 : 100); if (d <= r && d < bd) { bd = d; best = s; } }
-    // beside a person counts too (one with something to say before one who only chats): their place can lie on the far side of them, where the way of a quest arrow does not end
-    for (const n of map.npcs) { const own = n.role !== 'talk' && n.spot >= 0 ? map.spots.find(q => q.id === n.spot) : null; if (own ? own.state : !(n.hello || n.quester)) continue; const at = n.now || n, far = dd(at.x, at.y, p.x, p.z) + 24, d = far - (n.mark === '!' || n.mark === '?' ? 64 : n.quester ? 24 : 0); if (far < 150 && d < bd) { bd = d; best = own || n.talk || (n.talk = { id: 'npc' + n.id, type: 'talk', npc: n, name: n.name || '', label: 'คุยกับ' + (n.name || 'คนนี้').split(' ')[0] }); } }
+    // beside a person counts too (of two who stand close together, the one with something to say comes first): their place can lie on the far side of them, where the way of a quest arrow does not end
+    for (const n of map.npcs) { const own = n.role !== 'talk' && n.spot >= 0 ? map.spots.find(q => q.id === n.spot) : null; if (own ? own.state : !(n.hello || n.quester)) continue; const at = n.now || n, far = dd(at.x, at.y, p.x, p.z) + 24, d = far - ((n.mark === '!' || n.mark === '?') && !n.heard ? 90 : n.quester ? 24 : 0); if (far < 150 && d < bd) { bd = d; best = own || n.talk || (n.talk = { id: 'npc' + n.id, type: 'talk', npc: n, name: n.name || '', label: 'คุยกับ' + (n.name || 'คนนี้').split(' ')[0] }); } }
     return best;
   };
   // the person at a spot, or the one who only talks

@@ -3,7 +3,7 @@
 'use strict';
 (function () {
   const M = G.lib('AldriaMobs', '../mobs/src');
-  const LOOK = { 'หมีรองนายอำเภอ': ['หมีนายอำเภอหลับใหล', 0.4], 'ลูกหมูป่า': ['หมูป่ายักษ์ตะกละ', 0.26] };
+  const LOOK = { 'หมีรองนายอำเภอ': ['หมีนายอำเภอหลับใหล', 0.4], 'ลูกหมูป่า': ['หมูป่ายักษ์ตะกละ', 0.26], 'หุ่นงูน้อย': ['อัศวินงูเชิดหุ่น', 0.34] };
   const DATA = new Map(M.DATA.map(d => [d.name, d]));
   G.lookOf = (name, size) => { const l = LOOK[name] || [name, 1]; return { name: l[0], size: l[1] * (size || 1) }; };
   G.bodyOf = (name, size, elite) => {

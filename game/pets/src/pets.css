@@ -13,4 +13,4 @@
 .pets-acts{display:flex;flex-direction:column;align-items:flex-start;gap:6px}.pets-acts .go,.pets-acts button{align-self:stretch}
 @container pets (max-width:519px){.pets-list{order:2}}
 @media (max-width:560px){.petbox{height:auto}.pets{grid-template-columns:minmax(0,1fr);height:auto}.pets-side{order:-1;overflow:visible}.pets-list{overflow:visible}.pets-stage{height:130px}}
-@media (max-height:480px){.petbox{height:calc(100dvh - 128px);min-height:210px}.pets-stage{height:104px}}
+@media (max-height:480px){.petbox{height:calc(100dvh - 68px);min-height:210px}.pets-stage{height:104px}}

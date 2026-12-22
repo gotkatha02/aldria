@@ -77,7 +77,7 @@
     const move = Math.max(0.7, 1 + affSum('move') / 100 + gear.move + treeMove), cdr = Math.min(0.4, affSum('cdr') / 100);
     // the main attack of the finished build (runes and tree can make another one better than the engine's first guess)
     const mains = cfg.gems.filter(n => /spam|channel/.test(G.GEM.get(n).role) && frac[n] > 0).sort((a, b) => frac[b] - frac[a]);
-    return { cfg, rep, dps, dpsPack, frac, main: mains[0] || rep.r.main || cfg.gems[0], def: real, maxHp: real.max_hp, move, cdr, score: rep.cmp ? rep.cmp.score : 1, L,
+    return { cfg, rep, dps, dpsPack, frac, main: mains[0] || rep.r.main || cfg.gems[0], def: real, maxHp: real.max_hp, move, cdr, score: rep.cmp ? rep.cmp.score : 1, L, set: G.sys.setOf(eq),
              gear: { dmg: gear.ratio, def: soft.def_ > 0 ? real.def_ / soft.def_ : 1, hp: real.max_hp / soft.max_hp },
              stand, rest: pl.gems.filter(n => n && !cfg.gems.includes(n)).filter(n => !G.fits(pl, n, eq)) };
   };
