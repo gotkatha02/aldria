@@ -7,12 +7,19 @@
   const UI = G.UI = {};
 
   UI.help = () => UI.modal('วิธีเล่น', [el('div', { class: 'help', html: `
-    <p><b>ปุ่ม</b> WASD หรือลูกศร เดิน · Space หลบ (อมตะชั่วครู่) · 1–5 ใช้สกิล · Q เปิดปิดสกิลอัตโนมัติ · Esc หยุดเกม · มือถือ: เล่นแนวนอน ลากนิ้วฝั่งซ้ายเพื่อเดิน</p>
-    <p><b>สู้</b> สกิลหลักตีอัตโนมัติใส่ตัวที่ใกล้สุดเมื่ออยู่ในระยะ สกิลคูลดาวน์ใช้เองเมื่อมีศัตรูในระยะ (ปิดได้แล้วกด 1–5 เอง) วงแดงบนพื้นคือท่าที่กำลังจะตกลงมา เดินออกให้ทัน พื้นแดงทั้งจอคือท่าตายของบอส ไปยืนในวงเขียว ไม่โดนตี 4 วิ HP ฟื้นเอง 5% ต่อวิ ตายแล้วไม่เสียของ</p>
+    <p><b>ปุ่ม</b> WASD หรือลูกศร เดิน · Space หลบ (อมตะชั่วครู่) · 1–5 ใช้สกิล · Q เปิดปิดสกิลอัตโนมัติ · Esc หยุดเกม · มือถือ: เล่นแนวนอน ลากนิ้วฝั่งซ้ายเพื่อเดิน แตะปุ่มฝั่งขวาใช้สกิล</p>
+    <p><b>สู้</b> สกิลหลักตีเองใส่ตัวที่ใกล้สุด สกิลอื่นใช้เองเมื่อคุ้ม (ปิดได้แล้วกดเอง) วงแดงบนพื้นคือท่าที่กำลังจะตกลงมา เดินออกให้ทัน พื้นแดงทั้งจอคือท่าตายของบอส ไปยืนในวงเขียว ไม่โดนตี 4 วิ HP ฟื้นเอง 5% ต่อวิ ตายแล้วไม่เสียของ</p>
+    <p><b>จักระ</b> แถบสีฟ้าใต้ HP ใช้จ่ายค่าสกิล (ตัวเลขบนปุ่ม) ฟื้นเองและได้เพิ่มเมื่อสกิลหลักตีโดน ออร่าจองจักระไว้ส่วนหนึ่ง (แถบลาย)</p>
+    <p><b>คอมโบธาตุ</b> ธาตุติดศัตรู 4 วิ พอโดนอีกธาตุที่เข้าคู่กันจะเกิดปฏิกิริยา ปุ่มที่เรืองแสงคือกดตอนนี้แล้วติดคอมโบ</p>
+    <div class="rxlist">${G.NINJA.reactions.map(r => '<span>' + UI.rxPair(r) + '<b>' + G.esc(r.name) + '</b> ' + G.esc(r.text) + '</span>').join('')}</div>
+    <p><b>ร่างแยก</b> สูงสุด 3 ตัว อยู่ 8 วิ มี HP 20% ของคุณ ตีเอง ล่อศัตรู และตายได้ ใส่สกิลแยกเงาร่างหรือชุดนินจา "กองทัพเงา" ในแท็บสกิล</p>
     <p><b>ดัน</b> 3 ชั้นแล้วห้องบอส ชั้น 2 มีอีลิท (ม็อดสุ่มเขียนบนหัว) ชั้น 3 มีมินิบอส มอนเลเวลตามคุณภายในช่วงของดัน บอสอยู่เลเวลบนสุด ปราบบอสครั้งแรกปลดดันถัดไป ช่องสกิล ช่องรูน และแต้มแขนงบาป</p>
     <p><b>บิ้ว</b> บาปเปลี่ยนไม่ได้ · สกิล: ช่องแรกคือสกิลหลัก ใส่รูนเสริมได้ · ต้นไม้: 1 แต้มต่อเลเวล เดินต่อจากจุดเริ่มของบาป · แขนงบาป: เลือกโหนดเด่นด้วยแต้มจากบอส · ติ๊ก "จัดให้เอง" ถ้าอยากให้เกมจัดตามบิ้วตัวอย่าง</p>
     <p><b>ไอเท็ม</b> ธรรมดา หายาก อีพิค ตำนาน (มีพลังตำนาน) เซ็ตบอส · ลูกศรเขียวในกระเป๋า = ดีกว่าที่สวมอยู่ · โรงตีเหล็ก: ตีบวก เปลี่ยนค่า หลอมรวม 3 ชิ้น สลักพลังจากสมุด แลกเซ็ตด้วยตราบอส</p>
     <p class="dim small">ตัวเลขทุกตัวคิดด้วยเครื่องคิดของเครื่องมือวางแผนบิ้ว ชุดเดียวกับตัวจำลองสมดุลของดีไซน์</p>` })]);
+  // the two elements of a reaction as small coloured icons (HTML text)
+  UI.rxIc = x => '<i class="rxi" style="--c:' + G.RX_COL[x] + '" title="' + x + '">' + G.iconSvg(G.RX_ICON[x], G.RX_COL[x]) + '</i>';
+  UI.rxPair = r => UI.rxIc(r.pair[0]) + '<s>+</s>' + UI.rxIc(r.pair[1]);
   UI.show = id => {
     for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
     document.body.classList.toggle('playing', id === 'play');
@@ -289,47 +296,87 @@
   }
 
   // ------------------------------------------------------------------ in-fight HUD (HTML part)
+  // left: HP (with the shield on it), chakra, XP and what is working on the hero; right: up to five skills with their
+  // chakra cost. A skill that would set off an elemental reaction right now glows and says which one.
   UI.hud = () => {
     const h = $('#hud'); h.innerHTML = '';
-    const p = G.W && G.W.player; if (!p) return;
-    const sk = el('div', { class: 'skills' });
-    p.cdSkills.forEach((g, i) => {
-      const b = el('button', { class: 'sk', 'data-i': i, title: g.name + ' (ปุ่ม ' + (i + 1) + ')', onpointerdown: (e) => { e.preventDefault(); G.input.skill = i; } },
-        el('span', { class: 'kn' }, i + 1), el('span', { class: 'nm' }, g.name), el('i', { class: 'cd' }));
-      b.style.setProperty('--ec', G.elCol(g.element));
-      sk.append(b);
+    const W = G.W, p = W && W.player; if (!p) return;
+    const N = p.num, R = UI.hudRef = { btns: [], at: 0, bEl: [] }, sk = el('div', { class: 'skills' });
+    p.actives.forEach((g, i) => {
+      const cost = Math.round(G.costOf(p, g)), hc = N.kit[g.name].hpCost;
+      const cd = el('i', { class: 'cd' }), sec = el('b', { class: 'sec' }), go = el('span', { class: 'go' });
+      const b = el('button', { class: 'sk' + (g.ult ? ' ult' : ''), 'data-i': i, title: g.name + ' (ปุ่ม ' + (i + 1) + ')', 'aria-label': g.name, onpointerdown: e => { e.preventDefault(); G.input.skill = i; } },
+        el('span', { class: 'face' }, G.gemEl(g, 66), cd, sec), el('span', { class: 'kn' }, i + 1),
+        cost > 0 ? el('span', { class: 'cost' }, cost) : hc > 0 ? el('span', { class: 'cost blood' }, 'HP') : null, el('span', { class: 'nm' }, g.name), go);
+      b.style.setProperty('--ec', G.gemCol(g));
+      sk.append(b); R.btns.push({ b, cd, sec, go });
     });
-    sk.append(el('button', { class: 'sk dodge', onpointerdown: e => { e.preventDefault(); G.input.dodge = true; } }, el('span', { class: 'kn' }, '␣'), el('span', { class: 'nm' }, 'หลบ'), el('i', { class: 'cd' })));
-    h.append(
-      el('div', { class: 'hpbox' }, el('div', { class: 'lv' }, 'Lv ' + G.pl.level), el('div', { class: 'hp' }, el('i'), el('span')), el('div', { class: 'xp' }, el('i'))),
-      sk,
+    const dcd = el('i', { class: 'cd' });
+    sk.append(el('button', { class: 'sk dodge', title: 'หลบ (Space)', 'aria-label': 'หลบ', onpointerdown: e => { e.preventDefault(); G.input.dodge = true; } }, el('span', { class: 'face' }, G.iconEl('boot', '#bfe6ff'), dcd), el('span', { class: 'kn' }, '␣'), el('span', { class: 'nm' }, 'หลบ')));
+    R.dodge = dcd;
+    const blood = p.actives.length > 0 && p.actives.every(g => N.kit[g.name].cost <= 0 && N.kit[g.name].hpCost > 0);
+    R.hpI = el('i'); R.sh = el('em'); R.hpT = el('span'); R.chI = el('i'); R.chT = el('span'); R.xp = el('i'); R.lv = el('div', { class: 'lv' }, 'Lv ' + G.pl.level); R.blood = blood;
+    const held = el('u'); held.style.width = ((1 - N.usable / N.max) * 100).toFixed(1) + '%';
+    R.ch = el('div', { class: 'ch' + (blood ? ' blood' : ''), title: 'จักระ' }, R.chI, held, R.chT);
+    R.hp = el('div', { class: 'hp' }, R.hpI, R.sh, R.hpT); R.buffs = el('div', { class: 'buffs' }); R.status = el('div', { class: 'status' });
+    const train = W.kind === 'dummy';
+    R.log = train ? el('div', { class: 'logp' }) : null; if (R.log) R.log.hidden = UI.logOff;
+    h.append(el('div', { class: 'hpbox' }, R.status, R.buffs, R.lv, R.hp, R.ch, el('div', { class: 'xp' }, R.xp)), sk,
       el('div', { class: 'topr' }, el('button', { class: 'auto' + (G.botOn ? ' on' : ''), title: 'ให้ตัวละครเดินสู้เอง (ทดลองบิ้วโดยไม่ต้องบังคับ)', onclick: e => { G.botOn = !G.botOn; e.currentTarget.classList.toggle('on', G.botOn); } }, 'เดินเอง'),
         el('button', { class: 'auto' + (p.auto ? ' on' : ''), onclick: e => { p.auto = !p.auto; e.currentTarget.classList.toggle('on', p.auto); } }, 'สกิลอัตโนมัติ'),
-        el('button', { onclick: e => { e.currentTarget.textContent = G.toggleSound() ? '🔊' : '🔇'; } }, G.sound.on ? '🔊' : '🔇'),
-        el('button', { onclick: () => G.pause(true) }, '⏸')),
-      el('div', { class: 'status' }));
+        el('button', { 'aria-label': 'เสียง', onclick: e => { e.currentTarget.textContent = G.toggleSound() ? '🔊' : '🔇'; } }, G.sound.on ? '🔊' : '🔇'),
+        el('button', { 'aria-label': 'หยุดเกม', onclick: () => G.pause(true) }, '⏸')));
+    if (train) h.append(el('div', { class: 'train' },
+      ...[[1, 'หุ่น 1 ตัว'], [6, 'หุ่น 6 ตัว']].map(([n, t]) => el('button', { class: 'auto' + (W.dummies === n ? ' on' : ''), onclick: e => { G.setDummies(W, n); e.currentTarget.parentNode.querySelectorAll('.n').forEach(x => x.classList.remove('on')); UI.hud(); } }, t)),
+      el('button', { class: 'auto' + (UI.logOff ? '' : ' on'), onclick: e => { UI.logOff = !UI.logOff; R.log.hidden = !!UI.logOff; e.currentTarget.classList.toggle('on', !UI.logOff); } }, 'บันทึกการสู้')), R.log);
+    const cr = $('#cv').getBoundingClientRect(), tr = h.querySelector('.topr').getBoundingClientRect(); R.free = cr.width ? (tr.left - cr.left) / cr.width * G.VIEW.w : G.VIEW.w;
+    // where the panels lie on the stage, so they can fade while the hero stands behind them
+    const box = e => { const b = e.getBoundingClientRect(), k = G.VIEW.w / (cr.width || 1); return { e, x0: (b.left - cr.left) * k - 12, x1: (b.right - cr.left) * k - 24, y0: (b.top - cr.top) * k + 24 }; };
+    R.veil = [box(sk), box(h.querySelector('.hpbox'))];
+    R.at = 0; UI.hudTick();
   };
+  // the phone was turned or the window resized: measure the panels again
+  let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (UI.cur === 'play' && G.W) UI.hud(); }, 160); });
+  const cls = (e, k, on) => { if (e.classList.contains(k) !== !!on) e.classList.toggle(k, !!on); };
+  const txt = (e, t) => { if (e.textContent !== t) e.textContent = t; };
   UI.hudTick = () => {
-    const W = G.W, p = W && W.player; if (!p) return;
-    const hp = document.querySelector('#hud .hp');
-    if (!hp) return;
-    hp.firstChild.style.width = (p.hp / p.maxHp * 100).toFixed(1) + '%';
-    hp.lastChild.textContent = G.fmt(Math.max(0, p.hp)) + ' / ' + G.fmt(p.maxHp);
-    const xp = document.querySelector('#hud .xp i');
-    xp.style.width = (G.pl.xp / G.xpNeed(G.pl.level) * 100).toFixed(1) + '%';
-    document.querySelector('#hud .lv').textContent = 'Lv ' + G.pl.level;
-    const btns = document.querySelectorAll('#hud .sk');
-    p.cdSkills.forEach((g, i) => {
-      const b = btns[i]; if (!b) return;
-      const f = p.cds[g.name] / Math.max(0.1, (g.cooldown_s || 4) * (1 - p.st.cdr));
-      b.querySelector('.cd').style.height = (G.clamp(f, 0, 1) * 100).toFixed(0) + '%';
+    const W = G.W, p = W && W.player, R = UI.hudRef; if (!p || !R || !R.hp || !R.hp.isConnected) return;
+    const now = performance.now(); if (now - R.at < 45) return; R.at = now;                 // about 20 times a second
+    const hpF = G.clamp(p.hp / p.maxHp, 0, 1), sh = G.shieldOf(p), shF = Math.min(1, sh / p.maxHp);
+    R.hpI.style.width = (hpF * 100).toFixed(1) + '%';
+    R.sh.style.left = (Math.min(hpF, 1 - shF) * 100).toFixed(1) + '%'; R.sh.style.width = (shF * 100).toFixed(1) + '%';
+    txt(R.hpT, G.fmt(Math.max(0, p.hp)) + ' / ' + G.fmt(p.maxHp) + (sh > 1 ? '  +โล่ ' + G.fmt(sh) : ''));
+    if (R.blood) { R.chI.style.width = '100%'; txt(R.chT, 'สกิลจ่ายด้วย HP'); }
+    else { R.chI.style.width = (p.ch / p.num.max * 100).toFixed(1) + '%'; txt(R.chT, 'จักระ ' + Math.floor(p.ch) + ' / ' + Math.round(p.num.usable)); }
+    cls(R.ch, 'flash', W.t - (p.chFlash == null ? -9 : p.chFlash) < 0.45);
+    R.xp.style.width = (G.pl.xp / G.xpNeed(G.pl.level) * 100).toFixed(1) + '%'; txt(R.lv, 'Lv ' + G.pl.level);
+    const [hx, hy] = G.toScreen(W, p.x, p.z); for (const v of R.veil) cls(v.e, 'under', hx > v.x0 && hx < v.x1 && hy > v.y0);
+    p.actives.forEach((g, i) => {
+      const q = R.btns[i]; if (!q) return;
+      const left = p.cds[g.name] || 0, f = Math.round(G.clamp(left / G.periodOf(p, g), 0, 1) * 100), dry = p.ch < G.costOf(p, g) - 0.01, open = left <= 0 && !dry && !(p.silence > 0);
+      if (q.f !== f) { q.f = f; q.cd.style.setProperty('--f', f + '%'); }
+      txt(q.sec, left > 0.95 ? String(Math.ceil(left)) : '');
+      let hot = ''; const rx = open && G.rxOf(p, g)[0];
+      if (rx) { const reach = G.reachOf(g), e = G.enemiesIn(W, e => G.dd(p.x, p.z, e.x, e.z) - e.r <= reach && G.wouldReact(e, rx))[0]; if (e) hot = G.wouldReact(e, rx).name; }
+      cls(q.b, 'dry', dry); cls(q.b, 'open', open); cls(q.b, 'hot', hot); if (hot) txt(q.go, hot + '!');
     });
-    const d = btns[btns.length - 1]; if (d) d.querySelector('.cd').style.height = (p.dodgeCd / 1.0 * 100).toFixed(0) + '%';
+    R.dodge.style.setProperty('--f', Math.round(p.dodgeCd * 100) + '%');
+    // what is working on the hero, with the seconds left
+    const L = p.buffs.map(b => [b.name, b.gem, b.until - W.t]);
+    for (const s of p.shields) if (!p.buffs.some(b => b.name === s.name)) L.push([s.name, G.GEM.get(s.name), s.until - W.t]);
+    const cl = W.allies.filter(a => a.clone && !a.dead); if (cl.length) L.unshift(['ร่างแยก ×' + cl.length, G.GEM.get('แยกเงาร่าง'), Math.max(...cl.map(a => a.life))]);
+    const key = L.map(x => x[0]).join('|');
+    if (key !== R.bKey) { R.bKey = key; R.buffs.innerHTML = ''; R.bEl = L.slice(0, 5).map(x => { const s = el('b'); R.buffs.append(el('span', { class: 'bf' }, x[1] ? G.gemEl(x[1], 22) : null, x[0], s)); return s; }); }
+    R.bEl.forEach((s, i) => txt(s, String(Math.max(0, Math.ceil(L[i][2])))));
     const st = [];
-    if (p.slow > 0 || (W.slowAura > 0)) st.push('ช้าลง' + (W.slowAura ? ' ' + Math.round(W.slowAura * 100) + '%' : ''));
+    if (p.slow > 0 || W.slowAura > 0) st.push('ช้าลง' + (W.slowAura ? ' ' + Math.round(W.slowAura * 100) + '%' : ''));
     if (p.curse > 0) st.push('คำสาป'); if (p.silence > 0) st.push('ใบ้'); if (p.stun > 0) st.push('มึน'); if (p.root > 0) st.push('ตรึง'); if (p.sleep > 0) st.push('หลับ');
-    const s = document.querySelector('#hud .status'); const txt = st.join(' · '); if (s.textContent !== txt) s.textContent = txt;
+    txt(R.status, st.join(' · '));
+    if (R.log && !R.log.hidden) { const last = W.log[W.log.length - 1]; if (last !== R.last) { R.last = last; R.log.innerHTML = ''; R.log.append(...UI.logLines(W.log.slice(-9))); } }
   };
+  const LOGC = { rx: '#ffe14a', clone: '#c9a6ff', cut: '#ffb070', sub: '#9ae8ff', curse: '#ff9ad8', shield: '#bfe6ff' };
+  UI.logLines = list => list.map(l => el('div', {}, el('i', {}, l.t.toFixed(1)), el('span', { style: LOGC[l.kind] ? 'color:' + LOGC[l.kind] : null }, l.text + (l.v ? ' (' + G.fmt(l.v) + ')' : ''))));
+  UI.showLog = list => UI.modal('บันทึกการสู้ (ชั้นล่าสุด)', [el('p', { class: 'dim small' }, 'ตัวเลขหน้าบรรทัดคือวินาทีในการสู้ ตัวเลขในวงเล็บคือดาเมจรวม'), el('div', { class: 'logbox' }, ...(list.length ? UI.logLines(list) : [el('p', { class: 'dim' }, 'ยังไม่มีอะไรให้บันทึก')]))]);
 
   // ------------------------------------------------------------------ results, pause, toast, modal
   UI.results = (r) => {
@@ -343,7 +390,8 @@
       for (const it of r.items) bag.append(el('div', { class: 'bslot', style: '--rc:' + G.RARITY[it.rarity].col, title: it.name }, el('img', { src: G.itemIcon(it, 56) })));
       root.append(el('h3', {}, 'ของที่เก็บได้'), bag);
     }
-    root.append(el('div', { class: 'row end' }, ...(r.buttons || [])));
+    const log = r.log || (G.run && G.run.totals && G.run.totals.log);
+    root.append(el('div', { class: 'row end' }, log && log.length ? el('button', { onclick: () => UI.showLog(log) }, 'บันทึกการสู้') : null, ...(r.buttons || [])));
     UI.show('results');
   };
   UI.toast = (msg) => {
