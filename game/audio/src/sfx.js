@@ -154,7 +154,7 @@
     quest: { g: 'world', key: 1, use: 'รับหรือส่งภารกิจสำเร็จ' }, chest: { g: 'world', key: 1, use: 'เปิดหีบ' }, shrine: { g: 'world', key: 1, use: 'แตะศาล' }, portal: { g: 'world', use: 'เข้าประตูดัน เปลี่ยนชั้น กลับเมือง' }, event: { g: 'world', key: 1, use: 'เหตุการณ์ในดันเริ่ม ฝูงบุก' },
   });
   // ชื่อเดิมใน game/src/65_sfx.js ยังเรียกได้
-  const ALIAS = { swing: 'atk_one', hit: 'hit_one', skill: 'atk_cast', item: 'pickup', rare: 'drop_epic', boss: 'event', lose: 'die' };
+  const ALIAS = { swing: 'atk_one', hit: 'hit_one', skill: 'atk_cast', item: 'pickup', rare: 'drop_epic', boss: 'event', lose: 'die', puff: 'summon' };
 
   function render(name, variant = 0, sr = 48000, o = {}) { const d = SFX[name]; if (!d) throw new Error('ไม่มีเสียงชื่อ ' + name); const x = R[name](sr, rng(I.hash(name) + variant * 7717 + 3), Object.assign({ dur: d.dur }, o)); bq(x, 'hp', 32, .7, sr); return edges(norm(x, sr, -18, .98), sr, .0003, .012); }
 
