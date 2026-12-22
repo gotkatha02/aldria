@@ -48,7 +48,7 @@
   const scaleTo = s => { const k = cl(ceil(s * 5) / 5, 0.6, 2.4); if (k !== K) { K = k; SP.clear(); } };
   function sprite(id, x0, y0, x1, y1, fn, fine) {      // fine = อบละเอียดกว่าจอกี่เท่า สำหรับชิ้นที่ถูกขยายตอนวาง
     let e = SP.get(id); if (e) return e; const Q = K * (fine || 1), cv = canvas(ceil((x1 - x0) * Q), ceil((y1 - y0) * Q)), g = cv.getContext('2d'); g.scale(Q, Q); g.translate(-x0, -y0); g.lineJoin = g.lineCap = 'round'; fn(g);
-    e = { cv, x: x0, y: y0, w: cv.width / Q, h: cv.height / Q }; if (SP.size > 700) SP.delete(SP.keys().next().value); SP.set(id, e); return e;
+    e = { cv, x: x0, y: y0, w: cv.width / Q, h: cv.height / Q }; if (SP.size > 1200) SP.delete(SP.keys().next().value); SP.set(id, e); return e;
   }
   const put = (g, e, x, y, rot, k, ky) => { if (!rot && k === undefined) { g.drawImage(e.cv, x + e.x, y + e.y, e.w, e.h); return; } g.save(); g.translate(x, y); if (rot) g.rotate(rot); if (k !== undefined && (k !== 1 || ky !== undefined)) g.scale(k, ky === undefined ? k : ky); g.drawImage(e.cv, e.x, e.y, e.w, e.h); g.restore(); };
   const fade = (g, a, fn) => { if (a <= 0.01) return; const o = g.globalAlpha; g.globalAlpha = o * min(1, a); fn(); g.globalAlpha = o; };

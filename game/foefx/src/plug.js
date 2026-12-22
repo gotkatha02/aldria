@@ -31,7 +31,7 @@
     // วงที่ใบนี้เติมให้ท่าที่เกมไม่ได้เตือนบนพื้น  อยู่ได้เท่าที่มอนยังง้างอยู่
     function extra(e, p, L) {
       const st = moveOf(e), k = keyOf(st); if (!st || st.clip !== 'windup' || !st.dur) { e.fq = null; return; } if (!/^(wave|fan|swoop|summon|heal|ยิงลูกซองนอนอยู่|รัวปืนสองมือ|ร้อยเส้นด้าย)$/.test(k)) return;
-      const id = k + st.dur, tk = cl(st.t / st.dur, 0, 0.999), a = e.dir; let q = e.fq; if (!q || q.id !== id || st.t < q.t0) { const S = A.lookOf(k, { el: e.element }) || {}; q = e.fq = { id, move: k, seed: e.id % 97, el: e.element, status: S.icon, dur: st.dur, er: e.r, from: from(e), mark: S.mark, omen: null, list: null }; }
+      const id = k + st.dur, tk = cl(st.t / st.dur, 0, 0.999), a = e.dir; let q = e.fq; if (!q || q.id !== id || st.t < q.t0) { const S = A.lookOf(k, { el: e.element }) || {}; q = e.fq = { id, move: k, seed: e.id % 97, el: e.element, status: S.icon, dur: st.dur, er: e.r, from: from(e), mark: S.mark, omen: null }; if (!/^(summon|heal|ร้อยเส้นด้าย)$/.test(k) && G.sfxAt) G.sfxAt(W, e.boss && st.dur >= 0.8 ? 'warn_boss' : 'warn', e, { dur: st.dur }); }
       q.t0 = st.t; q.t = st.t; q.k = tk; q.left = st.dur - st.t; q.x = e.x; q.y = e.z; q.angle = a; const put = o => L.push(Object.assign({}, q, o));
       if (k === 'wave') put({ shape: 'line', len: 660, wid: 72 }); else if (k === 'fan') put({ shape: 'fan', n: 3, spread: 0.26, len: 640, wid: 36, r0: e.r }); else if (k === 'swoop') put({ shape: 'circle', x: p.x, y: p.z, r: 66 });
       else if (k === 'ยิงลูกซองนอนอยู่' || k === 'รัวปืนสองมือ') put({ shape: 'fan', n: 5, spread: 0.2, len: 820, wid: 34, r0: e.r });
@@ -40,17 +40,18 @@
     }
     const lookOf = e => { const L = e.fxl || (e.fxl = { seed: (e.id || 1) * 0.73 % 6 }); L.r = e.r; L.h = e.h; L.t = W.t + L.seed; L.face = cos(e.dir || 0) < 0 ? -1 : 1; L.up = e.immune > 0 || e.shieldUp; L.hp = e.hp / e.maxHp; L.stack = e.eaten || 0; L.sing = e.singing > 0; L.guard = !!e.guarded; L.pull = e.m_vortex !== undefined && e.m_vortex < 0.6; return L; };
     // ม็อดของตัวนี้ รวมม็อดบาปถ้าเกมใส่มา (e.sin หรือชื่อใน e.mods)
-    const modsOf = e => { let K = e.fxm; const n = (e.mods ? e.mods.length : 0) + (e.sinMod ? 100 : 0); if (!K || K.n !== n) { K = e.fxm = (e.mods || []).concat(e.sinMod || []).map(A.mods.key).filter(Boolean); K.n = n; } return K; };
+    // ร่างกระจกของงู ถือเศษกระจก  กระทิงเลือดต่ำกว่าครึ่ง ไฟลุกท่วมหลัง
+    const modsOf = e => { const rage = e.boss && e.hp < e.maxHp * 0.5 && (/กระทิงซามูไร/.test(name(e)) || (e.lend || []).includes('bull')), n = (e.mods ? e.mods.length : 0) + (e.sinMod ? 100 : 0) + (rage ? 1000 : 0) + (e.mirror ? 1e4 : 0); let K = e.fxm; if (!K || K.n !== n) { K = e.fxm = (e.mods || []).concat(e.sinMod || [], rage ? 'เดือดดาล' : [], e.mirror ? 'ลอกเลียน' : []).map(A.mods.key).filter(Boolean); K.n = n; } return K; };
 
     const api = {
-      fx, classify, stats: { moves: new Set(), hits: new Set(), mods: new Set(), haz: new Set(), shots: new Set() },
+      fx, classify, stats: { moves: new Set(), hits: new Set(), mods: new Set(), haz: new Set(), shots: new Set(), pairs: new Set() },      // เห็นอะไรไปแล้วบ้าง ไว้ให้เทสต์อ่าน
       use(r) { R = r; },
       // ครั้งเดียวต่อเฟรม ก่อนวาดแมพ
       frame(w, dt) {
         if (W !== w) { W = w; fx.clear(); shots = new Map(); pigs = new Map(); seen = new Set(); } fx.calm = !!G.calm; fx.detail = G.thrift ? 0 : 2; fx.update(max(0, dt)); fx.t = W.t; const S = api.stats, p = W.player, F = fx.feed = { warns: [], haz: [], shots: [], breaths: [], songs: [], safe: [] };
         for (const n of W.warns) {
           const q = n.fq || (n.fq = make(n)); if (q.skip) continue; q.t = n.t; q.k = cl(n.t / n.tele, 0, 1); q.left = n.tele - n.t; if (n.src && !n.src.dead && q.shape === 'circle' && q.move === 'shield') { q.x = n.x; q.y = n.z; }
-          if (!n.fired) { F.warns.push(q); S.moves.add(q.move); } else if (!q.did) { q.did = true; if (n.t >= n.tele - 0.001) { fx.land(q); if (q.hit) S.hits.add(q.hit.kind); } }
+          if (!n.fired) { F.warns.push(q); S.moves.add(q.move); if (!q.told) { q.told = true; if (n.src) S.pairs.add(name(n.src) + '|' + q.move); } } else if (!q.did) { q.did = true; if (n.t >= n.tele - 0.001) { fx.land(q); if (q.hit) S.hits.add(q.hit.kind); } }
         }
         for (const z of W.zones) if (z.team === 'm') { const h = z.fq || (z.fq = { kind: z.el === 'พิษ' ? (/c8e070/i.test(z.col || '') ? 'spore' : 'poison') : z.el === 'ไฟ' ? 'fire' : 'poison', seed: floor(abs(z.x * 3 + z.z * 7)) % 991 }); h.x = z.x; h.y = z.z; h.r = z.r; h.t = z.t; h.dur = z.life; F.haz.push(h); S.haz.add(h.kind); }
         for (const c of W.cages || []) { const h = c.fq || (c.fq = { kind: 'cage', seed: floor(abs(c.x)) % 97 }); h.x = c.x; h.y = c.z; h.r = c.r; h.t = W.t - c.t0; h.dur = c.until - c.t0; if (h.t < h.dur) F.haz.push(h); S.haz.add('cage'); }
@@ -62,18 +63,18 @@
         const boss = W.boss && !W.boss.dead ? W.boss : null; let puppets = null;
         for (const e of W.ents) {
           if (e.team !== 'm') continue; const nm = name(e);
-          if (e.dead) { if (!e.fxDead) { e.fxDead = true; if (e.skills && e.skills.some(s => s.key === 'split') && !e.minion && e.view) { fx.hit({ kind: 'split', x: e.x, y: e.z, r: e.r, el: e.element }); S.moves.add('split'); } } continue; }
+          if (e.dead) { if (!e.fxDead) { e.fxDead = true; if (e.skills && e.skills.some(s => s.key === 'split') && !e.minion && e.view) { fx.hit({ kind: 'split', x: e.x, y: e.z, r: e.r, el: e.element }); S.moves.add('split'); S.pairs.add(nm + '|split'); } } continue; }
           // ตัวที่เพิ่งถูกเรียกออกมา
           if (e.minion && !seen.has(e)) { seen.add(e); if (e.wait > 0) { fx.hit({ kind: 'portal', x: e.x, y: e.z, r: max(40, e.r * 1.4), el: 'มืด' }); S.hits.add('portal'); } if (boss && boss.pigs && boss.pigs.includes(e)) pigs.set(e, W.t); }
-          const n0 = F.warns.length; extra(e, p, F.warns); if (F.warns.length > n0) S.moves.add(e.fq.move);
-          const st = moveOf(e), k = keyOf(st); if (st && st.clip === 'attack' && e.fxA !== st) { e.fxA = st; const R1 = { swoop: 'feathers', heal: 'heal' }[k]; if (R1) { fx.hit({ kind: R1, x: k === 'swoop' ? p.x : e.x, y: k === 'swoop' ? p.z : e.z, r: k === 'heal' ? 90 : 60, el: e.element }); S.hits.add(R1); } if (k === 'fire_trail' || k === 'wave' || k === 'fan') S.moves.add(k); if (k === 'ยิงลูกซองนอนอยู่') fx.hit({ kind: 'muzzle', x: e.x + cos(e.dir) * e.r, y: e.z + sin(e.dir) * e.r, r: 40, angle: e.dir, z: 60 }); }
-          if (st && k === 'fire_trail') S.moves.add(k);
+          const n0 = F.warns.length; extra(e, p, F.warns); if (F.warns.length > n0) { S.moves.add(e.fq.move); if (!e.fq.told) { e.fq.told = true; S.pairs.add(nm + '|' + e.fq.move); } }
+          const st = moveOf(e), k = keyOf(st); if (st && st.clip === 'attack' && e.fxA !== st) { e.fxA = st; const R1 = { swoop: 'feathers', heal: 'heal' }[k]; if (R1) { fx.hit({ kind: R1, x: k === 'swoop' ? p.x : e.x, y: k === 'swoop' ? p.z : e.z, r: k === 'heal' ? 90 : 60, el: e.element }); S.hits.add(R1); } if (k === 'ยิงลูกซองนอนอยู่') fx.hit({ kind: 'muzzle', x: e.x + cos(e.dir) * e.r, y: e.z + sin(e.dir) * e.r, r: 40, angle: e.dir, z: 60 }); }
+          if (e.sprint > 1.5) { if (!e.fxT) { e.fxT = true; if (e.skills && e.skills.some(s => s.key === 'fire_trail')) { S.moves.add('fire_trail'); S.pairs.add(nm + '|fire_trail'); } } } else e.fxT = false;
           // มุดอยู่ใต้ดิน: หลุมที่มุดลงไปค้างไว้ และหลุมใหม่ตอนโผล่
           if (e.hidden && !e.fxHole) { e.fxHole = fx.hazard({ kind: 'hole', x: e.x, y: e.z, r: e.r * 0.9 + 6, dur: 6 }); S.haz.add('hole'); } else if (!e.hidden && e.fxHole) { e.fxHole.q.dur = min(e.fxHole.q.dur, e.fxHole.q.t + 1); e.fxHole = null; fx.hazard({ kind: 'hole', x: e.x, y: e.z, r: e.r * 0.9 + 6, dur: 1.4 }); }
           // ตั้งโล่ 3 วิแล้วกระแทก: บอกวงล่วงหน้าตั้งแต่ยกโล่
-          if (e.shieldUp) { if (e.fxSh === undefined || e.fxSh < 0) e.fxSh = W.t; const t = W.t - e.fxSh; F.warns.push({ shape: 'circle', x: e.x, y: e.z, r: 130, t, k: cl(t / 3.25, 0, 0.93), left: max(0.25, 3.25 - t), el: e.element, status: 'โล่', seed: e.id % 91, move: 'shield' }); S.moves.add('shield'); } else e.fxSh = -1;
-          if (e.singing > 0) { const n = e.fxSong || (e.fxSong = { t: 0, dur: 3, seed: 1 }); n.x = e.x; n.y = e.z; n.r = e.r + 46; n.h = e.h; n.t = 3 - e.singing; n.tx = p.pull ? p.x : undefined; n.ty = p.z; F.songs.push(n); S.moves.add('เพลงเสน่ห์'); } else if (e.fxSong) { fx.hit({ kind: 'hearts', x: e.x, y: e.z, r: 80, el: 'ราคะ' }); e.fxSong = null; }
-          if (e.aura > 0.001) { F.haz.push({ kind: 'sleep', x: e.x, y: e.z, r: 600, t: W.t, dur: 1e9, seed: 3 }); S.haz.add('sleep'); }
+          if (e.shieldUp) { if (e.fxSh === undefined || e.fxSh < 0) e.fxSh = W.t; const t = W.t - e.fxSh; F.warns.push({ shape: 'circle', x: e.x, y: e.z, r: 130, t, k: cl(t / 3.25, 0, 0.93), left: max(0.25, 3.25 - t), el: e.element, status: 'โล่', seed: e.id % 91, move: 'shield' }); S.moves.add('shield'); S.pairs.add(nm + '|shield'); } else e.fxSh = -1;
+          if (e.singing > 0) { const n = e.fxSong || (e.fxSong = { t: 0, dur: 3, seed: 1 }); n.x = e.x; n.y = e.z; n.r = e.r + 46; n.h = e.h; n.t = 3 - e.singing; n.tx = p.pull ? p.x : undefined; n.ty = p.z; F.songs.push(n); S.moves.add('เพลงเสน่ห์'); S.pairs.add(nm + '|เพลงเสน่ห์'); } else if (e.fxSong) { fx.hit({ kind: 'hearts', x: e.x, y: e.z, r: 80, el: 'ราคะ' }); e.fxSong = null; }
+          if (e.boss && !e.decoy && (/หมีนายอำเภอหลับใหล/.test(nm) || (e.lend || []).includes('bear'))) { F.haz.push({ kind: 'sleep', x: e.x, y: e.z, r: 600, t: W.t, dur: 1e9, seed: 3, a: min(1, (W.slowAura || 0) / 0.4) }); S.haz.add('sleep'); }
           if (boss && e.minion && nm === 'หุ่นอัศวินไร้หน้า' && e.ttl > 0 && /งูเชิดหุ่น/.test(name(boss))) (puppets = puppets || []).push({ x: e.x, y: e.z, h: e.h });
           for (const m of modsOf(e)) S.mods.add(m);
         }

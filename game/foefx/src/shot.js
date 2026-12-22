@@ -21,7 +21,9 @@
     spark: [(g, f) => { const s = f % 2 ? 1 : -1; for (const [x, y] of [[14, 0], [3, -9 * s], [1, -2 * s], [-14, -8 * s], [-4, 4 * s], [-1, 0], [-8, 11 * s]]) g.lineTo(x, y); g.closePath(); }, () => { }],
   };
   const NAME = { 'แสง': 'ศักดิ์สิทธิ์', 'ไฟ/น้ำแข็ง': 'ไฟ' }, COL = { 'กายภาพ': '#e0a020', spark: '#ffe14a' };
-  const shotOf = (n, f) => { n = SHOT[n] ? n : NAME[n] || 'กายภาพ'; f = (f % 4 + 4) % 4; return sprite('shot' + n + f, -54, -30, 30, 30, g => { const [S, art] = SHOT[n], q = el(n), go = () => { g.beginPath(); S(g, f); }; go(); g.lineWidth = 15; g.strokeStyle = INK; g.stroke(); go(); g.lineWidth = 9.6; g.strokeStyle = HOT; g.stroke(); go(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke(); go(); g.fillStyle = COL[n] || q.c; g.fill(); art(g, f); }, 1.15); };
+  // หมุนไว้ 32 ทิศแล้วเก็บเป็นภาพ ลูกเยอะๆ จึงไม่ต้องหมุนใหม่ทุกเฟรม   d = ทิศที่, r = รัศมี
+  const DIRS = 32, FR = { 'ดิน': 1, 'กายภาพ': 1, 'ศักดิ์สิทธิ์': 4, spark: 2 };
+  const shotOf = (n, f, d, r) => { n = SHOT[n] ? n : NAME[n] || 'กายภาพ'; const m = FR[n] || 4; f = (f % m + m) % m; d = ((d || 0) % DIRS + DIRS) % DIRS; const k = cl((r || 14) / 14, 0.85, 2.2), a = d / DIRS * TAU, c = cos(a), s = sin(a), lo = -52 * k, hi = 28 * k, w = 26 * k, X = [lo * c - w * abs(s), lo * c + w * abs(s), hi * c - w * abs(s), hi * c + w * abs(s)], Y = [lo * s - w * abs(c), lo * s + w * abs(c), hi * s - w * abs(c), hi * s + w * abs(c)]; return sprite('shot' + n + f + '|' + d + '|' + (k * 20 | 0), min(...X) - 3, min(...Y) - 3, max(...X) + 3, max(...Y) + 3, g => { g.rotate(a); g.scale(k, k); const [S, art] = SHOT[n], q = el(n), go = () => { g.beginPath(); S(g, f); }; go(); g.lineWidth = 15; g.strokeStyle = INK; g.stroke(); go(); g.lineWidth = 9.6; g.strokeStyle = HOT; g.stroke(); go(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke(); go(); g.fillStyle = COL[n] || q.c; g.fill(); art(g, f); }); };
   // คลื่นน้ำ/หมอก: สันคลื่นม้วนหน้า กวาดไปทั้งความกว้าง
   const crest = (n, f) => sprite('crest' + n + f % 3, -46, -56, 40, 56, g => { const q = el(n), w = (f % 3 - 1) * 2.4, S = () => { g.beginPath(); g.moveTo(-14, -48); g.bezierCurveTo(16 + w, -40, 27 + w, -16, 25 + w, 0); g.bezierCurveTo(27 + w, 16, 16 + w, 40, -14, 48); g.bezierCurveTo(-4, 34, 0, 16, -8, 8 - w); g.quadraticCurveTo(-22, 12, -36, 4); g.quadraticCurveTo(-20, 1, -9, -8 - w); g.bezierCurveTo(1, -18, -4, -34, -14, -48); g.closePath(); }; S(); g.lineWidth = 14; g.strokeStyle = INK; g.stroke(); S(); g.lineWidth = 8.6; g.strokeStyle = HOT; g.stroke(); S(); g.lineWidth = 4.4; g.strokeStyle = INK; g.stroke(); S(); g.fillStyle = q.c; g.fill(); g.beginPath(); g.moveTo(2 + w, -36); g.bezierCurveTo(15 + w, -24, 19 + w, -10, 18 + w, 0); g.bezierCurveTo(19 + w, 10, 15 + w, 24, 2 + w, 36); g.lineWidth = 6; g.strokeStyle = '#ffffff'; g.stroke(); path(g, 'M-2 -24Q7 -12 6 0Q7 12 -2 24', null, 4, q.l); });
 
@@ -30,9 +32,9 @@
   function shadow(g, q) { put(g, shade(cl(Math.round(q.r / 4) * 4, 12, 40)), q.x, q.y * TILT); }
   // ลูกหนึ่งลูก  (x, y) จอของจุดบนพื้น   วาดตัวลูกที่ความสูง z
   function one(g, q, x, y) {
-    const a = atan2(q.vy * TILT, q.vx), f = floor((q.t || 0) * 14), k = cl((q.r || 14) / 14, 0.85, 2.2);
+    const a = atan2(q.vy * TILT, q.vx), f = floor((q.t || 0) * 14);
     if (q.kind === 'wave') { const w = (q.r || 34) / 40 * 1.6; g.save(); g.translate(x, y - 7); g.scale(1, 0.62); g.rotate(atan2(q.vy, q.vx)); const e = crest(q.el || 'น้ำ', f); g.drawImage(e.cv, e.x * w, e.y * w, e.w * w, e.h * w); g.restore(); return; }
-    put(g, shotOf(q.kind === 'spark' ? 'spark' : q.kind === 'bullet' ? 'กายภาพ' : q.el, f), x, y - (q.z || 0), a, k * (q.kind === 'spark' ? 0.9 : 1));
+    const e = shotOf(q.kind === 'spark' ? 'spark' : q.kind === 'bullet' ? 'กายภาพ' : q.el, f, Math.round(a / TAU * DIRS), q.kind === 'spark' ? 12 : q.r); g.drawImage(e.cv, x + e.x, y - (q.z || 0) + e.y, e.w, e.h);
   }
 
   // ---------- ลางบอก: อะไรกำลังมาถึงวงนี้   w = { x, y, r, k, left, tele, seed, from: {x,y,z}, el, t }

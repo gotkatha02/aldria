@@ -1,0 +1,47 @@
+// เทสต์ของใบ 10: node game/foefx/test/run.js   (ไม่ต้องมีเบราว์เซอร์ ใช้ผ้าใบปลอมที่จับค่าเพี้ยน รัศมีติดลบ และ save/restore ไม่ครบคู่)
+'use strict';
+const fs = require('fs'), path = require('path'), D = path.join(__dirname, '..'), M = JSON.parse(fs.readFileSync(path.join(D, '../../design/monsters/monsters.json'), 'utf8'));
+let ok = 0; const bad = [], T = (name, pass, more) => { if (pass) ok++; else bad.push(name + (more ? '  ' + more : '')); };
+
+// ---------- ผ้าใบปลอม
+let calls = 0, trouble = null; const fail = m => { if (!trouble) trouble = m; };
+function ctx() {
+  const s = { depth: 0, globalAlpha: 1, canvas: { width: 1280, height: 720 } }, num = (n, a) => { for (const v of a) if (typeof v === 'number' && !Number.isFinite(v)) fail(n + ' ได้ค่า ' + v); };
+  const F = { save() { s.depth++; }, restore() { if (--s.depth < 0) fail('restore เกิน'); }, arc(x, y, r, a, b) { num('arc', [x, y, r, a, b]); if (r < 0) fail('arc รัศมีติดลบ ' + r); }, ellipse(x, y, a, b, c, d, e) { num('ellipse', [x, y, a, b, c, d, e]); if (a < 0 || b < 0) fail('ellipse รัศมีติดลบ'); }, drawImage(i, ...a) { if (!i || !i.width) fail('drawImage ไม่มีภาพ'); num('drawImage', a); }, createPattern: () => ({}), createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), getImageData: () => ({ data: [0] }), setLineDash() {}, measureText: () => ({ width: 10 }) };
+  return new Proxy(s, { get(o, k) { if (k in o) return o[k]; if (F[k]) return (...a) => { calls++; return F[k](...a); }; return (...a) => { calls++; num(String(k), a); }; }, set(o, k, v) { if ((k === 'fillStyle' || k === 'strokeStyle') && (v === undefined || /NaN|undefined/.test(String(v)))) fail(k + ' = ' + v); if ((k === 'lineWidth' || k === 'globalAlpha') && !Number.isFinite(v)) fail(k + ' = ' + v); o[k] = v; return true; } });
+}
+globalThis.document = { createElement: () => { const c = { width: 1, height: 1 }; c.getContext = () => c.g || (c.g = ctx()); return c; } }; globalThis.Path2D = class { constructor(d) { if (/NaN|undefined/.test(d)) fail('เส้นเพี้ยน ' + d.slice(0, 40)); } };
+for (const f of ['kit', 'warn', 'hit', 'hazard', 'shot', 'mods', 'moves', 'foefx', 'plug']) require(path.join(D, 'src', f + '.js')); const A = globalThis.AldriaFoeFx, ALL = A.movesOf(M);
+
+// ---------- 1. ครบ 77 ท่า รูปตรงกับช่อง area เวลาเตือนตรงกับข้อมูล มีภาพตอนโดน มีของค้างเมื่อข้อมูลบอกว่าอยู่กี่วิ
+T('มี 77 ท่า', ALL.length === 77, ALL.length); const stage = m => Object.assign({ x: 0, y: 0, r: m.boss ? 90 : 34, h: m.boss ? 240 : 105, tx: 300, ty: 70, seed: 4, safe: [{ x: 300, y: 70, r: 110 }] }, m);
+const WANT = [[/ทั้งห้อง ยกเว้น/, 'room'], [/ทั้งห้อง/, 'circle'], [/กากบาท/, 'cross'], [/เส้น/, 'line'], [/กรวย/, 'cone'], [/พัด|นัด/, 'fan'], [/เป้าเดียว|วง|จุด/, 'circle'], [/หุ่น/, 'spot'], [/รูปเดียวกับ/, 'circle']];
+for (const m of ALL) {
+  const id = `ดัน ${m.no} ${m.mon} ${m.name}`, L = A.lookOf(m.key, m), E = A.plan(stage(m)), W = E.filter(e => e.do === 'warn'), key = m.key.replace(/^boss:/, ''); T(id + ' รู้จักท่า', !!L); T(id + ' มีบท', E.length > 0);
+  const want = WANT.find(q => q[0].test(m.area || '')); if (want && key !== 'heal' && key !== 'fire_trail') T(id + ' รูปตรงกับ ' + m.area, W.some(e => e.q.shape === want[1]), W.map(e => e.q.shape).join());
+  if (/3 เส้น/.test(m.area)) T(id + ' มี 3 เส้น', W[0].q.n === 3); const n = /(\d+)\s*(?:วงเล็ก|จุด)/.exec(m.area || ''); if (n && !/ลาวาพุ่ง/.test(m.area)) T(id + ' มี ' + n[1] + ' จุด', W.length === +n[1], W.length); if (/ลาวาพุ่ง 4/.test(m.area)) T(id + ' มีลาวาพุ่ง 4', W.filter(e => e.q.omen === 'geyser').length === 4);
+  if (m.tele > 0 && W.length) T(id + ' เตือน ' + m.tele + ' วิ', Math.abs(Math.min(...W.map(e => e.q.dur)) - Math.max(0.35, m.tele)) < 1e-9); T(id + ' ตายทีเดียวต้องบอกชัด', !!m.lethal === W.some(e => e.q.lethal));
+  const shows = E.some(e => ['hit', 'shot', 'breath', 'song', 'hazard'].includes(e.do)) || W.some(e => e.q.hit && A.HIT[e.q.hit.kind]); T(id + ' มีภาพตอนโดน', shows); for (const e of W) { if (e.q.hit) T(id + ' ภาพโดน ' + e.q.hit.kind, !!A.HIT[e.q.hit.kind]); if (e.q.omen) T(id + ' ลางบอก ' + e.q.omen, !!A.OMEN[e.q.omen]); }
+  const stay = /อยู่ (\d+) วิ|(\d+) วิ ยืนในบ่อ|วงกลาง (\d+) วิ/.exec((m.area || '') + ' ' + ((M.skills[key] || {}).text || (Array.isArray(M.skills) ? (M.skills.find(s => s.key === key) || {}).text || '' : ''))); if (stay && /pool|spores|อาเจียน/.test(key)) T(id + ' ค้าง ' + stay[0], W.some(e => e.q.leave && e.q.leave.dur === +(stay[1] || stay[2] || stay[3])));
+}
+T('ท่าตายมี 2 ท่า', ALL.filter(m => m.lethal).length === 2);
+
+// ---------- 2. วาดจริงทุกท่าทุกจังหวะบนผ้าใบปลอม แล้วต้องหายหมดเมื่อจบ
+const g = document.createElement('canvas').getContext('2d'), show = (fx, sorted) => { if (sorted) for (const a of fx.actors()) a.draw(g, 100, 100, 1); fx.ground(g, 400, 300, 1); fx.top(g, 400, 300, 1); };
+for (const m of ALL) { trouble = null; const fx = A.create({ calm: m.no % 2 === 0, detail: m.no % 3 ? 2 : 0 }), end = fx.play(stage(m)); let seen = 0; for (let t = 0; t < end + 2.4; t += 0.05) { fx.update(0.05); show(fx, t % 0.1 < 0.05); seen = Math.max(seen, fx.W.length + fx.H.length + fx.Z.length + fx.S.length + fx.B.length + fx.N.length); } fx.update(9); fx.update(9); T(`วาด ${m.mon} ${m.name}`, !trouble && g.depth === 0, trouble || 'save/restore ค้าง ' + g.depth); T(`หายหมด ${m.mon} ${m.name}`, !fx.busy && seen > 0, `เหลือ ${fx.W.length} ${fx.H.length} ${fx.Z.length} ${fx.S.length} ${fx.N.length}`); }
+
+// ---------- 3. ม็อด 14 + 7 ครบตามข้อมูล วาดได้ทุกชั้น และไม่มีม็อดไหนว่างเปล่า
+const names = (L, k) => (Array.isArray(L) ? L : Object.keys(L).map(key => Object.assign({ key }, L[key]))).map(q => q.key && A.MOD[q.key] ? q.key : q[k] || q.name || q.key), E1 = names(M.elite_mods, 'key'), E2 = names(M.sin_mods, 'mod'); T('ม็อดอีลิท 14', E1.length === 14, E1.length); T('ม็อดบาป 7', E2.length === 7, E2.length);
+for (const n of [...E1, ...E2]) { const k = A.mods.key(n); T('มีภาพม็อด ' + n, !!k); if (!k) continue; trouble = null; let c = 0; for (const st of [{}, { up: true, hp: 0.3, stack: 3, sing: true, guard: true, pull: true }]) for (let t = 0; t < 3; t += 0.13) for (const l of ['floor', 'back', 'front', 'top']) { const a = calls; A.mods.draw(g, [k], Object.assign({ r: 40, h: 120, t, seed: 2, face: 1 }, st), l, { t, calm: false, detail: 2 }); c += calls - a; } T('วาดม็อด ' + n, !trouble && g.depth === 0 && c > 40, trouble || c); const fx = A.create(); for (const e of A.modPlan(k, { x: 0, y: 0, r: 40, h: 120, tx: 200, ty: 30, seed: 1, el: 'ไฟ' })) fx._do(e); for (let i = 0; i < 40; i++) { fx.update(0.1); show(fx); } T('สิ่งที่ม็อดทำ ' + n, !trouble, trouble); }
+
+// ---------- 4. เวลา: เต็มเมื่อไรโดนเมื่อนั้น ยกเลิกแล้วไม่โดน ของค้างบอกว่าจะหาย
+{ const fx = A.create(), w = fx.warn({ shape: 'circle', x: 0, y: 0, r: 100, dur: 1.2, element: 'ไฟ', hit: { kind: 'boom' } }); for (let i = 0; i < 71; i++) fx.update(1 / 60); T('ยังไม่ครบเวลา ยังไม่โดน', fx.W.length === 1 && !fx.H.length && w.q.k > 0.97); fx.update(1 / 60 + 1e-6); T('ครบเวลาพอดี โดนพอดี', !fx.W.length && fx.H.length === 1 && w.q.k === 1);
+  const c = fx.warn({ shape: 'กรวยกว้าง', x: 0, y: 0, angle: 0, dur: 1, hit: { kind: 'gust' } }); T('รับชื่อรูปภาษาไทย', c.q.shape === 'cone' && c.q.len === 460); c.cancel(); fx.H = []; fx.update(2); T('ยกเลิกแล้วไม่โดน', !fx.H.length); const h = fx.hazard({ kind: 'poison', x: 0, y: 0, r: 100, dur: 8 }); fx.update(1); h.end(); fx.update(0.5); T('สั่งให้ของค้างจบก่อนได้', !fx.Z.length); const s = fx.shot({ x: 0, y: 0, angle: 0, v: 100, el: 'ไฟ', life: 1 }); fx.update(0.5); T('ลูกยิงเดินตามความเร็ว', Math.abs(s.q.x - 50) < 1e-6); s.hit(); T('ลูกยิงแตก', !fx.S.length && fx.H.some(q => q.kind === 'pop')); const m = { r: 30, h: 90 }, o = fx.mod(m, 'ลาวา'); T('ติดม็อดด้วยชื่อไทย', fx.M.get(m)[0] === 'molten'); o.off(); T('ถอดม็อด', !fx.M.has(m)); }
+
+// ---------- 5. ความสว่าง: ขอบวงมีหมึกเข้มติดเส้นสว่างเสมอ ไม่ว่าพื้นสีไหนก็ต่างจากอย่างน้อยหนึ่งเส้น
+{ const lum = c => { const q = A.K.rgb(c); return 0.299 * q[0] + 0.587 * q[1] + 0.114 * q[2]; }, a = lum(A.K.INK), b = lum('#ffdcae'); let worst = 255; for (let v = 0; v < 256; v++) worst = Math.min(worst, Math.max(Math.abs(v - a), Math.abs(v - b))); T('ขาวดำยังเห็นบนพื้นทุกความสว่าง', worst >= 95, worst.toFixed(0)); }
+
+// ---------- 6. 30 วง + 60 ลูกพร้อมกัน: เวลาของโค้ดต่อเฟรม (เวลาวาดจริงดูใน test/check.py)
+{ const fx = A.create(), K = ['star', 'quake', 'boom', 'splat', 'curse']; for (let i = 0; i < 30; i++) fx.warn({ shape: i % 5 === 4 ? 'line' : i % 7 === 6 ? 'cone' : 'circle', x: i * 37 % 700, y: i * 91 % 700, r: 90 + i, len: 360, dur: 60, k: 0.5, element: 'ไฟ', omen: ['star', 'geyser', 'shell'][i % 3], from: { x: 0, y: 0, z: 80 } }); for (let i = 0; i < 60; i++) fx.shot({ x: 300, y: 300, angle: i, v: 20, el: ['ไฟ', 'พิษ', 'น้ำ'][i % 3], life: 99 }); for (let i = 0; i < 40; i++) { fx.update(0.016); show(fx, true); } const a = process.hrtime.bigint(); for (let i = 0; i < 200; i++) { fx.update(0.001); if (i % 20 === 0) fx.hit({ kind: K[i / 20 % 5], x: 300, y: 300 }); show(fx, true); } const ms = Number(process.hrtime.bigint() - a) / 2e8; T('โค้ดของ 30 วง 60 ลูก ไม่เกิน 3 ms', ms < 3, ms.toFixed(2)); console.log(`30 วง + 60 ลูก: โค้ด ${ms.toFixed(2)} ms ต่อเฟรม`); }
+
+for (const b of bad.slice(0, 40)) console.log('ไม่ผ่าน', b); console.log(`${bad.length ? 'ไม่ผ่าน ' + bad.length + ' ข้อ  ' : ''}ผ่าน ${ok} ข้อ`); process.exit(bad.length ? 1 : 0);

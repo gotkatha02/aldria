@@ -2,7 +2,7 @@
 // วาดเป็นชุด: พื้นของทุกวงถมรวมครั้งเดียว ซ้อนกันกี่วงสีก็ไม่ทึบ แล้วค่อยลากขอบทีละวง วงที่ใกล้โดนอยู่บนสุด
 // q = { shape, x, y, r, r0, angle, len, wid, half, n, spread, safe: [{x,y,r}], element, status, lethal, k: 0..1, left: วินาทีที่เหลือ, t, seed, poly }
 (function (root) {
-  const A = root.AldriaFoeFx, { TAU, TILT, PI, INK, HOT, DEEP, EMBER, CREAM, COOL, el, cl, rnd, rgba, mix, sprite, icon, onFloor, skull, canvas, span, at, path } = A.K, { sin, cos, max, min, floor, round, abs, hypot } = Math;
+  const A = root.AldriaFoeFx, { TAU, TILT, PI, INK, HOT, DEEP, EMBER, CREAM, COOL, el, cl, rnd, rgba, mix, sprite, icon, onFloor, skull, canvas, span, at, path } = A.K, { sin, cos, max, min, floor, round, abs, hypot } = Math, SHINE = '#ffdcae';      // เส้นสว่างกลางขอบแดง: หมึกเข้มติดกับเส้นสว่างเสมอ พื้นสีไหนหรือเป็นขาวดำก็ยังเห็น
 
   // เส้นทางของรูป บนพื้นจริง (ก่อนกดแบน) ขยายตามความคืบหน้า k   ทุกรูปวนทางเดียวกัน จึงถมรวมกันได้ในครั้งเดียว
   function shape(g, q, k) {
@@ -33,13 +33,13 @@
   // ---------- ลายถม (อยู่กับพื้น ไม่เลื่อนตามกล้อง)
   let HATCH = null, BAND = null;
   const tile = (n, fn) => { const c = canvas(n, n), g = c.getContext('2d'); fn(g, n); return c; };
-  const hatch = g => g.createPattern(HATCH || (HATCH = tile(22, (c, n) => { c.strokeStyle = rgba('#7a0a10', 0.42); c.lineWidth = 4.6; c.beginPath(); for (const d of [-n, 0, n]) { c.moveTo(d - 2, n + 2); c.lineTo(d + n + 2, -2); } c.stroke(); })), 'repeat');
+  const hatch = g => g.createPattern(HATCH || (HATCH = tile(22, (c, n) => { c.fillStyle = rgba('#ff5a1e', 0.36); c.fillRect(0, 0, n, n); c.strokeStyle = rgba('#7a0a10', 0.42); c.lineWidth = 4.6; c.beginPath(); for (const d of [-n, 0, n]) { c.moveTo(d - 2, n + 2); c.lineTo(d + n + 2, -2); } c.stroke(); })), 'repeat');
   const band = g => g.createPattern(BAND || (BAND = tile(72, (c, n) => { c.fillStyle = rgba('#3a0410', 0.62); c.fillRect(0, 0, n, n); c.fillStyle = rgba('#ff2a1c', 0.62); c.beginPath(); for (const d of [-n, 0, n]) { c.moveTo(d, n); c.lineTo(d + n / 2, n); c.lineTo(d + n * 1.5, 0); c.lineTo(d + n, 0); c.closePath(); } c.fill(); })), 'repeat');
 
   // ---------- ขอบวงกลม: อบเก็บไว้ต่อรัศมี  hot = ใกล้โดนแล้ว ขอบเป็นสีครีม
   const rim = (r, hot) => { r = round(r); return sprite('rim' + r + (hot ? 'h' : ''), -r - 8, -r * TILT - 6, r + 8, r * TILT + 6, g => {
     g.scale(1, TILT); g.lineJoin = 'round'; g.beginPath(); arcTeeth(g, 0, 0, r, 0, TAU, toothH(r), 0); g.lineWidth = 7; g.strokeStyle = INK; g.stroke(); g.beginPath(); g.arc(0, 0, r, 0, TAU); g.lineWidth = 11; g.stroke();
-    g.beginPath(); arcTeeth(g, 0, 0, r, 0, TAU, toothH(r), 0); g.fillStyle = hot ? CREAM : HOT; g.fill(); g.beginPath(); g.arc(0, 0, r, 0, TAU); g.lineWidth = 5; g.strokeStyle = hot ? CREAM : HOT; g.stroke();
+    g.beginPath(); arcTeeth(g, 0, 0, r, 0, TAU, toothH(r), 0); g.fillStyle = hot ? CREAM : HOT; g.fill(); g.beginPath(); g.arc(0, 0, r, 0, TAU); g.lineWidth = 5; g.strokeStyle = hot ? CREAM : HOT; g.stroke(); if (!hot) { g.beginPath(); g.arc(0, 0, r + 0.6, 0, TAU); g.lineWidth = 1.9; g.strokeStyle = SHINE; g.stroke(); }
   }); };
 
   const big = q => (q.shape === 'circle' || q.shape === 'ring' ? q.r : q.shape === 'line' ? q.wid * 0.75 : q.len * 0.3);
@@ -58,7 +58,7 @@
     g.save(); g.scale(1, TILT);
     if (soft.length) {
       const go = (k, st) => { g.beginPath(); for (const q of soft) shape(g, q, k ? q.k : 1); g.fillStyle = st; g.fill(); };
-      go(0, rgba('#d4200f', 0.17)); go(1, rgba('#ff5a1e', 0.36)); if (o.detail > 0) go(1, hatch(g));
+      go(0, rgba('#d4200f', 0.17)); go(1, hatch(g));
       soft.sort((a, b) => b.left - a.left); const many = soft.length > 14;
       for (const q of soft) {
         const hot = q.left < 0.2, ph = q.t * 0.6;
@@ -69,7 +69,7 @@
           g.beginPath(); for (let i = 0; i < q.n; i++) { const a = q.angle + (i - (q.n - 1) / 2) * q.spread, c = cos(a), s = sin(a), L2 = q.len + 8, w = 15; g.moveTo(q.x + c * L2, q.y + s * L2); g.lineTo(q.x + c * (L2 - 26) - s * w, q.y + s * (L2 - 26) + c * w); g.lineTo(q.x + c * (L2 - 18), q.y + s * (L2 - 18)); g.lineTo(q.x + c * (L2 - 26) + s * w, q.y + s * (L2 - 26) - c * w); g.closePath(); } g.lineWidth = 7; g.strokeStyle = INK; g.stroke(); g.fillStyle = hot ? CREAM : HOT; g.fill();
         } else {
           const e = () => { g.beginPath(); shape(g, q, 1); }; if (!many || hot) { g.beginPath(); teeth(g, q, ph); g.lineWidth = 7; g.strokeStyle = INK; g.stroke(); } e(); g.lineWidth = 11; g.strokeStyle = INK; g.stroke();
-          if (!many || hot) { g.beginPath(); teeth(g, q, ph); g.fillStyle = hot ? CREAM : HOT; g.fill(); } e(); g.lineWidth = 5; g.strokeStyle = hot ? CREAM : HOT; g.stroke();
+          if (!many || hot) { g.beginPath(); teeth(g, q, ph); g.fillStyle = hot ? CREAM : HOT; g.fill(); } e(); g.lineWidth = 5; g.strokeStyle = hot ? CREAM : HOT; g.stroke(); if (!hot) { g.lineWidth = 1.7; g.strokeStyle = SHINE; g.stroke(); }
           if (q.shape === 'line') chevrons(g, q.x, q.y, q.angle, q.len, q.wid * 0.62, o.calm ? 0 : t, q.k);
         }
         if (q.mark) { g.save(); g.translate(q.x, q.y); g.rotate(o.calm ? 0.4 : t * 1.3); g.beginPath(); for (let i = 0; i < 4; i++) { g.rotate(PI / 2); g.moveTo(q.r + 30, -15); g.lineTo(q.r + 9, 0); g.lineTo(q.r + 30, 15); } g.lineWidth = 13; g.strokeStyle = INK; g.stroke(); g.lineWidth = 6.4; g.strokeStyle = hot ? CREAM : HOT; g.stroke(); g.restore(); }
