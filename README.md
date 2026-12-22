@@ -8,26 +8,26 @@
 
 | ใบ | งาน | สาขาของใบ | HANDOFF.md อยู่ที่ | เริ่มได้เมื่อ |
 |---|---|---|---|---|
-| [1](1-knights.md) | อัศวิน: อัศวิน 7 บาปลายเส้น ถืออาวุธได้ครบ 30 แบบ หันได้ 8 ทิศ เป็นตัวเอกของเกม | `order/1-knights` | `game/heroes/HANDOFF.md` | เฉพาะแชทเดิมที่ทำหน้าเว็บ "อัศวินลายเส้นแบบแมพ" หรือเมื่อสาขานี้มี inkart.py แล้ว |
+| [1](1-knights.md) | อัศวิน: อัศวิน 7 บาปลายเส้น ถืออาวุธได้ครบ 30 แบบ หันได้ 8 ทิศ เป็นตัวเอกของเกม | `order/1-knights` | `game/heroes/HANDOFF.md` | เริ่มได้เลย (ข้อ 1–4 ส่งแล้วใน PR #5 เหลือข้อ 5) |
 | [2](2-vfx.md) | เอฟเฟกต์: สกิล 230 เจมยิงได้ทุกทิศ ตอนนี้หันได้แค่ซ้ายกับขวา | `order/2-vfx` | `design/vfx/HANDOFF.md` | เริ่มได้เลย |
-| [3](3-mobs.md) | มอน: ชุดเครื่องมือ + ดัน 1: เครื่องมือปั้นมอนลายเส้น 8 ทิศ และมอนไร่ร้างชายแดน 6 ตัวเป็นต้นแบบให้ดันอื่น | `order/3-mobs` | `game/mobs/HANDOFF.md` | เริ่มได้เลย |
+| [3](3-mobs.md) | มอน: ตัวเล่นในเกม + ดัน 1: มอนไร่ร้างชายแดน 6 ตัวเป็นต้นแบบให้ดันอื่น และตัวเล่นท่ามอนที่เกมเรียกใช้ รองรับฝูง 80 ตัว | `order/3-mobs` | `game/mobs/HANDOFF.md` | เริ่มได้เลย |
 | [4](4-maps.md) | แมพ: เมืองหลักมุมเฉียง และกติกาของศาล หีบ เหตุการณ์ในดัน | `order/4-maps` | `game/maps/HANDOFF.md` | เริ่มได้เลย |
 | [5](5-audio.md) | เสียง: เพลง 11 เพลง และเสียงเอฟเฟกต์ทั้งเกม | `order/5-audio` | `game/audio/HANDOFF.md` | เริ่มได้เลย |
-| [6](6-game.md) | เกม: เกมมุมเฉียงที่เล่นดัน 1–7 จบได้ รวมงานของทุกแชทเข้าด้วยกัน เป็นใบที่สำคัญที่สุด | `order/6-game` | `game/HANDOFF.md` | PR #2 และ PR #4 ถูกรวมเข้า add-wolf-rig แล้ว |
+| [6](6-game.md) | เกม: เกมมุมเฉียงที่เล่นดัน 1–7 จบได้ รวมงานของทุกแชทเข้าด้วยกัน เป็นใบที่สำคัญที่สุด | `order/6-game` | `game/HANDOFF.md` | PR #2, #4 และ #5 ถูกรวมเข้า add-wolf-rig แล้ว |
 | [7](7-items.md) | ไอเท็ม: หน้ากระเป๋าและโรงตีเหล็กของเกมจริง ไอคอนไอเท็ม และของตกพื้น | `order/7-items` | `game/items/HANDOFF.md` | PR #2 และ PR #4 ถูกรวมเข้า add-wolf-rig แล้ว |
 | [8](8-endgame.md) | ท้ายเกม: ของให้เล่นหลังจบดัน 7: ม็อดดันฝันร้าย บอสผู้เฝ้าหลุมดาวตก และเป้าหมายระยะยาว | `order/8-endgame` | `design/endgame/HANDOFF.md` | PR #2 และ PR #4 ถูกรวมเข้า add-wolf-rig แล้ว |
-| [9](9-mobs-d2.md) | มอนดัน 2: ป่าไผ่รากเน่า 6 ตัวรวมบอส: ป่าที่กินตัวเอง ปากใหญ่ พุงใสเห็นของที่กลืนไป | `order/9-mobs-d2` | `game/mobs/d2/HANDOFF.md` | เริ่มดีไซน์ได้เลย ลงท่าเมื่อใบ 3 push game/mobs/tools แล้ว |
-| [10](10-mobs-d3.md) | มอนดัน 3: เมืองเหมืองทองร้าง 6 ตัวรวมบอส: ทองกินคนขุด ยิ่งแรงทองยิ่งลามตัว | `order/10-mobs-d3` | `game/mobs/d3/HANDOFF.md` | เริ่มดีไซน์ได้เลย ลงท่าเมื่อใบ 3 push game/mobs/tools แล้ว |
-| [11](11-mobs-d4.md) | มอนดัน 4: หมู่บ้านลอยน้ำในหมอก 6 ตัวรวมบอส: ด้านหน้าสวยน่าเข้าใกล้ ด้านหลังคือตัวจริง | `order/11-mobs-d4` | `game/mobs/d4/HANDOFF.md` | เริ่มดีไซน์ได้เลย ลงท่าเมื่อใบ 3 push game/mobs/tools แล้ว |
-| [12](12-mobs-d5.md) | มอนดัน 5: โรงหุ่นใต้วิหาร 6 ตัวรวมบอส: ของเลียนแบบที่อยากเป็นตัวจริง | `order/12-mobs-d5` | `game/mobs/d5/HANDOFF.md` | เริ่มดีไซน์ได้เลย ลงท่าเมื่อใบ 3 push game/mobs/tools แล้ว |
-| [13](13-mobs-d6.md) | มอนดัน 6: ภูเขาไฟปีศาจ 6 ตัวรวมบอส: รอยร้าวเรืองแสง ยิ่งเจ็บยิ่งสว่าง | `order/13-mobs-d6` | `game/mobs/d6/HANDOFF.md` | เริ่มดีไซน์ได้เลย ลงท่าเมื่อใบ 3 push game/mobs/tools แล้ว |
-| [14](14-mobs-d7.md) | มอนดัน 7: หอระฆังดาวตก 6 ตัวรวมบอส: สง่าแต่กลวง ข้างในว่างเปล่าหรือเป็นแก้ว | `order/14-mobs-d7` | `game/mobs/d7/HANDOFF.md` | เริ่มดีไซน์ได้เลย ลงท่าเมื่อใบ 3 push game/mobs/tools แล้ว |
+| [9](9-mobs-d2.md) | มอนดัน 2: ป่าไผ่รากเน่า 6 ตัวรวมบอส: ป่าที่กินตัวเอง ปากใหญ่ พุงใสเห็นของที่กลืนไป | `order/9-mobs-d2` | `game/mobs/d2/HANDOFF.md` | เริ่มได้เลย |
+| [10](10-mobs-d3.md) | มอนดัน 3: เมืองเหมืองทองร้าง 6 ตัวรวมบอส: ทองกินคนขุด ยิ่งแรงทองยิ่งลามตัว | `order/10-mobs-d3` | `game/mobs/d3/HANDOFF.md` | เริ่มได้เลย |
+| [11](11-mobs-d4.md) | มอนดัน 4: หมู่บ้านลอยน้ำในหมอก 6 ตัวรวมบอส: ด้านหน้าสวยน่าเข้าใกล้ ด้านหลังคือตัวจริง | `order/11-mobs-d4` | `game/mobs/d4/HANDOFF.md` | เริ่มได้เลย |
+| [12](12-mobs-d5.md) | มอนดัน 5: โรงหุ่นใต้วิหาร 6 ตัวรวมบอส: ของเลียนแบบที่อยากเป็นตัวจริง | `order/12-mobs-d5` | `game/mobs/d5/HANDOFF.md` | เริ่มได้เลย |
+| [13](13-mobs-d6.md) | มอนดัน 6: ภูเขาไฟปีศาจ 6 ตัวรวมบอส: รอยร้าวเรืองแสง ยิ่งเจ็บยิ่งสว่าง | `order/13-mobs-d6` | `game/mobs/d6/HANDOFF.md` | เริ่มได้เลย |
+| [14](14-mobs-d7.md) | มอนดัน 7: หอระฆังดาวตก 6 ตัวรวมบอส: สง่าแต่กลวง ข้างในว่างเปล่าหรือเป็นแก้ว | `order/14-mobs-d7` | `game/mobs/d7/HANDOFF.md` | เริ่มได้เลย |
 | [15](15-hud.md) | หน้าจอและเมนู: หน้าจอระหว่างเล่น หน้าเปิดเกม และหน้าเลือกอัศวิน 7 บาป ลายเส้นเดียวกับแมพ | `order/15-hud` | `game/hud/HANDOFF.md` | เริ่มได้เลย |
 | [16](16-icons.md) | ไอคอนสกิล: ไอคอนของตัวเองครบ 230 เจม รูน 112 แบบ และสถานะ ตอนนี้หลายเจมใช้รูปซ้ำกัน | `order/16-icons` | `game/icons/HANDOFF.md` | เริ่มได้เลย |
-| [17](17-minions.md) | มินเนียน: ตัวที่ผู้เล่นเรียกออกมา 11 แบบ ตอนนี้เป็นแค่ไอคอนลอยรอบตัว | `order/17-minions` | `game/minions/HANDOFF.md` | เริ่มดีไซน์ได้เลย ลงท่าเมื่อใบ 3 push game/mobs/tools แล้ว |
+| [17](17-minions.md) | มินเนียน: ตัวที่ผู้เล่นเรียกออกมา 11 แบบ ตอนนี้เป็นแค่ไอคอนลอยรอบตัว | `order/17-minions` | `game/minions/HANDOFF.md` | เริ่มได้เลย |
 | [18](18-story.md) | เนื้อเรื่องและบทพูด: ที่มาของบอสทั้ง 7 บทพูด คนในเมือง และคำบรรยายไอเท็มตำนาน | `order/18-story` | `design/story/HANDOFF.md` | เริ่มได้เลย |
 
-ใบที่เกี่ยวกับมอน (3, 9–14, 17) ต้องอ่าน [monsters.md](monsters.md) ด้วย: สไตล์และดีไซน์ของมอนทั้ง 42 ตัว
+ใบที่เกี่ยวกับมอน (3, 9–14, 17) ต้องอ่าน [monsters.md](monsters.md) ด้วย: สไตล์และดีไซน์ของมอนทั้ง 42 ตัว และรัน `git merge origin/mobs-kit` หลังจองใบ จะได้ตัววาดกับตัวอย่างมอนทันที
 
 ## 1. เลือกใบ
 
@@ -42,7 +42,8 @@
 
 ```bash
 # ระบุสาขาเองแบบนี้ เพราะถ้าโคลนแบบ --depth 1 จะมองไม่เห็นสาขาอื่น
-git fetch origin '+refs/heads/add-wolf-rig:refs/remotes/origin/add-wolf-rig' '+refs/heads/order/*:refs/remotes/origin/order/*'
+git fetch origin '+refs/heads/add-wolf-rig:refs/remotes/origin/add-wolf-rig' '+refs/heads/order/*:refs/remotes/origin/order/*' '+refs/heads/mobs-kit:refs/remotes/origin/mobs-kit'
+git fetch --unshallow origin 2>/dev/null || true     # โคลนแบบย่อจะ merge สาขาอื่นไม่ได้
 git for-each-ref refs/remotes/origin/order --format='%(refname:short) | push ล่าสุด %(committerdate:relative)'
 git show origin/order/3-mobs:game/mobs/HANDOFF.md | head -3     # บรรทัดแรกบอกสถานะ
 ```
@@ -99,7 +100,7 @@ git show origin/order/3-mobs:game/mobs/HANDOFF.md | head -3     # บรรท�
 |---|---|
 | 1 อัศวิน | game/heroes, pixel/knights |
 | 2 เอฟเฟกต์ | design/vfx, game/src/46_vfx.js |
-| 3 มอน: ชุดเครื่องมือ + ดัน 1 | game/mobs (ยกเว้น d2–d7) |
+| 3 มอน: ตัวเล่นในเกม + ดัน 1 | game/mobs (ยกเว้น d2–d7) |
 | 4 แมพ | game/maps |
 | 5 เสียง | game/audio |
 | 6 เกม | game/src, game/tools, game/dist, game/README.md, GDD ข้อ 1, 3, 8 |
