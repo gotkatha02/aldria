@@ -92,7 +92,8 @@ def set_out(s):
 def build_data():
     gems = [gem_out(g) for g in SBD.GEMS]
     tree = dict(nodes=[dict(id=n['id'], kind=n['kind'], sector=n['sector'], name=n['name'], text=n['text'],
-                            mods=clean(n['mods']), x=n['x'], y=n['y']) for n in SBD.NODES],
+                            mods=clean(n['mods']), x=n['x'], y=n['y'],
+                            **{k: n[k] for k in ('sector2',) if k in n}) for n in SBD.NODES],
                 edges=clean(SBD.TREE['edges']), rules=SBD.TREE['rules'])
     ascs = [dict(sin=a['sin'], name=a['name'], from_class=a['from_class'], skill_tag=a['skill_tag'], note=a['note'],
                  notables=[dict(kind=n['kind'], name=n['name'], text=n['text'], mods=clean(n['mods']),
