@@ -2181,7 +2181,7 @@
      "title": "ผลไม้ที่ทะเลไม่มี",
      "who": "maid",
      "kind": "side",
-     "lv": 18,
+     "lv": 19,
      "offer": [
       [
        "maid",
@@ -2760,7 +2760,7 @@
      "title": "น้ำหยดที่แพงที่สุด",
      "who": "water",
      "kind": "side",
-     "lv": 25,
+     "lv": 26,
      "offer": [
       [
        "water",
@@ -3936,7 +3936,7 @@
      "title": "ผีตัวที่ไม่น่ากลัว",
      "who": "ghost",
      "kind": "side",
-     "lv": 40,
+     "lv": 39,
      "offer": [
       [
        "ghost",
@@ -4522,7 +4522,7 @@
      "title": "ล้มด้วยกัน",
      "who": "skate",
      "kind": "side",
-     "lv": 46,
+     "lv": 47,
      "offer": [
       [
        "skate",
