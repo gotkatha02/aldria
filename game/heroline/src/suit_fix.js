@@ -1,5 +1,15 @@
 // suit_fix.js — แก้เฉพาะชุดที่กติกากลางใน suit.js เอาไม่อยู่ (ใบ 74)   แก้ที่กติกากลางก่อนเสมอ ที่นี่ไว้ใส่ข้อยกเว้นรายชุดเท่านั้น
 (function (root) {
   const L = root.AldriaHeroLine; L.SUITFIX = {};
-
+  // แบบผ้าคลุมรายชุด (วาดใน body.js cloak)   ไม่ใส่อะไรเลยก็ได้: สีผ้า สีขอบ ความยาว และลาย มาจากชุดเอง
+  //   hem ชาย: plain wave torn saw drip leaf tail flame petal block   mark ลายกลางหลัง: star ring gem flame drop leaf gear moon bolt note cross eye
+  //   pat ลายผ้า: star dot rain flower diamond eye patch waffle check stripe band scale feather flame wave peak (p2 = สีลาย)   t t2 สีขอบ   y ชายสูงแค่ไหน   w กว้างกี่เท่า
+  L.CLOAKS = {
+    'เหล็ก': { hem: 'plain', mark: 'cross' }, 'ภูเขาไฟ': { hem: 'flame', mark: 'flame' }, 'หอระฆังดาว': { hem: 'plain', mark: 'star', t2: '#fff3c9' }, 'โรงหุ่น': { hem: 'block' }, 'เหมืองทอง': { hem: 'torn' },
+    'ฟักทอง': { hem: 'leaf', mark: 'leaf' }, 'สไลม์': { hem: 'drip' }, 'ทาก': { hem: 'drip' }, 'ดอกกินคน': { hem: 'petal', mark: 'leaf' }, 'มดดินปืน': { hem: 'block', mark: 'bolt' }, 'โกเลมทอง': { hem: 'block', mark: 'gem' }, 'กล่องสปริง': { hem: 'saw', mark: 'star' }, 'ช่างซ่อม': { hem: 'plain' }, 'แมกมา': { hem: 'flame', mark: 'flame' }, 'ระฆัง': { hem: 'wave', mark: 'ring' }, 'ผลึกดาว': { hem: 'saw', mark: 'gem' },
+    'ราชาในกรอบทอง': { hem: 'plain', t2: '#e0b14b' }, 'อัศวินร้อยเนตร': { hem: 'leaf', pat: 'eye', p2: '#a7d649' }, 'โทสะขาดโซ่': { hem: 'torn', mark: 'ring' }, 'อัศวินรังนก': { hem: 'torn', pat: 'patch', p2: '#8aa353' }, 'อัศวินเค้กหลายชั้น': { hem: 'petal' }, 'อัศวินกลีบกุหลาบ': { hem: 'petal' }, 'แม่มดหม้อยา': { hem: 'saw', mark: 'moon' }, 'เจ้าสุสานกระดูกยิ้ม': { hem: 'torn', mark: 'cross' }, 'ผู้พิทักษ์เฟิร์นพันปี': { hem: 'leaf' }, 'จอมกลไพ่ลอย': { hem: 'tail', mark: 'gem' },
+    'นินจานกฮูกเงา': { hem: 'saw' }, 'นินจากิ้งก่าเปลี่ยนสี': { hem: 'wave' }, 'อัศวินอานม้าเหล็ก': { hem: 'plain' }, 'ขุนศึกเกล็ดหยก': { hem: 'leaf' }, 'ผู้พิทักษ์กำแพงเมือง': { hem: 'block', mark: 'cross' }, 'องครักษ์ตะวันเที่ยง': { hem: 'plain', mark: 'star' }, 'พ่อมดเมฆฝนเปียก': { hem: 'wave', pat: 'rain' }, 'มหาเวทวงแหวนดาว': { hem: 'plain', mark: 'ring' }, 'บัณฑิตพันม้วน': { hem: 'plain' }, 'เจ้าตำราสี่ธาตุ': { hem: 'wave' }, 'เงาจันทร์ดับ': { hem: 'torn', mark: 'moon' }, 'กวีหมวกพิณ': { hem: 'wave', mark: 'note' }, 'นักบวชโคมดาว': { hem: 'plain', mark: 'star' }, 'ผู้นำแสงอรุณ': { hem: 'wave', mark: 'star' }, 'คนทรงผีน้อย': { hem: 'wave', mark: 'eye' }
+  };
+  // ชุดย่อยของดันใช้แบบเดียวกับชุดใหญ่ของดันนั้น
+  for (const [n, X] of Object.entries({ 'ไร่ร้าง': { hem: 'torn' }, 'ป่าไผ่': { hem: 'leaf' }, 'เหมืองทอง': { hem: 'torn' }, 'หมู่บ้านหมอก': { hem: 'wave' }, 'โรงหุ่น': { hem: 'block' }, 'ภูเขาไฟ': { hem: 'flame' }, 'หอระฆังดาว': { hem: 'saw' } })) { L.CLOAKS[n + '/เกราะหนัก'] = Object.assign({ mark: { 'ไร่ร้าง': 'leaf', 'เหมืองทอง': 'gem', 'หมู่บ้านหมอก': 'drop', 'โรงหุ่น': 'gear', 'ภูเขาไฟ': 'flame', 'หอระฆังดาว': 'star' }[n] }, X); L.CLOAKS[n + '/พราน'] = X; }
 })(typeof self !== 'undefined' ? self : globalThis);
