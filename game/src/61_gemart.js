@@ -75,8 +75,11 @@
   };
   const P2 = {};
   G.ICONS = IC;
+  // game/icons (order 14) brings a drawn picture for every gem, rune and sign; the ones of this file stay as the fallback
+  const AI = () => window.AldriaIcons;
   // draw one icon centred at (x, y); size is its full width
   G.icon = (c, name, x, y, size, col, lw) => {
+    const A = AI(); if (A && A.glyph(c, name, x, y, size, col)) return;
     const d = IC[name]; if (!d) return;
     const p = P2[name] || (P2[name] = { f: d.f && new Path2D(d.f), s: d.s && new Path2D(d.s) });
     c.save(); c.translate(x, y); if (d.r) c.rotate(d.r * Math.PI / 180); c.scale(size / 24, size / 24);
@@ -183,7 +186,7 @@
     CV.set(key, c); return c;
   };
   // a gem picture as a canvas, px wide (device pixels)
-  G.gemCanvas = (g, px) => cached('g' + g.id + '|' + Math.round(px), px, (x, h) => G.drawGem(x, h * 0.84, { col: G.gemCol(g), cut: G.gemCut(g), glyph: G.gemGlyph(g), seed: parseInt(g.id.slice(1), 10) }));
+  G.gemCanvas = (g, px) => (AI() && AI().canvas('gem:' + g.name, px)) || cached('g' + g.id + '|' + Math.round(px), px, (x, h) => G.drawGem(x, h * 0.84, { col: G.gemCol(g), cut: G.gemCut(g), glyph: G.gemGlyph(g), seed: parseInt(g.id.slice(1), 10) }));
 
   // ------------------------------------------------------------------ runes: a different carved sign for each of the 112
   G.RKIND = { 'เคลียร์ฝูง': '#4fd98a', 'ดาเมจ': '#ff6250', 'บอส': '#ffcb3d', 'อรรถประโยชน์': '#5bb4ff', 'ทั้งบิ้ว': '#c687ff' };
@@ -207,14 +210,14 @@
     c.strokeStyle = mix(col, '#ffffff', 0.42); c.lineWidth = 1.9; c.stroke(p);
     c.restore(); c.save(); c.scale(r, r); blob(); c.strokeStyle = '#120a1c'; c.lineWidth = 0.09; c.stroke(); c.restore();
   };
-  G.runeCanvas = (ru, px) => cached('r' + ru.id + '|' + Math.round(px), px, (x, h) => G.drawRune(x, h * 0.92, ru));
+  G.runeCanvas = (ru, px) => (AI() && AI().canvas('rune:' + ru.name, px)) || cached('r' + ru.id + '|' + Math.round(px), px, (x, h) => G.drawRune(x, h * 0.92, ru));
 
   // an <img>-like element for HTML: css px wide, drawn at the screen's density
   const DPR = () => Math.min(3, window.devicePixelRatio || 1);
   G.artEl = (src, css, cls) => { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); c.style.width = c.style.height = css + 'px'; c.className = cls || 'art'; c.setAttribute('aria-hidden', 'true'); return c; };
-  G.gemEl = (g, css) => G.artEl(G.gemCanvas(g, css * DPR()), css);
-  G.runeEl = (r, css) => G.artEl(G.runeCanvas(r, css * DPR()), css);
-  G.iconEl = (name, col, cls) => G.el('span', { class: 'ico ' + (cls || ''), html: G.iconSvg(name, col) });
+  G.gemEl = (g, css) => (AI() && AI().el('gem:' + g.name, css)) || G.artEl(G.gemCanvas(g, css * DPR()), css);
+  G.runeEl = (r, css) => (AI() && AI().el('rune:' + r.name, css)) || G.artEl(G.runeCanvas(r, css * DPR()), css);
+  G.iconEl = (name, col, cls) => { const A = AI(), c = A && A.glyphEl(name, col, 34); return c ? G.el('span', { class: 'ico ' + (cls || '') }, c) : G.el('span', { class: 'ico ' + (cls || ''), html: G.iconSvg(name, col) }); };
 
   // ------------------------------------------------------------------ which icon and colour a tree node gets from its bonuses
   const NODE_IC = [
