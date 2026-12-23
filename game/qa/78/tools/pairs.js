@@ -9,7 +9,7 @@ const CASES = {
   b01_first_goal: [844, 390, async g => { await g.wait(4600); }, 'raw'],
   a5_comet: [844, 390, async g => { await go(g, 'z02_town'); await use(g, 'comet'); await g.wait(900); }],
   c2_bag: [844, 390, async g => { await go(g, 'z02_town'); await page(g, 'กระเป๋า'); await g.wait(5000); }],
-  c4_loot: [844, 390, async g => { await go(g, 'z02_f1', { gate: 'e' }); await g.js(() => { G.botOn = true; }); await g.wait(9000); }],
+  c4_loot: [844, 390, async g => { await go(g, 'z02_f1', { gate: 'e' }); await g.js(() => { G.botOn = true; }); await g.wait(9000); await g.until(() => [...document.querySelectorAll('.ah .loot > *')].filter(e => +getComputedStyle(e).opacity > 0.9).length > 1, 60); }],
   c6_dark: [844, 390, async g => { await go(g, 'z02_f1', { gate: 'e' }); const b = await g.js(() => { const e = [...document.querySelectorAll('.ah .tg')].find(e => /เดินเอง/.test(e.textContent)), r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }); await g.press(b.x, b.y); await g.wait(400); await g.press(b.x, b.y); await g.wait(3500); }],
   c7_shop: [390, 844, async g => { await go(g, 'z02_town'); await use(g, 'shop'); await g.js(() => { const e = document.querySelector('.wsit'); if (e) e.click(); }); await g.wait(4000); }],
   c8_townmap: [844, 390, async g => { await go(g, 'z02_town'); await page(g, 'แผนที่โลก'); await g.wait(1800); const b = await g.find('แมพนี้'); await g.press(b.x, b.y); await g.wait(1200); for (let i = 0; i < 2; i++) { await g.js(() => document.querySelector('.awm .tools button').click()); await g.wait(500); } await g.wait(1200); }],
