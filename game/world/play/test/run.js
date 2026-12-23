@@ -59,6 +59,38 @@ test('ดันฟาร์ม: ปิดก่อน Lv 90 ระดับม�
   for (const no of [1, 4, 7]) ok(G.monLevelFor(no, 93, false) === 93 && G.monLevelFor(no, 93, true) === 95, 'มอนต้องเลเวลตามผู้เล่น'); const pl = hero(92); pl.cleared = 0; const it = G.firstClear(pl, 5); ok(it && pl.farm[5] && pl.cleared === 1 && G.firstClear(pl, 5) === null, 'รางวัลครั้งแรกของดันไหนก่อนก็ได้ ครั้งเดียว'); const pit = X.load(X.C.CAPITAL).spots.find(s => s.type === 'pit'); if (pit) { X.enter(X.C.CAPITAL, {}); ok(pit.locked, 'หลุมดาวต้องรอครบ 7 ดัน'); for (let i = 1; i <= 7; i++) pl.farm[i] = 1; pl.cleared = 7; X.enter(X.C.CAPITAL, {}); ok(!pit.locked, 'ครบ 7 ดันแล้วหลุมดาวต้องเปิด'); }
 });
 
+test('คนให้บริการ: ยืนข้างตัวด้านไหนก็มีปุ่มของคนนั้นหรือคนที่ใกล้กว่า', () => {
+  hero(40); let n = 0; for (const id of towns) { const W = X.enter(id, {}); for (const q of W.map.npcs) if (q.role !== 'talk' && q.spot >= 0) for (let a = 0; a < 8; a++) { const x = q.x + Math.cos(a * 0.785) * 60, y = q.y + Math.sin(a * 0.785) * 60; if (!A.walkable(W.map, x, y)) continue; W.player.x = x; W.player.z = y; n++; ok(!!G.spotHere(W), `${id} ${q.name}: ยืนข้างตัวทิศ ${a} แล้วไม่มีปุ่ม`); } } ok(n > 300, 'ลองน้อยเกินไป ' + n);
+});
+
+test('ของเฉพาะตัวของเจ้าถิ่น: คูลดาวน์เร็วขึ้นจริง และน้ำค้างแข็งกับรากมัดเป้าจริง', () => {
+  const wear = (n, k) => { const pl = hero(99), q = G.PWR.get(n); const slot = G.sys.SLOTS.find(s => q.slots.some(t => s === t || s.startsWith(t)) && pl.inv.equip[s]); if (!ok(slot, n + ' ไม่มีช่องใส่')) return pl; for (const s of G.sys.SLOTS) if (pl.inv.equip[s]) delete pl.inv.equip[s].pow; if (k) { pl.inv.equip[slot].pow = [n, 2]; pl.inv.equip[slot].rar = 3; } return pl; };
+  let c = 0; for (const q of G.PWR.values()) { const m = ((q.sim || {}).mods || []).find(v => v[0] === 'cdr'); if (!m) continue; c++; const x = q.tiers[2].params[m[1]], a = 1 - G.statsOf(wear(q.name, false)).cdr, b = 1 - G.statsOf(wear(q.name, true)).cdr; ok(near(a / b, 1 + x, 0.002), `${q.name}: ควรเร็วขึ้น ${(x * 100).toFixed(1)}% ได้ ${((a / b - 1) * 100).toFixed(1)}%`); } ok(c >= 6, 'พลังคูลดาวน์หายไป ' + c);
+  { const pl = wear('หนาวถึงกระดูก', true); G.pl = pl; const W = X.enter('z01_f1', {}); calmDown(W); const e = G.spawnMon(W, 'สไลม์ฟางง่วงงุน', 99, { x: W.player.x + 60, z: W.player.z, kind: 'normal' }); e.hp = e.maxHp = 1e15; e.dodge = 0; G.hitEnemy(W, e, 10, { gem: W.player.mainGem.name }); ok(e.st.slow > 2 && e.slowV >= 0.15, 'หนาวถึงกระดูก: ตีแล้วต้องช้าลง 15%'); }
+});
+
+test('คนยืนติดกัน: คนที่มีเครื่องหมายภารกิจได้ปุ่มก่อน', () => {
+  hero(95); const W = X.enter('z15_town', {}), a = W.map.npcs.find(q => q.name === 'แฝดคนพี่'), b = W.map.npcs.find(q => q.name === 'แฝดคนน้อง'); if (!ok(a && b, 'ไม่เจอแฝดดาว')) return; const who = () => { const s = G.spotHere(W); return s && X.whoAt(W, s); }; W.player.x = b.x * 0.58 + a.x * 0.42; W.player.z = b.y * 0.58 + a.y * 0.42; ok(who() === b, 'ไม่มีเครื่องหมาย: คนที่ใกล้กว่า', who() && who().name); a.mark = '?'; ok(who() === a, 'คนพี่มี ? ต้องได้ก่อน', who() && who().name); a.heard = '?'; ok(who() === b, 'ฟังแล้วกลับไปเป็นคนที่ใกล้กว่า'); a.mark = a.heard = '';
+});
+
+test('จุดที่ต้องไปยืนไม่อยู่ในเขตประตู: เดินไปซื้อของแล้วไม่หลุดออกจากเมือง', () => {
+  hero(60); for (const id of maps) { const m = X.load(id); for (const s of m.spots) ok(!K.gateAt(m, s.x, s.y), `${id} ${s.name || s.gather || s.type} อยู่ในเขตประตู`); for (const q of m.npcs) ok(!K.gateAt(m, q.x, q.y), `${id} ${q.name} ยืนในเขตประตู`); }
+  const W = X.enter('z12_town', { gate: 's' }), s = W.map.spots.find(q => q.type === 'shop'); ok(A.walkable(W.map, s.x, s.y), 'หน้าร้านว่าวต้องยืนได้'); const L = A.findPath(W.map, W.player.x, W.player.z, s.x, s.y); ok(L.length > 0 && L.every(q => !K.gateAt(W.map, q.x, q.y)), 'ทางจากประตูใต้ไปร้านว่าวต้องไม่ผ่านเขตประตู', L);
+});
+
+test('ทุกประตู: จุดที่โผล่มาอยู่พ้นวงประตู และเดินไปที่อื่นได้โดยไม่ต้องผ่านวงเดิม', () => {
+  hero(95); for (const id of maps) { const m = X.load(id); for (const g of m.warps) { const q = X.doorstep(m, g.key), d = Math.hypot(q.x - g.x, q.z - g.y) / 64; ok(d >= 2, `${id} ประตู ${g.key} โผล่มาห่างแค่ ${d.toFixed(1)} ก้าว`); let hit = 0; for (const s of m.spots.filter(v => A.walkable(m, v.x, v.y)).slice(0, 12)) { let a = [q.x, q.z]; for (const v of A.findPath(m, q.x, q.z, s.x, s.y) || []) { const k = Math.max(1, Math.ceil(Math.hypot(v.x - a[0], v.y - a[1]) / 14)); for (let i = 0; i <= k; i++) { const w = K.gateAt(m, a[0] + (v.x - a[0]) * i / k, a[1] + (v.y - a[1]) * i / k); if (w && w.key === g.key) hit = 1; } a = [v.x, v.y]; } } ok(!hit, `${id} ประตู ${g.key} ทางเดินผ่านวงประตูที่เพิ่งออกมา`); } }
+});
+
+test('เจ้าถิ่นล้มตอนตัวเอกออกจากแมพพอดี: ยังนับ และเข้ามาใหม่ไม่พัง', () => {
+  hero(60); let W = X.enter('z08_f2', {}); const q = W.lords[0], name = W.map.monsters[q.g.first].name; put(W, q.g.hx, q.g.hy + 200); run(1, () => q.on); if (!ok(q.on && q.ents.length === 1, 'เจ้าถิ่นไม่ตื่น')) return; const e = q.ents[0]; e.hp = 0; e.dead = true; e.m.dead = true; clear(); X.enter('z08_f1', {}); ok(X.save(G.pl).boss[name] > X.now(), 'ต้องจดเวลากลับมา'); ok(last('fieldBoss') && !last('fieldBoss').up, 'ต้องบอกว่าปราบแล้ว'); W = X.enter('z08_f2', {}); put(W, W.lords[0].g.hx, W.lords[0].g.hy + 200); run(1); ok(!W.lords[0].on, 'ยังไม่ถึงเวลา ต้องไม่ตื่น');
+  delete X.save(G.pl).boss[name]; X.enter('z08_f1', {}); W = X.enter('z08_f2', {}); for (const m of W.map.monsters) if (m.name === name) m.dead = true; put(W, W.lords[0].g.hx, W.lords[0].g.hy + 200); run(1); ok(true, 'ตัวหายไปเฉยๆ ต้องไม่พัง');
+});
+
+test('เจ้าถิ่นกลับมาต่อหน้าคนที่ยืนรอขอบลาน แต่ไม่โผล่ทับตัว', () => {
+  hero(60); let W = X.enter('z08_f2', {}); const g = W.lords[0].g, name = W.map.monsters[g.first].name; X.save(G.pl).boss[name] = X.now() + 5000; X.enter('z08_f1', {}); W = X.enter('z08_f2', {}); const q = W.lords[0]; calmDown(W); q.g.dead = true; put(W, q.g.hx, q.g.hy + 60); W.player.iframe = 1e9; G.skip(20); run(1); ok(q.g.dead, 'ยืนกลางลานต้องยังไม่โผล่'); put(W, q.g.hx, q.g.hy + 420); run(1.2); ok(!q.g.dead && q.on, 'ถอยไปขอบลานแล้วต้องกลับมา', [q.g.dead, q.on]);
+});
+
 test('เก็บของ หีบ คนพูด ของเด่น ขายของ ดาวหาง', () => {
   hero(8); let W = X.enter('z01_f1', {}); calmDown(W); for (const kind of ['ore', 'wood', 'herb', 'fish', 'chest']) { const s = W.map.spots.find(q => q.gather === kind && !q.state); if (!s) continue; clear(); put(W, s.x, s.y + 20); if (G.spotHere(W) !== s) put(W, s.x, s.y); if (!ok(G.spotHere(W) === s, kind + ' ไม่มีปุ่ม')) continue; X.use(W); run(1); const g = last(kind === 'chest' ? 'spot' : 'gather'); ok(kind === 'fish' || (g && (g.kind === kind || kind === 'chest') && g.map === 'z01_f1'), kind + ' ไม่มีเหตุการณ์'); ok(kind === 'fish' || s.state === 'done', kind + ' เก็บแล้วต้องพัก'); if (kind === 'chest') { ok(W.loot.length + W.itemsFound.length + W.goldGained > 0, 'หีบต้องมีของ'); G.skip(2400); run(1.5); ok(!s.state, 'หีบต้องกลับมาเต็ม'); } }
   W = X.enter('z01_town', {}); const m = W.map.npcs.find(q => q.role === 'talk' && q.hello && !q.walk); clear(); put(W, m.x, m.y + 60); const s = G.spotHere(W); if (s && s.type === 'talk') { X.use(W); ok(last('talk') && last('talk').name, 'เหตุการณ์ talk'); } const f = towns.map(id => [id, X.load(id).spots.find(q => q.type === 'feature')]).find(q => q[1]); if (f) { W = X.enter(f[0], {}); put(W, f[1].x, f[1].y); clear(); if (G.spotHere(W) === f[1]) { X.use(W); ok(last('feature') && last('feature').map === f[0] && last('feature').name === f[1].name, 'เหตุการณ์ feature'); } }

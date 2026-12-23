@@ -163,5 +163,5 @@
 
   // ดันแรกที่ชนะในโหมดฟาร์มไม่ข้ามลำดับเรื่อง: ปลดต่อเมื่อเป็นดันถัดไปจริงๆ
   const first0 = G.firstClear; G.firstClear = (pl, no) => (G.run && G.run.eg && G.run.eg.farm && no !== (pl.cleared || 0) + 1 ? null : first0(pl, no));
-  if (G.listen) G.listen(what => { if (what === 'open' && G.pl) X.open(G.pl); });
+  if (G.listen) G.listen(what => { if (!G.pl) return; if (what === 'open') { X.open(G.pl); eg.back = X.giveBack(G.pl); } else if ((what === 'town' || what === 'map') && G.pl.endgame) G.pl.endgame.held = null; });
 })();

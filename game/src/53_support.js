@@ -51,7 +51,8 @@
       if (g.s.sp.includes('bonus_status') && gems.some(o => o !== g && ((o.dot && want(g).includes(o.dot.status)) || (o.cc || []).some(c => want(g).includes(c))))) avg *= 1.5;
       k.avg = avg; k.boost = M.boost.has(g.name) ? M.boost.get(g.name)[0] : 1;
     }
-    const keep = cfg.gems.filter(n => !liveNames.has(n)), def = E.fullDefence(Object.assign({}, cfg, { gems: keep }), L, E.defence(cfg, L));
+    const keep = cfg.gems.filter(n => !liveNames.has(n)), pair = st.set && Object.assign({}, cfg, { items: Object.assign({}, cfg.items, { set: [st.set[0], st.set[2]] }) });      // two pieces of a boss set already defend
+    const def = E.fullDefence(Object.assign({}, pair || cfg, { gems: keep }), L, E.defence(pair || cfg, L)); for (const k of ['mdef', 'flee', 'hit']) if (st.def[k] != null) def[k] = st.def[k];
     def.def_ *= st.gear.def; def.max_hp *= st.gear.hp;
     const av = (lab) => auras.reduce((a, g) => a + (kit[g.name].fx[lab] || 0), 0);
     wrapAllies();

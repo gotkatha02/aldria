@@ -28,10 +28,11 @@
 
   // ------------------------------------------------------------------ flow
   // a dark moment between places: the title of where we go while its pictures are made
-  let going = 0;
+  // the fight waits behind it, and so does the sign of the floor: both start when the screen is clear
+  let going = 0, held = null;
   const travel = async (title, sub, fn) => {
     const me = ++going, box = document.getElementById('load'), bar = box.querySelector('i'); box.querySelector('b').textContent = title; box.querySelector('span').textContent = sub || ''; bar.style.width = '0'; box.hidden = false; G.paused = true; await paint();
-    try { await fn(f => { bar.style.width = Math.round(f * 100) + '%'; }); if (G.thrift && G.knight && G.stageR) { await G.bakeRest(1600); await G.keepAhead(G.knight, G.stageR.s, 2600); } else if (G.knight && G.knight.h.pup && G.stageR) await G.keepAhead(G.knight, G.stageR.s, 900); } finally { if (me === going) { await paint(); box.hidden = true; } }
+    let ran = false; try { await fn(f => { bar.style.width = Math.round(f * 100) + '%'; }); ran = !G.paused; if (me === going) G.paused = true; if (G.thrift && G.knight && G.stageR) { await G.bakeRest(1600); await G.keepAhead(G.knight, G.stageR.s, 2600); } else if (G.knight && G.knight.h.pup && G.stageR) await G.keepAhead(G.knight, G.stageR.s, 900); } finally { if (me === going) { await paint(); box.hidden = true; if (ran) G.paused = false; const h = held; held = null; if (h) UI.say(...h); } }
   };
   const paint = () => new Promise(r => { let n = 0; const go = () => { if (!n++) r(); }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); });
   const newRun = (no, difIndex) => {
@@ -57,10 +58,12 @@
   G.onBossDead = (W, e) => { const no = W.map && W.map.dungeon; if (W !== G.W || W.pit || !e.view || !no || no <= (G.pl.cleared || 0) || e.decoy) return; setTimeout(() => { if (G.W === W && !W.over) G.playScene('dead:' + e.look, Object.assign(actors(W, e), { count: no })).then(() => { e.deadT = 99; W.lean = null; }); }, 380); };
 
   G.newGame = async (sin, style) => {
-    G.pl = G.blankHero(sin, style); G.starterGear(G.pl, G.weaponOf(G.pl)); G.autoBuild(G.pl); G.tell('open', { fresh: true }); G.save(); G.W = null; G.scene = null; UI.show('play'); UI.blank(); G.song('town');
-    await G.playScene('story:open', { hero: { sin, weapon: G.weaponOf(G.pl), gear: {} } }); G.enterTown(true);
+    G.pl = G.blankHero(sin, style); G.starterGear(G.pl, G.weaponOf(G.pl)); G.autoBuild(G.pl); G.tell('open', { fresh: true }); G.save(); await opening();
   };
-  G.continueGame = () => { G.pl = G.load(); if (!G.pl) { UI.create(); return; } G.tell('open', {}); G.enterTown(); };
+  const opening = async () => { G.W = null; G.scene = null; UI.show('play'); UI.blank(); G.song('town'); await G.playScene('story:open', { hero: { sin: G.pl.sin, weapon: G.weaponOf(G.pl), gear: {} } }); G.enterTown(true); };
+  // the game was closed during the opening: a knight who has not set foot in the world yet starts with it again
+  const unborn = pl => pl.level === 1 && !pl.xp && !pl.stats.kills && !pl.stats.runs && !(pl.world && pl.world.map);
+  G.continueGame = () => { G.pl = G.load(); if (!G.pl) { UI.create(); return; } G.tell('open', {}); if (unborn(G.pl)) void opening(); else G.enterTown(); };
   G.enterTown = first => travel('เมืองรอยดาว', '', async () => {
     G.tell('town', {}); const run = Object.assign(newRun(1, 0), { town: true }); G.run = run; run.anim.play('idle'); G.save(); place(G.makeTown(run)); G.song('town');
     if (first) banner('เมืองรอยดาว', 'เดินไปที่ประตูดันแรก แล้วกดเข้า'); else if (G.pl.from === 1) { G.pl.from = 2; G.save(); banner('ยินดีต้อนรับกลับมา', 'เกมย้ายมาเป็นมุมเฉียงแล้ว ของเดิมอยู่ในกระเป๋าครบ'); }
@@ -73,11 +76,11 @@
     let f = 0; G.W = null; UI.show('play'); UI.blank(); G.song('d' + no); return Promise.all([G.playScene('gate:' + no, { progress: () => f }), G.loadMobs(no, G.stageR ? G.stageR.s : 1.2, q => { f = q * (G.thrift ? 0.3 : 0.98); }).then(() => (G.thrift ? G.bakeRest(4000, q => { f = 0.3 + q * 0.3; }) : 0)).then(() => (G.thrift && G.stageR ? G.keepAhead(G.heroFigure(), G.stageR.s, 4500, q => { f = 0.6 + q * 0.38; }) : 0)).then(() => { f = 1; })]).then(() => go());
   };
   G.startDummy = () => travel('ลานซ้อม', '', async prog => {
-    await G.loadMobs(1, G.stageR ? G.stageR.s : 1.2, prog); const run = G.run = Object.assign(newRun(1, 0), { floor: 0, dif: { hp: 1, dmg: 1 } }); place(G.makeDummyWorld(run)); banner('ลานซ้อม', 'หุ่นไม่ตายและไม่ตีกลับ ดูดาเมจจริงมุมซ้ายบน');
+    await G.loadMobs(1, G.stageR ? G.stageR.s : 1.2, prog); const run = G.run = Object.assign(newRun(1, 0), { floor: 0, dif: { hp: 1, dmg: 1 } }); place(G.makeDummyWorld(run)); banner('ลานซ้อม', 'หุ่นไม่ตายและไม่ตีกลับ ดูดาเมจจริงที่แผงด้านบน');
   });
   G.startPit = P => travel('หลุมดาวตก ระดับ ' + P, 'ฆ่าให้เต็มแถบใน 15 นาที แล้วปราบผู้เฝ้าหลุม', async () => { const run = G.run = Object.assign(newRun(1, 0), { pit: P, dif: G.pitDif(P) }); G.pl.stats.runs++; G.song('pit'); await pitFloor(run); });
   // the end of the story, once: after the seventh boss
-  const home = async () => { if (!seen('end') && (G.pl.cleared || 0) >= 7) { seen('end', true); G.save(); G.W = null; UI.show('play'); UI.blank(); await G.playScene('story:end', { hero: G.heroFigure().h }); } return G.enterTown(); };
+  const home = async () => { if (!seen('end') && (G.pl.cleared || 0) >= 7) { const W = G.W; G.W = null; UI.show('play'); UI.blank(); await G.playScene('story:end', { hero: G.heroFigure().h }); seen('end', true); G.save(); G.W = W; } return G.enterTown(); };      // seen only once it has ended: closing the game in the middle does not lose the ending
   const pitFloor = async run => { const W = G.makePitWorld(run); await G.loadMobs(W.map.dungeon, G.stageR ? G.stageR.s : 1.2); place(W); if (W.pitBoss) G.song('boss'); else banner('ชั้น ' + run.pitGame.floorNo, G.dunInfo(W.map.dungeon).name); };
   function enterFloor(f) {
     const run = G.run, d = G.dunInfo(run.dungeon); run.floor = f; const W = G.startFloor(run, f); place(W); if (f === 4) G.song('boss');
@@ -85,7 +88,7 @@
     if (f !== 4) banner(d.name + ' · ชั้น ' + f, first ? (TOUCH ? 'ลากนิ้วฝั่งซ้ายเพื่อเดิน ตัวละครตีเอง แตะปุ่มขวาใช้สกิล' : 'คลิกพื้นหรือ WASD เดิน ตัวละครตีเอง · 1–5 สกิล · Space หลบ') : f === 2 ? 'มีอีลิทสามตัวเฝ้าทางแยก' : f === 3 ? 'มินิบอสเฝ้าทางไปห้องบอส' : 'มอน Lv ' + W.monLevel + (W.look.length ? ' · ฝันร้าย: ' + W.look.map(k => G.LOOK_TH[k]).join(' + ') : ''));
   }
   function banner(a, b) {
-    if (UI) UI.say(a, b);
+    if (!UI) return; const box = document.getElementById('load'); if (box && !box.hidden) held = [a, b]; else UI.say(a, b);
   }
   G.banner = banner; G.say = t => UI.say && UI.say(t);
 

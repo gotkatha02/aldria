@@ -14,7 +14,12 @@
   X.marksFrom.push(W => (W.pl.level < 4 && !X.save(W.pl).seen.z01_f1 && X.has('z01_f1') ? [{ map: 'z01_f1', name: 'ทุ่งกังหันลม', icon: 'quest' }] : []));      // วันแรกของเกมใหม่
 
   // ------------------------------------------------------------ ตัววาด
-  const stage = G.stage; G.stage = cv => { const R = stage(cv); B.hook(R); const label = R.label; R.label = (t, c, z) => { const W = on(); return label(W && ((z === 19 && c === '#fff1d2') || (z === 17 && (W.boss && t === W.boss.name || G.plated && [...G.plated].some(e => e.name === t)))) ? '' : t, c, z); }; return R; };      // ชื่อประตูย้ายขึ้นไปอยู่เหนือวงแสง (scene.js) ใต้วงมีปุ่มของหน้าจอบังอยู่   ชื่อเจ้าถิ่นอยู่บนแถบเลือด ชื่อตัวซุ่มอยู่บนป้ายของหน้าจอแล้ว
+  // ชื่อในฉากที่อยู่ใต้ป้ายชื่อแมพหรือประกาศกลางจอ ไม่วาดจนกว่าป้ายจะหาย ตัวหนังสือสองชุดไม่ซ้อนกัน
+  let hid = [], hidAt = 0; const covered = (x, y, w, h) => {
+    const t = performance.now(); if (t - hidAt > 100) { hidAt = t; const D = G.stageR.dpr; hid = [...document.querySelectorAll('#wsign .in, .ah .say.go b, .ah .say.go span')].map(e => { const r = document.createRange(); r.selectNodeContents(e); const b = (e.className === 'in' ? e : r).getBoundingClientRect(); return [b.left * D, b.top * D, b.right * D, b.bottom * D]; }).filter(b => b[2] > b[0]); }
+    return hid.some(b => x < b[2] && x + w > b[0] && y < b[3] && y + h > b[1]);
+  };
+  const stage = G.stage; G.stage = cv => { const R = stage(cv); B.hook(R); const label = R.label; R.label = (t, c, z) => { const W = on(); return label(W && ((z === 19 && c === '#fff1d2') || (z === 17 && (W.boss && t === W.boss.name || G.plated && [...G.plated].some(e => e.name === t)))) ? '' : t, c, z); }; R.covered = covered; return R; };      // ชื่อประตูย้ายขึ้นไปอยู่เหนือวงแสง (scene.js) ใต้วงมีปุ่มของหน้าจอบังอยู่   ชื่อเจ้าถิ่นอยู่บนแถบเลือด ชื่อตัวซุ่มอยู่บนป้ายของหน้าจอแล้ว
   const asleep = G.sleeperView; if (asleep) G.sleeperView = m => { if (m.view || !on()) return asleep(m); const n = X.lookOf(m.name); return n === m.name ? asleep(m) : (m.view = asleep({ name: n, id: m.id })); };      // ยังไม่มีภาพของตัวเอง ยืมตัวที่ใกล้ที่สุด
 
   // ------------------------------------------------------------ เพลง: แมพโลกเปิดดูแลเองใน game/audio/world/src/plug.js (เจ้าถิ่น เสียงเท้า บรรยากาศด้วย) ที่นี่เหลือแค่เมืองหลวงแบบเดิม
@@ -33,7 +38,7 @@
     try {
       if (seen && !o.dark) await X.close(); else { I.k = I.to = 0; document.body.classList.add('wdark'); if (!seen) bar = P.late(nameOf(id), 'กำลังเตรียมแมพ'); } const fit = seen ? null : steady(f => { F1[1] = f; bars(); });
       if (prep) { let ok = false; prep.then(() => { ok = true; }, () => { ok = true; }); await Promise.race([prep, wait(260)]); if (!ok && !bar) bar = P.late(nameOf(id), 'กำลังเตรียมแมพ'); await prep; }
-      await G.loadMobs('world', G.stageR.s); await fit; B.hold(id); const W = arrive(id, o); X.open(); await frames(2); P.lateOff(); G.paused = false; P.sign(W.map, first); if (o.say) setTimeout(() => { if (G.W === W) UI.say(...o.say); }, 3100); B.tick(W); return W;
+      await G.loadMobs('world', G.stageR.s); await fit; B.hold(id); const W = arrive(id, o); X.open(); await frames(2); P.lateOff(); G.paused = false; P.sign(W.map, first); if (o.say) setTimeout(() => { if (G.W === W) UI.say(...o.say); }, 3400); B.tick(W); return W;
     } catch (e) { console.error(e); X.clearIris(); P.lateOff(); if (on()) G.paused = false; else UI.title(); return null; }
   })().finally(() => { going = null; B.calm(true); }));
   // ทำภาพท่าประจำของตัวเอกไว้หลังจอโหลดครั้งแรก เหมือนตอนเข้าดัน   ทำไปพร้อมกับที่ช่างเตรียมแมพ   (ตัวปั้นเดิมทำเฉพาะเครื่องช้า ตัวลายเส้นทำทุกเครื่อง)
@@ -82,11 +87,11 @@
   };
   const bars = UI.hud; UI.hud = () => { bars(); const W = on(), bar = document.querySelector('.ah .pages'); if (!W || !bar) return; const b = bar.lastElementChild; if (!b || b.dataset.w33) return; const n = b.cloneNode(true); n.dataset.w33 = 1; n.lastChild.textContent = 'แผนที่โลก'; n.addEventListener('click', () => { G.sfx('ui_open'); X.openMap(); }); b.replaceWith(n); };
   const wide = hud.bigMap.bind(hud); hud.bigMap = o1 => { if (!on() || !X.openMap) return wide(o1); if (o1 !== false) X.openMap('map'); };
-  const show = hud.show.bind(hud); hud.show = (n, o) => { const W = on(); if (n === 'pause' && W && o) { o.place = W.map.name; o.sub = W.safe ? 'เมือง' : X.lvText(W.map.lv); if (!W.safe) o.townSub = 'ไป' + nameOf(X.wakeAt(G.pl).id).split(' ')[0]; } return show(n, o); };
+  const show = hud.show.bind(hud); hud.show = (n, o) => { const W = on(); if (W) P.signOff(); if (n === 'pause' && W && o) { o.place = W.map.name; o.sub = W.safe ? 'เมือง' : X.lvText(W.map.lv); if (!W.safe) o.townSub = 'ไป' + nameOf(X.wakeAt(G.pl).id).split(' ')[0]; } return show(n, o); };
   const results = UI.results; UI.results = o => { if (o && o.kind === 'dungeon') { o.unlocks = (o.unlocks || []).filter(t => /^(รางวัล|ความยาก)/.test(t)); if (gift && !o.unlocks.some(t => /^รางวัล/.test(t))) o.unlocks.unshift('รางวัลปราบครั้งแรก: ' + gift.name); } gift = null; results(o); };
   let gift = null; const clear1 = G.firstClear; G.firstClear = (pl, no) => (gift = clear1(pl, no));
   // หน้าเมนูในเมืองไม่มีแท็บประตูดัน: เข้าดันจากปากทางในทุ่งกับลานหลุมดาว
-  const pages = UI.town; UI.town = k => { if (k === 'gates' || (!k && UI.tab === 'gates')) k = UI.tab = 'hero'; pages(k); const T = document.querySelectorAll('#town .tabs button'); for (const b of T) if (b.textContent === 'ประตูดัน') b.remove(); };
+  const pages = UI.town; UI.town = k => { if (k === 'gates' || (!k && UI.tab === 'gates')) k = UI.tab = 'hero'; pages(k); const T = document.querySelectorAll('#town .tabs button'); for (const b of T) if (b.textContent === 'ประตูดัน') b.remove(); const at = document.querySelector('#town .tabs .on'), bar = at && at.parentElement; if (bar) bar.scrollLeft = at.offsetLeft - bar.offsetLeft - (bar.clientWidth - at.offsetWidth) / 2; };      // แท็บมีสิบกว่าอัน บนมือถือแถวยาวกว่าจอ: เลื่อนให้เห็นอันที่เปิดอยู่
   const gate = UI.gate; if (!G.eg) UI.gate = no => { gate(no); const a = document.querySelector('#modal .gate p'), s = G.dunInfo(no); if (a) a.textContent = 'บาป' + s.sin + ' · มอนเลเวลเท่าคุณ ตีแรงขึ้นตามไปด้วย'; };
   G.lockWhy = i => 'เปิดที่เลเวล ' + (i >= 5 ? 71 : 43); G.runeLockWhy = k => 'เปิดที่เลเวล ' + (k === 1 ? 15 : 57);      // ในโลกเปิดปลดตามเลเวลอย่างเดียว
   const help = UI.help; UI.help = () => { help(); const L = [...document.querySelectorAll('#modal .help p')], d = L.find(p => /^\s*ดัน/.test(p.textContent)); if (d) d.innerHTML = '<b>โลกเปิด</b> เดินผ่านวงแสงที่ขอบแมพเพื่อไปแมพถัดไป แมพที่มีหัวกะโหลกแรงกว่าคุณมาก ในเมืองเดินใกล้คนหรือสถานที่แล้วกดปุ่มที่ขึ้นมา (E) โรงแรมฟื้นเต็มและเป็นจุดตื่น สถานีดาวหางพาไปเมืองที่เคยเดินถึง ล้มแล้วตื่นที่เมืองล่าสุด ตั้งแต่เลเวล ' + C.XP_LOSS_FROM + ' เสีย EXP นิดหน่อย</p><p><b>เจ้าถิ่นกับดัน</b> เจ้าถิ่นโซนละตัว ปราบแล้วกลับมาใน 15 นาที · ดันทั้ง 7 เปิดที่เลเวล ' + C.FARM_LEVEL + ' เข้าได้จากปากทางในทุ่งและลานหลุมดาวในเมืองหลวง'; };
@@ -103,11 +108,12 @@
   let thin = 0; const slim = () => { const n = G.thrift ? 1 : 0; if (n === thin || !hud.ink || !hud.L) return; thin = n; hud.ink.size(hud.w, hud.h, hud.L.scale, n ? 1 : hud.dpr); };
 
   // ------------------------------------------------------------ ทุกเฟรม
-  let saved = 0, lord = null; const tick = UI.hudTick; UI.hudTick = real => {
-    tick(real); const W = on(); if (!W || W.over) return; const p = W.player, t = performance.now(); B.tick(W); slim();
+  // เซฟทุก 10 วินาทีตอนเครื่องว่าง ทั้งในโลกเปิด ในดัน และในหลุม: เครื่องดับกลางชั้น ของที่เก็บมาแล้วไม่หาย
+  const live = () => G.W && G.W.player && !G.W.over && !G.paused && !G.cine; let saved = 0, lord = null; const tick = UI.hudTick; UI.hudTick = real => {
+    tick(real); const t = performance.now(); if (t - saved > 10000 && live()) { saved = t; idle(() => { if (live()) G.save(); }); } const W = on(); if (!W || W.over) return; const p = W.player; B.tick(W); slim();
     if (W.boss !== lord) { lord = W.boss; if (lord && lord.lord) P.lord(lord); }
     if (W.met && W.t > 3.3 && !G.paused && !going) for (const n of W.map.npcs) { if (n.role === 'talk' || !n.hello || W.met.has(n) || Math.abs(n.x - p.x) > 230 || Math.abs(n.y - p.z) > 260) continue; W.met.add(n); X.speak(n, n.hello, 3.4, { small: true }); break; }      // คนให้บริการทักเมื่อเดินเข้ามาครั้งแรก
-    if (t - saved > 10000) { saved = t; idle(() => { if (on() && !G.paused) G.save(); }); } for (const f of X.ticks) try { f(W, real); } catch (e) { console.warn(e); }
+    for (const f of X.ticks) try { f(W, real); } catch (e) { console.warn(e); }
   };
 
   // ที่ยืนล่าสุดของตัวที่เล่นอยู่ จดแยกไว้ให้หน้าแรกเตรียมแมพล่วงหน้าได้โดยไม่ต้องเปิดเซฟ

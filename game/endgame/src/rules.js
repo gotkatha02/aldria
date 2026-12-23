@@ -54,11 +54,12 @@
   function twistsOf(seed, n, last) { const r = rngOf(hash('twist', seed)), out = []; while (out.length < n) { const t = pick(r, D.TWISTS).id; if (!out.includes(t) && !(out.length === 0 && t === last)) out.push(t); } return out; }
 
   // ---------------------------------------------------------------- สถานะผู้เล่น
-  const blank = () => { const d = {}; for (let i = 1; i <= 7; i++) d[i] = { runs: 0, pity: 0, picks: 0, coins: 0, dust: 0, star: 0, best: 0 }; return { v: 1, d, keys: [], nextKey: 1, relics: [], on: [], relicPity: 0, seq: 0, last: null, guards: {} }; };
+  const blank = () => { const d = {}; for (let i = 1; i <= 7; i++) d[i] = { runs: 0, pity: 0, picks: 0, coins: 0, dust: 0, star: 0, best: 0 }; return { v: 1, d, keys: [], nextKey: 1, relics: [], on: [], relicPity: 0, seq: 0, last: null, guards: {}, held: null }; };
   function open(pl) {
     const s = pl.endgame, b = blank(), int = v => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0); if (!s || typeof s !== 'object') return (pl.endgame = b);
     for (const i in b.d) { const q = (s.d || {})[i] || {}; for (const k in b.d[i]) b.d[i][k] = int(q[k]); b.d[i].star = Math.min(R.STAR_MAX, b.d[i].star); }
-    b.keys = (Array.isArray(s.keys) ? s.keys : []).filter(k => k && R.KEY[k.tier] && Array.isArray(k.mods) && k.mods.length && k.mods.every(m => MOD.has(m))).slice(0, R.KEYS_MAX).map(k => ({ id: int(k.id), tier: k.tier, dif: R.KEY[k.tier].dif, mods: k.mods.slice(0, 4), seed: k.seed, swaps: int(k.swaps) }));
+    const good = k => k && R.KEY[k.tier] && Array.isArray(k.mods) && k.mods.length && k.mods.every(m => MOD.has(m)), key = k => ({ id: int(k.id), tier: k.tier, dif: R.KEY[k.tier].dif, mods: k.mods.slice(0, 4), seed: k.seed, swaps: int(k.swaps) });
+    b.keys = (Array.isArray(s.keys) ? s.keys : []).filter(good).slice(0, R.KEYS_MAX).map(key); b.held = good(s.held) ? key(s.held) : null;
     b.nextKey = Math.max(int(s.nextKey), 1, ...b.keys.map(k => k.id + 1)); b.relics = [...new Set((s.relics || []).filter(x => RELIC.has(x)))]; b.on = [...new Set((s.on || []).filter(x => b.relics.includes(x)))].slice(0, slotsOf(b)); b.relicPity = int(s.relicPity); b.seq = int(s.seq); b.last = TWIST.has(s.last) ? s.last : null; b.guards = s.guards && typeof s.guards === 'object' ? s.guards : {};
     return (pl.endgame = b);
   }
@@ -70,12 +71,15 @@
 
   // เริ่มรอบ: ใช้กุญแจ (หายไป) สุ่มเรื่องประจำรอบ แล้วเติมกติกาลงใน run   o = { no, key: id, dif, day, seed }
   function begin(pl, run, o) {
-    const s = st(pl), key = o.key ? s.keys.find(k => k.id === o.key) : null; if (o.key && !key) return no('ไม่มีกุญแจดอกนี้'); if (key) s.keys = s.keys.filter(k => k !== key);
+    const s = st(pl), key = o.key ? s.keys.find(k => k.id === o.key) : null; if (o.key && !key) return no('ไม่มีกุญแจดอกนี้'); if (key) s.keys = s.keys.filter(k => k !== key); s.held = key;
     const seed = o.seed == null ? hash('run', pl.created || 0, ++s.seq, run.seed) : o.seed, n = 1 + (s.on.includes('dice') ? 1 : 0), tw = o.twists || twistsOf(seed, n, s.last); s.last = tw[0] || null;
     const mods = key ? key.mods.slice() : (o.mods || []).slice(); if (tw.some(t => TWIST.get(t).freeMod)) { const r = rngOf(hash('gift', seed)), L = D.MODS.filter(m => m.c === 0 && !mods.some(h => clash(h, m.id))); if (L.length) mods.push(pick(r, L).id); }
     const dif = key ? key.dif : o.dif || 0; applyMods(run, mods, { farm: true, twists: tw, relics: o.relics || s.on, dif, daily: dailyOf(o.day == null ? new Date() : o.day) === o.no });
     Object.assign(run.eg, { no: o.no, key: key || null, seed, t: 0 }); return { ok: true, run };
   }
+
+  // กุญแจที่ใช้อยู่จำไว้ใน held จนรอบจบหรือออกจากดัน   ปิดเกมกลางรอบแล้วเปิดใหม่ได้ดอกเดิมคืน (รอบนั้นไม่นับ)
+  function giveBack(pl) { const s = st(pl), k = s.held; s.held = null; if (!k || s.keys.some(q => q.id === k.id)) return null; s.keys.push(k); return k; }
 
   // ---------------------------------------------------------------- ของเฉพาะดัน
   const dungeonOfPower = p => { for (const d in D.POWERS) if (D.POWERS[d].includes(p)) return +d; return 0; };
@@ -98,7 +102,7 @@
   }
   // จบรอบ: นับรอบ กันดวงซวย เหรียญ เศษดาว และกุญแจดอกใหม่   top = ขั้นกุญแจสูงสุดที่ใช้ได้ตอนนี้
   function finish(pl, eg, loot, top) {
-    const s = st(pl), q = s.d[eg.no], out = { dust: loot.dust, coins: loot.coins, pick: false, key: null }; q.runs++; q.pity++; q.dust += loot.dust; q.coins += loot.coins; q.best = Math.max(q.best, eg.key ? eg.key.tier : 0);
+    const s = st(pl), q = s.d[eg.no]; s.held = null; const out = { dust: loot.dust, coins: loot.coins, pick: false, key: null }; q.runs++; q.pity++; q.dust += loot.dust; q.coins += loot.coins; q.best = Math.max(q.best, eg.key ? eg.key.tier : 0);
     if (q.pity >= R.PITY) { q.pity -= R.PITY; q.picks++; out.pick = true; }
     if (loot.key) { const r = rngOf(hash('drop', eg.seed, s.nextKey)), now = eg.key ? eg.key.tier : Math.max(1, eg.dif), t = clamp(now + (r() < R.RATE.keyUp ? 1 : 0), 1, clamp(top || 1, 1, 5)); out.key = addKey(pl, t, hash(eg.seed, s.nextKey)); }
     return out;
@@ -142,7 +146,7 @@
     out.key = addKey(pl, clamp(1 + Math.floor(g.tier / 16), 1, clamp(top || 1, 1, 5)), hash('gk', seed, s.nextKey)); return out;
   }
 
-  const api = { D, B, R, MODS: D.MODS, TWISTS: D.TWISTS, RELICS: D.RELICS, POWERS: D.POWERS, GUARDS: DEFS, mod: id => MOD.get(id), twist: id => TWIST.get(id), relic: id => RELIC.get(id), hash, rngOf, rewardOf, clash, rollKey, swapMod, swapCost, join, applyMods, dailyOf, twistsOf, blank, open, isOpen, slotsOf, setRelic, addKey, begin,
+  const api = { D, B, R, MODS: D.MODS, TWISTS: D.TWISTS, RELICS: D.RELICS, POWERS: D.POWERS, GUARDS: DEFS, mod: id => MOD.get(id), twist: id => TWIST.get(id), relic: id => RELIC.get(id), hash, rngOf, rewardOf, clash, rollKey, swapMod, swapCost, join, applyMods, dailyOf, twistsOf, blank, open, isOpen, slotsOf, setRelic, addKey, begin, giveBack,
     dungeonOfPower, ownPower, plain, outside, rates, rollBoss, finish, choose, dupes, worth, melt, starCost, raise, starPower, guardian, beatGuard };
   if (node) module.exports = api; else root.AldriaEndgame = api;
 })(typeof self !== 'undefined' ? self : globalThis);

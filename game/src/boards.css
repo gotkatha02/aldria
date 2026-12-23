@@ -60,7 +60,7 @@ input[type=search] { width: 100%; font-size: 16px; background: rgba(12,4,18,.55)
 }
 /* the town's top rows stay small on phones, so the page itself gets the screen */
 @media (max-width: 760px), (max-height: 520px) {
-  #town .hdr { gap: 6px 10px; flex-wrap: nowrap; } #town .hdr .who { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #town .hdr .money { order: 2; flex: none; font-size: 15px; } #town .hdr .money .mat { display: none; }
+  #town .hdr { gap: 6px 10px; flex-wrap: nowrap; } #town .hdr .who { font-size: 16px; white-space: nowrap; display: flex; gap: 5px; min-width: 0; } #town .hdr .who b { overflow: hidden; text-overflow: ellipsis; } #town .hdr .who span { flex: none; } #town .hdr .money { order: 2; flex: none; font-size: 15px; } #town .hdr .money .mat { display: none; }
   #town .hdr .xpbar { min-width: 40px; height: 8px; } .helpb { width: 40px; height: 40px; padding: 0; border-radius: 50%; order: 3; flex: none; } .helpb span { display: none; }
   #town .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 8px -12px; padding: 0 12px; touch-action: pan-x; } #town .tabs::-webkit-scrollbar { display: none; } #town .tabs button { flex: none; }
   #town[data-tab=skills] .panel, #town[data-tab=tree] .panel { padding: 8px 12px; }

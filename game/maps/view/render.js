@@ -249,7 +249,7 @@
       }
       this.world(g => this.shine(g, this.live ? this.lights : this.lights.slice(still))); if (this.live && set.tint) { g.fillStyle = set.tint; g.fillRect(0, 0, W, H); }
       if (set.weather) this.world((g, p) => set.weather(p, V, this.time, this.live ? 1 : 0.5)); this.shade(o); if (this.live) g.drawImage(this.dark, 0, 0, W, H); else { const D = this.half || (this.half = mk(1, 1)), h = D.getContext('2d'), w2 = W >> 1, h2 = H >> 1; if (D.width !== w2 || D.height !== h2) { D.width = w2; D.height = h2; } h.globalCompositeOperation = 'copy'; h.drawImage(this.dark, 0, 0, w2, h2); g.imageSmoothingEnabled = false; g.drawImage(D, 0, 0, W, H); g.imageSmoothingEnabled = true; }
-      for (const [x, y, t, c, z] of this.labels) { const l = this.label(t, c, z); g.drawImage(l.img, Math.round(x * s) + ox - l.X, Math.round(y * s) + oy - l.Y); }
+      for (const [x, y, t, c, z] of this.labels) { const l = this.label(t, c, z), X = Math.round(x * s) + ox - l.X, Y = Math.round(y * s) + oy - l.Y; if (!this.covered || !this.covered(X, Y, l.img.width, l.img.height)) g.drawImage(l.img, X, Y); }
       if (left > 0 && !fresh && !o.busy) this.ahead(V);
     }
     // กรอบโลก B ที่ตัดให้อยู่ในจอ พร้อมพิกเซล X Y w h   ไม่มีหรืออยู่นอกจอ = null

@@ -8,8 +8,10 @@
 
   // ---------------- เครื่องมือปั้น: พิกัด x ขวา y หน้า z ขึ้น   h* = เทียบหัว  u* = เทียบอก  b* = เทียบสะโพก  l* = เทียบแกนโลก
   // c = แท่ง (จุดต้น จุดปลาย รัศมีต้น ปลาย)  e = วงรี (กลาง ขนาด)  b = กล่อง   วัสดุใช้ k.X.STEEL ฯลฯ  A B C D = สีเสริมมีเส้น  GLOW GLOW2 GLOW3 = สีเรืองไม่มีเงา
+  // อาวุธที่วาดแยกจากตัว (heroline) ไม่มีโครงกระดูกให้: ของแต่งบนอาวุธยึดกับด้ามอย่างเดียว ใช้โครงเปล่าแทน
+  const LOOSE = { neck: [0, 0, 0], H: H.V3.I, U: H.V3.I, B: H.V3.I, arms: [], legs: [], at: (x, y, z) => [x, y, z] };
   function kit(M, s, hero, grips, item) {
-    const frame = (org, ax, k) => p => add(org, mul(mv(ax, [p[0] * (k === 1 ? 1 : H.SLIM), p[1], p[2]]), k)), hp = frame(s.neck, s.H, H.HEAD), up = p => s.at(p[0], p[1], p[2], s.U), bp = p => s.at(p[0], p[1], p[2], s.B), lp = p => p;
+    s = s || LOOSE; const frame = (org, ax, k) => p => add(org, mul(mv(ax, [p[0] * (k === 1 ? 1 : H.SLIM), p[1], p[2]]), k)), hp = frame(s.neck, s.H, H.HEAD), up = p => s.at(p[0], p[1], p[2], s.U), bp = p => s.at(p[0], p[1], p[2], s.B), lp = p => p;
     const k = { M, s, X, hero, item: item || {}, grips, time: hero.time, icon: !!hero.forIcon, sex: s.f ? 'f' : 'm', V3: H.V3, hp, up, bp };
     const make = (n, pt, ax, head) => {
       const on = f => (...a) => { M.head = head; f(...a); M.head = false; }, turn = q => { q = Object.assign({}, q); q.ax = q.ax ? mm(ax, q.ax) : ax; return q; };
