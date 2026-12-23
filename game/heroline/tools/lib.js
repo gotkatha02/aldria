@@ -1,6 +1,6 @@
 // tools/lib.js — เปิดเบราว์เซอร์แล้ววาด   ใช้: await run([ไฟล์เพิ่ม], ฟังก์ชันในหน้าเว็บ, ค่า) -> ผล
 const fs = require('fs'), path = require('path'), R = path.join(__dirname, '../..'), read = f => fs.readFileSync(path.join(R, f), 'utf8');
-const base = ['data', 'model', 'weapons', 'moves', 'render', 'hero'].map(f => `heroes/src/${f}.js`), mine = ['pen', 'sins', 'pose', 'gear', 'suit', 'suit_fix', 'cap', 'cap_fix', 'keys', 'keys_near', 'keys_two', 'keys_far', 'keys_magic', 'acts', 'body', 'head', 'hero'].map(f => `heroline/src/${f}.js`);
+const base = ['data', 'model', 'weapons', 'moves', 'render', 'hero'].map(f => `heroes/src/${f}.js`), mine = ['pen', 'sins', 'pose', 'gear', 'suit', 'suit_fix', 'cap', 'cap_fix', 'keys', 'keys_near', 'keys_two', 'keys_far', 'keys_magic', 'acts', 'body', 'head', 'hero', 'ride'].map(f => `heroline/src/${f}.js`);
 // ไฟล์ชุด หมวก อาวุธตามชื่อ ตามลำดับของเกมจริง
 const worn = () => [...read('index.dev.html').matchAll(/src="((?:gear|hats|weapons|items|wardrobe|heroes)\/[^"]+)"/g)].map(m => m[1]).filter(f => !/wardrobe\/src\/(ui|wardrobe)\.js|heroes\/designs/.test(f) && !base.includes(f));
 async function run(extra, fn, arg, o) {
