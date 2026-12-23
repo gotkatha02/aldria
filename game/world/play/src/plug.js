@@ -11,7 +11,6 @@
   X.ticks = [];                 // (W, วินาที) => {} ทุกเฟรมตอนอยู่ในโลกเปิด
   X.press = null;               // () => true ถ้าปุ่มใช้ของกำลังเป็นของงานที่ทำค้างอยู่ (จังหวะขุดแร่)
   X.busy = () => false;         // หน้าของใบอื่นเปิดทับอยู่ไหม
-  X.marksFrom.push(W => (W.pl.level < 4 && !X.save(W.pl).seen.z01_f1 && X.has('z01_f1') ? [{ map: 'z01_f1', name: 'ทุ่งกังหันลม', icon: 'quest' }] : []));      // วันแรกของเกมใหม่
 
   // ------------------------------------------------------------ ตัววาด
   // ชื่อในฉากที่อยู่ใต้ป้ายชื่อแมพหรือประกาศกลางจอ ไม่วาดจนกว่าป้ายจะหาย ตัวหนังสือสองชุดไม่ซ้อนกัน
@@ -52,7 +51,7 @@
   // ------------------------------------------------------------ เริ่มเกม กลับจากดัน ลานซ้อม
   G.enterTown = fresh => {
     const pl = G.pl, back = G.W && !G.W.world ? G.W : null, old = !pl.world || !pl.world.map; let q;
-    if (fresh) q = { id: C.CAPITAL, gate: C.FIRST_GATE, heal: true, say: ['ออกเดินทาง', 'ลงใต้ผ่านประตูนี้ ไปทุ่งกังหันลม'] }; else if (back) { const r = X.resume(pl), I0 = X.infoOf(r.id); q = back.kind === 'dummy' || (I0 && I0.kind === 'town') ? { id: r.id, x: r.x, y: r.y, heal: true } : X.wakeAt(pl); } else q = X.resume(pl);
+    if (fresh) q = { id: C.CAPITAL, gate: C.FIRST_GATE, heal: true, say: ['ไปหาเพนนีก่อน', 'แตะป้ายทางซ้าย แล้วอัศวินจะเดินไปเอง'] }; else if (back) { const r = X.resume(pl), I0 = X.infoOf(r.id); q = back.kind === 'dummy' || (I0 && I0.kind === 'town') ? { id: r.id, x: r.x, y: r.y, heal: true } : X.wakeAt(pl); } else q = X.resume(pl);
     if (!fresh && !back && old) q.say = ['ยินดีต้อนรับสู่โลกเปิด', 'เดินออกประตูเมืองไปได้ทั้งสี่ทิศ ของเดิมอยู่ครบ']; if (pl.from === 1) pl.from = 2; return X.go(q.id, q);
   };
   for (const k of ['startRun', 'startDummy', 'startPit', 'jumpTo']) { const f = G[k]; if (f) G[k] = (...a) => { const W = on(); if (W) { X.remember(W); X.leave(W); X.hush(); P.signOff(); } return f(...a); }; }
@@ -73,7 +72,7 @@
     if (s.type === 'dungeon') { UI.gate(s.dungeon); return; } if (s.type === 'pit') { UI.pitGate(); return; } if (s.type === 'training') { G.startDummy(); return; }
     if (s.type === 'stash') { G.sfx('ui_open'); G.paused = true; G.savePage(['stash', 'build', 'backup'], 'stash', () => { G.paused = false; }); return; }
     if (s.type === 'inn') { X.sleep(W, s, n); return; }
-    if (PAGE[s.type]) { G.sfx('ui_open'); UI.town(PAGE[s.type]); return; } if (n && n.hello) X.speak(n, n.hello); else UI.say(s.name || nameOf(W.world.id));
+    if (PAGE[s.type]) { G.sfx('ui_open'); P.sellTab(false); UI.town(PAGE[s.type]); return; } if (n && n.hello) X.speak(n, n.hello); else UI.say(s.name || nameOf(W.world.id));
   };
   X.sleep = async (W, s, n) => { G.paused = true; await X.close(); const b = P.late('หลับปุ๋ย', 'zZz'); b(1); G.sfx('heal'); await wait(G.calm ? 250 : 750); P.lateOff(); X.open(); G.paused = false; UI.hud(); G.save(); UI.say('ฟื้นเต็มแล้ว', 'ถ้าล้ม จะตื่นที่' + (s.name && s.name.length < 24 && !n ? s.name : 'โรงแรมนี้')); };
 
@@ -83,6 +82,7 @@
     const W = on(); if (W && st && st.map) {
       const t = performance.now(); if (t - at > 60) { at = t; const s = W.over || going ? null : G.spotHere(W); W.useAt = s; hint = X.hint && X.hint(W, s) || (s ? { label: s.label || s.name, locked: !!s.locked, key: 'E' } : null); }
       st.use = hint; st.map.name = W.safe ? W.map.name.split(' ')[0] : W.map.name; st.map.floor = W.safe ? 'เมือง' : X.lvText(W.map.lv); st.map.cleared = undefined; st.map.exits = X.marksOf(W).filter(q => G.dd(q.x, q.y, W.player.x, W.player.z) > 260).slice(0, 2).map(q => ({ x: q.x, y: q.y, name: q.name || 'ที่หมาย' })); if (st.boss && W.boss && W.boss.lord) { st.boss.phases = [50]; st.boss.phase = W.boss.enraged ? 2 : 1; st.boss.enraged = false; if (st.elites) st.elites = st.elites.filter(q => q.name !== W.boss.name); }
+      if (W.safe && hud.L.tall && st.stick && !G.input.stick) st.stick.y -= 118 * hud.L.scale;      // จอตั้งในเมือง คันโยกขึ้นไปอยู่เหนือแถวปุ่ม
     } up(st, dt);
   };
   const bars = UI.hud; UI.hud = () => { bars(); const W = on(), bar = document.querySelector('.ah .pages'); if (!W || !bar) return; const b = bar.lastElementChild; if (!b || b.dataset.w33) return; const n = b.cloneNode(true); n.dataset.w33 = 1; n.lastChild.textContent = 'แผนที่โลก'; n.addEventListener('click', () => { G.sfx('ui_open'); X.openMap(); }); b.replaceWith(n); };

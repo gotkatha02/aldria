@@ -34,6 +34,34 @@ test('ประตู: ข้ามแมพ แมพที่ยังไม�
   ok(X.tooHigh({ level: 1 }, { to: 'z02_f2' }) && !X.tooHigh({ level: 3 }, { to: 'z02_f2' }) && !X.tooHigh({ level: 1 }, { to: 'z02_town' }), 'เกณฑ์ป้ายหัวกะโหลก (เกิน 8 เลเวล เฉพาะทุ่ง)');
 });
 
+test('ป้ายบอกทางไม่พาผ่านทุ่งที่แรงเกินเลเวล', () => {
+  for (const z of K.ZONES) { if (!z.n) continue; hero(z.lv[0]); for (const id of z.maps) for (const from of [X.C.CAPITAL, X.townOf(1)]) { const L = X.wayTo(from, id); if (!ok(L, `ไม่มีทาง ${from} → ${id}`)) continue; for (const q of L.map((v, i) => (i + 1 < L.length ? L[i + 1].from : id))) { const I = K.MAPS[q]; ok(I.kind !== 'field' || I.lv[0] <= Math.max(z.lv[0], K.MAPS[id].lv[0]) + 3, `Lv ${z.lv[0]} จาก ${from} ไป ${id} ถูกพาผ่าน ${q} Lv ${I.lv[0]}`); } } }
+});
+
+test('ออกจากประตูแล้วหันกลับเข้าทันที ประตูยังพากลับ', () => {
+  for (const [map, k] of [['z01_f1', 'w'], ['z02_f1', 'e'], ['z01_town', 'w']]) { hero(20); const W = X.enter(map, { gate: k }), g = W.map.warps.find(q => q.key === k); calmDown(W); X.bot = { aim: { x: g.x, y: g.y } }; run(6, () => G.W !== W); X.bot = {}; ok(G.W.world.id === g.to, `${map}.${k} หันกลับแล้วประตูไม่ทำงาน`); }
+});
+
+test('เดินไปเองไม่ลัดผ่านลานเจ้าถิ่น', () => {
+  for (const [id, a, b] of [['z02_f2', 'e', 's'], ['z04_f2', 'n', 'e'], ['z05_f2', 'n', 's'], ['z07_f2', 'w', 'e']]) { hero(20); const W = X.enter(id, { gate: a }), q = W.lords[0].g, g = W.map.warps.find(o => o.key === b); let x = W.player.x, y = W.player.z, d = 1e9; const L = X.pathTo(W, g.x, g.y); ok(L.length, `${id} ${a}→${b} ไม่มีทาง`); for (const o of L) { const n = Math.ceil(G.dd(x, y, o.x, o.y) / 40) || 1; for (let i = 0; i <= n; i++) d = Math.min(d, G.dd(x + (o.x - x) * i / n, y + (o.y - y) * i / n, q.x, q.y)); x = o.x; y = o.y; } ok(d > X.C.LORD_WAKE, `${id} ${a}→${b} ผ่านห่างเจ้าถิ่นแค่ ${Math.round(d / 64)} ก้าว`); ok(X.pathTo(W, q.x, q.y).length, `${id} ตั้งใจไปหาเจ้าถิ่นแล้วไม่มีทาง`); }
+});
+
+test('ไล่ฝูงเองหรือเดินผ่านประตูไปที่อื่น ไม่หลุดออกจากแมพ', () => {
+  hero(20); const W = X.enter('z05_f2', { gate: 'e' }), g = W.map.warps.find(q => q.key === 'e'); calmDown(W); W.hold = 0; put(W, g.x, g.y); X.bot = { hunt: true }; run(1); ok(G.W === W, 'ไล่ฝูงเองแล้วออกประตู'); X.bot = { aim: { x: W.map.spawn.x, y: W.map.spawn.y } }; run(1); ok(G.W === W, 'เดินผ่านประตูไปที่อื่นแล้วหลุดออกไป'); put(W, g.x, g.y); X.bot = { aim: { x: g.x, y: g.y } }; run(1); ok(G.W !== W, 'ตั้งใจเข้าประตูแล้วไม่ข้าม'); X.bot = {};
+});
+
+test('ถอยเข้าวงประตูตอนสู้เจ้าถิ่นไม่หลุดออกจากแมพ ยืนในวงจึงหนีได้', () => {
+  hero(40); const W = X.enter('z05_f2', { gate: 'e' }), g = W.map.warps.find(q => q.key === 'e'), q = W.lords[0].g; for (const o of W.asleep) { o.g.dead = true; o.g.upAt = 1e12; } put(W, q.x + 330, q.y); W.player.iframe = 1e9; run(1); ok(W.boss && !W.boss.dead, 'เจ้าถิ่นต้องตื่น'); W.hold = 0; put(W, g.x, g.y); W.boss.x = g.x + 300; W.boss.z = g.y; run(0.5); ok(G.W === W, 'ผ่านวงประตูแวบเดียวแล้วหลุดออกจากแมพ'); run(0.8); ok(G.W !== W, 'ยืนในวงแล้วต้องหนีออกได้'); hero(1);
+});
+
+test('เดินไปถึงจุดเก็บของ หีบ และบริการทุกจุดของทุกแมพ ปุ่มขึ้น', () => {
+  hero(60); for (const id of Object.keys(K.MAPS)) { const W = X.enter(id, { heal: true }), p = W.player, m = W.map; for (const s of m.spots) { const L = A.findPath(m, m.spawn.x, m.spawn.y, s.x, s.y), e = L[L.length - 1], at = X.steps(m, s.x, s.y).map(v => v.toFixed(1)); if (!ok(e, `${id} ไม่มีทางไป ${s.gather || s.type} ${at}`)) continue; p.x = e.x; p.z = e.y; const h = G.spotHere(W); ok(h === s, `${id} ${s.gather || s.type} ${at} เดินไปใกล้สุดแล้วปุ่มเป็น ${h ? h.name || h.type : 'ไม่มี'}`); } } hero(1);
+});
+
+test('เดินไปหาคนที่มีภารกิจหรือให้บริการ ถึงแล้วปุ่มเป็นของคนนั้น', () => {
+  hero(60); for (const id of Object.keys(K.MAPS)) { const W = X.enter(id, { heal: true }), p = W.player, m = W.map; for (const n of m.npcs) { if (!n.quester && n.role === 'talk') continue; const L = A.findPath(m, m.spawn.x, m.spawn.y, n.x, n.y), e = L[L.length - 1]; if (!ok(e, `${id} ไม่มีทางไปหา ${n.name}`)) continue; const q = A.move(m, e.x, e.y, 0, 0, 22); p.x = q.x; p.z = q.y; const s = G.spotHere(W); ok(s && X.whoAt(W, s) === n, `${id} ไปหา ${n.name} แล้วปุ่มเป็นของ ${s ? s.name : 'ไม่มีใคร'}`); } } hero(1);
+});
+
 test('มอน: หลับ ตื่น กลับบ้าน เกิดใหม่นอกจอเท่านั้น', () => {
   hero(6); let W = X.enter('z01_f2', {}); ok(!W.ents.some(e => e.team === 'm'), 'เพิ่งเข้าแมพ มอนต้องยังหลับ'); const q = W.asleep.find(o => o.g.kind !== 'elite' && G.dd(o.g.x, o.g.y, W.player.x, W.player.z) > 2200); put(W, q.g.x + 380, q.g.y); W.player.iframe = 99; run(0.5); ok(q.on, 'เข้าใกล้แล้วต้องตื่น'); const home = [q.g.hx, q.g.hy];
   for (const e of q.ents) { e.hp = 1; G.hitEnemy(W, e, 1e9, { raw: true }); } run(0.6); ok(q.g.dead, 'ตายหมดฝูงต้องนับ'); const wait = q.g.respawn || 25; put(W, home[0] + 200, home[1]); W.player.iframe = 1e9; for (const o of W.asleep) if (o !== q) o.g.dead = true, o.g.upAt = 1e12; run(wait + 6); ok(q.g.dead, 'ห้ามเกิดใหม่ในจอ'); put(W, W.map.spawn.x, W.map.spawn.y); let far = G.dd(home[0], home[1], W.player.x, W.player.z) > 1500; run(1); ok(!far || !q.g.dead, 'นอกจอแล้วต้องเกิดใหม่'); ok(!far || q.g.hx === home[0], 'ต้องเกิดที่เดิม');
@@ -48,6 +76,9 @@ test('มอนทั่วไปเลเวลเท่ากันล้ม�
 test('เจ้าถิ่น: แถบเลือด โกรธ ของตก เกิดใหม่ใน 15 นาทีและมีประกาศ แม้อยู่แมพอื่น', () => {
   const id = 'z01_f2'; hero(14); let W = X.enter(id, {}), q = W.lords[0]; if (!ok(q, 'ไม่มีเจ้าถิ่นในทุ่งที่สองของโซน 1')) return; for (const o of W.asleep) { o.g.dead = true; o.g.upAt = 1e12; } put(W, q.g.x + 330, q.g.y); W.player.iframe = 1e9; run(1); ok(q.on && W.boss && W.boss.lord && W.boss.field, 'เข้าใกล้แล้วเจ้าถิ่นต้องตื่นและขึ้นแถบบอส'); const e = W.boss; if (!e) return; const hit = e.hit; for (let i = 0; i < 9 && e.hp > e.maxHp * 0.45; i++) G.hitEnemy(W, e, e.maxHp * 0.1, { raw: true }); run(0.1); ok(e.enraged && e.hit > hit, 'เลือดต่ำกว่าครึ่งต้องโกรธ'); clear(); G.hitEnemy(W, e, 1e9, { raw: true }); run(1); const d = last('fieldBoss'), k = last('kill'); ok(d && d.up === false && d.name === e.name, 'ไม่มีเหตุการณ์ fieldBoss ตอนตาย'); ok(k && k.map === id && k.zone === 1 && k.kind === 'miniboss', 'kill ต้องมี map กับ zone'); ok(W.loot.length + W.itemsFound.length > 1, 'เจ้าถิ่นต้องทิ้งของ');
   ok(X.lordList(G.pl).find(o => o.name === e.name).left > 800, 'รายชื่อเจ้าถิ่นต้องบอกเวลา'); W = X.enter('z01_town', {}); ok(X.enter(id, {}).lords[0].g.dead, 'กลับเข้ามาก่อนเวลา ต้องยังไม่เกิด'); W = X.enter('z01_town', {}); G.skip(901); clear(); run(1.5); const u = last('fieldBoss'); ok(u && u.up === true && u.map === id, 'ครบ 15 นาทีต้องมีประกาศแม้อยู่ในเมือง'); W = X.enter(id, {}); ok(!W.lords[0].g.dead, 'ครบเวลาแล้วต้องเกิด');
+  // ผู้เล่นล้มพร้อมเจ้าถิ่น: นับว่าชนะ กลับมาอีกครั้งเกมไม่พัง และเจ้าถิ่นรอเวลาเกิดตามปกติ
+  hero(14); W = X.enter(id, {}); q = W.lords[0]; for (const o of W.asleep) { o.g.dead = true; o.g.upAt = 1e12; } put(W, q.g.x + 330, q.g.y); W.player.iframe = 1e9; run(1); G.hitEnemy(W, W.boss, 1e9, { raw: true }); W = X.enter('z01_town', {}); ok(X.lordList(G.pl).find(o => o.name === e.name).times === 1, 'ล้มพร้อมเจ้าถิ่นต้องนับว่าชนะ'); W = X.enter(id, {}); ok(W.lords[0].g.dead, 'ล้มพร้อมเจ้าถิ่น กลับมาแล้วต้องยังไม่เกิด'); put(W, q.g.x + 330, q.g.y); run(1);
+  const pl2 = G.pl; hero(14); W = X.enter(id, {}); put(W, q.g.x + 330, q.g.y); W.player.iframe = 1e9; run(1); ok(W.boss && !W.boss.dead, 'ตัวละครอื่นเข้ามา เจ้าถิ่นต้องอยู่'); G.pl = pl2;
 });
 
 test('ล้ม: ตื่นที่เมืองล่าสุด เสีย EXP เฉพาะ Lv 20 ขึ้นไป โรงแรมเป็นจุดตื่น', () => {

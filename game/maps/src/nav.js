@@ -57,8 +57,10 @@
     D[s] = 0; push(h(s), s); let done = false; const seen = new Uint8Array(n);
     while (H.length) { const c = pop()[1]; if (seen[c]) continue; seen[c] = 1; if (c === g) { done = true; break; }
       for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if (!a && !b) continue; const e = c + b * w + a; if (seen[e] || !ok(e) || (a && b && (!ok(c + a) || !ok(c + b * w)))) continue; const k = D[c] + (a && b ? 1.414 : 1); if (k < D[e]) { D[e] = k; P[e] = c; push(k + h(e), e); } } }
+    // ดึงเส้นให้ตรงต้องไม่ลัดผ่านช่องที่ห้าม
+    const allowed = (x0, y0, x1, y1) => { if (!opt.allow) return true; for (let k = 1, m = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 30); k < m; k++) { const c = cellAt(map, x0 + (x1 - x0) * k / m, y0 + (y1 - y0) * k / m); if (c < 0 || !opt.allow(c)) return false; } return true; };
     if (!done) return []; const pts = []; for (let c = g; c !== s && c >= 0; c = P[c]) pts.push(toWorld((c % w) + 0.5, Math.floor(c / w) + 0.5)); pts.reverse(); if (exact) pts[Math.max(0, pts.length - 1)] = { x: bx, y: by };
-    const out = []; let x = ax, y = ay, i = 0; while (i < pts.length) { let j = i; for (let k = Math.min(pts.length - 1, i + 40); k > i; k--) if (lineClear(map, x, y, pts[k].x, pts[k].y, r - 1)) { j = k; break; } out.push(pts[j]); x = pts[j].x; y = pts[j].y; i = j + 1; } return out;
+    const out = []; let x = ax, y = ay, i = 0; while (i < pts.length) { let j = i; for (let k = Math.min(pts.length - 1, i + 40); k > i; k--) if (lineClear(map, x, y, pts[k].x, pts[k].y, r - 1) && allowed(x, y, pts[k].x, pts[k].y)) { j = k; break; } out.push(pts[j]); x = pts[j].x; y = pts[j].y; i = j + 1; } return out;
   }
 
   // หมอก: 0 ยังไม่เห็น 1 เห็นแล้ว  แสงไหลตามพื้น (ผ่านรั้วกับน้ำได้) ไม่ทะลุกำแพง

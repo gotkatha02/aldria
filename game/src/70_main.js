@@ -195,7 +195,7 @@
     if (input.stick) { mx = input.stick.x; mz = input.stick.y; }
     if (W && W.map && W.player) { if (mx || mz) { W.path = null; W.goTo = null; } else if (W.path) [mx, mz] = follow(W); }
     input.mx = mx; input.mz = mz;
-    if (G.botOn && W && G.botInput) G.botInput(W, input);
+    if (W) W.byBot = !!(G.botOn && G.botInput && !mx && !mz); if (W && W.byBot) G.botInput(W, input);      // the stick, or a way chosen by a tap, comes before the hunt
   }
   // touch: a stick where the thumb lands on the left half; mouse: click or hold to walk
   function setupPointer() {

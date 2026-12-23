@@ -206,8 +206,8 @@
         }
       } else if (p && !p.dead && !pr.arc) {
         if (Math.hypot(pr.x - p.x, pr.z - p.z) <= pr.r + p.r * 0.6 && pr.y < 140) {
-          pr.life = 0;
-          G.hurtPlayer(W, pr.dmg, { magic: pr.magic, el: pr.el, from: pr.src, dodgeable: true, status: pr.status });
+          pr.life = 0; if (pr.volley) { if (pr.volley.hit) continue; pr.volley.hit = true; }      // close to a field boss the whole fan would land at once
+          G.hurtPlayer(W, pr.dmg, { magic: pr.magic, el: pr.el, from: pr.src, dodgeable: true, status: pr.status, how: pr.how });
         } else for (const a of W.allies) if (!a.dead && Math.hypot(pr.x - a.x, pr.z - a.z) <= pr.r + a.r * 0.6 && pr.y < 140) { pr.life = 0; G.hurtAlly(W, a, pr.dmg, { magic: pr.magic, el: pr.el, from: pr.src }); break; }
       }
       if (pr.arc && pr.t >= pr.life && pr.onLand) pr.onLand(W, pr);

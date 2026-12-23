@@ -275,7 +275,7 @@
       case 'wave': case 'fan': {
         if (d > 600) return false; wind(); const n = sk.key === 'fan' ? 3 : 1;
         e.windup = tele;
-        e.onWind = () => { for (let i = 0; i < n; i++) { const a = ang + (i - (n - 1) / 2) * 0.26; G.addProj(W, { team: 'm', x: e.x, z: e.z, y: 26, vx: Math.cos(a) * 420, vz: Math.sin(a) * 420, r: sk.key === 'wave' ? 34 : 18, life: 1.6, dmg: hit, magic: base.magic, el: e.element, col: G.elCol(e.element), kind: sk.key === 'wave' ? 'wave' : 'mon', status: sk.status, src: e }); } };
+        e.onWind = () => { const volley = e.lord ? {} : null; for (let i = 0; i < n; i++) { const a = ang + (i - (n - 1) / 2) * 0.26; G.addProj(W, { team: 'm', volley, x: e.x, z: e.z, y: 26, vx: Math.cos(a) * 420, vz: Math.sin(a) * 420, r: sk.key === 'wave' ? 34 : 18, life: 1.6, dmg: hit, magic: base.magic, el: e.element, col: G.elCol(e.element), kind: sk.key === 'wave' ? 'wave' : 'mon', status: sk.status, src: e, how: sk.name }); } };
         return true;
       }
       case 'thread': {

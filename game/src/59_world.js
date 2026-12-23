@@ -13,6 +13,8 @@
     FARM_LEVEL: 90,                    // the seven dungeons and the meteor pit open at this level; before that their gates are shut
     CAPITAL: 'z00_city', FIRST_GATE: 's',
     WAKE: 640, AMBUSH: 330,            // a pack wakes this near (walking distance); those lying in wait let the hero come closer
+    LORD_GATE: 0.9,                    // seconds in the ring of a gate before it takes a hero away from a boss fight
+    LORD_WAKE: 600,                    // a field boss lets those pass who keep to the edge of his ground
     SLEEP: 1300,                       // and goes home to sleep this far behind him
     BOSS_BACK: 900,                    // seconds until a field boss is back
     LORD_ROOM: 300,                    // and it comes back in sight only to a hero who stands at least this far from the middle of its ground
@@ -26,6 +28,7 @@
     HP: { normal: 1.4, elite: 0.8, miniboss: 5.5 }, ROLE_HP: { normal: 0.5, elite: 0.4, miniboss: 0.4 },      // how much of the role's own share of health counts
     HIT: { normal: [[1, 0.3], [14, 0.36], [28, 0.5], [42, 0.7], [56, 0.85], [70, 1.1], [84, 1.35], [99, 1.6]], elite: [[1, 0.8], [14, 0.9], [28, 1.1], [56, 1.4], [84, 1.7], [99, 2]], miniboss: [[1, 1.9], [14, 2.3], [42, 3.2], [70, 3.8], [99, 4.2]] },
     LORD: { cd: 0.62, rage: 0.5, haste: 1.3, hit: 1.2 },      // a field boss: how soon its skills come again, and what happens below half its health
+    LORD_HIT: { 3: 0.78, 5: 0.85, 6: 0.85 },      // by zone: these three beat close fighters far more often than their neighbours do (game/qa/78/bugs.md, D1)
     XP: { normal: 1, elite: 1, miniboss: 2.4 },
   };
   // order 60 (design/world) measured health, blows, EXP, drops and prices of the whole world in real fights; numbers.js brings them
@@ -139,7 +142,7 @@
   function label(map, s) {
     const pl = G.pl; if (s.type === 'dungeon') { const d = G.MON.dungeons.find(q => q.no === s.dungeon); s.title = d ? d.name : s.name; s.locked = !pl || !G.farmOpen(pl); s.label = s.locked ? s.title + ' · เปิดที่ Lv ' + C.FARM_LEVEL : 'เข้า ' + s.title; if (map.world) s.name = s.title; }
     else if (s.type === 'pit') { s.locked = !pl || !G.farmOpen(pl) || (pl.cleared || 0) < 7; s.label = !s.locked ? 'ลงหลุมดาวตก' : pl && G.farmOpen(pl) ? 'หลุมดาวตก · ปราบครบ 7 ดันก่อน' : 'หลุมดาวตก · เปิดที่ Lv ' + C.FARM_LEVEL; }
-    else if (s.type === 'gather' || s.type === 'chest') { s.gather = s.gather || 'chest'; s.label = PICK[s.gather] || 'เก็บ'; s.r = s.r || 100; }
+    else if (s.type === 'gather' || s.type === 'chest') { s.gather = s.gather || 'chest'; s.label = PICK[s.gather] || 'เก็บ'; s.r = Math.max(s.r || 0, 120); }
     else s.label = DO[s.type] || s.name || 'ดู';
   }
   // somebody at the south gate of the capital who shows a new knight the way
@@ -198,7 +201,7 @@
     const free = map.groups.filter(g => !g.field); W.asleep = free.map(g => ({ g, on: false })); W.lords = map.lords.map(g => ({ g, on: false })); if (window.AldriaGather) window.AldriaGather.enter(map); for (const s of map.spots) label(map, s); regrow(W);
     for (const q of W.lords) { const m = map.monsters[q.g.first]; if (w.boss[m.name] > now()) { q.g.dead = m.dead = true; q.g.upAt = 0; } else if (q.g.dead) raise(W, q); }
     const p = G.makePlayer(W, pl, run.stats, run.anim), at = placeOf(map, o); p.x = at.x; p.z = at.z; G.turn(p, at.dir == null ? Math.PI / 2 : at.dir); if (o.heal) p.hp = p.maxHp; else if (old) carry(old, W); else if (o.hp) p.hp = Math.max(1, p.maxHp * o.hp); p.iframe = Math.max(p.iframe, W.safe ? 0 : 1.4);
-    if (W.safe) { p.auras.length = 0; W.events = []; w.town = id; } W.field = A.distField(map, p.x, p.z, { max: 1700 }); G.W = W; sip(W, pl); const first = !w.seen[id]; w.seen[id] = 1; remember(W);
+    if (W.safe) { p.auras.length = 0; W.events = []; w.town = id; } W.inGate = K.gateAt(map, p.x, p.z); W.field = A.distField(map, p.x, p.z, { max: 1700 }); G.W = W; sip(W, pl); const first = !w.seen[id]; w.seen[id] = 1; remember(W);
     if (W.safe) G.tell('town', { id }); G.tell('map', { id, zone: map.zone, town: !!map.safe, from: o.from || null, first, name: map.name, lv: map.lv }); return W;
   }
   // wounds, energy, cooldowns and what is working on the hero come along
@@ -224,7 +227,7 @@
     for (let i = g.first; i < g.first + g.count; i++) { const m = L[i]; if (m.dead) continue; const e = G.spawnMon(W, m.name, m.level, { x: m.x, z: m.y, kind: m.kind, mods: m.mods, m }); G.turn(e, G.angTo(e, p)); q.ents.push(e); if (m.kind === 'elite') G.floatText(W, e.x, e.z, e.h + 40, m.nick || m.name, '#7dc4ff', 23); if (g.field) crown(W, e); }
   }
   // a field boss has the bar at the top of the screen, uses its skills more often, and loses its temper at half its health
-  function crown(W, e) { e.lord = e.field = true; e.cdMult = C.LORD.cd; W.boss = e; const was = e.onHurt; e.onHurt = (w, me, d) => { if (was) was(w, me, d); if (!me.enraged && me.hp > 0 && me.hp < me.maxHp * C.LORD.rage) { me.enraged = true; me.haste = C.LORD.haste; me.hit *= C.LORD.hit; me.speed *= 1.15; G.floatText(w, me.x, me.z, me.h + 30, 'โกรธแล้ว!', '#ff8a5a', 26); G.shake(w, 8); G.sfxAt(w, 'warn', me); } }; }
+  function crown(W, e) { e.lord = e.field = true; e.cdMult = C.LORD.cd; e.hit *= C.LORD_HIT[W.world.zone] || 1; W.boss = e; const was = e.onHurt; e.onHurt = (w, me, d) => { if (was) was(w, me, d); if (!me.enraged && me.hp > 0 && me.hp < me.maxHp * C.LORD.rage) { me.enraged = true; me.haste = C.LORD.haste; me.hit *= C.LORD.hit; me.speed *= 1.15; G.floatText(w, me.x, me.z, me.h + 30, 'โกรธแล้ว!', '#ff8a5a', 26); G.shake(w, 8); G.sfxAt(w, 'warn', me); } }; }
   function packs(W) {
     const p = W.player, near = 1500, soft = tonic(W.pl, 'quiet'), hush = soft ? 1 - soft.pct / 100 : 1; let up = 0; for (const e of W.ents) if (e.team === 'm' && !e.dead) up++;
     for (const q of W.asleep) {
@@ -247,7 +250,7 @@
         const seen = sees(W, g.hx, g.hy); if (w.boss[m.name] > now() || (seen && dd(g.hx, g.hy, p.x, p.z) < C.LORD_ROOM)) continue; raise(W, q); if (!seen) continue;
         G.ring(W, g.hx, g.hy, 260, '#ffd34e', 0.7, 14); G.burst(W, g.hx, g.hy, 70, '#d9c2a0', 34, 380, 0.9); G.shake(W, 9); G.sfxAt(W, 'boom', { x: g.hx, z: g.hy }); continue;
       }
-      if (!q.on) { if (far < 900 && G.walkDist(W, g.x, g.y) < 720) rouse(W, q); continue; }
+      if (!q.on) { if (far < 900 && G.walkDist(W, g.x, g.y) < C.LORD_WAKE) rouse(W, q); continue; }
       const e = q.ents[0]; if (!e) { home(W, q); q.on = false; continue; } if (e.dead) { fell(W, q, e); continue; } g.x = e.x; g.y = e.z; const c = A.toGrid(e.x, e.z); g.u = c.u; g.v = c.v;
       if (dd(e.x, e.z, p.x, p.z) > 1500 && W.t - (e.lastHit || -99) > 5) { q.on = false; W.ents = W.ents.filter(o => o !== e); home(W, q); W.boss = null; }
     }
@@ -267,7 +270,10 @@
   // ------------------------------------------------------------------ gates
   // the gate the hero stands in is told once; he must step out before it works again
   function gates(W, dt) {
-    const p = W.player, g = K.gateAt(W.map, p.x, p.z); if (!g) { W.hold = Math.max(0, W.hold - dt); W.inGate = null; return; } if (W.hold > 0 || W.inGate === g || p.dead) return; W.inGate = g;
+    const p = W.player, g = K.gateAt(W.map, p.x, p.z); W.hold = Math.max(0, W.hold - dt); if (!g) { W.inGate = null; W.stay = 0; return; } if (W.hold > 0 || W.inGate === g || p.dead) return;
+    if (W.byBot || (W.path && W.goTo && K.gateAt(W.map, W.goTo.x, W.goTo.z) !== g)) return;      // hunting by himself or on the way to somewhere else: he only passes by
+    if (W.boss && !W.boss.dead && (W.stay = (W.stay || 0) + dt) < C.LORD_GATE) return;      // stepping back in a boss fight is not leaving: to flee he must stand in the ring
+    W.inGate = g;
     if (!has(g.to)) { G.tell('gateShut', { to: g.to, name: g.title, lv: g.lv }); return; } W0.cross(W, g);
   }
   const warp = (W, g) => G.tell('warp', { from: W.world.id, to: g.to, gate: g.key, zone: (infoOf(g.to) || {}).zone });
@@ -280,10 +286,8 @@
   G.spotHere = W => {
     if (!W || !W.world) return spotHere(W); const p = W.player, map = W.map; if (!p || p.dead) return null; let best = null, bd = 1e9;
     for (const s of map.spots) { if (s.state || s.type === 'talk') continue; const d = dd(s.x, s.y, p.x, p.z), r = s.r || (map.safe ? 125 : 100); if (d <= r && d < bd) { bd = d; best = s; } }
-    for (const n of map.npcs) {
-      const first = n.mark && n.heard !== n.mark ? 90 : 0;      // of two who stand close together, the one with the ! or ? over the head comes first
-      if (n.role !== 'talk' && n.spot >= 0) { const d = dd(n.x, n.y, p.x, p.z), s = d < 110 && d - first < bd && map.spots.find(q => q.id === n.spot); if (s && !s.state) { bd = d - first; best = s; } continue; }      // their place is a step in front of them; beside or behind them counts too
-      if (n.role !== 'talk' || !(n.hello || n.quester)) continue; const at = n.now || n, d = dd(at.x, at.y, p.x, p.z) + 24; if (d < 150 && d - first < bd) { bd = d - first; best = n.talk || (n.talk = { id: 'npc' + n.id, type: 'talk', npc: n, name: n.name || '', label: 'คุยกับ' + (n.name || 'คนนี้').split(' ')[0] }); } }
+    // beside a person counts too (of two who stand close together, the one with something to say comes first): their place can lie on the far side of them, where the way of a quest arrow does not end
+    for (const n of map.npcs) { const own = n.role !== 'talk' && n.spot >= 0 ? map.spots.find(q => q.id === n.spot) : null; if (own ? own.state : !(n.hello || n.quester)) continue; const at = n.now || n, far = dd(at.x, at.y, p.x, p.z) + 24, d = far - ((n.mark === '!' || n.mark === '?') && !n.heard ? 90 : n.quester ? 24 : 0); if (far < 150 && d < bd) { bd = d; best = own || n.talk || (n.talk = { id: 'npc' + n.id, type: 'talk', npc: n, name: n.name || '', label: 'คุยกับ' + (n.name || 'คนนี้').split(' ')[0] }); } }
     return best;
   };
   // the person at a spot, or the one who only talks

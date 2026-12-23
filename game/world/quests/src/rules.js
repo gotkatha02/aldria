@@ -80,7 +80,7 @@
     }
     function act(S, id, pick) {
       const s = own(S), q = BY[id], st = q && state(S, id), news = []; if (!q) return { ok: false, news };
-      if (st === 'new') { s.on[id] = { i: 0, n: 0, got: 0 }; if (s.track.length < RULE.TRACK) s.track.push(id); begin(s, id, news); return { ok: true, news }; } if (st === 'fail') { begin(s, id, news); return { ok: true, news }; }
+      if (st === 'new') { s.on[id] = { i: 0, n: 0, got: 0 }; if (s.track.length < RULE.TRACK || q.line === 'main') s.track = s.track.concat(id).slice(-RULE.TRACK); begin(s, id, news); return { ok: true, news }; } if (st === 'fail') { begin(s, id, news); return { ok: true, news }; }
       if (st === 'ready') { const r = reward(q); delete s.on[id]; s.done[id] = 1; s.track = s.track.filter(k => k !== id); if (r.title && !s.titles.includes(r.title)) { s.titles.push(r.title); if (!s.title) s.title = r.title; } return { ok: true, news, reward: r, done: id, story: q.kind === 'story' && id.endsWith('3') ? q.zone : null }; }
       if (st !== 'on') return { ok: false, news }; const c = step(s, id); if (!['talk', 'give', 'ask'].includes(c.k)) return { ok: false, news };
       if (c.k === 'give') { if (lack(s, q, c)) return { ok: false, news }; if (c.part) { s.parts[c.part] -= c.n; if (!s.parts[c.part]) delete s.parts[c.part]; } }
