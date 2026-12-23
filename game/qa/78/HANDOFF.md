@@ -26,6 +26,7 @@ node game/qa/78/tools/pages.js                                    # ข้อ 6
 node game/qa/78/tools/close.js ; node game/qa/78/tools/freeze.js 45   # ข้อ 7
 node game/qa/78/tools/long.js 33 4                                # ข้อ 8 รันตัวเดียว อย่ารันอย่างอื่นพร้อมกัน
 node game/qa/78/tools/extra.js                                    # หมุนจอกลางคัน กับคีย์บอร์ดบนคอม
+xvfb-run -a python3.12 game/qa/78/tools/webkit.py เกม.html /tmp/q/wk 390 844   # ลองใน WebKit (Safari) ต้องลง gir1.2-webkit2-4.1 python3-gi-cairo xvfb
 node game/world/play/test/run.js                                  # เทสต์ของโลกเปิดรวมข้อที่เพิ่มในใบนี้ (--quick = ไม่เปิด Chrome)
 ```
 ## ตัดสินใจไปแล้ว เพราะอะไร
