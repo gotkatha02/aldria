@@ -27,7 +27,13 @@ for i, no in enumerate(duns):
             g.evaluate('G.botOn=true'); g.evaluate('__play(20)')
             if state not in pics and g.evaluate('!!G.W&&!G.W.over&&G.W.t>15&&G.enemiesIn(G.W,e=>G.dd(e.x,e.z,G.W.player.x,G.W.player.z)<330).length>2||(G.W&&G.W.kind==="boss"&&G.W.t>15)'): pics.add(state); shot(state)
     shot('result'); s = g.evaluate('__seen'); ok = state == 'result' and not g.er; bad += not ok
-    if state == 'result': g.evaluate("[...document.querySelectorAll('.ah .res .bt')].pop().click()"); B.settle(g, 30000); ok2 = g.evaluate("G.W&&G.W.kind==='town'&&G.pl.cleared>=%d" % no); bad += not ok2
+    if state == 'result':
+        g.evaluate("[...document.querySelectorAll('.ah .res .bt')].pop().click()"); ok2 = False
+        for _ in range(200):      # the capital of the open world is loaded a moment after the click
+            g.wait_for_timeout(100); g.evaluate('__step(1);if(G.cine)G.cine.skip()'); ok2 = g.evaluate("!!G.W&&G.W.kind==='town'&&G.pl.cleared>=%d" % no)
+            if ok2: break
+        bad += not ok2
+        if not ok2: print(f'ดัน {no} กดกลับเมืองแล้วไม่ถึงเมือง')
     print(f"ดัน {no} {'ผ่าน' if ok else 'ไม่ผ่าน ' + str(state)}  ล้ม {tries} ครั้ง  ใช้ {time.time() - t0:.0f} วิ  ฆ่า {s['kill']} ของ {s['loot']} ชิ้นส่วน {s['parts']}  หน้าตา {' '.join(s['look']) or '-'}", *g.er[:4], flush=True)
     for k in s['spot']: seen[k] = seen.get(k, 0) + s['spot'][k]
     g.close_all()
