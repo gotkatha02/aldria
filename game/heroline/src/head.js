@@ -11,7 +11,7 @@
       for (const e of [-1, 1]) { const q = this.sph(e * 84, -10, 1.02); if (q[2] > -0.25) this.ell(q[0], q[1], 2.1, 3.2, K[2], 3.6, lk).ell(q[0] + 0.3, q[1] + 0.3, 0.9, 1.6, K[1], 0); }
       const d = new Path2D(); Q.map(lim).forEach((q, i) => d[i ? 'lineTo' : 'moveTo'](q[0], q[1])); d.closePath(); this.fill(d, K[2], 5, lk); g.save(); g.clip(d); g.fillStyle = K[1]; g.globalAlpha *= 0.62; g.beginPath(); g.rect(-60, -150, 120, 120); g.ellipse(-5, cy + 1, R * 0.99, R * 0.98, 0, 0, 7, true); g.fill(); g.globalAlpha *= 0.8; const s0 = this.sph(0, 25, 1); g.fillRect(-40, s0[1] - 12, 80, 13); g.restore(); this.face(P);
     }
-    if (this.ca < -0.05) this.mane(P, true); if (hide < 3) this.locks(this.hair(P), false); this.trinket(P);
+    if (this.ca < -0.05 || this.under !== P) this.mane(P, true); this.under = null; if (hide < 3) this.locks(this.hair(P), false); this.trinket(P);      // ตัวหันหลังแล้วแต่หัวยังไม่หัน (ระหว่างเปลี่ยนทิศ): ผมยาวยังไม่ถูกวาดใต้หัว จึงวาดตรงนี้แทน ไม่งั้นหายไปแวบหนึ่ง
   };
 
   // ---------------- หน้า: ตา คิ้ว ปาก คนละนิสัย
@@ -41,7 +41,7 @@
       const a = this.sph(f, e, 1), b = this.sph(f2, e2, r2), d = (a[2] + b[2]) / 2; if ((d < 0) !== rear) continue; const w = w0 * 0.59, dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1, nx = -dy / n * w, ny = dx / n * w, mx = lerp(a[0], b[0], 0.5) + (bend || 0) * nx * 0.4 + a[0] * 0.08, my = lerp(a[1], b[1], 0.5) + (bend || 0) * ny * 0.4 - 2;
       A.push({ h: new Path2D(`M${a[0] + nx} ${a[1] + ny}Q${mx + nx * 0.9} ${my + ny * 0.9} ${b[0]} ${b[1]}Q${mx - nx * 0.9} ${my - ny * 0.9} ${a[0] - nx} ${a[1] - ny}Q${a[0] - dx / n * w * 0.9} ${a[1] - dy / n * w * 0.9} ${a[0] + nx} ${a[1] + ny}Z`), d, a, b, mx, my, nx, ny, lit: (a[0] + b[0]) * -0.02 + 1.6 * (CY - (a[1] + b[1]) / 2) * 0.022 });
     }
-    A.sort((p, q) => p.d - q.d); const all = new Path2D(); for (const q of A) all.addPath(q.h); if (A.length) this.fill(all, H[2], 5, lh);
+    A.sort((p, q) => p.d - q.d); const all = new Path2D(); for (const q of A) all.addPath(q.h); if (A.length) this.fill(all, H[2], 5, lh); if (!rear && this.ca < -0.2) this.ell(0, CY - 5, RAD * 0.74, RAD * 0.62, H[1], 0);      // ด้านหลังหัว: อุดช่องระหว่างปอยที่เห็นเป็นรูดำ
     for (const q of A) { this.fill(q.h, shade(H, 0.6 + q.lit * 0.5), 0.7, H[1]); if (q.lit > -0.2) this.line(`M${lerp(q.a[0], q.mx, 0.25) - 0.8} ${lerp(q.a[1], q.my, 0.25) - 0.6}Q${q.mx - 0.8} ${q.my - 0.8} ${lerp(q.mx, q.b[0], 0.45)} ${lerp(q.my, q.b[1], 0.45)}`, 1.5, q.lit > 0.1 ? H[4] : H[3]).line(`M${lerp(q.a[0], q.mx, 0.4) + q.nx * 0.5} ${lerp(q.a[1], q.my, 0.4) + q.ny * 0.5}L${lerp(q.mx, q.b[0], 0.6) + q.nx * 0.15} ${lerp(q.my, q.b[1], 0.6) + q.ny * 0.15}`, 1.1, q.lit > 0.1 ? H[3] : H[1]); }
   };
   const both = (L, A) => { for (const q of A) { L.push(q); L.push([-q[0], q[1], -q[2], ...q.slice(3)]); } };
@@ -72,11 +72,13 @@
       for (const f of [180, 150, -150, 120, -120]) R.push([f, 40, f, -30, 1.1, 10]); both(R, [[98, 44, 98, -44, 1.13 + b, 5.6, 0.2], [80, 46, 80, -62, 1.13 + b, 4.4, 0.3]]); crown(1.07, 11);
       for (const [f, f2, e2, w, q] of [[-4, -66, -2, 6, -0.5], [-3, -48, 7, 6.6, -0.5], [-3, -28, 16, 6.8, -0.3], [3, 28, 16, 6.8, 0.3], [3, 48, 7, 6.6, 0.5], [4, 66, -2, 6, 0.5]]) R.push([f, 62, f2, e2, 1.07 + b * 0.5, w, q]); R.push([0, 74, 9, 22, 1.12, 3.6, 0.5]);
     }
-    return hide ? R.filter(q => hide > 1 ? q[1] === 56 && q[3] < 30 : q[4] < 1.3 && q[3] < 45) : R;
+    if (!hide) return R; if (hide < 1) return R.map(q => q[4] > 1.24 ? [...q.slice(0, 4), 1.24 + (q[4] - 1.24) * 0.45, ...q.slice(5)] : q);
+    // ใส่หมวก: ปอยที่จะทะลุหมวกหายไป หน้าม้าถูกหมวกกดลงมาให้โผล่ใต้ขอบ จึงยังจำทรงผมของแต่ละคนได้   ฮู้ด (2) เหลือเฉพาะหน้าม้า
+    const fringe = q => q[1] >= 54 && q[1] < 66 && Math.abs(q[2]) < 76 && q[3] < 40 && q[4] < 1.24; return R.filter(q => fringe(q) || hide < 2 && q[4] < 1.3 && q[3] < 45).map(q => fringe(q) && q[3] > 8 ? [q[0], q[1], q[2], 8 + (q[3] - 8) * 0.35, ...q.slice(4)] : q);
   };
   // ---------------- ผมหลังส่วนที่ยาว (อยู่ใต้หัว ทับผ้าคลุม)   on = เรียกจากหัวตอนหันหลัง
   B.mane = function (P, on) {
-    const st = this.o.style, { H, lh } = this, sy = P.sway, cz = P.cape[1], sit = P.sit ? 0.72 : 1; if (this.hide > 2) return; const R0 = this.R, n = on ? null : this.neckAt(P.tw), a0 = n ? [n[0], n[1] + 84.3] : [0, 0]; if (on) this.R = Object.assign({}, R0, { hx: 0, hz: 0, lx: 0, lz: 0, drop: 0, dip: 0 }); try {
+    if (!on) this.under = P; const st = this.o.style, { H, lh } = this, sy = P.sway, cz = P.cape[1], sit = P.sit ? 0.72 : 1; if (this.hide > 2) return; const R0 = this.R, n = on ? null : this.neckAt(P.tw), a0 = n ? [n[0], n[1] + 84.3] : [0, 0]; if (on) this.R = Object.assign({}, R0, { hx: 0, hz: 0, lx: 0, lz: 0, drop: 0, dip: 0 }); try {
     if (st === 'pony') { // หางม้า 3 เส้นจากท้ายทอยบน
       const a = this.sph(180, 42, 1.12); a[0] += a0[0]; a[1] += a0[1]; for (const [x, y, z, w, i] of [[-5, -58, -28, 7, 1], [5.5, -62, -27, 7, 1], [0, -53, -31, 8.4, 2]]) { const c = this.pt(x + sy * 1.8, y - cz * -0.0 + (cz < 0 ? cz * 0.7 : 0), z + cz * 1.3), m = this.pt(x * 1.5 + sy * 0.5, -84, -32 + cz * 0.6), nx = w * 0.9, d = `M${a[0] - 2} ${a[1]}C${a[0] - 3} ${a[1] - 6} ${m[0] - nx} ${m[1] - 9} ${m[0] - nx * 0.9} ${m[1]}Q${m[0] - nx * 0.8} ${lerp(m[1], c[1], 0.6)} ${c[0]} ${c[1]}Q${m[0] + nx * 1.1} ${lerp(m[1], c[1], 0.6)} ${m[0] + nx * 0.9} ${m[1]}C${m[0] + nx} ${m[1] - 9} ${a[0] + 3} ${a[1] - 6} ${a[0] + 2} ${a[1]}Z`; this.fill(d, H[i], 5, lh).line(`M${m[0] - nx * 0.4} ${m[1] - 6}Q${m[0] - nx * 0.5} ${lerp(m[1], c[1], 0.4)} ${lerp(m[0], c[0], 0.7)} ${lerp(m[1], c[1], 0.7)}`, 1.7, H[i + 1]).line(`M${m[0] + nx * 0.4} ${m[1] - 4}Q${m[0] + nx * 0.4} ${lerp(m[1], c[1], 0.4)} ${lerp(m[0], c[0], 0.76)} ${lerp(m[1], c[1], 0.76)}`, 1.3, H[i - 1]); }
       this.ell(a[0], a[1], 4.4, 3.8, this.D[2], 4, this.ld).ell(a[0] - 1, a[1] - 1, 2, 1.6, this.D[4], 0); return;
