@@ -1,5 +1,5 @@
-สถานะ: กำลังทำ
-เริ่ม 23 ธ.ค. 01:05 / อัปเดต 23 ธ.ค. 05:00
+สถานะ: ส่งแล้ว
+เริ่ม 23 ธ.ค. 01:05 / อัปเดต 23 ธ.ค. 07:16
 
 ใบ 79 เล่นจริงแล้วเก็บบั๊ก: ครึ่งหลัง Lv 50–99 และท้ายเกม
 
@@ -8,7 +8,7 @@
 - บั๊กที่ทำให้เล่นต่อไม่ได้ ของหาย หรือเกมค้าง: เหลือ 0
 
 ## กำลังทำ
-- เล่นต่อเนื่อง 30 นาทีรอบสุดท้ายกับไฟล์ที่รวมแล้ว
+- ไม่มี
 
 ## เหลือ (เรียงตามลำดับที่ควรทำ)
 - ไม่มีในใบนี้ เรื่องที่ต้องให้เจ้าของเกมตัดสินอยู่ท้าย `bugs.md`
@@ -17,7 +17,8 @@
 ## รันและทดสอบยังไง
 - สร้างเกม: `python3 game/tools/assemble.py /tmp/aldria.html`
 - กันบั๊กเดิม: `node game/qa/79/test.js [คำในชื่อข้อ] [--file=/tmp/aldria.html]`
-- กติกา: `node game/tools/test_game.js` `node game/tools/test_legends.js` `node game/world/play/test/run.js` `node game/endgame/test/run.js` `node game/gear/test/run.js`
+- กติกา: `node game/tools/test_game.js` `node game/tools/test_legends.js` `node game/world/play/test/run.js` `node game/world/quests/test/run.js` `node game/endgame/test/run.js` `node game/gear/test/run.js`
+- ผลรอบสุดท้าย: ผ่านหมดทุกตัวข้างบน กับ items ninja story map gather pets mounts saves heroline ส่วน hud ผ่านหมดหลังสร้างหน้าทดลองใหม่ และ maps ตกข้อเวลาข้อเดียวตอนเครื่องรันงานอื่นพร้อมกัน (60.9 ms เกณฑ์ 50) รันเดี่ยวได้ 18.9 ms
 - เล่นแทนคน (เกมจริงใน Chrome กดปุ่มจริง) อยู่ใน `game/qa/79/tools`
   - `story.js 8 15 24 --end` เล่นเรื่องหลัก ภารกิจเมือง และท้ายเกม เร่ง 24 เท่า
   - `runs.js farm 1,2,3 0,3,5 --size=tall` ดันฟาร์ม · `runs.js pit 10,20,50 0,1,2` หลุมกับผู้เฝ้า · `runs.js rules` ม็อด 34 ดวง 10 เรื่องประจำรอบ 8
